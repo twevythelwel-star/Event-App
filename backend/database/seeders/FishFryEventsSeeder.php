@@ -51,7 +51,7 @@ class FishFryEventsSeeder extends Seeder
         $this->call(UsLocationSeeder::class);
 
         $catalog = json_decode(
-            file_get_contents(__DIR__ . '/data/us_cultural_events.json'),
+            file_get_contents(__DIR__.'/data/us_cultural_events.json'),
             true,
             flags: JSON_THROW_ON_ERROR,
         );
@@ -59,6 +59,30 @@ class FishFryEventsSeeder extends Seeder
         foreach ($catalog as $record) {
             $event = $record['event'];
             $eventId = $event['id'];
+
+            // Demo events must always be upcoming: a catalog date that has already
+            // passed is rolled forward a year at a time so seeded demos never go stale.
+            $eventDate = \Illuminate\Support\Carbon::parse($event['event_date_iso']);
+            $yearsAdded = 0;
+            while ($eventDate->isBefore(today())) {
+                $eventDate->addYear();
+                $yearsAdded++;
+            }
+            $event['event_date_iso'] = $eventDate->toDateString();
+            $event['date_str'] = $eventDate->format('l, F j, Y');
+
+            // Ticket sale windows are pinned to the catalog date, so they move with it.
+            if ($yearsAdded > 0) {
+                $event['ticket_tiers'] = array_map(function (array $tier) use ($yearsAdded) {
+                    foreach (['saleStartIso', 'saleEndIso'] as $key) {
+                        if (! empty($tier[$key])) {
+                            $tier[$key] = \Illuminate\Support\Carbon::parse($tier[$key])->addYears($yearsAdded)->toIso8601String();
+                        }
+                    }
+
+                    return $tier;
+                }, $event['ticket_tiers'] ?? []);
+            }
             $organizerId = $event['organizer_id'];
             $menu = $record['menu'];
             $menuIds = array_column($menu, 'id');
@@ -111,9 +135,9 @@ class FishFryEventsSeeder extends Seeder
             if ($orders->isNotEmpty()) {
                 $currencies = $orders->pluck('currency')->unique()->implode(', ');
                 $note = "Sample event '{$eventId}' was updated from '{$previousTitle}' to '{$event['title']}' ({$event['currency']}) "
-                    . "while it has {$orders->count()} existing order(s) in {$currencies}. Those orders were left unchanged."
-                    . ($retired !== [] ? ' Menu items taken off sale: ' . implode(', ', $retired) . '.' : '')
-                    . ' Review the customer-facing details before relying on this event.';
+                    ."while it has {$orders->count()} existing order(s) in {$currencies}. Those orders were left unchanged."
+                    .($retired !== [] ? ' Menu items taken off sale: '.implode(', ', $retired).'.' : '')
+                    .' Review the customer-facing details before relying on this event.';
                 AuditLogService::log(
                     action: 'event_review_required',
                     targetEntity: 'events',
@@ -162,8 +186,8 @@ class FishFryEventsSeeder extends Seeder
     }
 
     /**
-     * @param array<int, array<string, mixed>> $current
-     * @param array<int, array<string, mixed>> $replacement
+     * @param  array<int, array<string, mixed>>  $current
+     * @param  array<int, array<string, mixed>>  $replacement
      * @return array<int, array<string, mixed>>
      */
     private function mergeTiers(array $current, array $replacement): array
