@@ -94,17 +94,18 @@ class HostIdentityVerification extends Model
     public function documentTypeLabel(): string
     {
         $types = (array) config('compliance.host_verification.supported_document_types', []);
+
         return (string) ($types[$this->document_type] ?? $this->document_type ?? 'Unspecified');
     }
 
     public function hasStoredDocument(): bool
     {
-        return !empty($this->encrypted_storage_path) && is_null($this->document_purged_at_utc);
+        return ! empty($this->encrypted_storage_path) && is_null($this->document_purged_at_utc);
     }
 
     public function isDocumentExpired(): bool
     {
-        if (!$this->document_expires_at) {
+        if (! $this->document_expires_at) {
             return false;
         }
 
@@ -113,7 +114,6 @@ class HostIdentityVerification extends Model
 
     public function isApprovedAndValid(): bool
     {
-        return $this->status === HostVerificationStatus::APPROVED->value && !$this->isDocumentExpired();
+        return $this->status === HostVerificationStatus::APPROVED->value && ! $this->isDocumentExpired();
     }
 }
-

@@ -1,5 +1,11 @@
 <?php
 
+use App\Models\Event;
+use App\Models\EventMedia;
+use App\Models\MenuItem;
+use App\Models\TargetMarket;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 return [
@@ -131,6 +137,19 @@ return [
     |
     */
 
-    'serializable_classes' => false,
+    // HomeSections and the market caches store public catalog models (events, menu items,
+    // target markets). Whitelist exactly those classes: everything else still unserializes
+    // to __PHP_Incomplete_Class, so user-specific objects can never leak through the cache.
+    'serializable_classes' => [
+        Illuminate\Database\Eloquent\Collection::class,
+        Collection::class,
+        Illuminate\Support\Carbon::class,
+        Carbon\Carbon::class,
+        CarbonImmutable::class,
+        Event::class,
+        MenuItem::class,
+        EventMedia::class,
+        TargetMarket::class,
+    ],
 
 ];

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Event;
+use App\Models\EventQrCode;
 use App\Models\MenuItem;
 use App\Models\User;
 use App\Services\EventManagementService;
@@ -100,7 +101,7 @@ class EventPublishWorkflowTest extends TestCase
         $this->actingAs($this->host)->get(route('events.review', $event->id))->assertOk()
             ->assertSee('to finish before publishing')->assertSee('Name the venue.')
             ->assertSee('Write a description')->assertSee('Fix in When and where')
-            ->assertSee(route('events.edit', $event->id) . '#studio-location', false)
+            ->assertSee(route('events.edit', $event->id).'#studio-location', false)
             ->assertSee('Publish event');
 
         $this->actingAs($this->host)->post(route('events.publish', $event->id))->assertRedirect(route('events.review', $event->id));
@@ -115,7 +116,7 @@ class EventPublishWorkflowTest extends TestCase
         $response->assertRedirect(route('events.edit', $event->id))->assertSessionHas('status', fn ($m) => str_contains($m, 'is published'));
         $this->assertSame(['published', true, 'org-kingston-youth'], [$event->status, (bool) $event->is_ordering_open, $event->organizer_id]);
         $this->assertSame('General Admission', $event->ticket_tiers[0]['name']);
-        $this->assertNotNull(\App\Models\EventQrCode::where('event_id', $event->id)->first(), 'The promotional QR identity is created.');
+        $this->assertNotNull(EventQrCode::where('event_id', $event->id)->first(), 'The promotional QR identity is created.');
         $this->assertSame([], array_filter(app(EventManagementService::class)->publicationReadiness($event, $this->host), fn ($i) => $i['critical']));
     }
 

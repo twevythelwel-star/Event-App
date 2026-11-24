@@ -6,11 +6,9 @@ use App\Events\Compliance\ComplianceActionRecorded;
 use App\Models\AdminPermission;
 use App\Models\Compliance\CompliancePolicy;
 use App\Models\ComplianceAuditLog;
-use App\Models\Event;
 use App\Models\EventComplianceEvidence;
 use App\Models\HostIdentityVerification;
 use App\Models\OrganizerUser;
-use App\Models\PolicyAcceptance;
 use App\Models\User;
 use App\Models\UserRole;
 use App\Notifications\Compliance\ComplianceDocumentExpiringNotification;
@@ -21,6 +19,7 @@ use App\Support\AdminAuthorization as Admin;
 use Database\Seeders\DemoAccountsSeeder;
 use Database\Seeders\FishFryEventsSeeder;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -42,7 +41,9 @@ class ComplianceHardeningTest extends TestCase
     private const EVENT = 'evt-kingston-harbour-fry';
 
     private User $host;
+
     private User $attendee;
+
     private User $delegate;
 
     protected function setUp(): void
@@ -88,13 +89,13 @@ class ComplianceHardeningTest extends TestCase
         ];
         $expected = [
             //                                     manage  identity records export publish override
-            'attendee' =>                          [false, false, false, false, false, false],
-            'host' =>                              [false, false, false, false, false, false],
-            'delegate without grants' =>           [false, false, false, false, false, false],
-            'compliance manager' =>                [true,  false, false, true,  false, false],
-            'manager with audit access' =>         [true,  false, true,  true,  false, false],
-            'identity reviewer' =>                 [false, true,  false, false, false, false],
-            'system admin' =>                      [true,  false, true,  true,  true,  true],
+            'attendee' => [false, false, false, false, false, false],
+            'host' => [false, false, false, false, false, false],
+            'delegate without grants' => [false, false, false, false, false, false],
+            'compliance manager' => [true,  false, false, true,  false, false],
+            'manager with audit access' => [true,  false, true,  true,  false, false],
+            'identity reviewer' => [false, true,  false, false, false, false],
+            'system admin' => [true,  false, true,  true,  true,  true],
             'system admin with identity access' => [true,  true,  true,  true,  true,  true],
         ];
         $abilities = [Admin::COMPLIANCE_MANAGE, Admin::IDENTITY_DOCUMENTS, Admin::COMPLIANCE_RECORDS, Admin::COMPLIANCE_EXPORT, Admin::POLICY_PUBLISH, Admin::COMPLIANCE_OVERRIDE];
@@ -119,7 +120,7 @@ class ComplianceHardeningTest extends TestCase
             'item_key' => 'unknown-item', 'reference_number' => 'X', 'issuing_authority' => 'Y',
         ])->assertSessionHasErrors('item_key');
 
-        $path = UploadedFile::fake()->create('permit.pdf', 20, 'application/pdf')->storeAs('compliance-evidence/' . self::EVENT, 'permit.pdf', 'local');
+        $path = UploadedFile::fake()->create('permit.pdf', 20, 'application/pdf')->storeAs('compliance-evidence/'.self::EVENT, 'permit.pdf', 'local');
         $evidence = $this->evidence(['document_path' => $path, 'document_name' => 'permit.pdf', 'document_mime' => 'application/pdf']);
         Storage::disk('local')->assertExists($path);
         Storage::disk('public')->assertMissing($path);
@@ -227,7 +228,7 @@ class ComplianceHardeningTest extends TestCase
     {
         $reviewer = $this->user('idreview@example.test', 'admin', ['can_access_identity_documents' => true]);
         $verification = HostIdentityVerification::where('user_id', $this->host->id)->firstOrFail();
-        RateLimiter::clear('identity:' . $reviewer->id);
+        RateLimiter::clear('identity:'.$reviewer->id);
 
         for ($i = 0; $i < 10; $i++) {
             $this->actingAs($reviewer)->post(route('admin.host-verification.status', $verification->id), ['status' => 'not-a-status'])->assertSessionHasErrors('status');
@@ -246,7 +247,7 @@ class ComplianceHardeningTest extends TestCase
         $this->assertTrue($policy->acknowledgements()->where('policy_acceptances.user_id', $this->host->id)->exists());
 
         // A person with acknowledgement records cannot be hard-deleted from under them.
-        $this->expectException(\Illuminate\Database\QueryException::class);
+        $this->expectException(QueryException::class);
         DB::table('users')->where('id', $this->host->id)->delete();
     }
 }

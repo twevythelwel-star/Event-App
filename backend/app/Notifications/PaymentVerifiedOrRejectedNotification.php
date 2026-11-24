@@ -12,7 +12,9 @@ class PaymentVerifiedOrRejectedNotification extends Notification implements Shou
     use Queueable;
 
     public array $orderData;
+
     public bool $isVerified;
+
     public string $idempotencyKey;
 
     public function __construct(array $orderData, bool $isVerified = true)
@@ -20,19 +22,20 @@ class PaymentVerifiedOrRejectedNotification extends Notification implements Shou
         $this->orderData = $orderData;
         $this->isVerified = $isVerified;
         $statusKey = $isVerified ? 'verified' : 'rejected';
-        $this->idempotencyKey = 'idemp_pay_' . $statusKey . '_' . ($orderData['orderNumber'] ?? uniqid());
+        $this->idempotencyKey = 'idemp_pay_'.$statusKey.'_'.($orderData['orderNumber'] ?? uniqid());
         $this->onQueue(config('queue.names.notifications'));
     }
 
     public function via(object $notifiable): array
     {
         $channels = [];
-        if (!empty($notifiable->email ?? $this->orderData['customerEmail'] ?? null)) {
+        if (! empty($notifiable->email ?? $this->orderData['customerEmail'] ?? null)) {
             $channels[] = 'mail';
         }
-        if (!empty($notifiable->phone ?? $this->orderData['customerPhone'] ?? null)) {
+        if (! empty($notifiable->phone ?? $this->orderData['customerPhone'] ?? null)) {
             $channels[] = 'sms';
         }
+
         return $channels ?: ['mail'];
     }
 
@@ -41,7 +44,7 @@ class PaymentVerifiedOrRejectedNotification extends Notification implements Shou
         $customerName = $this->orderData['customerName'] ?? 'Valued Customer';
         $orderNumber = $this->orderData['orderNumber'] ?? 'N/A';
         $ticketCode = $this->orderData['ticketCode'] ?? 'TCK-SAMPLE';
-        $ticketUrl = $this->orderData['ticketUrl'] ?? url('/tickets/' . $ticketCode);
+        $ticketUrl = $this->orderData['ticketUrl'] ?? url('/tickets/'.$ticketCode);
         $rejectReason = $this->orderData['rejectionReason'] ?? 'Transfer reference could not be matched with bank ledger statement.';
 
         if ($this->isVerified) {
@@ -51,7 +54,7 @@ class PaymentVerifiedOrRejectedNotification extends Notification implements Shou
                 ->greeting("Great news, {$customerName}!")
                 ->line("Your payment for **Order #{$orderNumber}** has been **verified and approved** by the organizer.")
                 ->line("Your official digital ticket **#{$ticketCode}** is now **ACTIVE**.")
-                ->line("Please present this digital ticket QR code at the event gate or kitchen counter to redeem your meals.")
+                ->line('Please present this digital ticket QR code at the event gate or kitchen counter to redeem your meals.')
                 ->action('Open Digital Ticket & QR Code', $ticketUrl)
                 ->line('Keep this ticket safe. We look forward to serving you!')
                 ->salutation('Warm regards, Event Management');
@@ -62,8 +65,8 @@ class PaymentVerifiedOrRejectedNotification extends Notification implements Shou
                 ->greeting("Hello {$customerName},")
                 ->line("The organizer was unable to verify your payment for **Order #{$orderNumber}**.")
                 ->line("**Reason provided:** {$rejectReason}")
-                ->line("Your digital ticket remains unissued or on hold until valid payment is confirmed.")
-                ->action('Resubmit Payment Proof', url('/orders/' . $orderNumber . '/submit-transfer'))
+                ->line('Your digital ticket remains unissued or on hold until valid payment is confirmed.')
+                ->action('Resubmit Payment Proof', url('/orders/'.$orderNumber.'/submit-transfer'))
                 ->line('If you believe this was an error, please click the button above to upload updated reference proof or contact the organizer.')
                 ->salutation('Event Verification Team');
         }
@@ -73,7 +76,7 @@ class PaymentVerifiedOrRejectedNotification extends Notification implements Shou
     {
         $orderNumber = $this->orderData['orderNumber'] ?? 'N/A';
         $ticketCode = $this->orderData['ticketCode'] ?? 'TCK-SAMPLE';
-        $ticketUrl = $this->orderData['ticketUrl'] ?? url('/tickets/' . $ticketCode);
+        $ticketUrl = $this->orderData['ticketUrl'] ?? url('/tickets/'.$ticketCode);
         $rejectionReason = $this->orderData['rejectionReason'] ?? 'Payment could not be confirmed';
 
         if ($this->isVerified) {
@@ -85,7 +88,7 @@ class PaymentVerifiedOrRejectedNotification extends Notification implements Shou
         } else {
             return [
                 'to' => $notifiable->phone ?? $this->orderData['customerPhone'],
-                'message' => "Order #{$orderNumber} payment could not be verified ({$rejectionReason}). Please resubmit reference or contact organizer: " . url('/orders/' . $orderNumber),
+                'message' => "Order #{$orderNumber} payment could not be verified ({$rejectionReason}). Please resubmit reference or contact organizer: ".url('/orders/'.$orderNumber),
                 'idempotency_key' => $this->idempotencyKey,
             ];
         }

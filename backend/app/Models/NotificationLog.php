@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class NotificationLog extends Model
 {
-    use HasFactory, HasUuids, BelongsToTenant;
+    use BelongsToTenant, HasFactory, HasUuids;
 
     protected $table = 'notification_logs';
 

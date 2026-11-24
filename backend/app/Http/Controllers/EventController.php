@@ -2,18 +2,50 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AccountType;
 use App\Http\Requests\StoreEventRequest;
 use App\Http\Requests\UploadFlyerRequest;
+use App\Models\Affiliate;
 use App\Models\Event;
+use App\Models\EventQrCode;
+use App\Models\EventReview;
+use App\Models\HostPaymentPolicy;
+use App\Models\MenuItem;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Organizer;
+use App\Models\OrganizerFollow;
+use App\Models\SavedEvent;
 use App\Models\TargetMarket;
 use App\Models\UsState;
+use App\Services\AuditLogService;
+use App\Services\Checkout\DiscountService;
+use App\Services\Checkout\PaymentOptions;
+use App\Services\Checkout\TicketTierCatalog;
+use App\Services\Compliance\EventComplianceService;
+use App\Services\Discovery\EventSearchService;
+use App\Services\EventManagementService;
+use App\Services\EventQr\EventQrService;
+use App\Services\Events\EventDetails;
+use App\Services\Events\EventMediaService;
 use App\Services\LocationAddressNormalizer;
+use App\Services\Notifications\NotificationService;
+use App\Services\Pricing\ChargeCalculator;
 use App\Services\TenantContext;
+use App\Support\Currency;
+use App\Support\EventListing;
+use App\Support\GeneratedFlyer;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class EventController extends Controller
 {
@@ -23,38 +55,18 @@ class EventController extends Controller
      */
     public function index(Request $request): mixed
     {
-        if (config('events.require_login_for_browsing', false) && !auth()->check()) {
+        if (config('events.require_login_for_browsing', false) && ! auth()->check()) {
             if ($request->wantsJson()) {
                 return response()->json(['error' => 'Authentication required: Please sign in to browse events.'], 401);
             }
+
             return redirect()->guest(route('login'))->with('error', 'Please sign in to browse events.');
         }
 
-        // Soonest first; events without a machine-readable date go last.
-        // Public discovery: every organizer's published events (the signed-in user's own organizer scope must not
-        // narrow it), and never drafts, unpublished or cancelled events. Soonest first; undated events last.
-        $query = Event::allTenants()->with(['menuItems' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order')])
-            ->where('status', 'published')
-            ->where('visibility', 'public')
-            ->where(fn ($q) => $q->whereNull('event_date_iso')->orWhereDate('event_date_iso', '>=', now()->toDateString()));
-        if ($request->filled('q')) {
-            $term = '%'.mb_strtolower(trim((string) $request->query('q'))).'%';
-            $query->where(fn ($q) => $q->whereRaw('LOWER(title) LIKE ?', [$term])
-                ->orWhereRaw('LOWER(COALESCE(category, \'\')) LIKE ?', [$term])
-                ->orWhereRaw('LOWER(COALESCE(city, \'\')) LIKE ?', [$term]));
-        }
-        // A kind of event, or a group of kinds (the homepage collections), as the host declared it.
-        if ($request->filled('kind')) {
-            $kind = (string) $request->query('kind');
-            $subjects = \App\Services\PhotoLibrary::subjects();
-            $keys = array_key_exists($kind, $subjects) ? [$kind] : array_keys(array_filter($subjects, fn ($s) => $s['group'] === $kind));
-            $query->whereIn('photo_subject', $keys ?: ['__none__']);
-        }
-        $perPage = min(48, max(12, (int) $request->query('per_page', 24)));
-        $events = $query->orderByRaw('event_date_iso IS NULL')->orderBy('event_date_iso')->orderBy('start_time')
-            ->paginate($perPage)->withQueryString();
-        $events->setCollection($events->getCollection()
-            ->reject(fn (Event $event) => \App\Support\EventListing::hasEnded($event))->values());
+        // Server-side faceted search: every filter runs in SQL (or the PHP price pipeline)
+        // against the full catalog, and the chosen filters stay in the URL via withQueryString.
+        $result = app(EventSearchService::class)->search($request);
+        $events = $result['paginator'];
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -64,28 +76,64 @@ class EventController extends Controller
                     'prev' => $events->previousPageUrl(), 'next' => $events->nextPageUrl()],
                 'meta' => ['current_page' => $events->currentPage(), 'last_page' => $events->lastPage(),
                     'per_page' => $events->perPage(), 'total' => $events->total()],
+                'facets' => $result['facets'],
+                'filters' => $result['filters'],
             ]);
         }
+
+        $savedEventIds = $request->user()
+            ? SavedEvent::where('user_id', $request->user()->id)
+                ->whereIn('event_id', $events->getCollection()->pluck('id'))
+                ->pluck('event_id')
+            : collect();
 
         return view('events.index', [
             'events' => $events,
             'states' => UsState::where('is_enabled', true)->orderBy('name')->get(),
             'markets' => TargetMarket::where('is_enabled', true)->orderBy('city')->get(),
+            'facets' => $result['facets'],
+            'filters' => $result['filters'],
+            'savedEventIds' => $savedEventIds,
+            'stock' => $result['stock'] ?? [],
         ]);
+    }
+
+    /** Type-ahead suggestions for the discovery search box (public JSON). */
+    public function suggest(Request $request): JsonResponse
+    {
+        $data = $request->validate(['q' => ['required', 'string', 'min:2', 'max:120']]);
+        $out = app(EventSearchService::class)->suggestions($data['q']);
+
+        return response()->json([
+            'events' => collect($out['events'])->map(fn ($e) => [
+                'id' => $e->id, 'title' => $e->title, 'city' => $e->city, 'state' => $e->state_code,
+                'url' => route('events.show', $e->id),
+            ])->values(),
+            'categories' => $out['categories']->map(fn ($c) => ['label' => $c->label, 'count' => (int) $c->count])->values(),
+            'cities' => $out['cities']->map(fn ($c) => ['label' => $c->label, 'state' => $c->state_code, 'count' => (int) $c->count])->values(),
+        ]);
+    }
+
+    /** Search analytics for administrators: top terms, zero-result queries, totals. */
+    public function searchAnalytics(Request $request): JsonResponse
+    {
+        $days = min(365, max(1, (int) $request->query('days', 30)));
+
+        return response()->json(app(EventSearchService::class)->analytics($days));
     }
 
     /**
      * The typographic flyer shown for an event without uploaded artwork. Only published events are drawn;
      * anything else gets the plain placeholder, so a draft's name is never exposed through this URL.
      */
-    public function generatedFlyer(string $id): \Illuminate\Http\Response|\Symfony\Component\HttpFoundation\BinaryFileResponse
+    public function generatedFlyer(string $id): Response|BinaryFileResponse
     {
         $event = Event::allTenants()->whereKey($id)->where('status', 'published')->where('visibility', '!=', 'private')->first();
-        if (!$event) {
+        if (! $event) {
             return response()->file(public_path('images/event-placeholder.svg'), ['Content-Type' => 'image/svg+xml']);
         }
 
-        return response(\App\Support\GeneratedFlyer::svg($event), 200, [
+        return response(GeneratedFlyer::svg($event), 200, [
             'Content-Type' => 'image/svg+xml',
             'Cache-Control' => 'public, max-age=600',
             'X-Content-Type-Options' => 'nosniff',
@@ -101,21 +149,21 @@ class EventController extends Controller
         $event = $this->managedEvent($request, $id);
 
         // Everything below is read from the event's own configuration; ordering itself happens in CheckoutController.
-        $currency = $event->currency ?: \App\Support\Currency::defaultCode();
-        $tiers = \App\Services\Checkout\TicketTierCatalog::sellable($event);
+        $currency = $event->currency ?: Currency::defaultCode();
+        $tiers = TicketTierCatalog::sellable($event);
         $menu = $event->menuItems->where('is_active', true)->sortBy('sort_order')->values();
-        $availability = \App\Support\EventListing::availability($event);
-        $fromPriceText = \App\Support\EventListing::fromPriceText($event);
+        $availability = EventListing::availability($event);
+        $fromPriceText = EventListing::fromPriceText($event);
         $canOrder = in_array($availability['key'], ['on_sale', 'food'], true)
             || ($event->isOrderingAllowed() && $menu->isNotEmpty() && $event->supports_food_ordering);
 
         // Accepted payment methods: names only. Account details are shown on the customer's own order.
-        $paymentMethods = \App\Services\Checkout\PaymentOptions::forEvent($event);
-        $chargeRules = (new \App\Services\Pricing\ChargeCalculator())->applicableRules($event);
+        $paymentMethods = PaymentOptions::forEvent($event);
+        $chargeRules = (new ChargeCalculator)->applicableRules($event);
         $packagingFeeMinor = $menu->isNotEmpty() ? (int) $event->packaging_fee_minor : 0;
-        $policy = \App\Models\HostPaymentPolicy::where('organizer_id', $event->organizer_id)->first();
+        $policy = HostPaymentPolicy::where('organizer_id', $event->organizer_id)->first();
 
-        $qr = \App\Models\EventQrCode::where('event_id', $event->id)->first();
+        $qr = EventQrCode::where('event_id', $event->id)->first();
         $eventQr = $qr && $qr->isReady()
             ? ['image' => route('event-qr.public', $qr->public_code), 'link' => route('event-qr.resolve', $qr->public_code)]
             : null;
@@ -130,18 +178,19 @@ class EventController extends Controller
      */
     public function show(Request $request, string $id): mixed
     {
-        if (config('events.require_login_for_browsing', false) && !auth()->check()) {
+        if (config('events.require_login_for_browsing', false) && ! auth()->check()) {
             if ($request->wantsJson()) {
                 return response()->json(['error' => 'Authentication required: Please sign in to view this event.'], 401);
             }
+
             return redirect()->guest(route('login'))->with('error', 'Please sign in to view this event.');
         }
 
-        $event = Event::with(['menuItems', 'mediaItems', 'performers'])->findOrFail($id);
+        $event = Event::with(['menuItems', 'mediaItems', 'performers', 'venueAreas', 'translations'])->findOrFail($id);
         // A promoter's link (?ref=CODE): remember them for this buyer's session, so their sale is credited.
         if ($request->filled('ref')) {
-            $affiliate = \App\Models\Affiliate::where('event_id', $event->id)->where('is_active', true)
-                ->where('code', \App\Services\Checkout\DiscountService::normalize((string) $request->query('ref')))->first();
+            $affiliate = Affiliate::where('event_id', $event->id)->where('is_active', true)
+                ->where('code', DiscountService::normalize((string) $request->query('ref')))->first();
             if ($affiliate) {
                 $request->session()->put("affiliate.{$event->id}", $affiliate->id);
             }
@@ -149,7 +198,7 @@ class EventController extends Controller
 
         // Only published events are public. Draft, unpublished and cancelled events are visible to the people
         // who manage them, and behave as not found for everyone else (including via an event QR short link).
-        if (($event->status !== 'published' || $event->visibility === 'private') && !$this->canManage($request, $event)) {
+        if (($event->status !== 'published' || $event->visibility === 'private') && ! $this->canManage($request, $event)) {
             abort(404);
         }
 
@@ -164,32 +213,119 @@ class EventController extends Controller
         }
 
         // Everything below is read from the event's own configuration; ordering itself happens in CheckoutController.
-        $currency = $event->currency ?: \App\Support\Currency::defaultCode();
-        $tiers = \App\Services\Checkout\TicketTierCatalog::sellable($event);
+        $currency = $event->currency ?: Currency::defaultCode();
+        $tiers = TicketTierCatalog::sellable($event);
         $menu = $event->menuItems->where('is_active', true)->sortBy('sort_order')->values();
-        $availability = \App\Support\EventListing::availability($event);
-        $fromPriceText = \App\Support\EventListing::fromPriceText($event);
+        $availability = EventListing::availability($event);
+        $fromPriceText = EventListing::fromPriceText($event);
         $canOrder = in_array($availability['key'], ['on_sale', 'food'], true)
             || ($event->isOrderingAllowed() && $menu->isNotEmpty() && $event->supports_food_ordering);
 
         // Accepted payment methods: names only. Account details are shown on the customer's own order.
-        $paymentMethods = \App\Services\Checkout\PaymentOptions::forEvent($event);
-        $chargeRules = (new \App\Services\Pricing\ChargeCalculator())->applicableRules($event);
+        $paymentMethods = PaymentOptions::forEvent($event);
+        $chargeRules = (new ChargeCalculator)->applicableRules($event);
         $packagingFeeMinor = $menu->isNotEmpty() ? (int) $event->packaging_fee_minor : 0;
-        $policy = \App\Models\HostPaymentPolicy::where('organizer_id', $event->organizer_id)->first();
+        $policy = HostPaymentPolicy::where('organizer_id', $event->organizer_id)->first();
 
-        $qr = \App\Models\EventQrCode::where('event_id', $event->id)->first();
+        // Remember this view for the homepage "Picked for you" rail (guests included — it is
+        // session-scoped, never shared between visitors).
+        $recentIds = collect($request->session()->get('recently_viewed', []))
+            ->reject(fn ($id) => (string) $id === (string) $event->id)
+            ->prepend((string) $event->id)->take(12)->values()->all();
+        $request->session()->put('recently_viewed', $recentIds);
+
+        // Related events: same category or same city first, then soonest upcoming. Bounded query.
+        $relatedQuery = Event::allTenants()->with(['menuItems' => fn ($q) => $q->where('is_active', true)])
+            ->where('status', 'published')->where('visibility', 'public')->whereKeyNot($event->id)
+            ->where(fn ($q) => $q->whereNull('event_date_iso')->orWhereDate('event_date_iso', '>=', now()->toDateString()));
+        if ($event->category || $event->city) {
+            $relatedQuery->where(function ($q) use ($event) {
+                if ($event->category) {
+                    $q->where('category', $event->category);
+                }
+                if ($event->city) {
+                    $q->orWhereRaw('LOWER(city) = ?', [mb_strtolower((string) $event->city)]);
+                }
+            });
+        }
+        $relatedEvents = $relatedQuery
+            ->orderByRaw('event_date_iso IS NULL')->orderBy('event_date_iso')->limit(12)->get()
+            ->reject(fn (Event $related) => EventListing::hasEnded($related))
+            ->sortBy(fn (Event $related) => ($event->category && $related->category === $event->category ? 0 : 2)
+                + (mb_strtolower((string) $related->city) === mb_strtolower((string) $event->city) ? 0 : 1))
+            ->take(4)->values();
+
+        if ($relatedEvents->isEmpty()) {
+            $relatedEvents = Event::allTenants()->with(['menuItems' => fn ($q) => $q->where('is_active', true)])
+                ->where('status', 'published')->where('visibility', 'public')->whereKeyNot($event->id)
+                ->where(fn ($q) => $q->whereNull('event_date_iso')->orWhereDate('event_date_iso', '>=', now()->toDateString()))
+                ->orderByRaw('event_date_iso IS NULL')->orderBy('event_date_iso')->limit(4)->get()
+                ->reject(fn (Event $related) => EventListing::hasEnded($related))->values();
+        }
+
+        $qr = EventQrCode::where('event_id', $event->id)->first();
         $eventQr = $qr && $qr->isReady() && $event->status === 'published'
             ? ['image' => route('event-qr.public', $qr->public_code), 'link' => route('event-qr.resolve', $qr->public_code)]
             : null;
 
+        // Reviews: public aggregate + latest visible reviews, plus whether this
+        // signed-in customer can leave one (settled order) and their own review.
+        $ratingSummary = $event->ratingSummary();
+        $visibleReviews = EventReview::where('event_id', $event->id)->where('is_visible', true)
+            ->with('user:id,name')->latest('created_at')->limit(6)->get();
+        $reviewData = ['can_review' => false, 'existing' => null];
+        $followingOrganizer = false;
+        if ($request->user()) {
+            $reviewData['can_review'] = Order::allTenants()->where('event_id', $event->id)
+                ->where('user_id', $request->user()->id)
+                ->whereIn('status', ['paid', 'partially_paid', 'confirmed', 'completed'])->exists();
+            $reviewData['existing'] = EventReview::where('event_id', $event->id)
+                ->where('user_id', $request->user()->id)->first();
+            $followingOrganizer = OrganizerFollow::where('user_id', $request->user()->id)
+                ->where('organizer_id', $event->organizer_id)->exists();
+        }
+
+        // Fundraising progress: donation (custom-amount) line totals on settled orders.
+        $fundraising = null;
+        if ($event->fundraising_goal_minor) {
+            $raisedMinor = (int) OrderItem::whereNotNull('custom_donation_amount')
+                ->whereHas('order', fn ($q) => $q->allTenants()->where('event_id', $event->id)
+                    ->whereIn('status', ['paid', 'partially_paid', 'confirmed', 'completed']))
+                ->sum('line_total_minor');
+            $fundraising = ['raised_minor' => $raisedMinor, 'goal_minor' => (int) $event->fundraising_goal_minor];
+        }
+
+        // Structured parking zones drawn on the venue plan (kind = parking).
+        $parkingAreas = $event->venueAreas->where('kind', 'parking')->values();
+
+        // Translated content: ?lang= must match a language declared on the event
+        // that also has a saved translation; fields overlay the originals in memory.
+        $activeLang = null;
+        $translationLangs = collect($event->languages ?? [])
+            ->map(fn ($l) => Str::lower(trim((string) $l)))->filter()->unique()->values();
+        $availableTranslations = $event->translations
+            ->filter(fn ($t) => $translationLangs->contains(Str::lower($t->locale)))
+            ->keyBy(fn ($t) => Str::lower($t->locale));
+        $requestedLang = Str::lower(trim((string) $request->query('lang')));
+        if ($requestedLang !== '' && $availableTranslations->has($requestedLang)) {
+            $t = $availableTranslations->get($requestedLang);
+            foreach (['title', 'summary', 'description', 'venue_instructions'] as $field) {
+                if (filled($t->{$field})) {
+                    $event->{$field} = $t->{$field};
+                }
+            }
+            $activeLang = $requestedLang;
+        }
+
         return view('events.show', compact('event', 'tiers', 'menu', 'currency', 'availability', 'fromPriceText', 'canOrder',
-            'paymentMethods', 'chargeRules', 'packagingFeeMinor', 'policy', 'eventQr'));
+            'paymentMethods', 'chargeRules', 'packagingFeeMinor', 'policy', 'eventQr', 'relatedEvents',
+            'ratingSummary', 'visibleReviews', 'reviewData', 'followingOrganizer', 'fundraising', 'parkingAreas',
+            'activeLang', 'availableTranslations'));
     }
 
     private function canManage(Request $request, Event $event): bool
     {
-        if (!$request->user()) {
+        if (! $request->user()) {
             return false;
         }
 
@@ -197,7 +333,7 @@ class EventController extends Controller
             $this->managedEvent($request, (string) $event->id);
 
             return true;
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+        } catch (ModelNotFoundException) {
             return false;
         }
     }
@@ -209,11 +345,11 @@ class EventController extends Controller
     private function managedEvent(Request $request, string $id): Event
     {
         $user = $request->user();
-        if (!$user) {
+        if (! $user) {
             abort(404);
         }
 
-        return app(\App\Services\EventManagementService::class)->findEvent($user, $id);
+        return app(EventManagementService::class)->findEvent($user, $id);
     }
 
     /**
@@ -222,7 +358,7 @@ class EventController extends Controller
      */
     private function organizerForNewEvent(Request $request): ?string
     {
-        $manageable = app(\App\Services\EventManagementService::class)->manageableOrganizerIds($request->user());
+        $manageable = app(EventManagementService::class)->manageableOrganizerIds($request->user());
         $active = TenantContext::id();
 
         if ($manageable === null) {
@@ -230,7 +366,7 @@ class EventController extends Controller
             // create form; the choice must be an existing organizer.
             $chosen = (string) $request->input('organizer_id', '');
 
-            return $active ?? ($chosen !== '' && \App\Models\Organizer::whereKey($chosen)->exists() ? $chosen : null);
+            return $active ?? ($chosen !== '' && Organizer::whereKey($chosen)->exists() ? $chosen : null);
         }
         if ($active !== null && $manageable->contains($active)) {
             return $active;
@@ -246,10 +382,11 @@ class EventController extends Controller
     public function create(Request $request): mixed
     {
         $user = $request->user();
-        if ($user && !$user->hasRole(\App\Enums\AccountType::EVENT_HOST) && !$user->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN)) {
+        if ($user && ! $user->hasRole(AccountType::EVENT_HOST) && ! $user->hasRole(AccountType::SYSTEM_ADMIN)) {
             if ($request->wantsJson()) {
                 return response()->json(['error' => 'Forbidden: You must be an approved Event Host to create events.'], 403);
             }
+
             return redirect()->route('host.apply')->with('error', 'You must apply and be approved as an Event Host to create events.');
         }
 
@@ -261,7 +398,7 @@ class EventController extends Controller
         }
 
         if ($request->filled('draft')) {
-            $draft = app(\App\Services\EventManagementService::class)->findEvent($user, (string) $request->query('draft'));
+            $draft = app(EventManagementService::class)->findEvent($user, (string) $request->query('draft'));
             abort_unless($draft->status === 'draft', 404);
             $draft->load(['menuItems' => fn ($query) => $query->withoutGlobalScopes()->orderBy('sort_order')]);
         }
@@ -279,7 +416,7 @@ class EventController extends Controller
     public function autosave(Request $request): JsonResponse
     {
         $user = $request->user();
-        abort_unless($user && ($user->hasRole(\App\Enums\AccountType::EVENT_HOST) || $user->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN)), 403);
+        abort_unless($user && ($user->hasRole(AccountType::EVENT_HOST) || $user->hasRole(AccountType::SYSTEM_ADMIN)), 403);
         $data = $request->validate([
             'ticket_tiers_submitted' => ['sometimes', 'boolean'],
             'title' => ['nullable', 'string', 'max:255'],
@@ -288,14 +425,14 @@ class EventController extends Controller
             'description' => ['nullable', 'string', 'max:5000'],
             'category' => ['nullable', 'string', 'max:128'],
             'traditions' => ['nullable', 'array', 'max:4'],
-            'traditions.*' => ['string', \Illuminate\Validation\Rule::in(array_keys((array) config('traditions', [])))],
+            'traditions.*' => ['string', Rule::in(array_keys((array) config('traditions', [])))],
             'event_date_iso' => ['nullable', 'date_format:Y-m-d'],
             'date_str' => ['nullable', 'string', 'max:128'],
             'time_str' => ['nullable', 'string', 'max:128'],
-            'timezone' => ['nullable', \Illuminate\Validation\Rule::in(LocationAddressNormalizer::supportedTimezones())],
+            'timezone' => ['nullable', Rule::in(LocationAddressNormalizer::supportedTimezones())],
             'venue_name' => ['nullable', 'string', 'max:255'], 'street_address' => ['nullable', 'string', 'max:255'],
             'venue_building_name' => ['nullable', 'string', 'max:180'], 'city' => ['nullable', 'string', 'max:120'],
-            'state_code' => ['nullable', 'string', 'size:2', \Illuminate\Validation\Rule::exists('us_states', 'code')->where('is_enabled', true)], 'zip_code' => ['nullable', 'regex:/^\d{5}(?:-\d{4})?$/'],
+            'state_code' => ['nullable', 'string', 'size:2', Rule::exists('us_states', 'code')->where('is_enabled', true)], 'zip_code' => ['nullable', 'regex:/^\d{5}(?:-\d{4})?$/'],
             'organizer_name' => ['nullable', 'string', 'max:255'], 'organizer_phone' => ['nullable', 'string', 'max:32'],
             'organizer_whatsapp' => ['nullable', 'string', 'max:32'], 'organizer_email' => ['nullable', 'email', 'max:255'],
             'advance_order_deadline' => ['nullable', 'date'], 'packaging_fee_usd' => ['nullable', 'numeric', 'min:0'],
@@ -312,8 +449,8 @@ class EventController extends Controller
         if ($organizerId === null) {
             return response()->json(['message' => 'Choose an organizer context before saving this draft.'], 422);
         }
-        if (!filled($eventData['slug'] ?? null) && filled($eventData['title'] ?? null)) {
-            $eventData['slug'] = Str::slug($eventData['title']) . '-' . Str::lower(Str::random(6));
+        if (! filled($eventData['slug'] ?? null) && filled($eventData['title'] ?? null)) {
+            $eventData['slug'] = Str::slug($eventData['title']).'-'.Str::lower(Str::random(6));
         }
 
         $title = trim((string) ($data['title'] ?? ''));
@@ -334,7 +471,7 @@ class EventController extends Controller
         }
         $key = $request->input('creation_key');
         $event = $this->eventForCreationKey($organizerId, is_string($key) ? $key : null)
-            ?? app(\App\Services\EventManagementService::class)->createEvent($user, $eventData + ['creation_key' => is_string($key) ? $key : null]);
+            ?? app(EventManagementService::class)->createEvent($user, $eventData + ['creation_key' => is_string($key) ? $key : null]);
 
         return response()->json(['saved' => true, 'event_id' => $event->id, 'resume_url' => route('events.create', ['draft' => $event->id]), 'edit_url' => route('events.edit', $event->id), 'saved_at' => now()->toIso8601String()], 201);
     }
@@ -355,7 +492,7 @@ class EventController extends Controller
 
         // Only managers reach this screen (managedEvent). ensureFor() also creates the QR identity for events
         // made before QR codes existed.
-        $qrService = app(\App\Services\EventQr\EventQrService::class);
+        $qrService = app(EventQrService::class);
         $qr = $qrService->ensureFor($event);
         $qrDestination = $qrService->destinationUrl($qr);
 
@@ -375,10 +512,11 @@ class EventController extends Controller
     public function store(StoreEventRequest $request): mixed
     {
         $user = $request->user() ?? (function_exists('auth') ? auth()->user() : null);
-        if ($user && !$user->hasRole(\App\Enums\AccountType::EVENT_HOST) && !$user->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN)) {
+        if ($user && ! $user->hasRole(AccountType::EVENT_HOST) && ! $user->hasRole(AccountType::SYSTEM_ADMIN)) {
             if ($request->wantsJson()) {
                 return response()->json(['error' => 'Forbidden: You must be an approved Event Host to create events.'], 403);
             }
+
             return redirect()->route('host.apply')->with('error', 'You must apply and be approved as an Event Host to create events.');
         }
 
@@ -427,25 +565,27 @@ class EventController extends Controller
         }
 
         if (empty($validated['slug'])) {
-            $validated['slug'] = Str::slug($validated['title']) . '-' . Str::random(6);
+            $validated['slug'] = Str::slug($validated['title']).'-'.Str::random(6);
         }
 
         // The event, its ticket types, starter menu items and catalog links are created together or not at all.
         // Creating an event from the form always needs its own Event Compliance acknowledgement.
         try {
-            app(\App\Services\Compliance\EventComplianceService::class)->assertComplete($validated);
-            $event = DB::transaction(fn () => app(\App\Services\EventManagementService::class)->createEvent($user, $validated));
+            app(EventComplianceService::class)->assertComplete($validated);
+            $event = DB::transaction(fn () => app(EventManagementService::class)->createEvent($user, $validated));
         } catch (\InvalidArgumentException $e) {
             if ($request->wantsJson()) {
                 return response()->json(['error' => $e->getMessage()], 422);
             }
+
             return back()->withInput()->withErrors(['compliance' => $e->getMessage()]);
-        } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
+        } catch (UniqueConstraintViolationException $e) {
             // Two submissions of the same form raced; the other one created the event.
             $existing = $this->eventForCreationKey($organizerId, $validated['creation_key'] ?? null);
             if ($existing === null) {
                 throw $e;
             }
+
             return redirect()->route('events.edit', $existing->id)->with('status', "'{$existing->title}' was already saved. You're editing it now.");
         }
 
@@ -458,24 +598,24 @@ class EventController extends Controller
         $publishProblem = null;
         if ($requestedStatus === 'published') {
             try {
-                $event = app(\App\Services\EventManagementService::class)->setStatus($user, $event->id, 'published');
+                $event = app(EventManagementService::class)->setStatus($user, $event->id, 'published');
             } catch (\InvalidArgumentException $exception) {
                 $publishProblem = $exception->getMessage();
             }
         }
-        if ($flyerProblem !== null && $publishProblem === null && !$request->wantsJson()) {
+        if ($flyerProblem !== null && $publishProblem === null && ! $request->wantsJson()) {
             return redirect()->route('events.edit', $event->id)
                 ->with('error', "'{$event->title}' is saved, but the flyer was not: {$flyerProblem}");
         }
 
         // Every new event gets its promotional QR identity and artwork. Failure here never fails the event:
         // the identity is kept as "failed" and the host can retry from the event screen.
-        app(\App\Services\EventQr\EventQrService::class)->ensureFor($event);
+        app(EventQrService::class)->ensureFor($event);
 
         if ($request->wantsJson()) {
             return response()->json([
                 'success' => true,
-                'message' => $publishProblem ? 'Event saved as a draft. ' . $publishProblem : 'Event created successfully',
+                'message' => $publishProblem ? 'Event saved as a draft. '.$publishProblem : 'Event created successfully',
                 'data' => $event,
             ], 201);
         }
@@ -493,7 +633,7 @@ class EventController extends Controller
     /** The event a create form with this key already made for the organizer, if any. */
     private function eventForCreationKey(?string $organizerId, ?string $key): ?Event
     {
-        if (!$organizerId || !$key || !Str::isUuid($key)) {
+        if (! $organizerId || ! $key || ! Str::isUuid($key)) {
             return null;
         }
 
@@ -506,16 +646,16 @@ class EventController extends Controller
     public function review(Request $request, string $id): mixed
     {
         $event = $this->managedEvent($request, $id);
-        $issues = app(\App\Services\EventManagementService::class)->publicationReadiness($event, $request->user());
-        $menu = \App\Models\MenuItem::withoutGlobalScopes()->where('event_id', $event->id)->whereNull('deleted_at')->where('is_active', true)->get();
+        $issues = app(EventManagementService::class)->publicationReadiness($event, $request->user());
+        $menu = MenuItem::withoutGlobalScopes()->where('event_id', $event->id)->whereNull('deleted_at')->where('is_active', true)->get();
 
         return view('events.review', [
             'event' => $event,
             'issues' => $issues,
             'blocking' => array_values(array_filter($issues, fn ($i) => $i['critical'])),
-            'suggestions' => array_values(array_filter($issues, fn ($i) => !$i['critical'])),
-            'sections' => \App\Services\EventManagementService::READINESS_SECTIONS,
-            'tiers' => \App\Services\Checkout\TicketTierCatalog::sellable($event),
+            'suggestions' => array_values(array_filter($issues, fn ($i) => ! $i['critical'])),
+            'sections' => EventManagementService::READINESS_SECTIONS,
+            'tiers' => TicketTierCatalog::sellable($event),
             'itemCount' => $menu->reject(fn ($m) => $m->isPackage())->count(),
             'packageCount' => $menu->filter(fn ($m) => $m->isPackage())->count(),
         ]);
@@ -527,7 +667,7 @@ class EventController extends Controller
     public function update(StoreEventRequest $request, string $id): mixed
     {
         $event = $this->managedEvent($request, $id);
-        $before = $event->only(\App\Services\Notifications\NotificationService::EVENT_NOTICE_FIELDS);
+        $before = $event->only(NotificationService::EVENT_NOTICE_FIELDS);
         $location = [
             'street_address' => $event->street_address,
             'venue_building_name' => $event->venue_building_name,
@@ -561,20 +701,20 @@ class EventController extends Controller
         if ($request->boolean('ticket_tiers_submitted')) {
             // Through the management service, which checks the tiers and audits the change.
             try {
-                app(\App\Services\EventManagementService::class)->updateEvent($request->user(), $event->id, [
+                app(EventManagementService::class)->updateEvent($request->user(), $event->id, [
                     'ticket_tiers' => self::tiersFromForm((array) $request->validated('ticket_tiers', []), (array) ($event->ticket_tiers ?? []), $event->timezone),
                     'currency' => $changes['currency'] ?? $event->currency,
                 ]);
             } catch (\InvalidArgumentException $e) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['ticket_tiers' => $e->getMessage()]);
+                throw ValidationException::withMessages(['ticket_tiers' => $e->getMessage()]);
             }
             $event->refresh();
         }
         // The timetable, map pin and food plan, checked together with what the event already has.
-        $changes = \App\Services\Events\EventDetails::prepare($changes, $event);
+        $changes = EventDetails::prepare($changes, $event);
         if (array_key_exists('advance_order_deadline', $changes) && filled($changes['advance_order_deadline'])) {
             // Typed in the event's own time zone, like every other time on the form.
-            $changes['advance_order_deadline'] = \Illuminate\Support\Carbon::parse($changes['advance_order_deadline'], $changes['timezone'] ?? $event->timezone)->utc();
+            $changes['advance_order_deadline'] = Carbon::parse($changes['advance_order_deadline'], $changes['timezone'] ?? $event->timezone)->utc();
         }
         // Status and ordering are never set by saving the form: publishing goes through the readiness check
         // (setStatus) and ordering through toggleOrdering, so a crafted form cannot put a draft on sale.
@@ -585,13 +725,13 @@ class EventController extends Controller
         unset($changes['country_ids'], $changes['country_ids_submitted']);
         // Checked before anything is saved: a material change to the jurisdiction, food or alcohol arrangements
         // of an acknowledged event needs the Event Compliance declarations confirmed again in the same save.
-        $compliance = app(\App\Services\Compliance\EventComplianceService::class);
+        $compliance = app(EventComplianceService::class);
         try {
             $reacknowledges = $compliance->checkUpdate($event, $changes);
             $ackContext = $compliance->materialChanges($event, $changes) !== [] ? 'event_material_change_reacknowledgement' : 'event_editing';
             DB::transaction(function () use ($event, $changes, $reacknowledges, $compliance, $request, $ackContext) {
                 $event->update($changes);
-                if ($event->allergen_disclosure_confirmed && $event->temperature_and_sanitation_confirmed && !$event->compliance_verified_at) {
+                if ($event->allergen_disclosure_confirmed && $event->temperature_and_sanitation_confirmed && ! $event->compliance_verified_at) {
                     $event->forceFill(['compliance_verified_at' => now()])->save();
                 }
                 if ($reacknowledges) {
@@ -602,17 +742,18 @@ class EventController extends Controller
             if ($request->wantsJson()) {
                 return response()->json(['error' => $e->getMessage()], 422);
             }
+
             return back()->withInput()->withErrors(['compliance' => $e->getMessage()]);
         }
         if ($countryIds !== null) {
             $event->countries()->sync($countryIds);
         }
         // Ticket holders hear when the date, time or place changes.
-        \App\Services\Notifications\NotificationService::afterEventSaved($event, $before);
+        NotificationService::afterEventSaved($event, $before);
 
         $flyerProblem = $this->storeFlyerUpload($request, $event);
         $event->refresh();
-        if ($flyerProblem !== null && !$request->wantsJson()) {
+        if ($flyerProblem !== null && ! $request->wantsJson()) {
             return redirect()->route('events.edit', $event->id)->with('error', "Your changes are saved, but the flyer was not: {$flyerProblem}");
         }
 
@@ -627,7 +768,7 @@ class EventController extends Controller
         // Asked to publish with the save: only through the readiness check.
         if ($requestedStatus === 'published' && $event->status !== 'published') {
             try {
-                app(\App\Services\EventManagementService::class)->setStatus($request->user(), $event->id, 'published');
+                app(EventManagementService::class)->setStatus($request->user(), $event->id, 'published');
             } catch (\InvalidArgumentException $e) {
                 return redirect()->route('events.review', $event->id)->with('error', "Your changes are saved, but '{$event->title}' is not ready to publish yet.");
             }
@@ -646,14 +787,14 @@ class EventController extends Controller
     {
         $event = $this->managedEvent($request, $id);
         // Only a published event can take orders; a draft is opened by publishing it, after the readiness check.
-        if (!$event->is_ordering_open && $event->status !== 'published') {
+        if (! $event->is_ordering_open && $event->status !== 'published') {
             if ($request->wantsJson()) {
                 return response()->json(['success' => false, 'error' => 'Publish the event before opening it for orders.'], 422);
             }
 
             return back()->with('error', 'Publish the event before opening it for orders.');
         }
-        $event->is_ordering_open = !$event->is_ordering_open;
+        $event->is_ordering_open = ! $event->is_ordering_open;
         $event->save();
 
         if ($request->wantsJson()) {
@@ -700,7 +841,7 @@ class EventController extends Controller
      */
     private function storeFlyerUpload(Request $request, Event $event): ?string
     {
-        if (!$request->hasFile('flyer')) {
+        if (! $request->hasFile('flyer')) {
             return null;
         }
         $crop = null;
@@ -713,7 +854,7 @@ class EventController extends Controller
         }
 
         try {
-            app(\App\Services\EventManagementService::class)->uploadFlyer(
+            app(EventMediaService::class)->uploadFlyer(
                 $request->user(), $event->id, $request->file('flyer'),
                 $request->input('flyer_alt_text') ?: $event->flyer_alt_text,
                 (int) ($request->input('flyer_position_x', $event->flyer_position_x ?? 50)),
@@ -734,7 +875,7 @@ class EventController extends Controller
     {
         $event = $this->managedEvent($request, $id);
         // The same removal as the API: the original and every variant are deleted, and the change is audited.
-        $event = app(\App\Services\EventManagementService::class)->removeFlyer($request->user(), $event->id);
+        $event = app(EventMediaService::class)->removeFlyer($request->user(), $event->id);
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -754,16 +895,16 @@ class EventController extends Controller
     {
         $event = $this->managedEvent($request, $id);
         try {
-            $event = app(\App\Services\EventManagementService::class)->setStatus($request->user(), $event->id, 'published');
+            $event = app(EventManagementService::class)->setStatus($request->user(), $event->id, 'published');
         } catch (\InvalidArgumentException $e) {
             if ($request->wantsJson()) {
                 return response()->json(['success' => false, 'error' => $e->getMessage(),
-                    'issues' => app(\App\Services\EventManagementService::class)->publicationReadiness($event, $request->user())], 422);
+                    'issues' => app(EventManagementService::class)->publicationReadiness($event, $request->user())], 422);
             }
 
             return redirect()->route('events.review', $event->id)->with('error', 'This event is not ready to publish yet. Finish the items below.');
         }
-        if (!$event->flyer_path) {
+        if (! $event->flyer_path) {
             $event->is_flyer_public = false;
             $event->save();
         }
@@ -811,8 +952,8 @@ class EventController extends Controller
     {
         $event = $this->managedEvent($request, $id);
         $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']]);
-        $event = app(\App\Services\EventManagementService::class)->setStatus($request->user(), $event->id, 'cancelled');
-        \App\Services\AuditLogService::log(action: 'event_cancelled', targetEntity: 'events', targetId: (string) $event->id,
+        $event = app(EventManagementService::class)->setStatus($request->user(), $event->id, 'cancelled');
+        AuditLogService::log(action: 'event_cancelled', targetEntity: 'events', targetId: (string) $event->id,
             details: "Event '{$event->title}' cancelled: {$data['reason']}", actor: $request->user());
 
         if ($request->wantsJson()) {
@@ -820,6 +961,27 @@ class EventController extends Controller
         }
 
         return redirect()->route('host.dashboard')->with('status', "'{$event->title}' is cancelled. Ticket holders keep their orders until you refund them.");
+    }
+
+    /**
+     * Duplicate a managed event into a new draft — same content, ticket inventory,
+     * menu, schedule and gallery. Orders and sales are never copied.
+     */
+    public function duplicate(Request $request, string $id): mixed
+    {
+        $copy = app(EventManagementService::class)->duplicateEvent($request->user(), $id);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Event duplicated as a draft.',
+                'event' => $copy,
+                'redirect' => route('events.edit', $copy->id),
+            ]);
+        }
+
+        return redirect()->route('events.edit', $copy->id)
+            ->with('status', "'{$copy->title}' created as a draft. Review the details, then publish when ready.");
     }
 
     /**
@@ -837,7 +999,7 @@ class EventController extends Controller
             }])
             ->first();
 
-        if (!$event) {
+        if (! $event) {
             return response()->json([
                 'success' => false,
                 'message' => 'Event not found or not currently published.',
@@ -860,8 +1022,8 @@ class EventController extends Controller
      * that tier's other keys (so nothing the form does not show is lost); new rows get a new id. Removed rows
      * are dropped.
      *
-     * @param array<int, array<string, mixed>> $rows
-     * @param array<int, array<string, mixed>> $existing
+     * @param  array<int, array<string, mixed>>  $rows
+     * @param  array<int, array<string, mixed>>  $existing
      * @return list<array<string, mixed>>
      */
     private static function tiersFromForm(array $rows, array $existing, ?string $timezone): array
@@ -872,7 +1034,7 @@ class EventController extends Controller
 
         return collect($rows)->values()->map(function (array $row) use ($byId, $tz) {
             $id = (string) ($row['id'] ?? '');
-            $tier = $id !== '' && $byId->has($id) ? $byId->get($id) : ['id' => 'tier-' . Str::lower(Str::random(8)), 'priceJMD' => 0];
+            $tier = $id !== '' && $byId->has($id) ? $byId->get($id) : ['id' => 'tier-'.Str::lower(Str::random(8)), 'priceJMD' => 0];
             $price = round((float) $row['price'], 2);
 
             $tier['name'] = trim((string) $row['name']);
@@ -933,8 +1095,8 @@ class EventController extends Controller
                     $tier[$tierKey] = $transform($row[$formKey]);
                 }
             }
-            $tier['saleStartIso'] = !empty($row['sale_start']) ? \Illuminate\Support\Carbon::parse($row['sale_start'], $tz)->toIso8601String() : null;
-            $tier['saleEndIso'] = !empty($row['sale_end']) ? \Illuminate\Support\Carbon::parse($row['sale_end'], $tz)->toIso8601String() : null;
+            $tier['saleStartIso'] = ! empty($row['sale_start']) ? Carbon::parse($row['sale_start'], $tz)->toIso8601String() : null;
+            $tier['saleEndIso'] = ! empty($row['sale_end']) ? Carbon::parse($row['sale_end'], $tz)->toIso8601String() : null;
 
             return $tier;
         })->all();

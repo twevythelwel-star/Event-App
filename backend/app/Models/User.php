@@ -4,9 +4,9 @@ namespace App\Models;
 
 use App\Enums\AccountType;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -30,11 +30,11 @@ class User extends Authenticatable
         'preferred_language',
         'current_context_role',
         'is_system_admin',
-        'two_factor_secret',
-        'two_factor_confirmed_at',
         'email_verified_at',
         'phone_verified_at',
         'agreed_to_terms_at',
+        // 2FA secrets are never mass-assignable; they are written only by the
+        // (future) two-factor enrollment flow via direct assignment.
     ];
 
     protected $hidden = [
@@ -65,7 +65,8 @@ class User extends Authenticatable
      */
     public function getNameAttribute(?string $value): string
     {
-        $split = trim(($this->first_name ?? '') . ' ' . ($this->last_name ?? ''));
+        $split = trim(($this->first_name ?? '').' '.($this->last_name ?? ''));
+
         return $split ?: ($value ?? '');
     }
 
@@ -150,6 +151,54 @@ class User extends Authenticatable
     }
 
     /**
+     * Loyalty point balance for this user (one row, created lazily).
+     */
+    public function points(): HasOne
+    {
+        return $this->hasOne(UserPoints::class, 'user_id');
+    }
+
+    /**
+     * Points ledger entries for this user.
+     */
+    public function rewardTransactions(): HasMany
+    {
+        return $this->hasMany(RewardTransaction::class, 'user_id');
+    }
+
+    /**
+     * This user's shareable referral code (one row, created lazily).
+     */
+    public function referralCode(): HasOne
+    {
+        return $this->hasOne(ReferralCode::class, 'user_id');
+    }
+
+    /**
+     * Rewards this user has redeemed.
+     */
+    public function rewardRedemptions(): HasMany
+    {
+        return $this->hasMany(RewardRedemption::class, 'user_id');
+    }
+
+    /**
+     * Users who signed up through this user's referral code.
+     */
+    public function referredUsers(): HasMany
+    {
+        return $this->hasMany(User::class, 'referred_by_user_id');
+    }
+
+    /**
+     * The user whose referral code brought this account in, if any.
+     */
+    public function referrer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'referred_by_user_id');
+    }
+
+    /**
      * Check if the user holds an explicit active role.
      */
     public function hasRole(AccountType|string $role): bool
@@ -193,12 +242,12 @@ class User extends Authenticatable
             ->pluck('role')
             ->toArray();
 
-        if ($this->is_system_admin && !in_array(AccountType::SYSTEM_ADMIN->value, $roles)) {
+        if ($this->is_system_admin && ! in_array(AccountType::SYSTEM_ADMIN->value, $roles)) {
             $roles[] = AccountType::SYSTEM_ADMIN->value;
         }
 
         // Standard users always have attendee access if not explicitly assigned
-        if (!in_array(AccountType::ATTENDEE->value, $roles)) {
+        if (! in_array(AccountType::ATTENDEE->value, $roles)) {
             $roles[] = AccountType::ATTENDEE->value;
         }
 
@@ -213,7 +262,7 @@ class User extends Authenticatable
         $current = $this->current_context_role ?? AccountType::ATTENDEE->value;
 
         // Validate that user is still authorized for this context
-        if (!$this->hasRole($current) && $current !== AccountType::ATTENDEE->value) {
+        if (! $this->hasRole($current) && $current !== AccountType::ATTENDEE->value) {
             $current = AccountType::ATTENDEE->value;
         }
 
@@ -228,12 +277,12 @@ class User extends Authenticatable
     {
         $targetRole = $newRole instanceof AccountType ? $newRole : AccountType::tryFrom($newRole);
 
-        if (!$targetRole) {
+        if (! $targetRole) {
             return false;
         }
 
         // Must hold the role legitimately
-        if (!$this->hasRole($targetRole) && $targetRole !== AccountType::ATTENDEE) {
+        if (! $this->hasRole($targetRole) && $targetRole !== AccountType::ATTENDEE) {
             return false;
         }
 
@@ -274,6 +323,7 @@ class User extends Authenticatable
             if ($roleValue === AccountType::ADMINISTRATOR->value) {
                 return false; // Ordinary admins cannot create other admins without superadmin
             }
+
             return in_array($roleValue, [AccountType::EVENT_HOST->value, AccountType::ATTENDEE->value]);
         }
 
@@ -297,11 +347,19 @@ class User extends Authenticatable
     }
 
     /**
+     * Check if the account was closed by its owner (self-service deactivation).
+     */
+    public function isDeactivated(): bool
+    {
+        return $this->status === 'deactivated';
+    }
+
+    /**
      * Check if email address is verified.
      */
     public function hasVerifiedEmail(): bool
     {
-        return !is_null($this->email_verified_at);
+        return ! is_null($this->email_verified_at);
     }
 
     /**
@@ -310,6 +368,7 @@ class User extends Authenticatable
     public function markEmailAsVerified(): bool
     {
         $this->email_verified_at = now();
+
         return $this->save();
     }
 
@@ -318,7 +377,7 @@ class User extends Authenticatable
      */
     public function hasVerifiedPhone(): bool
     {
-        return !is_null($this->phone_verified_at);
+        return ! is_null($this->phone_verified_at);
     }
 
     /**
@@ -327,6 +386,7 @@ class User extends Authenticatable
     public function markPhoneAsVerified(): bool
     {
         $this->phone_verified_at = now();
+
         return $this->save();
     }
 }

@@ -3,6 +3,23 @@
 @section('title', 'EventBite — Events, Food & Culture Across the U.S.')
 @section('page-title', 'Discover events')
 
+@section('meta-description')
+    {{ \App\Services\Seo\MetaDescriptionService::forHomepage() }}
+@endsection
+
+@push('canonical')
+    <x-canonical :url="config('app.url')" />
+@endpush
+
+@push('head')
+<script type="application/ld+json">
+        {!! \App\Services\Seo\SchemaService::organization() !!}
+    </script>
+    <script type="application/ld+json">
+        {!! \App\Services\Seo\SchemaService::website() !!}
+    </script>
+@endpush
+
 @section('content')
 @php
     $marketValue = fn ($m) => strtoupper($m->state_code) . ':' . strtolower($m->city);
@@ -16,25 +33,6 @@
         ['id' => 'seasonal', 'title' => 'Seasonal & cultural celebrations', 'note' => 'Celebrations in the next few months.', 'events' => $seasonal, 'more' => null],
     ];
 @endphp
-<style>
-    .eb-home { display: flex; flex-direction: column; gap: var(--space-8, 2.5rem); max-width: 1240px; margin: 0 auto; }
-    .eb-home-hero { padding: var(--space-6, 2rem); border-radius: var(--radius-lg, 16px); background: var(--color-surface, #10243A); border: 1px solid var(--color-border, #26384D); }
-    .eb-home-hero h1 { margin: 0 0 var(--space-2, .5rem); }
-    .eb-home-search { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: var(--space-3, .75rem); margin-top: var(--space-5, 1.5rem); align-items: end; }
-    .eb-home-near { display: flex; flex-wrap: wrap; gap: var(--space-3, .75rem); align-items: end; margin-top: var(--space-4, 1rem); }
-    .eb-home-chips { display: flex; flex-wrap: wrap; gap: var(--space-2, .5rem); margin: 0; padding: 0; list-style: none; }
-    .eb-home-chips a { display: inline-flex; gap: 6px; align-items: center; padding: 6px 14px; border-radius: 9999px; border: 1px solid var(--color-border, #26384D); color: var(--color-text-primary, #F8FAFC); text-decoration: none; font-size: .875rem; font-weight: 600; }
-    .eb-home-chips a:hover, .eb-home-chips a:focus-visible { border-color: var(--color-accent, #C7FF45); }
-    .eb-home-section-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3, .75rem); margin-bottom: var(--space-3, .75rem); }
-    .eb-home-markets { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--space-3, .75rem); margin: 0; padding: 0; list-style: none; }
-    .eb-home-markets a { display: block; padding: var(--space-3, .75rem) var(--space-4, 1rem); border-radius: var(--radius-md, 12px); background: var(--color-surface, #10243A); border: 1px solid var(--color-border, #26384D); color: var(--color-text-primary, #F8FAFC); text-decoration: none; }
-    .eb-home-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: var(--space-3, .75rem); margin: 0; padding: 0; list-style: none; counter-reset: step; }
-    .eb-home-steps li { padding: var(--space-4, 1rem); border-radius: var(--radius-md, 12px); background: var(--color-background-secondary, #0B192B); border: 1px solid var(--color-border, #26384D); }
-    .eb-home-steps li::before { counter-increment: step; content: counter(step); display: inline-grid; place-items: center; width: 28px; height: 28px; margin-bottom: var(--space-2, .5rem); border-radius: 50%; background: var(--color-accent-subtle); color: var(--color-accent, #C7FF45); font-weight: 800; font-size: .85rem; }
-    .eb-home-steps strong { display: block; color: var(--color-text-primary, #F8FAFC); }
-    @media (max-width: 720px) { .eb-home-search { grid-template-columns: 1fr; } }
-</style>
-
 <div class="eb-home">
     @php
         // Photography leads the hero: events with the host's own flyer first, then events shown by an illustrative
@@ -43,10 +41,18 @@
         // Event collections by kind of event, each with a photograph from the library when one is approved.
         $library = app(\App\Services\PhotoLibrary::class);
         $collections = [];
+        $groupSubjects = [];
         foreach ((array) config('photo_library.groups') as $groupKey => $groupLabel) {
-            $subjectKeys = array_keys(array_filter(\App\Services\PhotoLibrary::subjects(), fn ($s) => $s['group'] === $groupKey));
-            $count = \App\Models\Event::allTenants()->where('status', 'published')->where('visibility', 'public')->whereIn('photo_subject', $subjectKeys)
-                ->where(fn ($q) => $q->whereNull('event_date_iso')->orWhereDate('event_date_iso', '>=', now()->toDateString()))->count();
+            $groupSubjects[$groupKey] = array_keys(array_filter(\App\Services\PhotoLibrary::subjects(), fn ($s) => $s['group'] === $groupKey));
+        }
+        // One grouped count for every collection instead of a COUNT per group.
+        $subjectCounts = \App\Models\Event::allTenants()->where('status', 'published')->where('visibility', 'public')
+            ->whereIn('photo_subject', array_merge(...array_values($groupSubjects) ?: [[]]))
+            ->where(fn ($q) => $q->whereNull('event_date_iso')->orWhereDate('event_date_iso', '>=', now()->toDateString()))
+            ->groupBy('photo_subject')->selectRaw('photo_subject, COUNT(*) as c')->pluck('c', 'photo_subject');
+        foreach ($groupSubjects as $groupKey => $subjectKeys) {
+            $groupLabel = config("photo_library.groups.{$groupKey}");
+            $count = array_sum(array_map(fn ($key) => (int) ($subjectCounts[$key] ?? 0), $subjectKeys));
             $photo = collect($subjectKeys)->map(fn ($key) => $library->forSubject($key)->first())->filter()->first();
             if ($count > 0) {
                 $collections[] = ['key' => $groupKey, 'label' => $groupLabel, 'count' => $count,
@@ -64,6 +70,14 @@
             }
         }
         $upcomingCount = $markets->sum('upcoming_count') ?: $featured->count();
+        // Sold/held ticket counts for every card on the page in two grouped queries (per-request,
+        // never cached — held counts are viewer-specific).
+        $stockEvents = collect([$trending ?? collect(), $pickedForYou ?? collect(), $near ?? collect()])
+            ->merge(collect($sections)->pluck('events'))->flatten(1)->filter()->unique('id');
+        $stock = \App\Services\Checkout\ListingStock::forEvents($stockEvents, auth()->id());
+        $savedIds = auth()->check()
+            ? \App\Models\SavedEvent::where('user_id', auth()->id())->whereIn('event_id', $stockEvents->pluck('id'))->pluck('event_id')
+            : collect();
     @endphp
     @if($heroArt->isNotEmpty())
         @push('head')
@@ -72,6 +86,8 @@
     @endif
     <section class="eb-home-hero eb-hero-cinematic" aria-labelledby="home-heading">
         <div class="eb-hero-backdrop" aria-hidden="true">
+            <img src="{{ asset('images/branding/backgrounds/eventbite-hero-1920.webp') }}" alt="" width="1920" height="1080" loading="eager" fetchpriority="high"
+                 style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.16;">
             <span class="eb-hero-orb eb-hero-orb-lime"></span>
             <span class="eb-hero-orb eb-hero-orb-purple"></span>
             <span class="eb-hero-shape eb-hero-shape-ring"></span>
@@ -79,18 +95,19 @@
         </div>
         <div class="eb-hero-grid">
         <div class="eb-hero-copy">
+        <x-brand-logo variant="primary" alt="EventBite" style="margin-bottom: var(--space-3, 0.75rem);" />
         <p class="eb-hero-kicker"><x-icon name="sparkles" size="sm" /> Food · Music · Culture</p>
         <h1 id="home-heading" class="eb-text-display eb-hero-title">Events, food and culture across the U.S.</h1>
-        <p class="eb-text-supporting" style="margin: 0; max-width: 60ch;">
+        <p class="eb-text-supporting eb-home-lede">
             Find food festivals, cookouts, live music and community celebrations from many traditions. Buy tickets and order food for pickup in one place.
         </p>
 
         <form method="GET" action="{{ route('events.index') }}" class="eb-home-search" role="search" aria-label="Search events">
-            <div class="eb-form-group" style="margin: 0;">
+            <div class="eb-form-group eb-m-0">
                 <label for="home-q" class="eb-label">Search events, cities and towns</label>
                 <input id="home-q" name="q" type="search" class="eb-input" placeholder="e.g. tamales, jollof, Atlanta, family day" autocomplete="off">
             </div>
-            <div class="eb-form-group" style="margin: 0;">
+            <div class="eb-form-group eb-m-0">
                 <label for="home-city" class="eb-label">Location</label>
                 <select id="home-city" name="city" class="eb-input">
                     <option value="">United States (all)</option>
@@ -99,13 +116,30 @@
                     @endforeach
                 </select>
             </div>
+            <div class="eb-form-group eb-m-0">
+                <label for="home-kind" class="eb-label">Category</label>
+                <select id="home-kind" name="bucket" class="eb-input">
+                    <option value="">All categories</option>
+                    <option value="music">Music &amp; nightlife</option>
+                    <option value="food">Food &amp; drink</option>
+                    <option value="sports">Sports &amp; fitness</option>
+                    <option value="culture">Culture &amp; community</option>
+                </select>
+            </div>
+            <div class="eb-form-group eb-m-0">
+                <label for="home-when" class="eb-label">When</label>
+                <select id="home-when" name="date" class="eb-input">
+                    <option value="">Any time</option>
+                    <option value="weekend">This weekend</option>
+                </select>
+            </div>
             <button type="submit" class="eb-btn eb-btn-primary">Search</button>
         </form>
 
         <form method="GET" action="{{ route('home') }}" class="eb-home-near" id="home-near-form">
-            <div class="eb-form-group" style="margin: 0;">
+            <div class="eb-form-group eb-m-0">
                 <label for="home-market" class="eb-label">Show events near</label>
-                <select id="home-market" name="market" class="eb-input" onchange="this.form.submit()">
+                <select id="home-market" name="market" class="eb-input" data-csp-change="form.submit">
                     <option value="">Anywhere in the United States</option>
                     @foreach($allMarkets as $m)
                         <option value="{{ $m->id }}" @selected($market && $market->id === $m->id)>{{ $m->city }}, {{ $m->state_code }}</option>
@@ -138,6 +172,45 @@
         </div>
     </section>
 
+    @if($trending->isNotEmpty())
+        <section aria-labelledby="trending-heading">
+            <div class="eb-home-section-head">
+                <div class="eb-section-titled">
+                    <img src="{{ \App\Support\VisualAssets::heroFor('festival')['url'] }}" alt="" class="eb-section-art" width="56" height="56" loading="lazy">
+                    <div>
+                        <h2 id="trending-heading" class="eb-text-section-title eb-m-0">Trending now</h2>
+                        <p class="eb-text-supporting" style="margin: 2px 0 0;">The events people are actually buying tickets for.</p>
+                    </div>
+                </div>
+                <a class="eb-text-label" href="{{ route('events.index') }}">See all events →</a>
+            </div>
+            <div class="eb-grid-4 eb-home-rail">
+                @foreach($trending as $event)
+                    <x-event-card :event="$event" :stock="$stock[$event->id] ?? null" :saved="$savedIds->contains($event->id)" />
+                @endforeach
+            </div>
+        </section>
+    @endif
+
+    @if($pickedForYou->isNotEmpty())
+        <section aria-labelledby="picked-heading">
+            <div class="eb-home-section-head">
+                <div class="eb-section-titled">
+                    <img src="{{ \App\Support\VisualAssets::heroFor('music')['url'] }}" alt="" class="eb-section-art" width="56" height="56" loading="lazy">
+                    <div>
+                        <h2 id="picked-heading" class="eb-text-section-title eb-m-0">Picked for you</h2>
+                        <p class="eb-text-supporting" style="margin: 2px 0 0;">Based on the events you viewed recently.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="eb-grid-4 eb-home-rail">
+                @foreach($pickedForYou as $event)
+                    <x-event-card :event="$event" :stock="$stock[$event->id] ?? null" :saved="$savedIds->contains($event->id)" />
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     {{-- What EventBite does, in the order people do it --}}
     <section aria-labelledby="how-heading">
         <h2 id="how-heading" class="sr-only">How EventBite works</h2>
@@ -154,13 +227,16 @@
     @if($traditions !== [])
         <section aria-labelledby="traditions-heading">
             <div class="eb-home-section-head">
-                <h2 id="traditions-heading" class="eb-text-section-title" style="margin: 0;">Browse by tradition</h2>
+                <div>
+                    <h2 id="traditions-heading" class="eb-text-section-title eb-m-0">Explore cuisines &amp; traditions</h2>
+                    <p class="eb-text-supporting" style="margin: 2px 0 0;">Food, music and celebrations from traditions across the diaspora — every cuisine welcome, none the default.</p>
+                </div>
             </div>
             <ul class="eb-tradition-cards">
                 @foreach($traditions as $label => $count)
                     @php $photoEvent = $traditionPhotos[$label] ?? null; $cuisineArt = $photoEvent ? null : \App\Support\VisualAssets::cuisineForTradition($label); @endphp
                     <li>
-                        <a href="{{ route('events.index', ['q' => $label]) }}" class="eb-tradition-card{{ ($cuisineArt || $photoEvent) ? ' has-art' : '' }}" style="--tint: {{ ['#C7FF45', '#C4B5FD', '#7DD3FC', '#FBBF24', '#4ADE80', '#FCA5A5', '#F472B6'][crc32($label) % 7] }}; --turn: {{ crc32($label) % 360 }}deg;">
+                        <a href="{{ route('events.index', ['q' => $label]) }}" class="eb-tradition-card{{ ($cuisineArt || $photoEvent) ? ' has-art' : '' }}" style="--tint: {{ ['var(--color-accent)', 'var(--color-purple-text)', 'var(--color-info-text)', 'var(--color-warning-text)', 'var(--color-success-text)', 'var(--color-legacy-danger)', 'var(--color-purple-text)'][crc32($label) % 7] }}; --turn: {{ crc32($label) % 360 }}deg;">
                             {{-- Illustrated cuisine artwork where one fits the tradition; decorative, the name says what it is. --}}
                             <span class="eb-tradition-art" aria-hidden="true">@if($photoEvent)<x-responsive-image :image="$photoEvent->coverImage()" alt="" sizes="240px" />@elseif($cuisineArt)<img src="{{ $cuisineArt['url'] }}" alt="" width="800" height="600" loading="lazy" decoding="async">@endif</span>
                             <span class="eb-tradition-name">{{ $label }}</span>
@@ -176,12 +252,12 @@
     @if($collections !== [])
         <section aria-labelledby="collections-heading">
             <div class="eb-home-section-head">
-                <h2 id="collections-heading" class="eb-text-section-title" style="margin: 0;">Browse by kind of event</h2>
+                <h2 id="collections-heading" class="eb-text-section-title eb-m-0">Browse by kind of event</h2>
             </div>
             <ul class="eb-tradition-cards">
                 @foreach($collections as $collection)
                     <li>
-                        <a href="{{ route('events.index', ['kind' => $collection['key']]) }}" class="eb-tradition-card{{ $collection['image'] ? ' has-art' : '' }}" style="--tint: {{ ['#C7FF45', '#C4B5FD', '#7DD3FC', '#FBBF24'][crc32($collection['key']) % 4] }}; --turn: {{ crc32($collection['key']) % 360 }}deg; position: relative;">
+                        <a href="{{ route('events.index', ['kind' => $collection['key']]) }}" class="eb-tradition-card{{ $collection['image'] ? ' has-art' : '' }}" style="--tint: {{ ['var(--color-accent)', 'var(--color-purple-text)', 'var(--color-info-text)', 'var(--color-warning-text)'][crc32($collection['key']) % 4] }}; --turn: {{ crc32($collection['key']) % 360 }}deg; position: relative;">
                             {{-- An illustrative library photo of this kind of event, labelled; the name says what the collection is. --}}
                             <span class="eb-tradition-art" aria-hidden="true">@if($collection['image'])<x-responsive-image :image="$collection['image']" alt="" sizes="240px" />@endif</span>
                             <span class="eb-tradition-name">{{ $collection['label'] }}</span>
@@ -197,7 +273,7 @@
     @if($market)
         <section aria-labelledby="near-heading">
             <div class="eb-home-section-head">
-                <h2 id="near-heading" class="eb-text-section-title" style="margin: 0;">Near {{ $market->city }}, {{ $market->state_code }}</h2>
+                <h2 id="near-heading" class="eb-text-section-title eb-m-0">Near {{ $market->city }}, {{ $market->state_code }}</h2>
                 <a class="eb-text-label" href="{{ route('events.index', ['city' => $marketValue($market)]) }}">See all in {{ $market->city }} →</a>
             </div>
             @if($near->isEmpty())
@@ -205,7 +281,7 @@
             @else
                 <div class="eb-grid-4 eb-home-rail">
                     @foreach($near as $event)
-                        <x-event-card :event="$event" />
+                        <x-event-card :event="$event" :stock="$stock[$event->id] ?? null" :saved="$savedIds->contains($event->id)" />
                     @endforeach
                 </div>
             @endif
@@ -220,7 +296,7 @@
                 <div class="eb-section-titled">
                     <img src="{{ $sectionArt['url'] }}" alt="" class="eb-section-art" width="56" height="56" loading="lazy">
                     <div>
-                    <h2 id="{{ $section['id'] }}-heading" class="eb-text-section-title" style="margin: 0;">{{ $section['title'] }}</h2>
+                    <h2 id="{{ $section['id'] }}-heading" class="eb-text-section-title eb-m-0">{{ $section['title'] }}</h2>
                     @if($section['note'])<p class="eb-text-supporting" style="margin: 2px 0 0;">{{ $section['note'] }}</p>@endif
                     </div>
                 </div>
@@ -228,16 +304,44 @@
             </div>
             <div class="eb-grid-4 eb-home-rail">
                 @foreach($section['events'] as $event)
-                    <x-event-card :event="$event" />
+                    <x-event-card :event="$event" :stock="$stock[$event->id] ?? null" :saved="$savedIds->contains($event->id)" />
                 @endforeach
             </div>
         </section>
     @endforeach
 
+    @if($organizers->isNotEmpty())
+        <section aria-labelledby="organizers-heading">
+            <div class="eb-home-section-head">
+                <div>
+                    <h2 id="organizers-heading" class="eb-text-section-title eb-m-0">Featured organizers</h2>
+                    <p class="eb-text-supporting" style="margin: 2px 0 0;">The hosts bringing the most upcoming events to EventBite.</p>
+                </div>
+            </div>
+            <ul class="eb-organizer-grid">
+                @foreach($organizers as $organizer)
+                    <li>
+                        <a href="{{ route('events.index', ['q' => $organizer['name']]) }}" class="eb-organizer-card">
+                            <span class="eb-organizer-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($organizer['name'], 0, 1)) }}</span>
+                            <span class="eb-organizer-info">
+                                <strong>{{ $organizer['name'] }}</strong>
+                                <span class="eb-text-supporting">
+                                    {{ $organizer['count'] }} upcoming {{ Str::plural('event', $organizer['count']) }}@if($organizer['cities']) · {{ $organizer['cities'] }}@endif
+                                </span>
+                            </span>
+                            <span class="eb-organizer-arrow" aria-hidden="true">→</span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     @if($markets->isNotEmpty())
         <section aria-labelledby="markets-heading">
             <div class="eb-home-section-head">
-                <h2 id="markets-heading" class="eb-text-section-title" style="margin: 0;">Popular cities</h2>
+                <h2 id="markets-heading" class="eb-text-section-title eb-m-0">Popular cities &amp; destinations</h2>
+                <p class="eb-text-supporting" style="margin: 2px 0 0;">Cities and towns with the most upcoming events.</p>
             </div>
             <ul class="eb-home-markets">
                 @foreach($markets as $m)
@@ -257,14 +361,26 @@
         <x-empty-state illustration="events" title="No upcoming events yet" description="Check back soon, or create an account to host your own." />
     @endif
 
-    @php $ticketArt = \App\Support\VisualAssets::illustration('ticket'); @endphp
-    <section class="eb-card eb-home-cta" style="display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; justify-content: space-between;">
-        <img src="{{ $ticketArt['url'] }}" alt="" class="eb-home-cta-art" width="150" height="112" loading="lazy">
-        <p class="eb-text-supporting" style="margin: 0; flex: 1 1 220px;">Keep your tickets and food orders in one place.</p>
-        <div style="display: flex; gap: var(--space-2);">
-            <a href="{{ route('register') }}" class="eb-btn eb-btn-primary">Create account</a>
-            <a href="{{ route('login') }}" class="eb-btn eb-btn-secondary">Sign in</a>
+    <section class="eb-host-cta" aria-labelledby="host-cta-heading">
+        <div class="eb-host-cta-copy">
+            <p class="eb-hero-kicker"><x-icon name="sparkles" size="sm" /> For organizers</p>
+            <h2 id="host-cta-heading" class="eb-text-section-title" style="margin: 0 0 var(--space-2);">Host your event on EventBite</h2>
+            <p class="eb-text-supporting" style="margin: 0 0 var(--space-4); max-width: 52ch;">
+                Sell tickets and take food pre-orders in one place. Set your own prices, choose how guests pay,
+                and keep your attendee list. Applying to host is free.
+            </p>
+            <ul class="eb-host-cta-points">
+                <li><x-icon name="ticket" size="sm" /> Tickets, food and pickup in one checkout</li>
+                <li><x-icon name="cash" size="sm" /> Cards, bank transfer, Zelle, Cash App or cash</li>
+                <li><x-icon name="qr-frame" size="sm" /> QR check-in and food redemption built in</li>
+            </ul>
+            <div class="eb-host-cta-actions">
+                <a href="{{ route('host.apply') }}" class="eb-btn eb-btn-primary">Apply to host</a>
+                <a href="{{ route('register') }}" class="eb-btn eb-btn-secondary">Create free account</a>
+            </div>
         </div>
+        @php $hostArt = \App\Support\VisualAssets::illustration('ticket') ?? \App\Support\VisualAssets::heroFor('festival'); @endphp
+        <img src="{{ $hostArt['url'] }}" alt="" class="eb-host-cta-art" width="220" height="160" loading="lazy">
     </section>
 </div>
 @endsection

@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 
 class HostPaymentPolicy extends Model
 {
@@ -28,6 +30,8 @@ class HostPaymentPolicy extends Model
         'cash_underpayment_rule',
         'zelle_instructions',
         'cash_app_instructions',
+        'zelle_handle',
+        'cashapp_handle',
         'bank_transfer_instructions',
         'require_transfer_reference',
         'require_sender_name',
@@ -67,6 +71,19 @@ class HostPaymentPolicy extends Model
         'food_order_modification_deadline_hours' => 'integer',
         'non_refundable_ticket_categories' => 'array',
     ];
+
+    /** Store the Cash App handle canonically: always with the leading $. */
+    protected function cashappHandle(): Attribute
+    {
+        return Attribute::make(set: function (?string $value): ?string {
+            $value = trim((string) $value);
+            if ($value === '') {
+                return null;
+            }
+
+            return Str::startsWith($value, '$') ? $value : '$'.$value;
+        });
+    }
 
     public function organizer(): BelongsTo
     {

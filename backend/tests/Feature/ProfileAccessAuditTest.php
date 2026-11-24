@@ -22,6 +22,7 @@ class ProfileAccessAuditTest extends TestCase
     use RefreshDatabase;
 
     private const OWN_EVENT = 'evt-kingston-harbour-fry';      // organized by the demo host's organizer
+
     private const OTHER_EVENT = 'evt-treasure-beach-calabash'; // another organizer
 
     protected function setUp(): void
@@ -53,7 +54,7 @@ class ProfileAccessAuditTest extends TestCase
     private function worker(string $role, array $overrides = [], string $eventId = self::OWN_EVENT): array
     {
         $event = Event::allTenants()->findOrFail($eventId);
-        $user = User::create(['name' => "Staff {$role}", 'email' => uniqid($role) . '@audit.test', 'password' => bcrypt('x'), 'status' => 'active', 'email_verified_at' => now()]);
+        $user = User::create(['name' => "Staff {$role}", 'email' => uniqid($role).'@audit.test', 'password' => bcrypt('x'), 'status' => 'active', 'email_verified_at' => now()]);
         $assignment = EventWorkerAssignment::create($overrides + [
             'organizer_id' => $event->organizer_id, 'event_id' => $event->id, 'user_id' => $user->id,
             'worker_role' => $role, 'station_assignment' => 'all', 'status' => 'active', 'is_active' => true,
@@ -75,10 +76,10 @@ class ProfileAccessAuditTest extends TestCase
 
     public function test_a_host_only_manages_staff_on_their_own_organizers_events(): void
     {
-        $this->actingAs($this->host())->get('/host/events/' . self::OWN_EVENT . '/staff')->assertOk();
+        $this->actingAs($this->host())->get('/host/events/'.self::OWN_EVENT.'/staff')->assertOk();
 
-        $this->actingAs($this->host())->get('/host/events/' . self::OTHER_EVENT . '/staff')->assertForbidden();
-        $this->actingAs($this->otherHost())->get('/host/events/' . self::OWN_EVENT . '/staff')->assertForbidden();
+        $this->actingAs($this->host())->get('/host/events/'.self::OTHER_EVENT.'/staff')->assertForbidden();
+        $this->actingAs($this->otherHost())->get('/host/events/'.self::OWN_EVENT.'/staff')->assertForbidden();
     }
 
     public function test_a_host_cannot_revoke_staff_on_another_organizers_event(): void
@@ -86,13 +87,13 @@ class ProfileAccessAuditTest extends TestCase
         [, $assignment] = $this->worker('ticket_checker');
 
         $this->actingAs($this->otherHost())
-            ->post('/host/events/' . self::OWN_EVENT . '/staff/' . $assignment->id . '/revoke')
+            ->post('/host/events/'.self::OWN_EVENT.'/staff/'.$assignment->id.'/revoke')
             ->assertForbidden();
         $this->assertTrue($assignment->fresh()->isCurrentlyActive());
 
         $this->actingAs($this->host())
             ->from('/host/dashboard')
-            ->post('/host/events/' . self::OWN_EVENT . '/staff/' . $assignment->id . '/revoke', ['reason' => 'Shift ended'])
+            ->post('/host/events/'.self::OWN_EVENT.'/staff/'.$assignment->id.'/revoke', ['reason' => 'Shift ended'])
             ->assertRedirect('/host/dashboard')
             ->assertSessionHas('status');
         $this->assertTrue($assignment->fresh()->isRevoked());
@@ -100,7 +101,7 @@ class ProfileAccessAuditTest extends TestCase
 
     public function test_staff_reach_the_terminal_only_while_their_assignment_is_current(): void
     {
-        $terminal = '/worker/events/' . self::OWN_EVENT . '/terminal';
+        $terminal = '/worker/events/'.self::OWN_EVENT.'/terminal';
 
         [$active] = $this->worker('ticket_checker', ['starts_at' => now()->subHour(), 'expires_at' => now()->addHours(4)]);
         $this->actingAs($active)->get($terminal)->assertOk();
@@ -117,16 +118,16 @@ class ProfileAccessAuditTest extends TestCase
         $this->actingAs($revoked)->get($terminal)->assertForbidden();
 
         // An assignment on one event never opens another event's terminal.
-        $this->actingAs($active)->get('/worker/events/' . self::OTHER_EVENT . '/terminal')->assertForbidden();
+        $this->actingAs($active)->get('/worker/events/'.self::OTHER_EVENT.'/terminal')->assertForbidden();
     }
 
     public function test_an_expired_supervisor_cannot_manage_staff(): void
     {
         [$current] = $this->worker('event_supervisor', ['starts_at' => now()->subHour(), 'expires_at' => now()->addHours(4)]);
-        $this->actingAs($current)->get('/host/events/' . self::OWN_EVENT . '/staff')->assertOk();
+        $this->actingAs($current)->get('/host/events/'.self::OWN_EVENT.'/staff')->assertOk();
 
         [$expired] = $this->worker('event_supervisor', ['starts_at' => now()->subDays(2), 'expires_at' => now()->subDay()]);
-        $this->actingAs($expired)->get('/host/events/' . self::OWN_EVENT . '/staff')->assertForbidden();
+        $this->actingAs($expired)->get('/host/events/'.self::OWN_EVENT.'/staff')->assertForbidden();
     }
 
     public function test_staff_see_a_link_to_each_terminal_they_can_open(): void
@@ -135,8 +136,8 @@ class ProfileAccessAuditTest extends TestCase
         [$later] = $this->worker('ticket_checker', ['starts_at' => now()->addDay(), 'expires_at' => now()->addDays(2)], self::OTHER_EVENT);
 
         $this->actingAs($checker)->get('/attendee/dashboard')->assertOk()
-            ->assertSee('/worker/events/' . self::OWN_EVENT . '/terminal', false);
+            ->assertSee('/worker/events/'.self::OWN_EVENT.'/terminal', false);
         $this->actingAs($later)->get('/attendee/dashboard')->assertOk()
-            ->assertDontSee('/worker/events/' . self::OTHER_EVENT . '/terminal', false);
+            ->assertDontSee('/worker/events/'.self::OTHER_EVENT.'/terminal', false);
     }
 }

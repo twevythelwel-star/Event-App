@@ -6,6 +6,8 @@ use App\Models\Event;
 use App\Models\OrganizerUser;
 use App\Models\User;
 use App\Models\UserRole;
+use App\Services\Checkout\TicketTierCatalog;
+use App\Services\Compliance\EventComplianceService;
 use Database\Seeders\DemoAccountsSeeder;
 use Database\Seeders\FishFryEventsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -38,7 +40,7 @@ class EventManagementAuthorizationTest extends TestCase
 
     private function hostOf(?string $organizerId, string $email): User
     {
-        $user = User::create(['name' => 'Host ' . $email, 'email' => $email, 'password' => bcrypt('password'), 'status' => 'active']);
+        $user = User::create(['name' => 'Host '.$email, 'email' => $email, 'password' => bcrypt('password'), 'status' => 'active']);
         UserRole::create(['user_id' => $user->id, 'role' => 'event_host', 'is_active' => true, 'assigned_at' => now()]);
         if ($organizerId) {
             OrganizerUser::create(['organizer_id' => $organizerId, 'user_id' => $user->id, 'role' => 'event_owner', 'is_active' => true]);
@@ -112,31 +114,31 @@ class EventManagementAuthorizationTest extends TestCase
     {
         $host = $this->user('host');
 
-        $this->actingAs($host)->get('/events/' . self::KINGSTON . '/edit')->assertOk();
+        $this->actingAs($host)->get('/events/'.self::KINGSTON.'/edit')->assertOk();
 
-        $this->actingAs($host)->post('/events/' . self::KINGSTON . '/unpublish')->assertRedirect();
+        $this->actingAs($host)->post('/events/'.self::KINGSTON.'/unpublish')->assertRedirect();
         $this->assertSame('unpublished', $this->kingston()->status);
 
         // Publishing again needs this event's own Event Compliance acknowledgement (the seeded event has none).
-        $this->actingAs($host)->post('/events/' . self::KINGSTON . '/publish')->assertRedirect();
+        $this->actingAs($host)->post('/events/'.self::KINGSTON.'/publish')->assertRedirect();
         $this->assertSame('unpublished', $this->kingston()->status);
         // It also needs its food and alcohol declarations (the seeded event sells food, no alcohol).
         $this->kingston()->forceFill($this->eventArrangementFields(true))->save();
-        app(\App\Services\Compliance\EventComplianceService::class)->record($host, $this->kingston(), $this->eventComplianceFields(), 'event_editing');
+        app(EventComplianceService::class)->record($host, $this->kingston(), $this->eventComplianceFields(), 'event_editing');
 
-        $this->actingAs($host)->post('/events/' . self::KINGSTON . '/publish')->assertRedirect();
+        $this->actingAs($host)->post('/events/'.self::KINGSTON.'/publish')->assertRedirect();
         $this->assertSame('published', $this->kingston()->status);
 
-        $this->actingAs($host)->put('/events/' . self::KINGSTON, $this->form(['title' => 'South Florida Jamaican Fish Fry (Updated)']))->assertRedirect();
+        $this->actingAs($host)->put('/events/'.self::KINGSTON, $this->form(['title' => 'South Florida Jamaican Fish Fry (Updated)']))->assertRedirect();
         $this->assertSame('South Florida Jamaican Fish Fry (Updated)', $this->kingston()->title);
 
         $open = $this->kingston()->is_ordering_open;
-        $this->actingAs($host)->post('/events/' . self::KINGSTON . '/toggle-ordering')->assertRedirect();
+        $this->actingAs($host)->post('/events/'.self::KINGSTON.'/toggle-ordering')->assertRedirect();
         $this->assertNotSame((bool) $open, (bool) $this->kingston()->is_ordering_open);
 
-        $this->actingAs($host)->post('/events/' . self::KINGSTON . '/flyer', ['flyer' => UploadedFile::fake()->image('flyer.jpg', 800, 600)])->assertRedirect();
+        $this->actingAs($host)->post('/events/'.self::KINGSTON.'/flyer', ['flyer' => UploadedFile::fake()->image('flyer.jpg', 800, 600)])->assertRedirect();
         $this->assertNotNull($this->kingston()->flyer_path);
-        $this->actingAs($host)->delete('/events/' . self::KINGSTON . '/flyer')->assertRedirect();
+        $this->actingAs($host)->delete('/events/'.self::KINGSTON.'/flyer')->assertRedirect();
         $this->assertNull($this->kingston()->flyer_path);
     }
 
@@ -151,8 +153,8 @@ class EventManagementAuthorizationTest extends TestCase
             'name' => 'Gold Family Pass',
             'description' => 'Two admissions with reserved seating.',
             'category' => 'Family Pass',
-            'price' => \App\Services\Checkout\TicketTierCatalog::priceFor($tier, 'USD') ?? 25,
-            'price_jmd' => \App\Services\Checkout\TicketTierCatalog::priceFor($tier, 'JMD') ?? 4000,
+            'price' => TicketTierCatalog::priceFor($tier, 'USD') ?? 25,
+            'price_jmd' => TicketTierCatalog::priceFor($tier, 'JMD') ?? 4000,
             'available_stock' => $stock,
             'max_per_customer' => min($maxPerCustomer, $stock),
             'min_per_order' => 1,
@@ -172,7 +174,7 @@ class EventManagementAuthorizationTest extends TestCase
         ];
 
         $this->actingAs($this->user('host'))
-            ->put('/events/' . self::KINGSTON, $this->form([
+            ->put('/events/'.self::KINGSTON, $this->form([
                 'currency' => $event->currency,
                 'ticket_tiers_submitted' => '1',
                 'ticket_tiers' => [$row],
@@ -189,7 +191,7 @@ class EventManagementAuthorizationTest extends TestCase
         $this->assertSame('elegant_gold', $saved['designStyle']);
         $this->assertSame('gold', $saved['accentColor']);
         $this->assertSame('gradient', $saved['backgroundStyle']);
-        $this->assertNotNull(\App\Services\Checkout\TicketTierCatalog::priceFor($saved, 'JMD'));
+        $this->assertNotNull(TicketTierCatalog::priceFor($saved, 'JMD'));
     }
 
     public function test_new_events_belong_to_the_hosts_own_organizer(): void

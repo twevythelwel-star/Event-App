@@ -25,13 +25,13 @@ class ComplianceDatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $dir = __DIR__ . '/data/compliance';
+        $dir = __DIR__.'/data/compliance';
         $read = fn (string $file) => json_decode(file_get_contents("{$dir}/{$file}"), true, flags: JSON_THROW_ON_ERROR);
 
         $us = ComplianceJurisdiction::firstOrCreate(['type' => 'country', 'code' => 'US'], ['name' => 'United States', 'data_source' => 'seed']);
 
         $states = [];
-        foreach (json_decode(file_get_contents(__DIR__ . '/data/us_locations.json'), true, flags: JSON_THROW_ON_ERROR)['states'] as [$code, $name]) {
+        foreach (json_decode(file_get_contents(__DIR__.'/data/us_locations.json'), true, flags: JSON_THROW_ON_ERROR)['states'] as [$code, $name]) {
             if (in_array($code, ['AS', 'GU', 'MP', 'PR', 'VI'], true)) {
                 continue; // territories are outside this database for now
             }
@@ -43,7 +43,7 @@ class ComplianceDatabaseSeeder extends Seeder
 
         $food = $read('state_food_agencies_fda.json');
         foreach ($food['agencies'] as [$code, $agency, $edition, $oversight, $year]) {
-            $adopted = str_starts_with($edition, 'None') ? 'has not adopted any version of the FDA Food Code' : "adopted the {$edition} FDA Food Code" . ($year ? ", effective {$year}" : '');
+            $adopted = str_starts_with($edition, 'None') ? 'has not adopted any version of the FDA Food Code' : "adopted the {$edition} FDA Food Code".($year ? ", effective {$year}" : '');
             $this->authority($states[$code], [
                 'area' => str_contains($agency, 'Agriculture') ? 'agriculture' : 'food',
                 'name' => $agency,
@@ -67,7 +67,7 @@ class ComplianceDatabaseSeeder extends Seeder
                 'status' => 'draft',
                 'source_url' => $alcohol['source_url'],
                 'source_title' => $alcohol['source_title'],
-                'research_notes' => "Copied from TTB's directory on {$alcohol['retrieved']}. Confirm the name, the website and the agency's role on the agency's own site: the directory can lag behind renamed agencies and moved websites, and some entries are county-level or tax agencies." . ($url === null ? ' TTB lists no website for this agency.' : ''),
+                'research_notes' => "Copied from TTB's directory on {$alcohol['retrieved']}. Confirm the name, the website and the agency's role on the agency's own site: the directory can lag behind renamed agencies and moved websites, and some entries are county-level or tax agencies.".($url === null ? ' TTB lists no website for this agency.' : ''),
             ]);
         }
 
@@ -77,7 +77,7 @@ class ComplianceDatabaseSeeder extends Seeder
             foreach (array_keys(ComplianceRequirement::TOPICS) as $topic) {
                 $notes = match ($topic) {
                     'minimum_drinking_age' => 'Federal law conditions highway funds on a minimum age of 21 (23 U.S.C. 158), but the state sets its own age and exceptions. Confirm this state\'s statute.',
-                    'food_establishment' => 'FDA reports: ' . $foodByState->get($code, collect())->map(fn ($row) => "{$row[1]} ({$row[3]}): FDA Food Code {$row[2]}" . ($row[4] ? ", effective {$row[4]}" : ''))->implode('; ') . '. Confirm the state\'s adopted rule and its citation.',
+                    'food_establishment' => 'FDA reports: '.$foodByState->get($code, collect())->map(fn ($row) => "{$row[1]} ({$row[3]}): FDA Food Code {$row[2]}".($row[4] ? ", effective {$row[4]}" : ''))->implode('; ').'. Confirm the state\'s adopted rule and its citation.',
                     default => null,
                 };
                 $this->requirement($state, $topic, ['research_notes' => $notes]);

@@ -21,6 +21,7 @@ class WorkerTerminalScreensTest extends TestCase
     use RefreshDatabase;
 
     private Event $event;
+
     private MenuItem $fish;
 
     protected function setUp(): void
@@ -55,7 +56,7 @@ class WorkerTerminalScreensTest extends TestCase
 
     private function worker(string $role, string $station = 'all'): User
     {
-        $user = User::create(['name' => ucfirst($role), 'email' => uniqid($role) . '@example.test', 'password' => bcrypt('password'), 'status' => 'active']);
+        $user = User::create(['name' => ucfirst($role), 'email' => uniqid($role).'@example.test', 'password' => bcrypt('password'), 'status' => 'active']);
         EventWorkerAssignment::create([
             'organizer_id' => $this->event->organizer_id,
             'event_id' => $this->event->id,

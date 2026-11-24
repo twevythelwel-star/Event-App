@@ -9,7 +9,8 @@ $filter = new RecursiveCallbackFilterIterator(
     new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS),
     function (SplFileInfo $file) use ($dir, $skipDirectories): bool {
         $relative = str_replace('\\', '/', substr($file->getPathname(), strlen($dir) + 1));
-        return !$file->isDir() || !in_array($relative, $skipDirectories, true);
+
+        return ! $file->isDir() || ! in_array($relative, $skipDirectories, true);
     }
 );
 $iterator = new RecursiveIteratorIterator($filter);
@@ -21,10 +22,10 @@ foreach ($iterator as $file) {
         $path = $file->getPathname();
         $output = [];
         $returnVar = 0;
-        exec('php -l ' . escapeshellarg($path) . ' 2>&1', $output, $returnVar);
+        exec('php -l '.escapeshellarg($path).' 2>&1', $output, $returnVar);
         $checked++;
         if ($returnVar !== 0) {
-            echo "FAILED: {$path}\n" . implode("\n", $output) . "\n";
+            echo "FAILED: {$path}\n".implode("\n", $output)."\n";
             $failed++;
         }
     }

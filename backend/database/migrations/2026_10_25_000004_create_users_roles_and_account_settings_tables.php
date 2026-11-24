@@ -23,7 +23,7 @@ return new class extends Migration
     public function up(): void
     {
         // 2. User Roles Table (Many-to-Many / Explicit Role Assignments)
-        if (!Schema::hasTable('user_roles')) {
+        if (! Schema::hasTable('user_roles')) {
             Schema::create('user_roles', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
@@ -39,7 +39,7 @@ return new class extends Migration
         }
 
         // 3. Admin Permissions Table (Delegated Administrator Scopes)
-        if (!Schema::hasTable('admin_permissions')) {
+        if (! Schema::hasTable('admin_permissions')) {
             Schema::create('admin_permissions', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
@@ -58,7 +58,7 @@ return new class extends Migration
         }
 
         // 4. Account Settings Table (Categorized & Scoped Key/Value Store)
-        if (!Schema::hasTable('account_settings')) {
+        if (! Schema::hasTable('account_settings')) {
             Schema::create('account_settings', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
@@ -74,7 +74,7 @@ return new class extends Migration
         }
 
         // 5. Security Audit Logs Table
-        if (!Schema::hasTable('security_audit_logs')) {
+        if (! Schema::hasTable('security_audit_logs')) {
             Schema::create('security_audit_logs', function (Blueprint $table) {
                 $table->uuid('id')->primary();
                 $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
@@ -94,7 +94,7 @@ return new class extends Migration
         }
 
         // 6. Host Event Settings Table (Dedicated Event Host Defaults)
-        if (!Schema::hasTable('host_event_settings')) {
+        if (! Schema::hasTable('host_event_settings')) {
             Schema::create('host_event_settings', function (Blueprint $table) {
                 $table->uuid('id')->primary();
                 $table->foreignUuid('organizer_id')->constrained('organizers')->cascadeOnDelete();
@@ -112,7 +112,7 @@ return new class extends Migration
         }
 
         // 7. Host Payment Policies Table
-        if (!Schema::hasTable('host_payment_policies')) {
+        if (! Schema::hasTable('host_payment_policies')) {
             Schema::create('host_payment_policies', function (Blueprint $table) {
                 $table->uuid('id')->primary();
                 $table->foreignUuid('organizer_id')->constrained('organizers')->cascadeOnDelete();
@@ -136,7 +136,7 @@ return new class extends Migration
         }
 
         // 8. Host Operational Rules Table
-        if (!Schema::hasTable('host_operational_rules')) {
+        if (! Schema::hasTable('host_operational_rules')) {
             Schema::create('host_operational_rules', function (Blueprint $table) {
                 $table->uuid('id')->primary();
                 $table->foreignUuid('organizer_id')->constrained('organizers')->cascadeOnDelete();
@@ -153,7 +153,7 @@ return new class extends Migration
         }
 
         // 9. System Platform Settings Table
-        if (!Schema::hasTable('system_platform_settings')) {
+        if (! Schema::hasTable('system_platform_settings')) {
             Schema::create('system_platform_settings', function (Blueprint $table) {
                 $table->id();
                 $table->string('platform_name')->default('Island Events & Ticketing');

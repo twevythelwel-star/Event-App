@@ -4,12 +4,53 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#07111F">
-    <meta name="description" content="Discover events, order food, and manage EventBite tickets and payments.">
+    {{-- theme-color is a UA hint outside the CSS cascade: var() does not resolve there, so pin the
+         brand navy for dark and the light canvas for light via media queries. --}}
+    <meta name="theme-color" content="#07111F" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#F4F6FA" media="(prefers-color-scheme: light)">
+    <script nonce="{{ $cspNonce ?? '' }}">
+        /* Theme bootstrap: resolve the stored preference before first paint so
+           the wrong theme never flashes. js/theme-toggle.js takes over after. */
+        (function () {
+            var pref = 'system';
+            try { pref = window.localStorage.getItem('eventbite-theme') || 'system'; } catch (e) {}
+            if (pref !== 'light' && pref !== 'dark') { pref = 'system'; }
+            var resolved = pref === 'system'
+                ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+                : pref;
+            var root = document.documentElement;
+            root.setAttribute('data-theme', resolved);
+            root.setAttribute('data-theme-pref', pref);
+            root.style.colorScheme = resolved;
+        })();
+    </script>
+    @php
+        // One description feeds the meta tag and both social tags; pages override via
+        // @section('meta-description'). yieldContent is safe here: child sections are
+        // registered before the layout renders.
+        $metaDescription = trim((string) $__env->yieldContent('meta-description'));
+        $metaDescription = $metaDescription !== '' ? $metaDescription : \App\Services\Seo\MetaDescriptionService::forHomepage();
+        $metaRobots = trim((string) $__env->yieldContent('robots'));
+        $metaRobots = $metaRobots !== '' ? $metaRobots : \App\Services\Seo\RobotsMeta::default(request());
+    @endphp
+    <meta name="description" content="{{ $metaDescription }}">
+    <meta name="robots" content="{{ $metaRobots }}">
     <meta property="og:site_name" content="EventBite">
     <meta property="og:title" content="@yield('title', 'EventBite — Events, Tickets & Food')">
-    <meta property="og:image" content="{{ asset('images/brand/eventbite-wordmark.webp') }}">
+    <meta property="og:image" content="{{ asset('images/branding/backgrounds/eventbite-og-1200x630.webp') }}">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:description" content="{{ $metaDescription }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="EventBite — Events, Food & Culture">
+    <meta property="og:locale" content="en_US">
     <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@eventbite">
+    <meta name="twitter:creator" content="@eventbite">
+    <meta name="twitter:title" content="@yield('title', 'EventBite — Events, Tickets & Food')">
+    <meta name="twitter:description" content="{{ $metaDescription }}">
+    <meta name="twitter:image" content="{{ asset('images/branding/backgrounds/eventbite-og-1200x630.webp') }}">
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('icons/eventbite-app-32.png') }}">
     <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('icons/eventbite-app-16.png') }}">
@@ -18,179 +59,91 @@
     <link rel="manifest" href="{{ asset('site.webmanifest') }}">
     <title>@yield('title', 'EventBite — Events, Tickets & Food')</title>
 
-    <!-- Modern Sans-Serif Typography with System Fallbacks -->
+    {{-- Critical CSS: the above-the-fold shell styles are inlined so first paint
+         is styled before any external stylesheet arrives. The file is served
+         from public/css/critical.css (keep it in sync with the bundle modules). --}}
+    <style>{!! file_get_contents(public_path('css/critical.css')) !!}</style>
+
+    {{-- Modern Sans-Serif Typography with System Fallbacks. The stylesheet is
+         non-render-blocking (media=print swap); display=swap keeps text visible
+         in the fallback face until the webfonts land. --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" media="print" data-csp-load="stylesheet.swap">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
 
-    <!-- Modular EventBite Design System Stylesheets -->
-    <link rel="stylesheet" href="/css/01-tokens.css">
-    <link rel="stylesheet" href="/css/02-typography-layout.css">
-    <link rel="stylesheet" href="/css/03-buttons-forms.css">
-    <link rel="stylesheet" href="/css/04-surfaces-cards.css">
-    <link rel="stylesheet" href="/css/05-navigation-motion.css">
-    <link rel="stylesheet" href="/css/06-components.css">
-    <link rel="stylesheet" href="{{ asset('css/brand.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/animations.css') }}">
-    <script src="{{ asset('js/animations.js') }}" defer></script>
+    {{-- Modular EventBite Design System: one concatenated, minified, versioned bundle.
+         Non-critical below the fold, so it loads without blocking first paint;
+         the inlined critical CSS covers the shell until it arrives. --}}
+    <link rel="preload" as="style" href="@vasset('css/bundle-app.min.css')">
+    <link rel="stylesheet" href="@vasset('css/bundle-app.min.css')" media="print" data-csp-load="stylesheet.swap">
+    <noscript><link rel="stylesheet" href="@vasset('css/bundle-app.min.css')"></noscript>
+    <script src="@vasset('js/csp-actions.js')"></script>
+<script src="@vasset('js/theme-toggle.js')" defer></script>
+    <script src="@vasset('js/animations.js')" defer></script>
+    {{-- Performance monitor config (budgets + sampling) consumed by js/performance-monitor.js --}}
+    @php
+        $perfConfig = [
+            'enabled' => (bool) config('performance.monitoring.enabled', true),
+            'sampleRate' => (float) config('performance.monitoring.sample_rate', 0.1),
+            'endpoint' => config('performance.monitoring.endpoint', '/performance/vitals'),
+            'debugParams' => config('performance.monitoring.debug_params', ['perf_debug']),
+            'budgets' => config('performance.budgets', []),
+        ];
+    @endphp
+    <script nonce="{{ $cspNonce ?? '' }}">window.__eventBitePerf = {!! json_encode($perfConfig, JSON_UNESCAPED_SLASHES) !!};</script>
 
-    <style>
-        :focus-visible {
-            outline: 2px solid var(--color-border-focus, #C7FF45) !important;
-            outline-offset: 2px !important;
-            box-shadow: var(--shadow-focus, 0 0 0 3px rgba(199, 255, 69, 0.28)) !important;
-        }
+    {{-- App chrome styles live in public/css/07-page-specific.css. --}}
 
-        @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-        }
-
-        .brand-text-wrap {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .brand-subtitle {
-            font-size: 0.7rem;
-            color: var(--color-text-secondary);
-            font-weight: 600;
-            letter-spacing: 0.04em;
-        }
-
-        .user-profile-preview {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            overflow: hidden;
-        }
-
-        .user-avatar {
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            background: linear-gradient(145deg, rgba(199, 255, 69, 0.22), rgba(139, 92, 246, 0.2));
-            color: var(--color-accent);
-            border: 1px solid var(--color-accent-border);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 3px 8px rgba(2, 6, 14, 0.45);
-            font-size: 0.82rem;
-            font-weight: 800;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-            text-transform: uppercase;
-        }
-
-        .user-info-text {
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
-
-        .user-display-name {
-            font-size: 0.84rem;
-            font-weight: 700;
-            color: var(--color-text-primary);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .user-role-badge-text {
-            font-size: 0.72rem;
-            color: var(--color-text-secondary);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .header-left,
-        .header-actions {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-        }
-
-        .mobile-menu-toggle {
-            display: none;
-            background: var(--color-surface);
-            background-image: var(--gradient-secondary-btn-3d);
-            border: 1px solid var(--color-border-strong);
-            box-shadow: var(--shadow-btn-secondary);
-            border-radius: var(--radius-sm);
-            width: 44px;
-            height: 44px;
-            cursor: pointer;
-            color: var(--color-text-primary);
-            align-items: center;
-            justify-content: center;
-        }
-
-        .breadcrumb-wrap {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            font-size: 0.875rem;
-        }
-
-        .breadcrumb-item {
-            color: var(--color-text-secondary);
-            text-decoration: none;
-            font-weight: 500;
-        }
-
-        .breadcrumb-separator {
-            color: var(--color-text-muted);
-        }
-
-        .breadcrumb-current {
-            color: var(--color-text-primary);
-            font-weight: 700;
-        }
-
-        main.content-canvas {
-            flex: 1;
-            padding: var(--layout-page-padding-y) var(--layout-page-padding-x) calc(var(--layout-bottom-nav-height) + 1.5rem);
-            max-width: var(--layout-max-width);
-            width: 100%;
-            margin: 0 auto;
-        }
-
-        .mobile-drawer-backdrop {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: rgba(7, 17, 31, 0.78);
-            backdrop-filter: blur(4px);
-            z-index: 45;
-        }
-
-        .mobile-drawer-backdrop.active {
-            display: block;
-        }
-
-        @media (max-width: 1023px) {
-            .mobile-menu-toggle {
-                display: inline-flex;
-            }
-        }
-    </style>
-
-    @livewireStyles
     {{-- Page-specific head tags, such as a preload for the page's main (LCP) image --}}
     @stack('head')
+
+    {{-- Breadcrumbs --}}
+    @stack('breadcrumbs')
+
+    {{-- Canonical URL --}}
+    @stack('canonical')
+    <x-canonical />
 </head>
 <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+
+    {{-- Branded splash: shows once per browser session while the shell loads, then fades out. --}}
+    <div id="ebSplash" class="eb-splash" role="status" aria-label="Loading EventBite">
+        <x-brand-logo variant="loading" alt="EventBite" />
+        <span class="eb-splash-bar" aria-hidden="true"><span></span></span>
+    </div>
+    <noscript><style>.eb-splash{display:none}</style></noscript>
+    <script nonce="{{ $cspNonce ?? '' }}">
+        (function () {
+            var splash = document.getElementById('ebSplash');
+            if (!splash) { return; }
+            try {
+                if (sessionStorage.getItem('ebSplashShown')) { splash.remove(); return; }
+                sessionStorage.setItem('ebSplashShown', '1');
+            } catch (e) { /* storage unavailable: show once anyway */ }
+            var hide = function () {
+                splash.classList.add('eb-splash--hide');
+                setTimeout(function () { splash.remove(); }, 450);
+            };
+            if (document.readyState === 'complete') { hide(); }
+            else { window.addEventListener('load', hide, { once: true }); }
+            // Never trap the user behind the splash.
+            setTimeout(hide, 4000);
+        })();
+    </script>
+
     <div class="eb-app-shell app-shell">
         <!-- Mobile Drawer Backdrop -->
-        <div class="mobile-drawer-backdrop" id="drawerBackdrop" onclick="toggleMobileMenu()"></div>
+        <div class="mobile-drawer-backdrop" id="drawerBackdrop" aria-hidden="true" data-csp-click="toggleMobileMenu"></div>
 
         <!-- Management & Platform Sidebar -->
-        <aside class="eb-management-sidebar app-sidebar" id="appSidebar">
+        <aside class="eb-management-sidebar app-sidebar eb-app-sidebar" id="appSidebar" aria-label="Main navigation">
             <a href="{{ route('home') }}" class="eb-sidebar-brand sidebar-brand">
-                <div class="brand-text-wrap">
+                <div class="brand-text-wrap eb-brand-text-wrap">
                     <x-brand-logo variant="compact" />
-                    <span class="brand-subtitle">Events, tickets &amp; food</span>
+                    <span class="brand-subtitle eb-brand-subtitle">Events, tickets &amp; food</span>
                 </div>
             </a>
 
@@ -204,17 +157,17 @@
 
             @auth
                 <div class="eb-sidebar-footer sidebar-footer">
-                    <div class="user-profile-preview">
-                        <div class="user-avatar" aria-hidden="true">
+                    <div class="user-profile-preview eb-user-profile-preview">
+                        <div class="user-avatar eb-user-avatar" aria-hidden="true">
                             {{ strtoupper(substr(Auth::user()->first_name ?? Auth::user()->name ?? 'U', 0, 1)) }}{{ strtoupper(substr(Auth::user()->last_name ?? '', 0, 1)) }}
                         </div>
-                        <div class="user-info-text">
-                            <span class="user-display-name">{{ Auth::user()->name }}</span>
-                            <span class="user-role-badge-text">{{ Auth::user()->getActiveRole()->label() }}</span>
+                        <div class="user-info-text eb-user-info-text">
+                            <span class="user-display-name eb-user-display-name">{{ Auth::user()->name }}</span>
+                            <span class="user-role-badge-text eb-user-role-badge-text">{{ Auth::user()->getActiveRole()->label() }}</span>
                         </div>
                     </div>
 
-                    <form action="{{ route('logout') }}" method="POST" style="margin: 0;">
+                    <form class="eb-m-0" action="{{ route('logout') }}" method="POST">
                         @csrf
                         <button type="submit" class="eb-btn eb-btn-icon" title="Sign Out" aria-label="Sign Out">
                             <x-icon name="logout" size="sm" />
@@ -222,7 +175,7 @@
                     </form>
                 </div>
             @else
-                <div class="eb-sidebar-footer sidebar-footer" style="flex-direction: column; align-items: stretch;">
+                <div class="eb-sidebar-footer sidebar-footer eb-sidebar-footer-auth" style="flex-direction: column; align-items: stretch;">
                     <div class="eb-text-label" style="display: flex; align-items: center; gap: 0.5rem;">
                         <x-icon name="tickets" size="sm" />
                         <span>Join EventBite</span>
@@ -240,7 +193,8 @@
             <!-- Top Header -->
             <header class="eb-app-header app-header">
                 <div class="header-left">
-                    <button type="button" class="mobile-menu-toggle" onclick="toggleMobileMenu()" aria-label="Toggle Navigation Drawer">
+                    <x-brand-logo variant="mobile" :link="true" href="{{ route('home') }}" class="header-mobile-logo" alt="EventBite home" />
+                    <button type="button" class="mobile-menu-toggle" id="mobileMenuToggle" data-csp-click="toggleMobileMenu" aria-label="Toggle Navigation Drawer" aria-expanded="false" aria-controls="appSidebar">
                         <x-icon name="menu-bars" size="md" />
                     </button>
                     <nav class="breadcrumb-wrap" aria-label="Breadcrumb">
@@ -251,6 +205,7 @@
                 </div>
 
                 <div class="header-actions">
+                    <x-theme-toggle variant="icon" />
                     @guest
                         <a href="{{ route('login') }}" class="eb-btn eb-btn-secondary eb-btn-sm" id="headerLoginBtn">
                             Log In
@@ -292,7 +247,7 @@
             </header>
 
             <!-- Main Canvas -->
-            <main class="content-canvas">
+            <main class="content-canvas" id="main-content" tabindex="-1">
                 @foreach(['success', 'status'] as $flashKey)
                     @if(session($flashKey) && is_string(session($flashKey)))
                         <div class="eb-alert eb-alert-success flash-alert flash-success" role="status">
@@ -311,15 +266,9 @@
                 @endif
 
                 @yield('content')
-
-                {{-- Legal and policy pages (LegalPages), on every page. --}}
-                <nav aria-label="Policies and legal information" style="margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--color-border); display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-size: 0.8rem;">
-                    @foreach(\App\Support\LegalPages::PAGES as $legalSlug => $legalPage)
-                        <a href="{{ $legalSlug === 'jurisdictions' ? route('legal.jurisdictions') : route('legal.show', $legalSlug) }}" style="color: var(--color-text-secondary, inherit); text-decoration: underline;">{{ $legalPage['title'] }}</a>
-                    @endforeach
-                    <span style="color: var(--color-text-secondary, inherit);">General information, not legal advice.</span>
-                </nav>
             </main>
+
+            <x-site-footer />
 
             <!-- Customer Mobile Bottom Navigation (Home, My Tickets, Orders, Profile) -->
             <x-customer-bottom-nav :user="Auth::user()" />
@@ -327,16 +276,120 @@
     </div>
 
     <!-- Accessible Drawer & Duplicate-Submission Protection -->
-    <script>
-        function toggleMobileMenu() {
+    <script nonce="{{ $cspNonce ?? '' }}">
+        (function () {
+            const mobileQuery = window.matchMedia('(max-width: 1023px)');
             const sidebar = document.getElementById('appSidebar');
             const backdrop = document.getElementById('drawerBackdrop');
-            if (sidebar && backdrop) {
+            const toggle = document.getElementById('mobileMenuToggle');
+            const appMain = document.querySelector('.app-main');
+            let lastFocus = null;
+
+            const drawerFocusable = function () {
+                if (!sidebar) { return []; }
+                return Array.from(sidebar.querySelectorAll(
+                    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+                )).filter(el => el.offsetParent !== null || el === document.activeElement);
+            };
+
+            const setBackgroundInert = function (inert) {
+                // Below 1024px the sidebar becomes a modal drawer: the rest of the
+                // page must leave the tab order and the accessibility tree.
+                if (!appMain) { return; }
+                if (inert) {
+                    if ('inert' in appMain) {
+                        appMain.inert = true;
+                    } else {
+                        appMain.setAttribute('aria-hidden', 'true');
+                    }
+                } else {
+                    if ('inert' in appMain) {
+                        appMain.inert = false;
+                    } else {
+                        appMain.removeAttribute('aria-hidden');
+                    }
+                }
+            };
+
+            window.toggleMobileMenu = function () {
+                if (!sidebar || !backdrop) { return; }
                 const isOpen = sidebar.classList.contains('open');
-                sidebar.classList.toggle('open', !isOpen);
-                backdrop.classList.toggle('active', !isOpen);
-            }
-        }
+                const willOpen = !isOpen;
+
+                if (willOpen && !mobileQuery.matches) { return; }
+
+                sidebar.classList.toggle('open', willOpen);
+                backdrop.classList.toggle('active', willOpen);
+
+                if (toggle) {
+                    toggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+                }
+
+                if (mobileQuery.matches) {
+                    if (willOpen) {
+                        lastFocus = document.activeElement;
+                        sidebar.setAttribute('role', 'dialog');
+                        sidebar.setAttribute('aria-modal', 'true');
+                        sidebar.setAttribute('aria-label', 'Navigation menu');
+                        setBackgroundInert(true);
+                        // Move focus into the drawer.
+                        const first = drawerFocusable()[0];
+                        (first || sidebar).focus();
+                    } else {
+                        sidebar.removeAttribute('role');
+                        sidebar.removeAttribute('aria-modal');
+                        sidebar.removeAttribute('aria-label');
+                        setBackgroundInert(false);
+                        if (lastFocus && document.contains(lastFocus)) {
+                            lastFocus.focus();
+                        } else if (toggle) {
+                            toggle.focus();
+                        }
+                        lastFocus = null;
+                    }
+                }
+            };
+
+            // Escape closes the drawer; Tab is trapped inside it while open.
+            document.addEventListener('keydown', function (event) {
+                if (!sidebar || !sidebar.classList.contains('open') || !mobileQuery.matches) { return; }
+
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    window.toggleMobileMenu();
+                    return;
+                }
+
+                if (event.key !== 'Tab') { return; }
+                const focusables = drawerFocusable();
+                if (!focusables.length) {
+                    event.preventDefault();
+                    return;
+                }
+                const first = focusables[0];
+                const last = focusables[focusables.length - 1];
+                const active = document.activeElement;
+                if (event.shiftKey && (active === first || !sidebar.contains(active))) {
+                    event.preventDefault();
+                    last.focus();
+                } else if (!event.shiftKey && (active === last || !sidebar.contains(active))) {
+                    event.preventDefault();
+                    first.focus();
+                }
+            });
+
+            // If the viewport grows past the breakpoint while open, restore semantics.
+            mobileQuery.addEventListener('change', function (event) {
+                if (event.matches || !sidebar.classList.contains('open')) { return; }
+                sidebar.classList.remove('open');
+                if (backdrop) { backdrop.classList.remove('active'); }
+                if (toggle) { toggle.setAttribute('aria-expanded', 'false'); }
+                sidebar.removeAttribute('role');
+                sidebar.removeAttribute('aria-modal');
+                sidebar.removeAttribute('aria-label');
+                setBackgroundInert(false);
+            });
+        })();
 
         document.addEventListener('submit', function (event) {
             const form = event.target;
@@ -353,6 +406,17 @@
         });
     </script>
 
-    @livewireScripts
+    @stack('scripts')
+
+    {{-- Offline service worker (network-first shell, API never cached) and web-vitals monitoring. Both defer and
+         no-op gracefully where unsupported; the SW only registers on secure origins. --}}
+    <script src="@vasset('js/service-worker-registration.js')" defer></script>
+    <script src="@vasset('js/performance-optimizer.js')" defer></script>
+    <script src="@vasset('js/performance-monitor.js')" defer></script>
+    <script src="@vasset('js/responsive-utils.js')" defer></script>
+    {{-- Mobile enhancements: dynamic viewport, scroll reveals, haptics, engagement analytics. --}}
+    <script src="@vasset('js/mobile-enhancements.js')" defer></script>
+    {{-- Unified confirmation dialog: intercepts data-confirm on forms/links/buttons. --}}
+    <script src="@vasset('js/confirm-dialog.js')" defer></script>
 </body>
 </html>

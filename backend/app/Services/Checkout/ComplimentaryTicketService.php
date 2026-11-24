@@ -33,7 +33,7 @@ final class ComplimentaryTicketService
             throw new OrderPlacementException('Say why these tickets are complimentary (for the audit log).');
         }
         $recipient = User::whereRaw('LOWER(email) = ?', [mb_strtolower(trim($recipientEmail))])->first();
-        if (!$recipient) {
+        if (! $recipient) {
             throw new OrderPlacementException('No EventBite account uses that email. Ask the guest to create one first, then issue the tickets.');
         }
 
@@ -47,7 +47,7 @@ final class ComplimentaryTicketService
             $tier = $tiers[$index];
             $available = TicketInventory::availableFor($locked, $tier, null);
             if ($available !== null && $available < $quantity) {
-                throw new OrderPlacementException("Only {$available} " . ($tier['name'] ?? 'tickets') . ' are left to give.');
+                throw new OrderPlacementException("Only {$available} ".($tier['name'] ?? 'tickets').' are left to give.');
             }
             if (($key = TicketTierCatalog::availabilityKey($tier)) !== null) {
                 $tiers[$index][$key] = max(0, (int) $tier[$key] - $quantity);
@@ -56,8 +56,8 @@ final class ComplimentaryTicketService
             }
 
             do {
-                $orderNumber = 'COMP-' . date('Y') . '-' . random_int(100000, 999999);
-                $ticketCode = 'SFF-' . strtoupper(Str::random(6));
+                $orderNumber = 'COMP-'.date('Y').'-'.random_int(100000, 999999);
+                $ticketCode = 'SFF-'.strtoupper(Str::random(6));
             } while (Order::withoutGlobalScopes()->where('order_number', $orderNumber)->orWhere('ticket_code', $ticketCode)->exists());
             $currency = (string) ($locked->currency ?: 'USD');
 
@@ -71,7 +71,7 @@ final class ComplimentaryTicketService
                 'complimentary_reason' => mb_substr($reason, 0, 200),
             ]);
             $line = new OrderItem([
-                'order_id' => $order->id, 'ticket_tier_id' => $tierId, 'name' => (string) ($tier['name'] ?? 'Admission ticket') . ' (complimentary)',
+                'order_id' => $order->id, 'ticket_tier_id' => $tierId, 'name' => (string) ($tier['name'] ?? 'Admission ticket').' (complimentary)',
                 'category' => 'Tickets', 'pricing_type' => 'fixed', 'base_price' => '0.00', 'selected_options_summary' => ['Complimentary'],
                 'options_minor' => 0, 'unit_price_minor' => 0, 'currency' => $currency, 'quantity' => $quantity, 'collected_quantity' => 0,
                 'handover_status' => 'pending', 'line_type' => OrderItem::TICKET,
@@ -80,7 +80,7 @@ final class ComplimentaryTicketService
             $line->save();
 
             AuditLogService::log(action: 'complimentary_tickets_issued', targetEntity: 'orders', targetId: (string) $order->id,
-                details: "{$locked->title}: {$quantity} complimentary " . ($tier['name'] ?? 'tickets') . " for {$recipient->email}. Reason: {$reason}",
+                details: "{$locked->title}: {$quantity} complimentary ".($tier['name'] ?? 'tickets')." for {$recipient->email}. Reason: {$reason}",
                 actor: $host, organizerId: (string) $locked->organizer_id, eventId: (string) $locked->id);
 
             return $order;

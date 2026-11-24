@@ -9,6 +9,7 @@ use App\Models\PolicyAcceptance;
 use App\Models\User;
 use App\Services\Compliance\EventComplianceService;
 use App\Services\Compliance\HostComplianceOverview;
+use App\Services\LegalComplianceService;
 use Database\Seeders\ComplianceDatabaseSeeder;
 use Database\Seeders\DemoAccountsSeeder;
 use Database\Seeders\FishFryEventsSeeder;
@@ -79,7 +80,7 @@ class HostComplianceDashboardTest extends TestCase
         // The seeded event has no Event Compliance declarations: it needs the host, and says how to fix it.
         $response->assertSee('Information required')
             ->assertSee('confirm the Event Compliance declarations', false)
-            ->assertSee(route('events.edit', self::EVENT) . '#studio-event-compliance', false)
+            ->assertSee(route('events.edit', self::EVENT).'#studio-event-compliance', false)
             ->assertSee('data-identity-status="approved"', false);
 
         $overview = $this->overview();
@@ -146,7 +147,7 @@ class HostComplianceDashboardTest extends TestCase
 
         $this->actingAs($this->host)->post(route('host.compliance.policies'), ['policies' => [$name]])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertDatabaseHas('policy_acceptances', ['user_id' => $this->host->id, 'policy_name' => $name,
-            'policy_version' => \App\Services\LegalComplianceService::CURRENT_POLICY_VERSION, 'context' => 'policy_update']);
+            'policy_version' => LegalComplianceService::CURRENT_POLICY_VERSION, 'context' => 'policy_update']);
         $this->assertSame('accepted', collect($this->overview()['policies'])->firstWhere('policy_name', $name)['state']);
     }
 

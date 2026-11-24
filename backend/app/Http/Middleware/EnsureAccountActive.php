@@ -15,11 +15,15 @@ class EnsureAccountActive
     {
         $user = $request->user();
 
-        if ($user && $user->isSuspended()) {
-            return response()->json([
-                'error' => 'Account Suspended',
-                'message' => 'Your account is currently suspended from platform operations.',
-            ], 403);
+        if ($user && ($user->isSuspended() || $user->isDeactivated())) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'error' => 'Account Suspended',
+                    'message' => 'Your account is currently suspended from platform operations.',
+                ], 403);
+            }
+
+            abort(403, 'Your account is currently suspended from platform operations.');
         }
 
         return $next($request);

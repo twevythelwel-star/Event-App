@@ -2,12 +2,20 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\AccountType;
 use App\Exceptions\SecurityException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\EventResource;
+use App\Models\Compliance\ComplianceEventRule;
 use App\Models\Event;
+use App\Models\EventMedia;
+use App\Models\MenuItem;
 use App\Services\EventManagementService;
+use App\Services\Events\EventMediaService;
+use App\Services\Events\EventSchedule;
 use App\Services\LocationAddressNormalizer;
+use App\Services\PhotoLibrary;
+use App\Support\Currency;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,7 +27,8 @@ use Illuminate\Validation\Rule;
 class HostEventsController extends Controller
 {
     public function __construct(
-        protected EventManagementService $events
+        protected EventManagementService $events,
+        protected EventMediaService $media,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -31,10 +40,10 @@ class HostEventsController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        if ($request->exists('is_featured') && !$request->user()->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN)) {
+        if ($request->exists('is_featured') && ! $request->user()->hasRole(AccountType::SYSTEM_ADMIN)) {
             return response()->json(['error' => 'Only System Administrators may feature events.'], 403);
         }
-        $physical = !in_array($request->input('event_format', 'in_person'), ['virtual'], true);
+        $physical = ! in_array($request->input('event_format', 'in_person'), ['virtual'], true);
         $data = $request->validate([
             'organizer_id' => ['sometimes', 'nullable', 'string', 'max:128'],
             'slug' => ['sometimes', 'nullable', 'string', 'max:128', 'regex:/^[a-z0-9-]+$/'],
@@ -42,15 +51,15 @@ class HostEventsController extends Controller
             ...$this->eventIdentityRules($request),
             'tagline' => ['sometimes', 'nullable', 'string', 'max:255'],
             'category' => ['sometimes', 'nullable', 'string', 'max:128'],
-            'photo_subject' => ['sometimes', 'nullable', Rule::in(array_keys(\App\Services\PhotoLibrary::subjects()))],
+            'photo_subject' => ['sometimes', 'nullable', Rule::in(array_keys(PhotoLibrary::subjects()))],
             'date_str' => ['required', 'string', 'min:3', 'max:100'],
             'event_date_iso' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'end_date_iso' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'time_str' => ['required', 'string', 'max:100'],
-            'start_time' => ['sometimes', 'nullable', 'regex:' . \App\Services\Events\EventSchedule::TIME],
-            'end_time' => ['sometimes', 'nullable', 'regex:' . \App\Services\Events\EventSchedule::TIME],
-            'doors_open_time' => ['sometimes', 'nullable', 'regex:' . \App\Services\Events\EventSchedule::TIME],
-            'setup_time' => ['sometimes', 'nullable', 'regex:' . \App\Services\Events\EventSchedule::TIME],
+            'start_time' => ['sometimes', 'nullable', 'regex:'.EventSchedule::TIME],
+            'end_time' => ['sometimes', 'nullable', 'regex:'.EventSchedule::TIME],
+            'doors_open_time' => ['sometimes', 'nullable', 'regex:'.EventSchedule::TIME],
+            'setup_time' => ['sometimes', 'nullable', 'regex:'.EventSchedule::TIME],
             'ticket_sales_start_at' => ['sometimes', 'nullable', 'date'],
             'ticket_sales_end_at' => ['sometimes', 'nullable', 'date'],
             'early_bird_starts_at' => ['sometimes', 'nullable', 'date'],
@@ -74,7 +83,7 @@ class HostEventsController extends Controller
             'longitude' => ['sometimes', 'nullable', 'required_with:latitude', 'numeric', 'between:-180,180'],
             'coordinates' => ['sometimes', 'nullable', 'string', 'max:100'],
             'description' => ['sometimes', 'nullable', 'string', 'max:5000'],
-            'currency' => ['sometimes', 'nullable', Rule::in(\App\Support\Currency::supportedCodes())],
+            'currency' => ['sometimes', 'nullable', Rule::in(Currency::supportedCodes())],
             'pickup_instructions' => ['sometimes', 'nullable', 'string', 'max:1000'],
             'organizer_name' => ['sometimes', 'nullable', 'string', 'max:200'],
             'organizer_phone' => ['required', 'string', 'min:7', 'max:40'],
@@ -87,8 +96,8 @@ class HostEventsController extends Controller
             'food_ordering_mode' => ['sometimes', Rule::in(array_keys(Event::FOOD_ORDERING_MODES))],
             'food_fulfillment' => ['sometimes', Rule::in(array_keys(Event::FOOD_FULFILLMENT))],
             'food_delivery_instructions' => ['sometimes', 'nullable', 'string', 'max:1000'],
-            'food_service_start_time' => ['sometimes', 'nullable', 'regex:' . \App\Services\Events\EventSchedule::TIME],
-            'food_service_end_time' => ['sometimes', 'nullable', 'regex:' . \App\Services\Events\EventSchedule::TIME],
+            'food_service_start_time' => ['sometimes', 'nullable', 'regex:'.EventSchedule::TIME],
+            'food_service_end_time' => ['sometimes', 'nullable', 'regex:'.EventSchedule::TIME],
             'food_service_fee' => ['sometimes', 'numeric', 'min:0', 'max:1000'],
             'food_max_orders' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100000'],
             'food_pickup_windows' => ['sometimes', 'nullable', 'array', 'max:24'],
@@ -107,7 +116,7 @@ class HostEventsController extends Controller
 
     public function update(Request $request, string $eventId): JsonResponse
     {
-        if ($request->exists('is_featured') && !$request->user()->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN)) {
+        if ($request->exists('is_featured') && ! $request->user()->hasRole(AccountType::SYSTEM_ADMIN)) {
             return response()->json(['error' => 'Only System Administrators may feature events.'], 403);
         }
         $data = $request->validate([
@@ -115,15 +124,15 @@ class HostEventsController extends Controller
             'title' => ['sometimes', 'string', 'min:3', 'max:200'],
             'tagline' => ['sometimes', 'nullable', 'string', 'max:255'],
             'category' => ['sometimes', 'nullable', 'string', 'max:128'],
-            'photo_subject' => ['sometimes', 'nullable', Rule::in(array_keys(\App\Services\PhotoLibrary::subjects()))],
+            'photo_subject' => ['sometimes', 'nullable', Rule::in(array_keys(PhotoLibrary::subjects()))],
             'date_str' => ['sometimes', 'string', 'min:3', 'max:100'],
             'event_date_iso' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'end_date_iso' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'time_str' => ['sometimes', 'string', 'max:100'],
-            'start_time' => ['sometimes', 'nullable', 'regex:' . \App\Services\Events\EventSchedule::TIME],
-            'end_time' => ['sometimes', 'nullable', 'regex:' . \App\Services\Events\EventSchedule::TIME],
-            'doors_open_time' => ['sometimes', 'nullable', 'regex:' . \App\Services\Events\EventSchedule::TIME],
-            'setup_time' => ['sometimes', 'nullable', 'regex:' . \App\Services\Events\EventSchedule::TIME],
+            'start_time' => ['sometimes', 'nullable', 'regex:'.EventSchedule::TIME],
+            'end_time' => ['sometimes', 'nullable', 'regex:'.EventSchedule::TIME],
+            'doors_open_time' => ['sometimes', 'nullable', 'regex:'.EventSchedule::TIME],
+            'setup_time' => ['sometimes', 'nullable', 'regex:'.EventSchedule::TIME],
             'ticket_sales_start_at' => ['sometimes', 'nullable', 'date'],
             'ticket_sales_end_at' => ['sometimes', 'nullable', 'date'],
             'early_bird_starts_at' => ['sometimes', 'nullable', 'date'],
@@ -147,7 +156,7 @@ class HostEventsController extends Controller
             'longitude' => ['sometimes', 'nullable', 'required_with:latitude', 'numeric', 'between:-180,180'],
             'coordinates' => ['sometimes', 'nullable', 'string', 'max:100'],
             'description' => ['sometimes', 'nullable', 'string', 'max:5000'],
-            'currency' => ['sometimes', 'nullable', Rule::in(\App\Support\Currency::supportedCodes())],
+            'currency' => ['sometimes', 'nullable', Rule::in(Currency::supportedCodes())],
             'pickup_instructions' => ['sometimes', 'nullable', 'string', 'max:1000'],
             'organizer_name' => ['sometimes', 'nullable', 'string', 'max:200'],
             'organizer_phone' => ['sometimes', 'string', 'max:40'],
@@ -161,8 +170,8 @@ class HostEventsController extends Controller
             'food_ordering_mode' => ['sometimes', Rule::in(array_keys(Event::FOOD_ORDERING_MODES))],
             'food_fulfillment' => ['sometimes', Rule::in(array_keys(Event::FOOD_FULFILLMENT))],
             'food_delivery_instructions' => ['sometimes', 'nullable', 'string', 'max:1000'],
-            'food_service_start_time' => ['sometimes', 'nullable', 'regex:' . \App\Services\Events\EventSchedule::TIME],
-            'food_service_end_time' => ['sometimes', 'nullable', 'regex:' . \App\Services\Events\EventSchedule::TIME],
+            'food_service_start_time' => ['sometimes', 'nullable', 'regex:'.EventSchedule::TIME],
+            'food_service_end_time' => ['sometimes', 'nullable', 'regex:'.EventSchedule::TIME],
             'food_service_fee' => ['sometimes', 'numeric', 'min:0', 'max:1000'],
             'food_max_orders' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100000'],
             'food_pickup_windows' => ['sometimes', 'nullable', 'array', 'max:24'],
@@ -232,7 +241,7 @@ class HostEventsController extends Controller
             ];
         }
 
-        return $this->run(fn () => $this->present($request, $this->events->uploadFlyer(
+        return $this->run(fn () => $this->present($request, $this->media->uploadFlyer(
             $request->user(), $eventId, $request->file('flyer'), $data['alt_text'] ?? null,
             (int) ($data['position_x'] ?? 50), (int) ($data['position_y'] ?? 50),
             $crop,
@@ -241,14 +250,14 @@ class HostEventsController extends Controller
 
     public function removeFlyer(Request $request, string $eventId): JsonResponse
     {
-        return $this->run(fn () => $this->present($request, $this->events->removeFlyer($request->user(), $eventId)));
+        return $this->run(fn () => $this->present($request, $this->media->removeFlyer($request->user(), $eventId)));
     }
 
     public function uploadEventMedia(Request $request, string $eventId): JsonResponse
     {
         $data = $request->validate([
             'photo' => ['required', 'file'],
-            'media_type' => ['required', Rule::in(\App\Models\EventMedia::TYPES)],
+            'media_type' => ['required', Rule::in(EventMedia::TYPES)],
             'alt_text' => ['required', 'string', 'min:2', 'max:250'],
             'position_x' => ['sometimes', 'integer', 'min:0', 'max:100'],
             'position_y' => ['sometimes', 'integer', 'min:0', 'max:100'],
@@ -268,7 +277,7 @@ class HostEventsController extends Controller
             ];
         }
 
-        return $this->run(fn () => $this->present($request, $this->events->uploadEventMedia(
+        return $this->run(fn () => $this->present($request, $this->media->uploadEventMedia(
             $request->user(), $eventId, $request->file('photo'), $data['media_type'], $data['alt_text'],
             (int) ($data['position_x'] ?? 50), (int) ($data['position_y'] ?? 50),
             $crop,
@@ -277,14 +286,14 @@ class HostEventsController extends Controller
 
     public function removeEventMedia(Request $request, string $eventId, string $mediaId): JsonResponse
     {
-        return $this->run(fn () => $this->present($request, $this->events->removeEventMedia($request->user(), $eventId, $mediaId)));
+        return $this->run(fn () => $this->present($request, $this->media->removeEventMedia($request->user(), $eventId, $mediaId)));
     }
 
     public function uploadMenuPhoto(Request $request, string $eventId, string $itemId): JsonResponse
     {
         $request->validate(['photo' => ['required', 'file']]);
 
-        return $this->run(fn () => $this->present($request, $this->events->uploadMenuPhoto($request->user(), $eventId, $itemId, $request->file('photo'))));
+        return $this->run(fn () => $this->present($request, $this->media->uploadMenuPhoto($request->user(), $eventId, $itemId, $request->file('photo'))));
     }
 
     /**
@@ -297,14 +306,14 @@ class HostEventsController extends Controller
         return [
             'name' => [$required, 'string', 'min:2', 'max:150'],
             'category' => [$required, 'string', 'max:64'],
-            'cuisine' => ['sometimes', 'nullable', 'string', \Illuminate\Validation\Rule::in(array_keys((array) config('traditions', [])))],
+            'cuisine' => ['sometimes', 'nullable', 'string', Rule::in(array_keys((array) config('traditions', [])))],
             'country_of_origin' => ['sometimes', 'nullable', 'string', 'max:100'],
             'description' => ['sometimes', 'nullable', 'string', 'max:1000'],
             'ingredients' => ['sometimes', 'nullable', 'string', 'max:1000'],
             'dietary_tags' => ['sometimes', 'nullable', 'array'],
-            'dietary_tags.*' => ['string', Rule::in(array_keys(\App\Models\MenuItem::DIETARY_TAGS))],
+            'dietary_tags.*' => ['string', Rule::in(array_keys(MenuItem::DIETARY_TAGS))],
             'allergens' => ['sometimes', 'nullable', 'array'],
-            'allergens.*' => ['string', Rule::in(array_keys(\App\Models\MenuItem::ALLERGENS))],
+            'allergens.*' => ['string', Rule::in(array_keys(MenuItem::ALLERGENS))],
             'spice_level' => ['sometimes', 'nullable', 'in:mild,medium,hot,extra_hot'],
             'portion_sizes' => ['sometimes', 'nullable', 'array'],
             'portion_sizes.*.name' => ['required_with:portion_sizes', 'string', 'max:50'],
@@ -410,8 +419,8 @@ class HostEventsController extends Controller
             'temperature_and_sanitation_confirmed' => ['sometimes', 'boolean'],
             'compliance_jurisdiction_county' => ['sometimes', 'nullable', 'string', 'max:120'],
             'compliance_jurisdiction_municipality' => ['sometimes', 'nullable', 'string', 'max:120'],
-            'food_service_mode' => ['sometimes', 'nullable', Rule::in(array_keys(\App\Models\Compliance\ComplianceEventRule::FOOD_MODES))],
-            'alcohol_service_mode' => ['sometimes', 'nullable', Rule::in(array_keys(\App\Models\Compliance\ComplianceEventRule::ALCOHOL_MODES))],
+            'food_service_mode' => ['sometimes', 'nullable', Rule::in(array_keys(ComplianceEventRule::FOOD_MODES))],
+            'alcohol_service_mode' => ['sometimes', 'nullable', Rule::in(array_keys(ComplianceEventRule::ALCOHOL_MODES))],
             'uses_licensed_caterer' => ['sometimes', 'nullable', 'boolean'],
             'uses_licensed_alcohol_vendor' => ['sometimes', 'nullable', 'boolean'],
             'food_prepared_elsewhere' => ['sometimes', 'nullable', 'boolean'],
@@ -448,7 +457,7 @@ class HostEventsController extends Controller
      */
     private function stateCodeRules(Request $request, bool $physical, bool $creating): array
     {
-        if (!$creating && !$request->exists('country_code')) {
+        if (! $creating && ! $request->exists('country_code')) {
             return ['sometimes', 'nullable', 'string', 'max:80'];
         }
         $country = strtoupper((string) $request->input('country_code', 'US'));
@@ -470,7 +479,7 @@ class HostEventsController extends Controller
      */
     private function postalCodeRules(Request $request, bool $physical, bool $creating): array
     {
-        if (!$creating && !$request->exists('country_code')) {
+        if (! $creating && ! $request->exists('country_code')) {
             return ['sometimes', 'nullable', 'string', 'max:32'];
         }
         $country = strtoupper((string) $request->input('country_code', 'US'));

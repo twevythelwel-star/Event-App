@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Enums\AccountType;
 use App\Models\SystemPlatformSetting;
 use App\Services\SystemAdminProvisioningService;
 use Illuminate\Database\Seeder;

@@ -34,19 +34,19 @@ class ImageModerationService
             action: $status === 'hidden' ? 'image_hidden' : 'image_restored',
             targetEntity: $targetEntity,
             targetId: $id,
-            details: "{$event->title}: {$label} " . ($status === 'hidden' ? 'hidden' : 'restored') . ". Reason: {$reason}",
+            details: "{$event->title}: {$label} ".($status === 'hidden' ? 'hidden' : 'restored').". Reason: {$reason}",
             actor: $admin,
             organizerId: (string) $event->organizer_id,
             eventId: (string) $event->id,
         );
 
-        return ucfirst($label) . ($status === 'hidden' ? ' hidden' : ' restored');
+        return ucfirst($label).($status === 'hidden' ? ' hidden' : ' restored');
     }
 
     /** @return array{0: string, 1: string, 2: string} */
     private function flyer(Event $event, string $status): array
     {
-        if (!MediaStorageService::isStoredPath($event->flyer_path)) {
+        if (! MediaStorageService::isStoredPath($event->flyer_path)) {
             throw new \InvalidArgumentException('This event has no uploaded flyer.');
         }
         $event->forceFill(['flyer_moderation_status' => $status])->save();
@@ -72,7 +72,7 @@ class ImageModerationService
     private function menu(Event $event, string $itemId, string $status): array
     {
         $item = MenuItem::withoutGlobalScopes()->where('event_id', $event->id)->whereNull('deleted_at')->whereKey($itemId)->firstOrFail();
-        if (!MediaStorageService::isStoredPath($item->image_path)) {
+        if (! MediaStorageService::isStoredPath($item->image_path)) {
             throw new \InvalidArgumentException('That dish has no uploaded photo.');
         }
         $item->forceFill(['image_moderation_status' => $status])->save();

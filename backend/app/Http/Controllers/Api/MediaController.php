@@ -5,10 +5,15 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\EventMedia;
+use App\Models\EventPerformer;
+use App\Models\EventSponsor;
+use App\Models\LibraryPhoto;
 use App\Models\MenuItem;
 use App\Services\EventManagementService;
 use App\Services\MediaStorageService;
+use App\Support\AdminAuthorization;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -28,7 +33,7 @@ class MediaController extends Controller
     public function flyer(Request $request, string $eventId): Response
     {
         $event = Event::withoutGlobalScopes()->find($eventId);
-        if (!$event || !MediaStorageService::isStoredPath($event->flyer_path) || !$this->canView($request, $event, $event->flyerIsHidden())) {
+        if (! $event || ! MediaStorageService::isStoredPath($event->flyer_path) || ! $this->canView($request, $event, $event->flyerIsHidden())) {
             abort(404);
         }
 
@@ -41,7 +46,7 @@ class MediaController extends Controller
     {
         $item = MenuItem::withoutGlobalScopes()->whereNull('deleted_at')->find($itemId);
         $event = $item?->event_id ? Event::withoutGlobalScopes()->find($item->event_id) : null;
-        if (!$item || !$event || !MediaStorageService::isStoredPath($item->image_path) || !$this->canView($request, $event, $item->imageIsHidden())) {
+        if (! $item || ! $event || ! MediaStorageService::isStoredPath($item->image_path) || ! $this->canView($request, $event, $item->imageIsHidden())) {
             abort(404);
         }
 
@@ -54,7 +59,7 @@ class MediaController extends Controller
     {
         $media = EventMedia::find($mediaId);
         $event = $media?->event_id ? Event::withoutGlobalScopes()->find($media->event_id) : null;
-        if (!$media || !$event || !$this->canView($request, $event, $media->isHidden())) {
+        if (! $media || ! $event || ! $this->canView($request, $event, $media->isHidden())) {
             abort(404);
         }
 
@@ -71,9 +76,9 @@ class MediaController extends Controller
 
     public function sponsorLogo(Request $request, string $sponsorId): Response
     {
-        $sponsor = \App\Models\EventSponsor::find($sponsorId);
+        $sponsor = EventSponsor::find($sponsorId);
         $event = $sponsor ? Event::withoutGlobalScopes()->find($sponsor->event_id) : null;
-        if (!$sponsor || !$event || !MediaStorageService::isStoredPath($sponsor->logo_path) || !$this->canView($request, $event)) {
+        if (! $sponsor || ! $event || ! MediaStorageService::isStoredPath($sponsor->logo_path) || ! $this->canView($request, $event)) {
             abort(404);
         }
         [$path, $mime] = $this->pick($request, $sponsor->logo_variants, $sponsor->logo_path, null, null);
@@ -83,9 +88,9 @@ class MediaController extends Controller
 
     public function performerPhoto(Request $request, string $performerId): Response
     {
-        $performer = \App\Models\EventPerformer::find($performerId);
+        $performer = EventPerformer::find($performerId);
         $event = $performer ? Event::withoutGlobalScopes()->find($performer->event_id) : null;
-        if (!$performer || !$event || !MediaStorageService::isStoredPath($performer->photo_path) || !$this->canView($request, $event)) {
+        if (! $performer || ! $event || ! MediaStorageService::isStoredPath($performer->photo_path) || ! $this->canView($request, $event)) {
             abort(404);
         }
         [$path, $mime] = $this->pick($request, $performer->photo_variants, $performer->photo_path, null, null);
@@ -105,12 +110,12 @@ class MediaController extends Controller
      */
     public function libraryPhoto(Request $request, string $photoId): Response
     {
-        $photo = \App\Models\LibraryPhoto::find($photoId);
-        if (!$photo || !MediaStorageService::isStoredPath($photo->path)) {
+        $photo = LibraryPhoto::find($photoId);
+        if (! $photo || ! MediaStorageService::isStoredPath($photo->path)) {
             abort(404);
         }
         $public = $photo->isUsable();
-        if (!$public && !($request->user()?->can(\App\Support\AdminAuthorization::PHOTO_LIBRARY_MANAGE))) {
+        if (! $public && ! ($request->user()?->can(AdminAuthorization::PHOTO_LIBRARY_MANAGE))) {
             abort(404);
         }
         [$path, $mime] = $this->pick($request, $photo->variants, $photo->path, $photo->mime, null);
@@ -124,7 +129,7 @@ class MediaController extends Controller
         if ($variant === 'thumbnail') {
             $variant = 'medium';
         }
-        if (!array_key_exists($variant, MediaStorageService::SIZES)) {
+        if (! array_key_exists($variant, MediaStorageService::SIZES)) {
             return [$original, $originalMime];
         }
         $format = $request->query('format') === 'avif' ? 'avif' : 'webp';
@@ -142,7 +147,7 @@ class MediaController extends Controller
      */
     private function canView(Request $request, Event $event, bool $hidden = false): bool
     {
-        if ($event->status === 'published' && !$hidden) {
+        if ($event->status === 'published' && ! $hidden) {
             return true;
         }
 
@@ -153,18 +158,18 @@ class MediaController extends Controller
 
         // The event's managers, and administrators allowed to oversee it (so they can review what they moderate).
         return $this->events->eventsQuery($user)->whereKey($event->id)->exists()
-            || \Illuminate\Support\Facades\Gate::forUser($user)->allows(\App\Support\AdminAuthorization::EVENT_VIEW, $event);
+            || Gate::forUser($user)->allows(AdminAuthorization::EVENT_VIEW, $event);
     }
 
     private function isPublic(Event $event, bool $hidden): bool
     {
-        return $event->status === 'published' && !$hidden;
+        return $event->status === 'published' && ! $hidden;
     }
 
     private function serve(string $path, ?string $mime, bool $isPublic): Response
     {
         $disk = Storage::disk(MediaStorageService::diskName());
-        if (!$disk->exists($path)) {
+        if (! $disk->exists($path)) {
             abort(404);
         }
 
@@ -172,9 +177,9 @@ class MediaController extends Controller
         // version of its stored file (?v=, as every page link does) never changes at that URL, so a CDN in front of
         // the application may keep it for a year; an unversioned link is cached briefly (config/media.php).
         $versioned = request()->filled('v');
-        $cache = !$isPublic ? 'private, no-store'
-            : ($versioned ? 'public, max-age=' . (int) config('media.public_max_age', 31536000) . ', immutable'
-                : 'public, max-age=' . (int) config('media.unversioned_max_age', 300));
+        $cache = ! $isPublic ? 'private, no-store'
+            : ($versioned ? 'public, max-age='.(int) config('media.public_max_age', 31536000).', immutable'
+                : 'public, max-age='.(int) config('media.unversioned_max_age', 300));
 
         return $disk->response($path, null, [
             'Content-Type' => $mime ?: $disk->mimeType($path),

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Events;
 
 use App\Models\Event;
+use App\Support\Money;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -21,7 +23,7 @@ final class EventDetails
     private const ADDRESS_FIELDS = ['street_address', 'venue_building_name', 'city', 'state_code', 'zip_code', 'country_code'];
 
     /**
-     * @param array<string, mixed> $data validated (and address-normalised) fields being saved
+     * @param  array<string, mixed>  $data  validated (and address-normalised) fields being saved
      * @return array<string, mixed> $data with the derived columns set and the form-only keys removed
      */
     public static function prepare(array $data, ?Event $event = null): array
@@ -38,7 +40,7 @@ final class EventDetails
             }
             // Older events stored display times ("4:00 PM"); they are only re-read when the host changes them.
             foreach (['start_time', 'end_time'] as $key) {
-                if (!array_key_exists($key, $data) && !preg_match(EventSchedule::TIME, (string) $merged[$key])) {
+                if (! array_key_exists($key, $data) && ! preg_match(EventSchedule::TIME, (string) $merged[$key])) {
                     $merged[$key] = null;
                 }
             }
@@ -54,11 +56,17 @@ final class EventDetails
         if (array_key_exists('food_service_fee', $data)) {
             $fee = $data['food_service_fee'];
             $data['food_service_fee_minor'] = ($fee === null || $fee === '') ? 0
-                : \App\Support\Money::parse((string) $fee, (string) ($data['currency'] ?? $event?->currency ?? 'USD'))->minor();
+                : Money::parse((string) $fee, (string) ($data['currency'] ?? $event?->currency ?? 'USD'))->minor();
         }
         unset($data['food_service_fee']);
+        if (array_key_exists('fundraising_goal', $data)) {
+            $goal = $data['fundraising_goal'];
+            $data['fundraising_goal_minor'] = ($goal === null || $goal === '') ? null
+                : Money::parse((string) $goal, (string) ($data['currency'] ?? $event?->currency ?? 'USD'))->minor();
+        }
+        unset($data['fundraising_goal']);
         // The form sends a marker with its pickup windows, so removing the last window clears them.
-        if (!empty($data['food_pickup_windows_submitted']) && !array_key_exists('food_pickup_windows', $data)) {
+        if (! empty($data['food_pickup_windows_submitted']) && ! array_key_exists('food_pickup_windows', $data)) {
             $data['food_pickup_windows'] = [];
         }
         unset($data['food_pickup_windows_submitted']);
@@ -84,20 +92,20 @@ final class EventDetails
     private static function displayText(array $data, ?Event $event, string $timezone): array
     {
         $date = $data['event_date_iso'] ?? $event?->event_date_iso;
-        if (array_key_exists('date_str', $data) && !filled($data['date_str']) || !$event && !filled($data['date_str'] ?? null)) {
+        if (array_key_exists('date_str', $data) && ! filled($data['date_str']) || ! $event && ! filled($data['date_str'] ?? null)) {
             if (filled($date)) {
-                $start = \Illuminate\Support\Carbon::parse(substr((string) $date, 0, 10), $timezone);
+                $start = Carbon::parse(substr((string) $date, 0, 10), $timezone);
                 $endDate = $data['end_date_iso'] ?? $event?->end_date_iso;
-                $end = filled($endDate) ? \Illuminate\Support\Carbon::parse(substr((string) $endDate, 0, 10), $timezone) : null;
-                $data['date_str'] = $end && !$end->isSameDay($start)
-                    ? $start->format($start->year === $end->year ? 'l, F j' : 'l, F j, Y') . ' – ' . $end->format('l, F j, Y')
+                $end = filled($endDate) ? Carbon::parse(substr((string) $endDate, 0, 10), $timezone) : null;
+                $data['date_str'] = $end && ! $end->isSameDay($start)
+                    ? $start->format($start->year === $end->year ? 'l, F j' : 'l, F j, Y').' – '.$end->format('l, F j, Y')
                     : $start->format('l, F j, Y');
             } else {
                 $data['date_str'] = '';
             }
         }
-        if (array_key_exists('time_str', $data) && !filled($data['time_str']) || !$event && !filled($data['time_str'] ?? null)) {
-            $twelve = fn (?string $t) => $t && preg_match(EventSchedule::TIME, $t) ? \Illuminate\Support\Carbon::createFromFormat('H:i', $t)->format('g:i A') : null;
+        if (array_key_exists('time_str', $data) && ! filled($data['time_str']) || ! $event && ! filled($data['time_str'] ?? null)) {
+            $twelve = fn (?string $t) => $t && preg_match(EventSchedule::TIME, $t) ? Carbon::createFromFormat('H:i', $t)->format('g:i A') : null;
             $from = $twelve($data['start_time'] ?? $event?->start_time);
             $to = $twelve($data['end_time'] ?? $event?->end_time);
             $data['time_str'] = $from ? ($to ? "{$from} – {$to}" : $from) : '';
@@ -126,7 +134,7 @@ final class EventDetails
                 'location_verified_at' => now(),
             ]);
         }
-        if (!empty($data['clear_location_pin'])) {
+        if (! empty($data['clear_location_pin'])) {
             return array_merge($data, $clear);
         }
         // Coordinates typed into a form or API call are never shown as a verified pin.
@@ -144,12 +152,12 @@ final class EventDetails
 
     private static function stored(?Event $event, string $key, string $timezone): mixed
     {
-        if (!$event) {
+        if (! $event) {
             return null;
         }
         $value = $event->{$key};
         if ($value instanceof \DateTimeInterface) {
-            return \Illuminate\Support\Carbon::instance($value)->setTimezone($timezone)->format('Y-m-d H:i');
+            return Carbon::instance($value)->setTimezone($timezone)->format('Y-m-d H:i');
         }
 
         return $value === null ? null : (str_ends_with($key, '_iso') ? substr((string) $value, 0, 10) : (string) $value);

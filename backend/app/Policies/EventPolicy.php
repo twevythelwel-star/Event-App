@@ -2,9 +2,12 @@
 
 namespace App\Policies;
 
+use App\Enums\AccountType;
 use App\Models\Event;
 use App\Models\User;
+use App\Support\AdminAuthorization;
 use Illuminate\Auth\Access\HandlesAuthorization;
+use Illuminate\Support\Facades\Gate;
 
 class EventPolicy
 {
@@ -21,16 +24,16 @@ class EventPolicy
         }
 
         // Unpublished events require host or admin access
-        if ($user->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN)) {
+        if ($user->hasRole(AccountType::SYSTEM_ADMIN)) {
             return true;
         }
 
-        if ($user->hasRole(\App\Enums\AccountType::ADMINISTRATOR)) {
-            return \App\Support\AdminAuthorization::isActiveAdmin($user)
-                && \Illuminate\Support\Facades\Gate::forUser($user)->allows(\App\Support\AdminAuthorization::EVENT_VIEW, $event);
+        if ($user->hasRole(AccountType::ADMINISTRATOR)) {
+            return AdminAuthorization::isActiveAdmin($user)
+                && Gate::forUser($user)->allows(AdminAuthorization::EVENT_VIEW, $event);
         }
 
-        if ($user->hasRole(\App\Enums\AccountType::EVENT_HOST)) {
+        if ($user->hasRole(AccountType::EVENT_HOST)) {
             return $event->organizer_id === $user->organizer_id;
         }
 
@@ -42,17 +45,17 @@ class EventPolicy
      */
     public function update(User $user, Event $event): bool
     {
-        if ($user->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN)) {
+        if ($user->hasRole(AccountType::SYSTEM_ADMIN)) {
             return true;
         }
 
-        if ($user->hasRole(\App\Enums\AccountType::ADMINISTRATOR)) {
-            return \App\Support\AdminAuthorization::isActiveAdmin($user)
+        if ($user->hasRole(AccountType::ADMINISTRATOR)) {
+            return AdminAuthorization::isActiveAdmin($user)
                 && (bool) ($user->adminPermissions?->can_manage_events ?? false)
-                && \App\Support\AdminAuthorization::organizerInScope($user, $event->organizer_id);
+                && AdminAuthorization::organizerInScope($user, $event->organizer_id);
         }
 
-        if ($user->hasRole(\App\Enums\AccountType::EVENT_HOST)) {
+        if ($user->hasRole(AccountType::EVENT_HOST)) {
             return $event->organizer_id === $user->organizer_id;
         }
 
@@ -65,7 +68,7 @@ class EventPolicy
     public function delete(User $user, Event $event): bool
     {
         // Only system administrators can delete events
-        return $user->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN);
+        return $user->hasRole(AccountType::SYSTEM_ADMIN);
     }
 
     /**
@@ -73,17 +76,17 @@ class EventPolicy
      */
     public function manageStaff(User $user, Event $event): bool
     {
-        if ($user->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN)) {
+        if ($user->hasRole(AccountType::SYSTEM_ADMIN)) {
             return true;
         }
 
-        if ($user->hasRole(\App\Enums\AccountType::ADMINISTRATOR)) {
-            return \App\Support\AdminAuthorization::isActiveAdmin($user)
+        if ($user->hasRole(AccountType::ADMINISTRATOR)) {
+            return AdminAuthorization::isActiveAdmin($user)
                 && (bool) ($user->adminPermissions?->can_manage_events ?? false)
-                && \App\Support\AdminAuthorization::organizerInScope($user, $event->organizer_id);
+                && AdminAuthorization::organizerInScope($user, $event->organizer_id);
         }
 
-        if ($user->hasRole(\App\Enums\AccountType::EVENT_HOST)) {
+        if ($user->hasRole(AccountType::EVENT_HOST)) {
             return $event->organizer_id === $user->organizer_id;
         }
 
@@ -95,17 +98,17 @@ class EventPolicy
      */
     public function viewReports(User $user, Event $event): bool
     {
-        if ($user->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN)) {
+        if ($user->hasRole(AccountType::SYSTEM_ADMIN)) {
             return true;
         }
 
-        if ($user->hasRole(\App\Enums\AccountType::ADMINISTRATOR)) {
-            return \App\Support\AdminAuthorization::isActiveAdmin($user)
-                && \App\Support\AdminAuthorization::organizerInScope($user, $event->organizer_id)
-                && \Illuminate\Support\Facades\Gate::forUser($user)->allows(\App\Support\AdminAuthorization::REPORTS_VIEW);
+        if ($user->hasRole(AccountType::ADMINISTRATOR)) {
+            return AdminAuthorization::isActiveAdmin($user)
+                && AdminAuthorization::organizerInScope($user, $event->organizer_id)
+                && Gate::forUser($user)->allows(AdminAuthorization::REPORTS_VIEW);
         }
 
-        if ($user->hasRole(\App\Enums\AccountType::EVENT_HOST)) {
+        if ($user->hasRole(AccountType::EVENT_HOST)) {
             return $event->organizer_id === $user->organizer_id;
         }
 
@@ -118,17 +121,17 @@ class EventPolicy
     public function changePrices(User $user, Event $event): bool
     {
         // Only event hosts and administrators can change prices
-        if ($user->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN)) {
+        if ($user->hasRole(AccountType::SYSTEM_ADMIN)) {
             return true;
         }
 
-        if ($user->hasRole(\App\Enums\AccountType::ADMINISTRATOR)) {
-            return \App\Support\AdminAuthorization::isActiveAdmin($user)
+        if ($user->hasRole(AccountType::ADMINISTRATOR)) {
+            return AdminAuthorization::isActiveAdmin($user)
                 && (bool) ($user->adminPermissions?->can_manage_events ?? false)
-                && \App\Support\AdminAuthorization::organizerInScope($user, $event->organizer_id);
+                && AdminAuthorization::organizerInScope($user, $event->organizer_id);
         }
 
-        if ($user->hasRole(\App\Enums\AccountType::EVENT_HOST)) {
+        if ($user->hasRole(AccountType::EVENT_HOST)) {
             return $event->organizer_id === $user->organizer_id;
         }
 

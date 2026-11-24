@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Support\Currency;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreOrderRequest extends FormRequest
 {
@@ -19,7 +21,7 @@ class StoreOrderRequest extends FormRequest
             'customer_phone' => ['required', 'string', 'min:7', 'max:30'],
             'email' => ['nullable', 'email', 'max:150'],
             'method' => ['required', 'in:bank,zelle,cashapp,cash,card'],
-            'currency' => ['nullable', \Illuminate\Validation\Rule::in(\App\Support\Currency::supportedCodes())],
+            'currency' => ['nullable', Rule::in(Currency::supportedCodes())],
             'payment_reference' => ['nullable', 'string', 'max:100'],
             'sender_name' => ['nullable', 'string', 'max:120'],
             'items' => ['required', 'array', 'min:1'],

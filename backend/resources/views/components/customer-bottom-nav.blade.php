@@ -6,11 +6,19 @@
 @php
     $authUser = $user ?? Auth::user();
     $isAuthenticated = $authUser !== null;
-    $customerSurface = request()->routeIs('home', 'events.*', 'saved.*', 'attendee.dashboard', 'tickets.*', 'settings.*');
+    $customerSurface = request()->routeIs('home', 'events.*', 'saved.*', 'attendee.dashboard', 'tickets.*', 'wallet.*', 'settings.*');
 
-    // Customer mobile navigation: Discover / My Tickets / Saved / Profile (docs/eventbite-mobile-design-audit.md).
-    // Home is the logo; order history stays reachable from the dashboard's Orders section.
+    // Customer mobile navigation: Home / Discover / My Tickets / Saved / Profile
+    // (docs/eventbite-mobile-design-audit.md). Home carries the compact brand mark.
     $items = [
+        [
+            'key' => 'home',
+            'label' => 'Home',
+            'brand' => true,
+            'href' => route('home'),
+            'visible' => true,
+            'active' => $active === 'home' || request()->routeIs('home'),
+        ],
         [
             'key' => 'discover',
             'label' => 'Discover',
@@ -56,7 +64,11 @@
             class="eb-customer-nav-item {{ $item['active'] ? 'active' : '' }}"
             @if($item['active']) aria-current="page" @endif
         >
-            <x-icon :name="$item['icon']" size="md" />
+            @if($item['brand'] ?? false)
+                <img src="{{ asset('images/branding/logos/eventbite-logo-mark-32.png') }}" alt="" width="22" height="22" class="eb-customer-nav-brand" loading="lazy" decoding="async">
+            @else
+                <x-icon :name="$item['icon']" size="md" />
+            @endif
             <span>{{ $item['label'] }}</span>
         </a>
     @endforeach

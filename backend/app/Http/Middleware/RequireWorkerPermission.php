@@ -17,18 +17,18 @@ class RequireWorkerPermission
     public function handle(Request $request, Closure $next, string $permission): Response
     {
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             return response()->json(['error' => 'Unauthenticated'], 401);
         }
 
         $assignment = $request->attributes->get('worker_assignment');
-        if (!$assignment) {
+        if (! $assignment) {
             return response()->json(['error' => 'No active worker assignment'], 403);
         }
 
         // The event's host, its organizer's managers and system administrators are not limited by a staff role
         // (see EventWorkerService::actsWithoutAssignment).
-        if (!$request->attributes->get('worker_runs_event') && !$assignment->canPerform($permission)) {
+        if (! $request->attributes->get('worker_runs_event') && ! $assignment->canPerform($permission)) {
             return response()->json([
                 'error' => 'Permission denied',
                 'required_permission' => $permission,

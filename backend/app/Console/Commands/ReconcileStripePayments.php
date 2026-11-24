@@ -10,6 +10,7 @@ use Illuminate\Console\Command;
 class ReconcileStripePayments extends Command
 {
     protected $signature = 'payments:reconcile-stripe {--limit=100} {--stale-minutes=5}';
+
     protected $description = 'Compare pending and recently settled internal Stripe attempts with Stripe PaymentIntents';
 
     public function handle(StripePaymentReconciliationService $service): int
@@ -18,6 +19,7 @@ class ReconcileStripePayments extends Command
         $this->table(['Checked', 'Applied', 'Mismatches', 'Errors', 'Skipped'], [[
             $result['checked'], $result['applied'], $result['mismatches'], $result['errors'], $result['skipped'],
         ]]);
+
         return $result['errors'] > 0 || $result['mismatches'] > 0 ? self::FAILURE : self::SUCCESS;
     }
 }

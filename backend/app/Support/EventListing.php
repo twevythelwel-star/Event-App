@@ -19,7 +19,7 @@ final class EventListing
     /**
      * @return array{key: string, label: string, tone: string}
      */
-    public static function availability(Event $event): array
+    public static function availability(Event $event, ?array $stock = null): array
     {
         $status = static fn (string $key, string $label, string $tone) => compact('key', 'label', 'tone');
 
@@ -29,11 +29,11 @@ final class EventListing
         if (self::hasEnded($event)) {
             return $status('ended', 'Event has ended', 'neutral');
         }
-        if (!$event->isOrderingAllowed()) {
+        if (! $event->isOrderingAllowed()) {
             return $status('closed', 'Ordering closed', 'warning');
         }
 
-        $tiers = TicketTierCatalog::sellable($event);
+        $tiers = TicketTierCatalog::sellable($event, null, $stock);
         if ($tiers !== []) {
             if (collect($tiers)->contains(fn (array $t) => $t['on_sale'])) {
                 return $status('on_sale', 'Tickets on sale', 'success');
@@ -56,21 +56,21 @@ final class EventListing
     }
 
     /** The cheapest ticket that can be bought right now, in minor units; null when none is on sale. */
-    public static function fromPriceMinor(Event $event): ?int
+    public static function fromPriceMinor(Event $event, ?array $stock = null): ?int
     {
-        $prices = collect(TicketTierCatalog::sellable($event))->where('on_sale', true)->pluck('price_minor');
+        $prices = collect(TicketTierCatalog::sellable($event, null, $stock))->where('on_sale', true)->pluck('price_minor');
 
         return $prices->isEmpty() ? null : (int) $prices->min();
     }
 
-    public static function fromPriceText(Event $event): ?string
+    public static function fromPriceText(Event $event, ?array $stock = null): ?string
     {
-        $minor = self::fromPriceMinor($event);
+        $minor = self::fromPriceMinor($event, $stock);
         if ($minor === null) {
             return null;
         }
 
-        return $minor === 0 ? 'Free entry' : 'From ' . Money::formatMinor($minor, (string) ($event->currency ?: Currency::defaultCode()));
+        return $minor === 0 ? 'Free entry' : 'From '.Money::formatMinor($minor, (string) ($event->currency ?: Currency::defaultCode()));
     }
 
     public static function location(Event $event): string

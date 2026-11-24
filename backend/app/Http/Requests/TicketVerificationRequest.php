@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\AccountType;
+use App\Enums\EventWorkerRole;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 
@@ -11,7 +13,7 @@ class TicketVerificationRequest extends FormRequest
     {
         $user = Auth::user();
 
-        if (!$user) {
+        if (! $user) {
             return false;
         }
 
@@ -20,12 +22,13 @@ class TicketVerificationRequest extends FormRequest
 
         if ($assignment && $assignment->isCurrentlyActive()) {
             $role = $assignment->worker_role;
-            return $role === \App\Enums\EventWorkerRole::TICKET_CHECKER ||
-                   $role === \App\Enums\EventWorkerRole::EVENT_SUPERVISOR ||
+
+            return $role === EventWorkerRole::TICKET_CHECKER ||
+                   $role === EventWorkerRole::EVENT_SUPERVISOR ||
                    $assignment->canPerform('scan_qr_tickets');
         }
 
-        return $user->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN);
+        return $user->hasRole(AccountType::SYSTEM_ADMIN);
     }
 
     public function rules(): array

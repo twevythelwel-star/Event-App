@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Compliance\CompliancePublicationOverride;
 use App\Models\Event;
 use App\Models\EventWorkerAssignment;
 use App\Models\Order;
 use App\Services\AuditLogService;
+use App\Services\Compliance\EventPublicationGates;
+use App\Services\ImageModerationService;
 use App\Support\AdminAuthorization as Admin;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -86,8 +89,8 @@ class EventOversightController extends Controller
             'canModerate' => $canModerate,
             'actions' => $canModerate ? $this->availableActions($record) : [],
             // The compliance publication gates and any overrides (EventPublicationGates).
-            'gates' => app(\App\Services\Compliance\EventPublicationGates::class)->check($record),
-            'overrides' => \App\Models\Compliance\CompliancePublicationOverride::with(['grantor', 'revoker'])->where('event_id', $record->id)->latest()->get(),
+            'gates' => app(EventPublicationGates::class)->check($record),
+            'overrides' => CompliancePublicationOverride::with(['grantor', 'revoker'])->where('event_id', $record->id)->latest()->get(),
             'canOverride' => Gate::allows(Admin::COMPLIANCE_OVERRIDE),
         ]);
     }
@@ -107,17 +110,17 @@ class EventOversightController extends Controller
         ]);
 
         $action = $data['action'];
-        if (!array_key_exists($action, $this->availableActions($record))) {
-            return back()->with('error', self::ACTIONS[$action]['label'] . ' is not possible for an event that is ' . $record->status
-                . ($record->is_ordering_open ? ' with ordering open.' : ' with ordering closed.'));
+        if (! array_key_exists($action, $this->availableActions($record))) {
+            return back()->with('error', self::ACTIONS[$action]['label'].' is not possible for an event that is '.$record->status
+                .($record->is_ordering_open ? ' with ordering open.' : ' with ordering closed.'));
         }
 
         // Republishing goes through the same compliance gates as publishing: no moderation action skips them.
-        if ($action === 'republish' && ($blocking = app(\App\Services\Compliance\EventPublicationGates::class)->blocking($record)) !== []) {
-            return back()->with('error', 'Republishing is blocked by the compliance gates: ' . implode(' ', array_column($blocking, 'message')));
+        if ($action === 'republish' && ($blocking = app(EventPublicationGates::class)->blocking($record)) !== []) {
+            return back()->with('error', 'Republishing is blocked by the compliance gates: '.implode(' ', array_column($blocking, 'message')));
         }
 
-        $before = "status={$record->status}, ordering=" . ($record->is_ordering_open ? 'open' : 'closed');
+        $before = "status={$record->status}, ordering=".($record->is_ordering_open ? 'open' : 'closed');
         match ($action) {
             'unpublish' => $record->forceFill(['status' => 'unpublished', 'is_ordering_open' => false]),
             'republish' => $record->forceFill(['status' => 'published']),
@@ -125,7 +128,7 @@ class EventOversightController extends Controller
             'open_ordering' => $record->forceFill(['is_ordering_open' => true]),
         };
         $record->save();
-        $after = "status={$record->status}, ordering=" . ($record->is_ordering_open ? 'open' : 'closed');
+        $after = "status={$record->status}, ordering=".($record->is_ordering_open ? 'open' : 'closed');
 
         AuditLogService::log(
             action: 'event_moderated',
@@ -137,17 +140,17 @@ class EventOversightController extends Controller
             eventId: (string) $record->id,
         );
 
-        return back()->with('success', self::ACTIONS[$action]['label'] . ' done for "' . $record->title . '".');
+        return back()->with('success', self::ACTIONS[$action]['label'].' done for "'.$record->title.'".');
     }
 
     /** Hides or restores one image a host uploaded for this event (flyer, gallery photo or menu photo). */
-    public function moderateImage(Request $request, string $event, \App\Services\ImageModerationService $moderation): RedirectResponse
+    public function moderateImage(Request $request, string $event, ImageModerationService $moderation): RedirectResponse
     {
         $record = $this->findEvent($event);
         Gate::authorize(Admin::EVENT_MODERATE, $record);
 
         $data = $request->validate([
-            'kind' => ['required', Rule::in(\App\Services\ImageModerationService::KINDS)],
+            'kind' => ['required', Rule::in(ImageModerationService::KINDS)],
             'target_id' => ['nullable', 'string', 'max:64'],
             'decision' => ['required', Rule::in(['hide', 'restore'])],
             'reason' => ['required', 'string', 'min:5', 'max:500'],
@@ -161,7 +164,7 @@ class EventOversightController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return redirect()->to(route('admin.console.events.show', $record->id) . '#images-heading')->with('success', "{$message} on \"{$record->title}\".");
+        return redirect()->to(route('admin.console.events.show', $record->id).'#images-heading')->with('success', "{$message} on \"{$record->title}\".");
     }
 
     /** @return array<string, string> */
@@ -169,10 +172,10 @@ class EventOversightController extends Controller
     {
         $available = [];
         foreach (self::ACTIONS as $key => $action) {
-            if (!in_array($event->status, $action['from'], true)) {
+            if (! in_array($event->status, $action['from'], true)) {
                 continue;
             }
-            if ($key === 'close_ordering' && !$event->is_ordering_open) {
+            if ($key === 'close_ordering' && ! $event->is_ordering_open) {
                 continue;
             }
             if ($key === 'open_ordering' && $event->is_ordering_open) {

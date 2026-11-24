@@ -6,10 +6,8 @@ namespace App\Services;
 
 use App\Exceptions\SecurityException;
 use App\Models\Event;
-use App\Models\SecurityAuditLog;
 use App\Models\StaffClaimCode;
 use App\Models\User;
-use Illuminate\Support\Str;
 
 class StaffClaimCodeService
 {
@@ -48,7 +46,7 @@ class StaffClaimCodeService
         for ($i = 0; $i < 8; $i++) {
             $rawChars .= self::CHARSET[random_int(0, $maxIndex)];
         }
-        $plainCode = 'STF-' . substr($rawChars, 0, 4) . '-' . substr($rawChars, 4, 4);
+        $plainCode = 'STF-'.substr($rawChars, 0, 4).'-'.substr($rawChars, 4, 4);
 
         $codeHash = hash('sha256', $plainCode);
 
@@ -84,7 +82,7 @@ class StaffClaimCodeService
             ->where('user_id', $user->id)
             ->first();
 
-        if (!$code) {
+        if (! $code) {
             return false;
         }
 
@@ -121,7 +119,7 @@ class StaffClaimCodeService
         // Generic error message invariant to prevent user enumeration
         $genericError = 'Unable to verify this code. Ask the account holder to generate a new one.';
 
-        if (!$code || !$code->isValid()) {
+        if (! $code || ! $code->isValid()) {
             return [
                 'valid' => false,
                 'message' => $genericError,

@@ -54,11 +54,11 @@
     <section id="account" aria-labelledby="account-title" class="eb-card" style="padding: 1.25rem; border-left: 4px solid var(--color-{{ ['success' => 'success', 'error' => 'error', 'warning' => 'warning'][$account['tone']] ?? 'info' }}, currentColor);">
         <div class="eb-cluster" style="justify-content: space-between; align-items: flex-start; gap: 1rem;">
             <div>
-                <p class="eb-help-text" style="margin: 0;">Host account compliance</p>
+                <p class="eb-help-text eb-m-0">Host account compliance</p>
                 <h2 id="account-title" class="eb-text-section-title" style="margin: 0.15rem 0 0.35rem;">
                     <span class="eb-badge {{ $badge($account['tone']) }}" data-compliance-account="{{ $account['state'] }}"><span aria-hidden="true">{{ $icon($account['tone']) }}</span> {{ $account['label'] }}</span>
                 </h2>
-                <p class="eb-text-supporting" style="margin: 0;">{{ $account['summary'] }}</p>
+                <p class="eb-text-supporting eb-m-0">{{ $account['summary'] }}</p>
             </div>
             <div class="eb-cluster" style="gap: 0.5rem;">
                 <span class="eb-badge {{ $badge($identity['tone']) }}">ID: {{ $identity['label'] }}</span>
@@ -70,7 +70,7 @@
             <h3 style="font-size: 0.95rem; margin: 1rem 0 0.4rem;">What you need to do</h3>
             <ol style="margin: 0; padding-left: 1.25rem;" class="eb-stack" data-compliance-todo>
                 @foreach($account['todo'] as $todo)
-                    <li style="margin: 0;">{{ $todo['text'] }} <a href="{{ $todo['url'] }}">Go there</a></li>
+                    <li class="eb-m-0">{{ $todo['text'] }} <a href="{{ $todo['url'] }}">Go there</a></li>
                 @endforeach
             </ol>
         @endif
@@ -85,8 +85,8 @@
     {{-- Identity --}}
     <section id="identity" aria-labelledby="identity-title" class="eb-stack">
         <div class="eb-section-header"><div>
-            <h2 id="identity-title" class="eb-text-section-title" style="margin: 0;">Identity verification</h2>
-            <p class="eb-text-supporting" style="margin: 0;">EventBite checks a government-issued photo ID for every host before their events can be published.</p>
+            <h2 id="identity-title" class="eb-text-section-title eb-m-0">Identity verification</h2>
+            <p class="eb-text-supporting eb-m-0">EventBite checks a government-issued photo ID for every host before their events can be published.</p>
         </div></div>
         <div class="eb-card eb-stack" style="padding: 1.25rem;">
             <div class="eb-cluster" style="gap: 0.75rem; align-items: center;">
@@ -94,10 +94,10 @@
                 <span>{{ $identity['explain'] }}</span>
             </div>
             @if($identity['record'])
-                <dl class="eb-grid-3" style="margin: 0;">
-                    <div><dt class="eb-help-text">Document</dt><dd style="margin: 0;">{{ $identity['record']->documentTypeLabel() }}</dd></div>
-                    <div><dt class="eb-help-text">Submitted</dt><dd style="margin: 0;">{{ $identity['record']->submitted_at_utc?->format('j M Y') ?? '—' }}</dd></div>
-                    <div><dt class="eb-help-text">Document expires</dt><dd style="margin: 0;">{{ $identity['record']->document_expires_at?->format('j M Y') ?? 'Not given' }}</dd></div>
+                <dl class="eb-grid-3 eb-m-0">
+                    <div><dt class="eb-help-text">Document</dt><dd class="eb-m-0">{{ $identity['record']->documentTypeLabel() }}</dd></div>
+                    <div><dt class="eb-help-text">Submitted</dt><dd class="eb-m-0">{{ $identity['record']->submitted_at_utc?->format('j M Y') ?? '—' }}</dd></div>
+                    <div><dt class="eb-help-text">Document expires</dt><dd class="eb-m-0">{{ $identity['record']->document_expires_at?->format('j M Y') ?? 'Not given' }}</dd></div>
                 </dl>
             @endif
             @if($identity['action'])
@@ -136,14 +136,14 @@
     {{-- Outstanding acknowledgements --}}
     <section id="acknowledgements" aria-labelledby="ack-title" class="eb-stack">
         <div class="eb-section-header"><div>
-            <h2 id="ack-title" class="eb-text-section-title" style="margin: 0;">Outstanding acknowledgements</h2>
-            <p class="eb-text-supporting" style="margin: 0;">Statements only you can make. No one at EventBite can make them for you.</p>
+            <h2 id="ack-title" class="eb-text-section-title eb-m-0">Outstanding acknowledgements</h2>
+            <p class="eb-text-supporting eb-m-0">Statements only you can make. No one at EventBite can make them for you.</p>
         </div></div>
         <x-data-table caption="Outstanding acknowledgements" :columns="['Acknowledgement', 'For', 'Status', 'What to do']"
                       :empty="$acknowledgements === []" empty-title="Nothing outstanding" empty-text="Every host and event acknowledgement is up to date.">
             @foreach($acknowledgements as $row)
                 <tr>
-                    <td style="font-weight: 600;">{{ $row['title'] }}</td>
+                    <td class="eb-fw-6">{{ $row['title'] }}</td>
                     <td>{{ $row['scope'] }}</td>
                     <td><span class="eb-badge {{ $badge($row['tone']) }}"><span aria-hidden="true">{{ $icon($row['tone']) }}</span> {{ $row['label'] }}</span></td>
                     <td>{{ $row['action'] }} <a href="{{ $row['url'] }}">Go there</a></td>
@@ -155,8 +155,8 @@
     {{-- Policy updates --}}
     <section id="policies" aria-labelledby="policies-title" class="eb-stack">
         <div class="eb-section-header"><div>
-            <h2 id="policies-title" class="eb-text-section-title" style="margin: 0;">Policy updates requiring acceptance</h2>
-            <p class="eb-text-supporting" style="margin: 0;">When EventBite changes a policy you accepted, you must read and accept the new version. Tick each policy separately.</p>
+            <h2 id="policies-title" class="eb-text-section-title eb-m-0">Policy updates requiring acceptance</h2>
+            <p class="eb-text-supporting eb-m-0">When EventBite changes a policy you accepted, you must read and accept the new version. Tick each policy separately.</p>
         </div></div>
         @if($policyGaps->isEmpty())
             <x-alert type="success">You have accepted the current version of every policy.</x-alert>
@@ -197,8 +197,8 @@
     {{-- Events requiring additional information --}}
     <section id="events-needing" aria-labelledby="needing-title" class="eb-stack">
         <div class="eb-section-header"><div>
-            <h2 id="needing-title" class="eb-text-section-title" style="margin: 0;">Events requiring additional information</h2>
-            <p class="eb-text-supporting" style="margin: 0;">These events cannot be published until you give what is listed.</p>
+            <h2 id="needing-title" class="eb-text-section-title eb-m-0">Events requiring additional information</h2>
+            <p class="eb-text-supporting eb-m-0">These events cannot be published until you give what is listed.</p>
         </div></div>
         @forelse($events_needing_information as $row)
             <div class="eb-card eb-stack" style="padding: 1rem 1.25rem; gap: 0.5rem;">
@@ -222,14 +222,14 @@
     {{-- Event-specific compliance status --}}
     <section id="events" aria-labelledby="events-title" class="eb-stack">
         <div class="eb-section-header"><div>
-            <h2 id="events-title" class="eb-text-section-title" style="margin: 0;">Event compliance status</h2>
-            <p class="eb-text-supporting" style="margin: 0;">Each current event, checked against the same rules used when it is published.</p>
+            <h2 id="events-title" class="eb-text-section-title eb-m-0">Event compliance status</h2>
+            <p class="eb-text-supporting eb-m-0">Each current event, checked against the same rules used when it is published.</p>
         </div></div>
         <x-data-table caption="Event compliance status" :columns="['Event', 'Event status', 'Compliance', 'Details', ['label' => 'Actions', 'numeric' => true]]"
                       :empty="$events === []" empty-title="No current events" empty-text="Events you create appear here with their compliance status.">
             @foreach($events as $row)
                 <tr data-event-compliance="{{ $row['event']->id }}">
-                    <td style="font-weight: 600;">{{ $row['event']->title }}<div class="eb-help-text">{{ $row['event']->date_str }}</div></td>
+                    <td class="eb-fw-6">{{ $row['event']->title }}<div class="eb-help-text">{{ $row['event']->date_str }}</div></td>
                     <td><x-status-indicator :status="$row['event']->status ?? 'draft'" /></td>
                     <td><span class="eb-badge {{ $badge($row['tone']) }}"><span aria-hidden="true">{{ $icon($row['tone']) }}</span> {{ $row['label'] }}</span></td>
                     <td style="font-size: 0.85rem;">
@@ -257,14 +257,14 @@
     {{-- Licences and permits --}}
     <section id="documents" aria-labelledby="docs-title" class="eb-stack">
         <div class="eb-section-header"><div>
-            <h2 id="docs-title" class="eb-text-section-title" style="margin: 0;">Uploaded licences and permits</h2>
-            <p class="eb-text-supporting" style="margin: 0;">A permit or licence counts only once an EventBite administrator has verified it.</p>
+            <h2 id="docs-title" class="eb-text-section-title eb-m-0">Uploaded licences and permits</h2>
+            <p class="eb-text-supporting eb-m-0">A permit or licence counts only once an EventBite administrator has verified it.</p>
         </div></div>
         <x-data-table caption="Uploaded licences and permits" :columns="['Document', 'Event', 'Reference', 'Expires', 'Status', 'What to do']"
                       :empty="$documents === []" empty-title="Nothing uploaded yet" empty-text="Permits and licences you submit from an event's requirements checklist appear here.">
             @foreach($documents as $doc)
                 <tr>
-                    <td style="font-weight: 600;">{{ $doc['evidence']->item_title }}@if($doc['evidence']->document_name)<div class="eb-help-text">{{ $doc['evidence']->document_name }}</div>@endif</td>
+                    <td class="eb-fw-6">{{ $doc['evidence']->item_title }}@if($doc['evidence']->document_name)<div class="eb-help-text">{{ $doc['evidence']->document_name }}</div>@endif</td>
                     <td>{{ $doc['evidence']->event?->title }}</td>
                     <td>{{ $doc['evidence']->reference_number ?: '—' }}<div class="eb-help-text">{{ $doc['evidence']->issuing_authority }}</div></td>
                     <td>{{ $doc['evidence']->expires_on?->format('j M Y') ?? 'Not given' }}</td>
@@ -282,14 +282,14 @@
     {{-- Upcoming expirations --}}
     <section id="expiring" aria-labelledby="expiring-title" class="eb-stack">
         <div class="eb-section-header"><div>
-            <h2 id="expiring-title" class="eb-text-section-title" style="margin: 0;">Upcoming document expirations</h2>
-            <p class="eb-text-supporting" style="margin: 0;">Verified documents that have expired or expire in the next {{ \App\Services\Compliance\HostComplianceOverview::EXPIRY_WINDOW_DAYS }} days. An expired document blocks publishing again.</p>
+            <h2 id="expiring-title" class="eb-text-section-title eb-m-0">Upcoming document expirations</h2>
+            <p class="eb-text-supporting eb-m-0">Verified documents that have expired or expire in the next {{ \App\Services\Compliance\HostComplianceOverview::EXPIRY_WINDOW_DAYS }} days. An expired document blocks publishing again.</p>
         </div></div>
         <x-data-table caption="Upcoming document expirations" :columns="['Document', 'For', 'Expiry date', 'Status', 'What to do']"
                       :empty="$expiring === []" empty-title="Nothing expiring soon" empty-text="No verified document expires in the next {{ \App\Services\Compliance\HostComplianceOverview::EXPIRY_WINDOW_DAYS }} days.">
             @foreach($expiring as $row)
                 <tr>
-                    <td style="font-weight: 600;">{{ $row['title'] }}</td>
+                    <td class="eb-fw-6">{{ $row['title'] }}</td>
                     <td>{{ $row['what'] }}</td>
                     <td>{{ $row['date']->format('j M Y') }}</td>
                     <td><span class="eb-badge {{ $badge($row['tone']) }}"><span aria-hidden="true">{{ $icon($row['tone']) }}</span> {{ $row['label'] }}</span></td>
@@ -302,8 +302,8 @@
     {{-- Review messages --}}
     <section id="messages" aria-labelledby="messages-title" class="eb-stack">
         <div class="eb-section-header"><div>
-            <h2 id="messages-title" class="eb-text-section-title" style="margin: 0;">Compliance review messages</h2>
-            <p class="eb-text-supporting" style="margin: 0;">Decisions and notes from EventBite's compliance reviewers, newest first.</p>
+            <h2 id="messages-title" class="eb-text-section-title eb-m-0">Compliance review messages</h2>
+            <p class="eb-text-supporting eb-m-0">Decisions and notes from EventBite's compliance reviewers, newest first.</p>
         </div></div>
         @forelse($messages as $message)
             <article class="eb-card" style="padding: 0.9rem 1.1rem;">

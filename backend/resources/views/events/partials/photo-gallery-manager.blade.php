@@ -9,7 +9,7 @@
     $counts = $gallery->countBy('media_type');
     $open = collect($kinds)->filter(fn ($k, $type) => $type === 'cover' || ($counts[$type] ?? 0) < $k['limit']);
 @endphp
-<section class="eb-panel card" style="margin: 0;" id="event-photos" aria-labelledby="event-photos-heading">
+<section class="eb-panel card eb-m-0" id="event-photos" aria-labelledby="event-photos-heading">
     <div class="eb-card-header card-header"><div>
         <h2 id="event-photos-heading" class="eb-card-title card-title">Event photos ({{ $counts['gallery'] ?? 0 }} of {{ $kinds['gallery']['limit'] }})</h2>
         <p class="eb-card-subtitle card-subtitle">Real photos of this event, its venue or past editions: a main photo (the event's picture until you upload a flyer), up to 12 gallery photos and up to 8 venue photos. Guests see them on the event page. Your original files are kept; the site shows resized copies.</p>
@@ -27,7 +27,7 @@
                     </div>
                     <span class="eb-badge {{ $media->media_type === 'cover' ? 'eb-badge-purple' : '' }}" style="align-self: flex-start;">{{ $media->media_type === 'cover' ? 'Main photo' : ($media->media_type === 'venue' ? 'Venue photo' : 'Gallery photo') }}</span>
                     @if($media->isHidden() && $media->moderation_note)
-                        <p class="eb-help-text" style="margin: 0;">Reason: {{ $media->moderation_note }}</p>
+                        <p class="eb-help-text eb-m-0">Reason: {{ $media->moderation_note }}</p>
                     @endif
                     <form method="POST" action="{{ route('events.photos.update', [$event->id, $media->id]) }}" class="eb-stack" style="gap: var(--space-2);">
                         @csrf
@@ -44,7 +44,7 @@
                         </div>
                     </form>
                     <form id="remove-photo-{{ $media->id }}" method="POST" action="{{ route('events.photos.destroy', [$event->id, $media->id]) }}"
-                          onsubmit="return confirm('Remove this photo? The original and every resized copy are deleted.');" hidden>
+                          data-confirm="Remove this photo? The original and every resized copy are deleted." hidden>
                         @csrf
                         @method('DELETE')
                     </form>
@@ -58,7 +58,7 @@
     @if($open->isNotEmpty())
         <form method="POST" action="{{ route('events.photos.store', $event->id) }}" enctype="multipart/form-data" class="eb-stack eb-photo-upload" style="gap: var(--space-3);" data-photo-upload>
             @csrf
-            <h3 class="eb-text-label" style="margin: 0;">Add a photo</h3>
+            <h3 class="eb-text-label eb-m-0">Add a photo</h3>
             <div class="eb-grid-2" style="align-items: start;">
                 <div class="eb-stack" style="gap: var(--space-2);">
                     <label for="gallery-kind" class="eb-label">Kind of photo</label>
@@ -89,7 +89,7 @@
     @endif
 </section>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     document.addEventListener('DOMContentLoaded', function () {
         // Existing photos: the focus sliders move the photo in its frame as you drag.
         document.querySelectorAll('.eb-photo-manager-item').forEach(function (item) {

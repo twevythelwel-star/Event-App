@@ -44,9 +44,7 @@ final class EventRequirementChecklist
         'alcohol_service' => ['alcohol_licensing', 'minimum_drinking_age'],
     ];
 
-    public function __construct(private readonly JurisdictionResolver $resolver)
-    {
-    }
+    public function __construct(private readonly JurisdictionResolver $resolver) {}
 
     /** The arrangements and locations of a saved event. */
     public static function factsFromEvent(Event $event): array
@@ -142,7 +140,7 @@ final class EventRequirementChecklist
                 }
                 // Additional local requirements an administrator configured for this level.
                 foreach ($this->applying($rules, $level, 'local')->where('effect', 'required') as $rule) {
-                    $items[] = $this->item($location, $level, 'local-' . $rule->id, $rule->label(), collect([$rule]), $rule->requirement, $evidence);
+                    $items[] = $this->item($location, $level, 'local-'.$rule->id, $rule->label(), collect([$rule]), $rule->requirement, $evidence);
                 }
             }
 

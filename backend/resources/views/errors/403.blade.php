@@ -4,15 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
-    <meta name="theme-color" content="#11172f">
+    <meta name="theme-color" content="#07111F" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#F4F6FA" media="(prefers-color-scheme: light)">
     <meta property="og:site_name" content="EventBite">
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
-    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('icons/eventbite-32.png') }}">
-    <link rel="apple-touch-icon" href="{{ asset('icons/apple-touch-icon.png') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('icons/eventbite-app-32.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('icons/eventbite-app-180.png') }}">
     <link rel="manifest" href="{{ asset('site.webmanifest') }}">
     <title>Access denied · EventBite</title>
-    <link rel="stylesheet" href="/css/admin-console.css">
-    <link rel="stylesheet" href="{{ asset('css/brand.css') }}">
+    <link rel="stylesheet" href="@vasset('css/admin-console.min.css')">
+    <link rel="stylesheet" href="@vasset('css/brand.min.css')">
 </head>
 <body class="ac-body">
     <main class="ac-content" style="max-width:560px;margin:12vh auto 0">

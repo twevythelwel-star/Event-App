@@ -43,6 +43,6 @@ class CompliancePublicationOverride extends Model
 
     public function isActive(): bool
     {
-        return $this->revoked_at === null && $this->review_by !== null && !$this->review_by->isBefore(now()->startOfDay());
+        return $this->revoked_at === null && $this->review_by !== null && ! $this->review_by->isBefore(now()->startOfDay());
     }
 }

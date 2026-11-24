@@ -19,6 +19,7 @@ class VenueArea extends Model
         'food_station' => 'Food station',
         'vendor_booth' => 'Vendor booth',
         'stage' => 'Stage',
+        'parking' => 'Parking area',
         'restricted' => 'Restricted area',
     ];
 
@@ -29,10 +30,11 @@ class VenueArea extends Model
     public const TICKETED = ['general_admission', 'vip', 'table', 'seat_rows'];
 
     protected $fillable = ['event_id', 'kind', 'label', 'x', 'y', 'width', 'height', 'ticket_tier_id', 'capacity', 'rows',
-        'seats_per_row', 'seats_per_table', 'is_accessible', 'notes', 'sort_order'];
+        'seats_per_row', 'seats_per_table', 'is_accessible', 'notes', 'sort_order', 'fee_minor'];
 
     protected $casts = ['x' => 'integer', 'y' => 'integer', 'width' => 'integer', 'height' => 'integer', 'capacity' => 'integer',
-        'rows' => 'integer', 'seats_per_row' => 'integer', 'seats_per_table' => 'integer', 'is_accessible' => 'boolean', 'sort_order' => 'integer'];
+        'rows' => 'integer', 'seats_per_row' => 'integer', 'seats_per_table' => 'integer', 'is_accessible' => 'boolean', 'sort_order' => 'integer',
+        'fee_minor' => 'integer'];
 
     public function seats(): HasMany
     {

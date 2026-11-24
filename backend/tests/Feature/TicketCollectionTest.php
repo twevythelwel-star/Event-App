@@ -9,6 +9,8 @@ use App\Models\Order;
 use App\Models\Organizer;
 use App\Models\TicketTransfer;
 use App\Models\User;
+use App\Services\Checkout\TicketTransferService;
+use App\Services\OrderPlacementException;
 use App\Services\OrderPlacementService;
 use App\Support\TicketLifecycle;
 use Database\Seeders\DemoAccountsSeeder;
@@ -99,7 +101,7 @@ class TicketCollectionTest extends TestCase
         $page = $this->actingAs($this->attendee())->get(route('tickets.collection'))->assertOk();
         $page->assertSee('My Tickets')->assertSee('role="tablist"', false);
         foreach (['upcoming', 'active', 'past', 'cancelled', 'refunded', 'transferred'] as $tab) {
-            $page->assertSee('id="panel-' . $tab . '"', false);
+            $page->assertSee('id="panel-'.$tab.'"', false);
         }
         $html = $page->getContent();
         $this->assertSame(2, $this->countIn($html, 'panel-upcoming', 'data-state='), 'paid and awaiting payment are both upcoming');
@@ -134,9 +136,9 @@ class TicketCollectionTest extends TestCase
         $this->get(route('tickets.collection'))->assertOk()->assertSee('data-state="past"', false)->assertSee('Keepsake');
 
         // A keepsake can't be transferred either.
-        $this->expectException(\App\Services\OrderPlacementException::class);
+        $this->expectException(OrderPlacementException::class);
         $this->event()->forceFill(['allow_ticket_transfers' => true])->save();
-        app(\App\Services\Checkout\TicketTransferService::class)->assertTransferable($order->fresh());
+        app(TicketTransferService::class)->assertTransferable($order->fresh());
     }
 
     public function test_the_keepsake_share_image_carries_no_personal_payment_or_admission_data(): void
@@ -149,7 +151,7 @@ class TicketCollectionTest extends TestCase
         $button = $m[0];
         $this->assertStringContainsString('data-title="South Florida Jamaican Fish Fry"', $button);
         foreach ([$order->secure_ticket_token, $order->ticket_code, $order->order_number, $order->customer_name,
-                     $order->customer_phone, $this->attendee()->email, 'cash', (string) $order->total_minor] as $private) {
+            $order->customer_phone, $this->attendee()->email, 'cash', (string) $order->total_minor] as $private) {
             $this->assertStringNotContainsString((string) $private, $button);
         }
     }
@@ -173,7 +175,7 @@ class TicketCollectionTest extends TestCase
             'total_amount' => 2000, 'amount_paid' => 2000, 'currency' => 'JMD', 'status' => 'paid', 'secure_ticket_token' => $token,
         ]);
 
-        $this->actingAs($checker)->postJson('/worker/events/' . $event->id . '/scan', ['ticket_code' => $token])->assertOk()
+        $this->actingAs($checker)->postJson('/worker/events/'.$event->id.'/scan', ['ticket_code' => $token])->assertOk()
             ->assertJson(['success' => false, 'reason_code' => 'event_not_open']);
         $this->assertNull($order->fresh()->checked_in_at);
     }
@@ -200,7 +202,7 @@ class TicketCollectionTest extends TestCase
     /** How many times $needle appears inside the tab panel with the given id. */
     private function countIn(string $html, string $panelId, string $needle): int
     {
-        $start = strpos($html, 'id="' . $panelId . '"');
+        $start = strpos($html, 'id="'.$panelId.'"');
         $this->assertNotFalse($start, "panel {$panelId}");
         $end = strpos($html, 'role="tabpanel"', $start + 1);
 

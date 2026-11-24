@@ -16,6 +16,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\HtmlString;
+use Illuminate\View\ComponentAttributeBag;
 use Tests\TestCase;
 
 /**
@@ -59,7 +61,7 @@ class ImageManagementTest extends TestCase
     public function test_the_websites_flyer_upload_is_sanitized_keeps_the_original_and_makes_every_variant(): void
     {
         $jpeg = UploadedFile::fake()->image('flyer.jpg', 1600, 1000)->getContent();
-        $tampered = UploadedFile::fake()->createWithContent('flyer.jpg', $jpeg . '<?php echo "payload"; ?>');
+        $tampered = UploadedFile::fake()->createWithContent('flyer.jpg', $jpeg.'<?php echo "payload"; ?>');
 
         $this->actingAs($this->user('host'))->post(route('events.flyer.upload', self::EVENT), ['flyer' => $tampered])
             ->assertRedirect()->assertSessionHas('status');
@@ -77,11 +79,11 @@ class ImageManagementTest extends TestCase
         $this->assertDatabaseHas('security_audit_logs', ['action' => 'event_flyer_uploaded']);
 
         // Each size and format is served with its own type; anything else is the untouched original.
-        $this->get("/api/v1/media/events/" . self::EVENT . '/flyer?variant=small&format=webp')->assertOk()->assertHeader('Content-Type', 'image/webp');
+        $this->get('/api/v1/media/events/'.self::EVENT.'/flyer?variant=small&format=webp')->assertOk()->assertHeader('Content-Type', 'image/webp');
         if (in_array('avif', MediaStorageService::variantFormats(), true)) {
-            $this->get("/api/v1/media/events/" . self::EVENT . '/flyer?variant=large&format=avif')->assertOk()->assertHeader('Content-Type', 'image/avif');
+            $this->get('/api/v1/media/events/'.self::EVENT.'/flyer?variant=large&format=avif')->assertOk()->assertHeader('Content-Type', 'image/avif');
         }
-        $this->get("/api/v1/media/events/" . self::EVENT . '/flyer')->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->get('/api/v1/media/events/'.self::EVENT.'/flyer')->assertOk()->assertHeader('Content-Type', 'image/jpeg');
 
         // Removing deletes the original and every variant.
         $paths = collect($event->flyer_variants)->flatMap(fn ($v) => array_values(array_filter($v, 'is_string')))->push($event->flyer_path)->all();
@@ -93,15 +95,18 @@ class ImageManagementTest extends TestCase
 
     public function test_a_non_image_flyer_is_refused_without_losing_the_rest_of_the_event(): void
     {
+        // The seeded event already has a flyer; a refused upload must leave it exactly as it was.
+        $flyerState = fn () => $this->event()->only(['flyer_path', 'flyer_variants', 'flyer_width', 'flyer_height']);
+        $before = $flyerState();
         $this->actingAs($this->user('host'))
             ->post(route('events.flyer.upload', self::EVENT), ['flyer' => UploadedFile::fake()->create('flyer.jpg', 20, 'image/jpeg')])
             ->assertSessionHasErrors();
-        $this->assertNull($this->event()->flyer_variants);
+        $this->assertSame($before, $flyerState());
     }
 
     public function test_crop_is_read_in_percent_and_only_shapes_the_variants(): void
     {
-        $this->actingAs($this->user('host'))->post('/api/v1/host/events/' . self::EVENT . '/flyer', [
+        $this->actingAs($this->user('host'))->post('/api/v1/host/events/'.self::EVENT.'/flyer', [
             'flyer' => UploadedFile::fake()->image('wide.jpg', 2000, 1000),
             'crop_x' => 25, 'crop_y' => 0, 'crop_width' => 50, 'crop_height' => 100,
         ], ['Accept' => 'application/json'])->assertOk();
@@ -122,7 +127,7 @@ class ImageManagementTest extends TestCase
 
         $this->actingAs($host)->post(route('events.photos.store', self::EVENT), [
             'photo' => UploadedFile::fake()->image('venue.jpg', 1200, 800), 'alt_text' => 'Long tables by the harbour at dusk', 'position_x' => 30, 'position_y' => 70,
-        ])->assertRedirect(route('events.edit', self::EVENT) . '#event-photos');
+        ])->assertRedirect(route('events.edit', self::EVENT).'#event-photos');
 
         $media = EventMedia::where('event_id', self::EVENT)->where('media_type', 'gallery')->firstOrFail();
         $this->assertSame((string) $host->id, (string) $media->uploaded_by);
@@ -137,8 +142,8 @@ class ImageManagementTest extends TestCase
         // The photo is named by the button that opens it (the image inside is alt="", so it is not read twice).
         $this->assertMatchesRegularExpression('/aria-label="Open photo 1 of \d+: Long tables by the harbour at dusk"/', $page->getContent());
         $page->assertSee('data-lightbox-caption="Long tables by the harbour at dusk"', false)->assertSee('object-position: 30% 70%', false);
-        $page->assertSee('/api/v1/media/event-media/' . $media->id . '?variant=small', false);
-        $this->get('/api/v1/media/event-media/' . $media->id . '?variant=medium')->assertOk()->assertHeader('Content-Type', 'image/webp');
+        $page->assertSee('/api/v1/media/event-media/'.$media->id.'?variant=small', false);
+        $this->get('/api/v1/media/event-media/'.$media->id.'?variant=medium')->assertOk()->assertHeader('Content-Type', 'image/webp');
 
         // Another host cannot change or remove it.
         $other = User::create(['name' => 'Other Host', 'email' => 'other-host@example.test', 'password' => bcrypt('password'), 'status' => 'active']);
@@ -159,7 +164,7 @@ class ImageManagementTest extends TestCase
         $this->actingAs($host)->post(route('events.flyer.upload', self::EVENT), ['flyer' => UploadedFile::fake()->image('flyer.png', 1200, 800)]);
         $this->actingAs($host)->post(route('events.photos.store', self::EVENT), ['photo' => UploadedFile::fake()->image('p.jpg', 800, 600), 'alt_text' => 'The stage']);
         $media = EventMedia::where('event_id', self::EVENT)->firstOrFail();
-        $flyerUrl = '/api/v1/media/events/' . self::EVENT . '/flyer';
+        $flyerUrl = '/api/v1/media/events/'.self::EVENT.'/flyer';
         $admin = $this->systemAdmin();
 
         $this->actingAs($admin)->get(route('admin.console.events.show', self::EVENT))->assertOk()->assertSee('Uploaded images (2)');
@@ -177,10 +182,10 @@ class ImageManagementTest extends TestCase
         // Guests no longer get either image; the host and the administrator still can.
         auth()->logout();
         $this->get($flyerUrl)->assertNotFound();
-        $this->get('/api/v1/media/event-media/' . $media->id)->assertNotFound();
+        $this->get('/api/v1/media/event-media/'.$media->id)->assertNotFound();
         $this->actingAs($host)->get($flyerUrl)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
         $this->actingAs($host)->get(route('events.edit', self::EVENT))->assertSee('Hidden by an administrator')->assertSee('Not from this event');
-        $this->actingAs($this->user('attendee'))->get(route('events.show', self::EVENT))->assertDontSee('event-media/' . $media->id, false);
+        $this->actingAs($this->user('attendee'))->get(route('events.show', self::EVENT))->assertDontSee('event-media/'.$media->id, false);
 
         $this->actingAs($admin)->post(route('admin.console.events.images.moderate', self::EVENT), ['kind' => 'flyer', 'decision' => 'restore', 'reason' => 'Host blurred the number'])
             ->assertSessionHas('success');
@@ -205,7 +210,7 @@ class ImageManagementTest extends TestCase
     {
         $host = $this->user('host');
         $item = MenuItem::withoutGlobalScopes()->where('event_id', self::EVENT)->firstOrFail();
-        $this->actingAs($host)->post("/api/v1/host/events/" . self::EVENT . "/menu/{$item->id}/photo",
+        $this->actingAs($host)->post('/api/v1/host/events/'.self::EVENT."/menu/{$item->id}/photo",
             ['photo' => UploadedFile::fake()->image('dish.jpg', 900, 900)], ['Accept' => 'application/json'])->assertOk();
         $item->refresh()->forceFill(['image_alt_text' => 'Fried snapper with pickled peppers', 'image_position' => '50% 20%'])->save();
 
@@ -217,7 +222,7 @@ class ImageManagementTest extends TestCase
         $this->assertSame(3, substr_count($image->sources['image/webp'], 'w,') + 1);
 
         $html = view('components.food-card', ['item' => $item, 'currency' => 'USD', 'layout' => 'card',
-            'slot' => new \Illuminate\Support\HtmlString(''), 'attributes' => new \Illuminate\View\ComponentAttributeBag()])->render();
+            'slot' => new HtmlString(''), 'attributes' => new ComponentAttributeBag])->render();
         $this->assertStringContainsString('<picture', $html);
         $this->assertStringContainsString('type="image/webp"', $html);
         $this->assertStringContainsString('alt="Fried snapper with pickled peppers"', $html);

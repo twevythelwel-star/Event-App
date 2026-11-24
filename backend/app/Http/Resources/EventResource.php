@@ -2,7 +2,13 @@
 
 namespace App\Http\Resources;
 
+use App\Services\Checkout\TicketTierCatalog;
+use App\Services\Events\EventSchedule;
+use App\Services\Events\MapLocationService;
+use App\Services\LegalComplianceService;
 use App\Services\MediaStorageService;
+use App\Services\PhotoLibrary;
+use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -21,12 +27,12 @@ class EventResource extends JsonResource
             ? collect($this->resource->mediaItems)
             : $this->resource->mediaItems()->get();
         // Images an administrator hid are listed only to the host's own event management, which can see them.
-        if (!$request->routeIs('api.host.*')) {
+        if (! $request->routeIs('api.host.*')) {
             $eventMedia = $eventMedia->reject(fn ($media) => $media->isHidden())->values();
         }
         $currency = strtoupper((string) ($this->currency ?: 'USD'));
-        $foodServiceFee = \App\Support\Money::ofMinor((int) $this->food_service_fee_minor, $currency)->toMajorNumber();
-        $packagePrice = fn (int $minor) => \App\Support\Money::ofMinor($minor, $currency)->toMajorNumber();
+        $foodServiceFee = Money::ofMinor((int) $this->food_service_fee_minor, $currency)->toMajorNumber();
+        $packagePrice = fn (int $minor) => Money::ofMinor($minor, $currency)->toMajorNumber();
         $packages = $menuItems->filter(fn ($item) => $item->isPackage())->map(function ($package) use ($menuItems, $currency, $packagePrice) {
             $config = (array) ($package->package_config ?? []);
             $itemName = fn ($id) => $menuItems->firstWhere('id', $id)?->name ?? '';
@@ -39,7 +45,7 @@ class EventResource extends JsonResource
                 'name' => $package->name,
                 'description' => $package->description ?? '',
                 'imageUrl' => $package->display_image_url ?? '',
-                'imageIsUploaded' => \App\Services\MediaStorageService::isStoredPath($package->image_path),
+                'imageIsUploaded' => MediaStorageService::isStoredPath($package->image_path),
                 'basePriceUSD' => (float) $package->price_usd,
                 'basePriceJMD' => (int) $package->price_jmd,
                 'components' => collect($config['components'] ?? [])->map(function ($component) use ($itemName, $pricePair) {
@@ -154,7 +160,7 @@ class EventResource extends JsonResource
             'locationVerified' => (bool) $this->location_verified_at,
             'locationSource' => $this->location_verified_at ? $this->location_source : null,
             'locationPreviewUrl' => $this->location_verified_at && $this->latitude !== null && $this->longitude !== null
-                ? app(\App\Services\Events\MapLocationService::class)->previewUrl((float) $this->latitude, (float) $this->longitude)
+                ? app(MapLocationService::class)->previewUrl((float) $this->latitude, (float) $this->longitude)
                 : null,
             'targetMarketId' => $this->target_market_id,
             'venueAddress' => $this->venue_address,
@@ -197,12 +203,12 @@ class EventResource extends JsonResource
             'complianceAcknowledgementId' => $this->compliance_acknowledgement_id,
             // Acknowledged, but the jurisdiction, food or alcohol arrangements changed since (no extra query).
             'complianceReacknowledgementRequired' => $this->compliance_acknowledgement_id !== null && $this->compliance_arrangement_fingerprint !== null
-                && !hash_equals((string) $this->compliance_arrangement_fingerprint, \App\Services\LegalComplianceService::computeArrangementFingerprint(
-                    \App\Services\LegalComplianceService::extractComplianceState($this->resource))),
+                && ! hash_equals((string) $this->compliance_arrangement_fingerprint, LegalComplianceService::computeArrangementFingerprint(
+                    LegalComplianceService::extractComplianceState($this->resource))),
             'complianceReacknowledgementReason' => $this->compliance_reacknowledgement_reason,
             'foodServiceConfig' => [
                 'enabled' => (bool) ($this->supports_food_ordering ?? true),
-                'serviceMode' => !$this->supports_food_ordering
+                'serviceMode' => ! $this->supports_food_ordering
                     ? 'disabled'
                     : ['event_day' => 'eventDay', 'both' => 'both'][$this->food_ordering_mode] ?? 'preorder',
                 'fulfillmentMode' => $this->food_fulfillment ?: 'pickup',
@@ -216,8 +222,8 @@ class EventResource extends JsonResource
                 'serviceFeeJMD' => $currency === 'JMD' ? $foodServiceFee : 0,
                 'maxOrdersPerEvent' => $this->food_max_orders,
                 'pickupWindows' => array_map(fn ($window, $index) => [
-                    'id' => \App\Services\Events\EventSchedule::windowKey($window),
-                    'label' => $window['start'] . '–' . $window['end'],
+                    'id' => EventSchedule::windowKey($window),
+                    'label' => $window['start'].'–'.$window['end'],
                     'startTime' => $window['start'],
                     'endTime' => $window['end'],
                     'maxOrders' => $window['max_orders'] ?? null,
@@ -226,33 +232,33 @@ class EventResource extends JsonResource
             'packages' => $packages,
             'ticketTiers' => $request->routeIs('api.host.events*')
                 ? ($this->ticket_tiers ?? [])
-                : \App\Services\Checkout\TicketTierCatalog::sellable($this->resource),
+                : TicketTierCatalog::sellable($this->resource),
             // Uploaded flyers go through the media route, which enforces who may see unpublished events. Only the
             // host's own artwork is a flyer: a bundled photo path is never passed on as this event's flyer.
             'flyerUrl' => MediaStorageService::isStoredPath($this->flyer_path)
-                ? "/api/v1/media/events/{$this->id}/flyer?v=" . substr(sha1($this->flyer_path), 0, 10)
+                ? "/api/v1/media/events/{$this->id}/flyer?v=".substr(sha1($this->flyer_path), 0, 10)
                 : (str_starts_with((string) $this->flyer_path, 'https://') ? $this->flyer_path : null),
             // What the event's picture is, so every client shows the same, truthful image: the host's flyer, or
             // artwork drawn from the event's own details and labelled as such. Never generic event photography.
             'coverImage' => $this->coverImageForClients($request),
             'flyerThumbnailUrl' => MediaStorageService::isStoredPath($this->flyer_thumbnail_path)
-                ? "/api/v1/media/events/{$this->id}/flyer?variant=thumbnail&v=" . substr(sha1($this->flyer_thumbnail_path), 0, 10)
+                ? "/api/v1/media/events/{$this->id}/flyer?variant=thumbnail&v=".substr(sha1($this->flyer_thumbnail_path), 0, 10)
                 : ($this->flyer_path ?? null),
             'flyerSmallUrl' => $this->variantUrl("/api/v1/media/events/{$this->id}/flyer", $this->flyer_variants, 'small'),
             'flyerMediumUrl' => $this->variantUrl("/api/v1/media/events/{$this->id}/flyer", $this->flyer_variants, 'medium'),
             'flyerLargeUrl' => $this->variantUrl("/api/v1/media/events/{$this->id}/flyer", $this->flyer_variants, 'large'),
             'flyerAvifUrl' => $this->variantUrl("/api/v1/media/events/{$this->id}/flyer", $this->flyer_variants, 'large', 'avif'),
-            'flyerAltText' => $this->flyer_alt_text ?? ($this->title ? $this->title . ' event flyer' : 'Event flyer'),
+            'flyerAltText' => $this->flyer_alt_text ?? ($this->title ? $this->title.' event flyer' : 'Event flyer'),
             'flyerPositionX' => (int) ($this->flyer_position_x ?? 50),
             'flyerPositionY' => (int) ($this->flyer_position_y ?? 50),
             'eventMedia' => $eventMedia->map(fn ($media) => [
                 'id' => $media->id,
                 'mediaType' => $media->media_type,
-                'imageUrl' => "/api/v1/media/event-media/{$media->id}?v=" . substr(sha1($media->original_path), 0, 10),
-                'thumbnailUrl' => $media->thumbnail_path ? "/api/v1/media/event-media/{$media->id}?variant=thumbnail&v=" . substr(sha1($media->thumbnail_path), 0, 10) : null,
-                'smallThumbnailUrl' => $media->small_thumbnail_path ? "/api/v1/media/event-media/{$media->id}?variant=small&v=" . substr(sha1($media->small_thumbnail_path), 0, 10) : null,
-                'mediumThumbnailUrl' => $media->medium_thumbnail_path ? "/api/v1/media/event-media/{$media->id}?variant=medium&v=" . substr(sha1($media->medium_thumbnail_path), 0, 10) : null,
-                'largeThumbnailUrl' => $media->large_thumbnail_path ? "/api/v1/media/event-media/{$media->id}?variant=large&v=" . substr(sha1($media->large_thumbnail_path), 0, 10) : null,
+                'imageUrl' => "/api/v1/media/event-media/{$media->id}?v=".substr(sha1($media->original_path), 0, 10),
+                'thumbnailUrl' => $media->thumbnail_path ? "/api/v1/media/event-media/{$media->id}?variant=thumbnail&v=".substr(sha1($media->thumbnail_path), 0, 10) : null,
+                'smallThumbnailUrl' => $media->small_thumbnail_path ? "/api/v1/media/event-media/{$media->id}?variant=small&v=".substr(sha1($media->small_thumbnail_path), 0, 10) : null,
+                'mediumThumbnailUrl' => $media->medium_thumbnail_path ? "/api/v1/media/event-media/{$media->id}?variant=medium&v=".substr(sha1($media->medium_thumbnail_path), 0, 10) : null,
+                'largeThumbnailUrl' => $media->large_thumbnail_path ? "/api/v1/media/event-media/{$media->id}?variant=large&v=".substr(sha1($media->large_thumbnail_path), 0, 10) : null,
                 'avifUrl' => $this->variantUrl("/api/v1/media/event-media/{$media->id}", $media->variants, 'large', 'avif'),
                 'moderationStatus' => $media->moderation_status ?? 'approved',
                 'altText' => $media->alt_text,
@@ -286,8 +292,8 @@ class EventResource extends JsonResource
     {
         $title = (string) ($this->title ?: 'Event');
         $managing = $request->routeIs('api.host.*');
-        if (MediaStorageService::isStoredPath($this->flyer_path) && ($managing || !$this->resource->flyerIsHidden())) {
-            return ['kind' => 'flyer', 'url' => "/api/v1/media/events/{$this->id}/flyer?v=" . substr(sha1($this->flyer_path), 0, 10),
+        if (MediaStorageService::isStoredPath($this->flyer_path) && ($managing || ! $this->resource->flyerIsHidden())) {
+            return ['kind' => 'flyer', 'url' => "/api/v1/media/events/{$this->id}/flyer?v=".substr(sha1($this->flyer_path), 0, 10),
                 'alt' => (string) ($this->flyer_alt_text ?: "{$title} event flyer"), 'label' => null];
         }
         if (str_starts_with((string) $this->flyer_path, 'https://')) {
@@ -300,10 +306,10 @@ class EventResource extends JsonResource
         }
 
         // An approved library photo of the kind of event the host said this is, labelled as illustrative.
-        if ($photo = app(\App\Services\PhotoLibrary::class)->forEvent($this->resource)) {
-            return ['kind' => 'library', 'url' => '/api/v1/media/library/' . $photo->id . '?variant=large&format=webp&v=' . substr(sha1((string) $photo->path), 0, 10),
-                'alt' => 'Illustrative photo of a ' . strtolower($photo->subjectLabel()) . ", not of {$title}",
-                'label' => 'Illustrative photo · ' . $photo->subjectLabel()];
+        if ($photo = app(PhotoLibrary::class)->forEvent($this->resource)) {
+            return ['kind' => 'library', 'url' => '/api/v1/media/library/'.$photo->id.'?variant=large&format=webp&v='.substr(sha1((string) $photo->path), 0, 10),
+                'alt' => 'Illustrative photo of a '.strtolower($photo->subjectLabel()).", not of {$title}",
+                'label' => 'Illustrative photo · '.$photo->subjectLabel()];
         }
 
         return ['kind' => 'artwork', 'url' => "/api/v1/media/events/{$this->id}/artwork.svg",
@@ -315,6 +321,6 @@ class EventResource extends JsonResource
     {
         $path = $variants[$size][$format] ?? null;
 
-        return $path ? "{$base}?variant={$size}&format={$format}&v=" . substr(sha1($path), 0, 10) : null;
+        return $path ? "{$base}?variant={$size}&format={$format}&v=".substr(sha1($path), 0, 10) : null;
     }
 }

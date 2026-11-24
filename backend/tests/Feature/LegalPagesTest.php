@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Compliance\CompliancePolicyVersion;
 use App\Models\User;
+use App\Models\UserRole;
 use App\Services\Compliance\EventPublicationGates;
 use App\Services\Compliance\HostComplianceOverview;
 use App\Support\LegalPages;
@@ -70,7 +71,7 @@ class LegalPagesTest extends TestCase
             ->assertSee('data-policy-version="2026.11-v1"', false)->assertSee('Each event has its own refund policy');
 
         $root = User::create(['name' => 'Root', 'email' => 'root@example.test', 'password' => bcrypt('password'), 'status' => 'active', 'is_system_admin' => true]);
-        \App\Models\UserRole::create(['user_id' => $root->id, 'role' => 'system_admin', 'is_active' => true, 'assigned_at' => now()]);
+        UserRole::create(['user_id' => $root->id, 'role' => 'system_admin', 'is_active' => true, 'assigned_at' => now()]);
         $this->actingAs($root)->post(route('admin.console.compliance-centre.policies.store'), [
             'policy_name' => 'event_cancellation_refund_policy', 'version' => '2026.12-v2', 'title' => 'Event Cancellation and Refund Policy',
             'category' => 'payments_refunds', 'applicable_roles' => ['all'], 'requires_reacknowledgement' => '0',

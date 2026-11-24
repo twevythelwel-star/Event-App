@@ -249,6 +249,76 @@ body {
 }
 
 /* --------------------------------------------------------------------------
+   Layout & text utilities — prefer these classes over inline style attributes.
+   Values map to design tokens so theming stays consistent.
+   -------------------------------------------------------------------------- */
+.eb-cluster-sm {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.eb-cluster-lg {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.eb-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.eb-stack-sm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.eb-stack-lg {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.eb-m-0 {
+  margin: 0;
+}
+
+.eb-mt-2 {
+  margin-top: var(--space-2);
+}
+
+.eb-mt-3 {
+  margin-top: var(--space-3);
+}
+
+.eb-mt-4 {
+  margin-top: var(--space-4);
+}
+
+.eb-mb-3 {
+  margin-bottom: var(--space-3);
+}
+
+.eb-fw-6 {
+  font-weight: 600;
+}
+
+.eb-fw-7 {
+  font-weight: 700;
+}
+
+.eb-fw-8 {
+  font-weight: 800;
+}
+
+/* --------------------------------------------------------------------------
    Responsive Breakpoints (Tested at 360px, 390px, 768px, 1024px, 1440px, 1920px)
    -------------------------------------------------------------------------- */
 

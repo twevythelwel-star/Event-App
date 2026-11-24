@@ -7,6 +7,8 @@ namespace App\Services\Checkout;
 use App\Models\Event;
 use App\Models\MenuItem;
 use App\Models\Order;
+use App\Services\Events\EventSchedule;
+use App\Services\Menu\MealPackage;
 use App\Services\OrderPlacementException;
 use App\Services\PriceCalculationService;
 use App\Services\Pricing\ChargeCalculator;
@@ -22,12 +24,11 @@ use App\Support\Money;
 final class OrderQuoteService
 {
     public function __construct(
-        private readonly ChargeCalculator $charges = new ChargeCalculator(),
-    ) {
-    }
+        private readonly ChargeCalculator $charges = new ChargeCalculator,
+    ) {}
 
     /**
-     * @param array{tiers?: array<string, int>, items?: array<string, array{quantity: int, choices?: array, amount?: string|float|null}>} $cart
+     * @param  array{tiers?: array<string, int>, items?: array<string, array{quantity: int, choices?: array, amount?: string|float|null}>}  $cart
      * @return array{currency: string, lines: list<array>, totals: OrderTotals, subtotal: float, fee: float, tax: float, discount: float, total: float, total_minor: int, problems: list<string>, has_food: bool, empty: bool}
      */
     public function quote(Event $event, array $cart, ?int $userId = null): array
@@ -46,8 +47,9 @@ final class OrderQuoteService
                 continue;
             }
             $tier = $tiers->get((string) $tierId);
-            if (!$tier) {
+            if (! $tier) {
                 $problems[] = 'A ticket type in your order is no longer on sale and was left out.';
+
                 continue;
             }
             if ($tier['sale_window'] !== 'open') {
@@ -65,7 +67,7 @@ final class OrderQuoteService
             $bundleDetail = null;
             if ($tier['bundle_items'] !== []) {
                 $menuNames ??= MenuItem::withoutGlobalScopes()->where('event_id', $event->id)->pluck('name', 'id');
-                $bundleDetail = 'Includes ' . collect($tier['bundle_items'])->map(fn ($b) => ($b['quantity'] > 1 ? $b['quantity'] . ' × ' : '') . ($menuNames[$b['menu_item_id']] ?? 'food'))->join(', ') . ' per ticket';
+                $bundleDetail = 'Includes '.collect($tier['bundle_items'])->map(fn ($b) => ($b['quantity'] > 1 ? $b['quantity'].' × ' : '').($menuNames[$b['menu_item_id']] ?? 'food'))->join(', ').' per ticket';
             }
             // A purchase crossing a price step is priced ticket by ticket (one line per price).
             $priced = TicketPricing::lines((array) $rawTiers->get($tier['id'], []), $currency, $event, $quantity, (int) $tier['sold']);
@@ -77,14 +79,14 @@ final class OrderQuoteService
         }
 
         $hasFoodInCart = ($cart['items'] ?? []) !== [] || ($cart['packages'] ?? []) !== [];
-        $menu = !$hasFoodInCart
+        $menu = ! $hasFoodInCart
             ? collect()
             : MenuItem::withoutGlobalScopes()->where('event_id', $event->id)->whereNull('deleted_at')->get()->keyBy('id');
         if ($hasFoodInCart) {
             $state = $event->supports_food_ordering === false
                 ? ['open' => false, 'reason' => 'This event is not taking food orders.']
                 : $event->foodOrderingState();
-            if (!$state['open']) {
+            if (! $state['open']) {
                 $problems[] = $state['reason'];
             }
         }
@@ -97,8 +99,9 @@ final class OrderQuoteService
                 continue;
             }
             $item = $menu->get((string) $itemId);
-            if (!$item || !$item->isAvailableAt() || $item->isPackage()) {
+            if (! $item || ! $item->isAvailableAt() || $item->isPackage()) {
                 $problems[] = 'A dish in your order is no longer available and was left out.';
+
                 continue;
             }
             if ($item->max_per_order && $quantity > $item->max_per_order) {
@@ -109,9 +112,15 @@ final class OrderQuoteService
                 $price = PriceCalculationService::calculateItemPrice($item, $currency, (array) ($entry['choices'] ?? []), $entry['amount'] ?? null);
             } catch (OrderPlacementException $e) {
                 $problems[] = $e->getMessage();
+
                 continue;
             }
             $detail = $price['selected_options_summary'] ? implode(' · ', $price['selected_options_summary']) : null;
+            // "Leave out" requests show in the preview too, so the total page matches what was built.
+            $removals = array_values(array_filter(array_map('strval', (array) ($entry['removals'] ?? []))));
+            if ($removals !== []) {
+                $detail = trim(($detail ? $detail.' · ' : '').'No '.implode(', no ', $removals));
+            }
             $lines[] = $this->line('food', $item->id, $item->name, $detail, $quantity, (int) $price['final_price_minor'], $item->category, $currency);
         }
 
@@ -121,17 +130,19 @@ final class OrderQuoteService
             if ($quantity <= 0) {
                 continue;
             }
-            if (!$package || !$package->isPackage() || !$package->isAvailableAt()) {
+            if (! $package || ! $package->isPackage() || ! $package->isAvailableAt()) {
                 $problems[] = 'A meal package in your order is no longer available and was left out.';
+
                 continue;
             }
             if ($package->max_per_order && $quantity > $package->max_per_order) {
                 $problems[] = "{$package->name}: at most {$package->max_per_order} per customer.";
             }
             try {
-                $priced = \App\Services\Menu\MealPackage::price($package, (array) ($entry['selection'] ?? []), $currency, $menu);
+                $priced = MealPackage::price($package, (array) ($entry['selection'] ?? []), $currency, $menu);
             } catch (OrderPlacementException $e) {
                 $problems[] = $e->getMessage();
+
                 continue;
             }
             $needs[$package->id] = ($needs[$package->id] ?? 0) + $quantity;
@@ -155,7 +166,7 @@ final class OrderQuoteService
                 }
             }
 
-            $windows = collect($event->pickupWindows())->keyBy(fn ($window) => \App\Services\Events\EventSchedule::windowKey($window));
+            $windows = collect($event->pickupWindows())->keyBy(fn ($window) => EventSchedule::windowKey($window));
             if (($food['method'] ?? 'pickup') === 'delivery') {
                 if ($event->food_fulfillment !== 'pickup_and_delivery') {
                     $problems[] = 'This event offers food pickup only.';
@@ -165,9 +176,9 @@ final class OrderQuoteService
             } elseif ($windows->isNotEmpty()) {
                 $key = (string) ($food['pickup_window'] ?? '');
                 $window = $windows->get($key);
-                if (!$window) {
+                if (! $window) {
                     $problems[] = 'Choose a pickup time for your food.';
-                } elseif (!empty($window['max_orders'])) {
+                } elseif (! empty($window['max_orders'])) {
                     $taken = Order::withoutGlobalScopes()
                         ->where('event_id', $event->id)
                         ->where('pickup_window', $key)
@@ -198,7 +209,7 @@ final class OrderQuoteService
                 $extra[] = DiscountService::chargeLine($discount, $lines, $currency);
                 $codeApplied = $discount->code;
             } catch (OrderPlacementException $e) {
-                $problems[] = $e->getMessage() . ' Remove it to continue.';
+                $problems[] = $e->getMessage().' Remove it to continue.';
             }
         }
 
@@ -263,6 +274,7 @@ final class OrderQuoteService
                     'quantity' => (int) $entry['quantity'],
                     'selected_choices' => $entry['choices'] ?? null,
                     'custom_donation_amount' => $entry['amount'] ?? null,
+                    'removed_ingredients' => $entry['removals'] ?? null,
                     'special_instructions' => $entry['instructions'] ?? null,
                 ], fn ($v) => $v !== null && $v !== []);
             }

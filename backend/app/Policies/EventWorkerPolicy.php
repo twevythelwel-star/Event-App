@@ -11,6 +11,7 @@ use App\Models\EventWorkerAssignment;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\User;
+use App\Services\EventWorkerService;
 
 class EventWorkerPolicy
 {
@@ -22,6 +23,7 @@ class EventWorkerPolicy
         if ($user->hasRole(AccountType::SYSTEM_ADMIN)) {
             return true;
         }
+
         return null;
     }
 
@@ -33,7 +35,7 @@ class EventWorkerPolicy
     public function manageWorkerAssignments(User $user, Event $event): bool
     {
         // This event's own host, or a supervisor whose assignment on it is current
-        return \App\Services\EventWorkerService::staffManagerRole($user, $event) !== null;
+        return EventWorkerService::staffManagerRole($user, $event) !== null;
     }
 
     /**
@@ -46,7 +48,7 @@ class EventWorkerPolicy
     {
         $assignment = $this->getActiveAssignment($user, $order->event_id, $order->organizer_id);
 
-        if (!$assignment) {
+        if (! $assignment) {
             return $user->hasRole(AccountType::EVENT_HOST);
         }
 
@@ -62,7 +64,7 @@ class EventWorkerPolicy
     {
         $assignment = $this->getActiveAssignment($user, $order->event_id, $order->organizer_id);
 
-        if (!$assignment) {
+        if (! $assignment) {
             return $user->hasRole(AccountType::EVENT_HOST);
         }
 
@@ -78,11 +80,11 @@ class EventWorkerPolicy
     {
         $assignment = $this->getActiveAssignment($user, $order->event_id, $order->organizer_id);
 
-        if (!$assignment) {
+        if (! $assignment) {
             return $user->hasRole(AccountType::EVENT_HOST);
         }
 
-        if (!$assignment->canPerform('mark_quantities_collected')) {
+        if (! $assignment->canPerform('mark_quantities_collected')) {
             return false;
         }
 
@@ -112,7 +114,7 @@ class EventWorkerPolicy
 
         $assignment = $this->getActiveAssignment($user, $event->id, $event->organizer_id);
 
-        if (!$assignment) {
+        if (! $assignment) {
             return false;
         }
 

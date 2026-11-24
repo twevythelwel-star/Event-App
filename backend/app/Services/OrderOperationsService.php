@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Enums\AccountType;
 use App\Enums\TenantRole;
+use App\Events\FoodOrderStatusChanged;
 use App\Exceptions\SecurityException;
+use App\Models\Event;
 use App\Models\EventWorkerAssignment;
 use App\Models\HandoverAuditLog;
 use App\Models\NotificationLog;
@@ -14,9 +16,12 @@ use App\Models\OrganizerUser;
 use App\Models\SecurityAuditLog;
 use App\Models\User;
 use App\Services\Notifications\NotificationService;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
@@ -146,14 +151,14 @@ class OrderOperationsService
     }
 
     /**
-     * @param array{status: string, amount_paid?: float|null, notes?: string|null, rejection_reason?: string|null} $data
+     * @param  array{status: string, amount_paid?: float|null, notes?: string|null, rejection_reason?: string|null}  $data
      */
     public function updatePaymentStatus(User $user, Order $order, array $data): Order
     {
         $this->assertCapability($user, $order, 'verify', 'verify payments for this order');
 
         $status = $data['status'];
-        if (!in_array($status, self::MANUAL_PAYMENT_STATUSES, true)) {
+        if (! in_array($status, self::MANUAL_PAYMENT_STATUSES, true)) {
             throw new \InvalidArgumentException("Unsupported payment status '{$status}'.");
         }
 
@@ -161,12 +166,12 @@ class OrderOperationsService
     }
 
     /**
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      */
     private function applyPaymentStatus(User $user, Order $order, string $status, array $data): Order
     {
         $from = (string) $order->status;
-        if (!in_array($status, self::PAYMENT_TRANSITIONS[$from] ?? [], true)) {
+        if (! in_array($status, self::PAYMENT_TRANSITIONS[$from] ?? [], true)) {
             $fromWord = self::STATUS_WORDS[$from] ?? $from;
             $toWord = self::STATUS_WORDS[$status] ?? $status;
             throw new \InvalidArgumentException(match (true) {
@@ -186,7 +191,7 @@ class OrderOperationsService
             $order->amount_paid_minor = $total;
         } elseif ($status === 'partially_paid') {
             try {
-                $amount = \App\Support\Money::parse($data['amount_paid'] ?? 0, $order->currency)->minor();
+                $amount = Money::parse($data['amount_paid'] ?? 0, $order->currency)->minor();
             } catch (\InvalidArgumentException) {
                 $amount = 0;
             }
@@ -214,10 +219,21 @@ class OrderOperationsService
         }
         $order->save();
 
+        $this->touchLiveDashboard($order);
+
         $this->audit($user, 'order_payment_status_changed', $order, "Order {$order->order_number}: payment status {$previousStatus} -> {$status}.");
 
         if ($status === 'paid' && $previousStatus !== 'paid') {
             NotificationService::paymentSettled($order);
+
+            // Loyalty: award purchase, early-bird and campaign points; also converts referrals.
+            try {
+                app(PointsService::class)->awardForOrder($order->fresh(['user', 'event']) ?? $order);
+            } catch (\Throwable $e) {
+                Log::warning('rewards.purchase_award_failed', [
+                    'order_id' => $order->id, 'error' => $e->getMessage(),
+                ]);
+            }
         } elseif ($status === 'rejected' && $previousStatus !== 'rejected') {
             NotificationService::notifyOrder($order, 'payment_rejected');
         }
@@ -229,16 +245,18 @@ class OrderOperationsService
     {
         $this->assertCapability($user, $order, 'collect', 'update kitchen status for this order');
 
-        if (!in_array($status, self::FULFILLMENT_STATUSES, true)) {
+        if (! in_array($status, self::FULFILLMENT_STATUSES, true)) {
             throw new \InvalidArgumentException("Unsupported fulfillment status '{$status}'.");
         }
-        if ($status === 'collected' && !$order->all_handed_over) {
+        if ($status === 'collected' && ! $order->all_handed_over) {
             throw new \InvalidArgumentException('Mark portions as handed over (or close the order) before marking it collected.');
         }
 
         $previousStatus = $order->fulfillment_status;
         $order->fulfillment_status = $status;
         $order->save();
+
+        $this->broadcastFoodChange($user, $order);
 
         if ($status === 'ready_for_pickup' && $previousStatus !== 'ready_for_pickup') {
             NotificationService::notifyOrder($order, 'pickup_instructions');
@@ -250,7 +268,7 @@ class OrderOperationsService
     /**
      * Record portions handed over (positive delta) or a correction (negative delta) for one order item.
      *
-     * @param array{station?: string|null, action_type?: string|null, override_reason?: string|null, supervisor_name?: string|null} $audit
+     * @param  array{station?: string|null, action_type?: string|null, override_reason?: string|null, supervisor_name?: string|null}  $audit
      * @return array{order: Order, audit: HandoverAuditLog}
      */
     public function recordHandover(User $user, Order $order, string $orderItemId, int $delta, array $audit): array
@@ -264,14 +282,14 @@ class OrderOperationsService
         $actionType = $audit['action_type'] ?? ($delta > 0 ? 'collection' : 'reversal');
         $overrideReason = trim((string) ($audit['override_reason'] ?? ''));
 
-        if (!in_array($actionType, ['collection', 'reversal', 'supervisor_override'], true)) {
+        if (! in_array($actionType, ['collection', 'reversal', 'supervisor_override'], true)) {
             throw new \InvalidArgumentException("Unsupported handover action '{$actionType}'.");
         }
         if ($delta < 0 && $actionType === 'collection') {
             throw new \InvalidArgumentException('Use a reversal to reduce collected portions.');
         }
         // Unpaid orders only release food under an explicit, reasoned supervisor override
-        if ($delta > 0 && !$order->isEligibleForHandover() && ($actionType !== 'supervisor_override' || $overrideReason === '')) {
+        if ($delta > 0 && ! $order->isEligibleForHandover() && ($actionType !== 'supervisor_override' || $overrideReason === '')) {
             throw new \InvalidArgumentException('Payment has not been verified for this order. A supervisor override with a reason is required.');
         }
         if (in_array($actionType, ['reversal', 'supervisor_override'], true) && $overrideReason === '') {
@@ -281,7 +299,7 @@ class OrderOperationsService
         return DB::transaction(function () use ($user, $order, $orderItemId, $delta, $audit, $actionType, $overrideReason) {
             /** @var OrderItem|null $item */
             $item = OrderItem::where('id', $orderItemId)->where('order_id', $order->id)->lockForUpdate()->first();
-            if (!$item) {
+            if (! $item) {
                 throw new \InvalidArgumentException('Order item not found on this order.');
             }
             if ($item->line_type === OrderItem::PACKAGE) {
@@ -326,6 +344,8 @@ class OrderOperationsService
 
             $this->refreshHandoverTotals($order);
 
+            $this->broadcastFoodChange($user, $order->fresh() ?? $order, (string) $item->id, $delta);
+
             return ['order' => $order->fresh(['items', 'event']), 'audit' => $log];
         });
     }
@@ -337,7 +357,7 @@ class OrderOperationsService
     {
         $this->assertCapability($user, $order, 'collect', 'close this order');
 
-        if (!$order->isEligibleForHandover()) {
+        if (! $order->isEligibleForHandover()) {
             throw new \InvalidArgumentException('Payment has not been verified for this order, so it cannot be closed.');
         }
 
@@ -377,6 +397,8 @@ class OrderOperationsService
 
             $this->refreshHandoverTotals($order);
 
+            $this->broadcastFoodChange($user, $order->fresh() ?? $order);
+
             return $order->fresh(['items', 'event']);
         });
     }
@@ -404,7 +426,7 @@ class OrderOperationsService
         if ($allDone) {
             $order->fulfillment_status = 'collected';
             $order->closed_at = $order->closed_at ?? now();
-            if (!$wasDone) {
+            if (! $wasDone) {
                 NotificationService::notifyOrder($order, 'order_collection_completed');
             }
         } else {
@@ -416,9 +438,53 @@ class OrderOperationsService
         $order->save();
     }
 
+    /**
+     * Bust the live dashboard cache after a payment change (sales board + alerts depend on it).
+     * Never let cache/broadcast failures break an order operation.
+     */
+    private function touchLiveDashboard(Order $order): void
+    {
+        try {
+            LiveEventService::forget((string) $order->event_id);
+        } catch (\Throwable) {
+        }
+    }
+
+    /**
+     * Push a food-status change to the live board: bust the snapshot cache, broadcast
+     * FoodOrderStatusChanged, and log the staff activity. Failures are swallowed —
+     * the operation itself already committed.
+     */
+    private function broadcastFoodChange(User $user, Order $order, ?string $orderItemId = null, ?int $collectedDelta = null): void
+    {
+        try {
+            $event = $order->event ?? Event::withoutGlobalScopes()->find($order->event_id);
+            if (! $event instanceof Event) {
+                return;
+            }
+
+            LiveEventService::forget($event);
+            event(new FoodOrderStatusChanged(
+                $event,
+                $order,
+                $user,
+                (string) ($order->fulfillment_status ?: 'unprepared'),
+                $orderItemId,
+                $collectedDelta,
+            ));
+            app(StaffPerformanceService::class)->recordActivity(
+                $user,
+                $event,
+                $collectedDelta !== null ? 'food_handover' : 'station_status',
+                ['order_id' => $order->id, 'order_number' => $order->order_number, 'fulfillment_status' => $order->fulfillment_status]
+            );
+        } catch (\Throwable) {
+        }
+    }
+
     private function assertCapability(User $user, Order $order, string $capability, string $action): void
     {
-        if (!$this->capabilities($user, $order)[$capability]) {
+        if (! $this->capabilities($user, $order)[$capability]) {
             throw new SecurityException("Unauthorized: you are not permitted to {$action}.");
         }
     }
@@ -426,7 +492,7 @@ class OrderOperationsService
     /**
      * Organizer ids where the user is an active member, and event ids where they hold an active staff assignment.
      *
-     * @return array{organizers: \Illuminate\Support\Collection, events: \Illuminate\Support\Collection}
+     * @return array{organizers: Collection, events: Collection}
      */
     public function reach(User $user): array
     {
@@ -469,7 +535,7 @@ class OrderOperationsService
     public function retryNotification(User $user, string $logId): NotificationLog
     {
         $log = $this->notificationsQuery($user)->whereKey($logId)->first();
-        if (!$log) {
+        if (! $log) {
             throw (new ModelNotFoundException('Message not found.'))->setModel(NotificationLog::class);
         }
 

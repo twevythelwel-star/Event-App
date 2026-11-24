@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('event_compliance_acknowledgements')) {
+        if (! Schema::hasTable('event_compliance_acknowledgements')) {
             Schema::create('event_compliance_acknowledgements', function (Blueprint $table) {
                 $table->uuid('id')->primary();
                 $table->string('event_id', 64)->index();
@@ -54,22 +54,22 @@ return new class extends Migration
 
         if (Schema::hasTable('events')) {
             Schema::table('events', function (Blueprint $table) {
-                if (!Schema::hasColumn('events', 'compliance_jurisdiction_county')) {
+                if (! Schema::hasColumn('events', 'compliance_jurisdiction_county')) {
                     $table->string('compliance_jurisdiction_county', 120)->nullable()->after('state_code');
                 }
-                if (!Schema::hasColumn('events', 'compliance_jurisdiction_municipality')) {
+                if (! Schema::hasColumn('events', 'compliance_jurisdiction_municipality')) {
                     $table->string('compliance_jurisdiction_municipality', 120)->nullable()->after('compliance_jurisdiction_county');
                 }
-                if (!Schema::hasColumn('events', 'compliance_acknowledgement_id')) {
+                if (! Schema::hasColumn('events', 'compliance_acknowledgement_id')) {
                     $table->uuid('compliance_acknowledgement_id')->nullable()->after('compliance_verified_at');
                 }
-                if (!Schema::hasColumn('events', 'compliance_reacknowledgement_required')) {
+                if (! Schema::hasColumn('events', 'compliance_reacknowledgement_required')) {
                     $table->boolean('compliance_reacknowledgement_required')->default(false)->after('compliance_acknowledgement_id');
                 }
-                if (!Schema::hasColumn('events', 'compliance_reacknowledgement_reason')) {
+                if (! Schema::hasColumn('events', 'compliance_reacknowledgement_reason')) {
                     $table->string('compliance_reacknowledgement_reason', 500)->nullable()->after('compliance_reacknowledgement_required');
                 }
-                if (!Schema::hasColumn('events', 'compliance_arrangement_fingerprint')) {
+                if (! Schema::hasColumn('events', 'compliance_arrangement_fingerprint')) {
                     $table->string('compliance_arrangement_fingerprint', 64)->nullable()->after('compliance_reacknowledgement_reason');
                 }
             });
@@ -102,4 +102,3 @@ return new class extends Migration
         Schema::dropIfExists('event_compliance_acknowledgements');
     }
 };
-

@@ -2,10 +2,16 @@
 
 namespace App\Policies;
 
+use App\Enums\AccountType;
+use App\Enums\EventWorkerRole;
+use App\Models\Event;
 use App\Models\EventWorkerAssignment;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\EventWorkerService;
+use App\Support\AdminAuthorization;
 use Illuminate\Auth\Access\HandlesAuthorization;
+use Illuminate\Support\Facades\Gate;
 
 class OrderPolicy
 {
@@ -17,24 +23,24 @@ class OrderPolicy
     public function view(User $user, Order $order, ?EventWorkerAssignment $assignment = null): bool
     {
         // System administrators can view any order
-        if ($user->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN)) {
+        if ($user->hasRole(AccountType::SYSTEM_ADMIN)) {
             return true;
         }
 
         // Delegated administrators can view within their scope
-        if ($user->hasRole(\App\Enums\AccountType::ADMINISTRATOR)) {
-            return \App\Support\AdminAuthorization::isActiveAdmin($user)
-                && \App\Support\AdminAuthorization::organizerInScope($user, $order->organizer_id)
-                && \Illuminate\Support\Facades\Gate::forUser($user)->allows(\App\Support\AdminAuthorization::ORDER_VIEW, $order);
+        if ($user->hasRole(AccountType::ADMINISTRATOR)) {
+            return AdminAuthorization::isActiveAdmin($user)
+                && AdminAuthorization::organizerInScope($user, $order->organizer_id)
+                && Gate::forUser($user)->allows(AdminAuthorization::ORDER_VIEW, $order);
         }
 
         // Event hosts can view orders for their own events
-        if ($user->hasRole(\App\Enums\AccountType::EVENT_HOST)) {
+        if ($user->hasRole(AccountType::EVENT_HOST)) {
             return $order->event->organizer_id === $user->organizer_id;
         }
 
         // Attendees can view their own orders
-        if ($user->hasRole(\App\Enums\AccountType::ATTENDEE)) {
+        if ($user->hasRole(AccountType::ATTENDEE)) {
             return $order->user_id === $user->id;
         }
 
@@ -43,17 +49,17 @@ class OrderPolicy
             $role = $assignment->worker_role;
 
             // Payment clerks can view relevant orders
-            if ($role === \App\Enums\EventWorkerRole::PAYMENT_CLERK) {
+            if ($role === EventWorkerRole::PAYMENT_CLERK) {
                 return $assignment->event_id === $order->event_id;
             }
 
             // Event supervisors can view relevant orders
-            if ($role === \App\Enums\EventWorkerRole::EVENT_SUPERVISOR) {
+            if ($role === EventWorkerRole::EVENT_SUPERVISOR) {
                 return $assignment->event_id === $order->event_id;
             }
 
             // Custom restricted workers need explicit permission
-            if ($role === \App\Enums\EventWorkerRole::CUSTOM_RESTRICTED_WORKER) {
+            if ($role === EventWorkerRole::CUSTOM_RESTRICTED_WORKER) {
                 return $assignment->canPerform('view_relevant_orders') && $assignment->event_id === $order->event_id;
             }
 
@@ -100,9 +106,9 @@ class OrderPolicy
      */
     private function runsOrdersEvent(User $user, Order $order): bool
     {
-        $event = \App\Models\Event::withoutGlobalScopes()->find($order->event_id);
+        $event = Event::withoutGlobalScopes()->find($order->event_id);
 
-        return $event !== null && \App\Services\EventWorkerService::actsWithoutAssignment($user, $event);
+        return $event !== null && EventWorkerService::actsWithoutAssignment($user, $event);
     }
 
     /**
@@ -111,15 +117,15 @@ class OrderPolicy
     public function issueRefund(User $user, Order $order, ?EventWorkerAssignment $assignment = null): bool
     {
         // Only event hosts and administrators can issue refunds
-        if ($user->hasRole(\App\Enums\AccountType::EVENT_HOST)) {
+        if ($user->hasRole(AccountType::EVENT_HOST)) {
             return $order->event->organizer_id === $user->organizer_id;
         }
 
-        if ($user->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN)) {
+        if ($user->hasRole(AccountType::SYSTEM_ADMIN)) {
             return true;
         }
 
-        if ($user->hasRole(\App\Enums\AccountType::ADMINISTRATOR)) {
+        if ($user->hasRole(AccountType::ADMINISTRATOR)) {
             // Delegated admins have no refund capability flag; scope or payment-review permission alone
             // must not grant a financial mutation.
             return false;
@@ -135,7 +141,7 @@ class OrderPolicy
     public function modifyItems(User $user, Order $order, ?EventWorkerAssignment $assignment = null): bool
     {
         // Event hosts can modify their own event orders
-        if ($user->hasRole(\App\Enums\AccountType::EVENT_HOST)) {
+        if ($user->hasRole(AccountType::EVENT_HOST)) {
             return $order->event->organizer_id === $user->organizer_id;
         }
 

@@ -17,6 +17,7 @@ class SettingsPolicy
         if ($user->hasRole(AccountType::SYSTEM_ADMIN)) {
             return true;
         }
+
         return null;
     }
 
@@ -45,7 +46,7 @@ class SettingsPolicy
             return true;
         }
 
-        if (!$user->hasRole(AccountType::EVENT_HOST)) {
+        if (! $user->hasRole(AccountType::EVENT_HOST)) {
             return false;
         }
 
@@ -63,7 +64,7 @@ class SettingsPolicy
     public function grantAdminPermissions(User $user, User $target): bool
     {
         // Administrators cannot grant permissions to anyone, especially themselves
-        if (!$user->hasRole(AccountType::SYSTEM_ADMIN)) {
+        if (! $user->hasRole(AccountType::SYSTEM_ADMIN)) {
             return false;
         }
 

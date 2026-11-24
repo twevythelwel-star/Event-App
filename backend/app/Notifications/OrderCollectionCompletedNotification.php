@@ -12,24 +12,26 @@ class OrderCollectionCompletedNotification extends Notification implements Shoul
     use Queueable;
 
     public array $collectionData;
+
     public string $idempotencyKey;
 
     public function __construct(array $collectionData)
     {
         $this->collectionData = $collectionData;
-        $this->idempotencyKey = 'idemp_collection_done_' . ($collectionData['orderNumber'] ?? uniqid());
+        $this->idempotencyKey = 'idemp_collection_done_'.($collectionData['orderNumber'] ?? uniqid());
         $this->onQueue(config('queue.names.notifications'));
     }
 
     public function via(object $notifiable): array
     {
         $channels = [];
-        if (!empty($notifiable->email ?? $this->collectionData['customerEmail'] ?? null)) {
+        if (! empty($notifiable->email ?? $this->collectionData['customerEmail'] ?? null)) {
             $channels[] = 'mail';
         }
-        if (!empty($notifiable->phone ?? $this->collectionData['customerPhone'] ?? null)) {
+        if (! empty($notifiable->phone ?? $this->collectionData['customerPhone'] ?? null)) {
             $channels[] = 'sms';
         }
+
         return $channels ?: ['mail'];
     }
 
@@ -40,7 +42,7 @@ class OrderCollectionCompletedNotification extends Notification implements Shoul
         $completedAt = $this->collectionData['completedAt'] ?? date('M d, Y h:i A');
         $stationStaff = $this->collectionData['stationStaff'] ?? 'Staff Team';
         $itemsSummary = $this->collectionData['itemsSummary'] ?? 'All ordered items';
-        $trackingUrl = $this->collectionData['trackingUrl'] ?? url('/orders/' . $orderNumber);
+        $trackingUrl = $this->collectionData['trackingUrl'] ?? url('/orders/'.$orderNumber);
 
         return (new MailMessage)
             ->subject("Order Completed: Order #{$orderNumber} Collected - Thank You!")
@@ -48,7 +50,7 @@ class OrderCollectionCompletedNotification extends Notification implements Shoul
             ->line("Your food order **#{$orderNumber}** has been **successfully collected** and fulfilled.")
             ->line("**Completed At:** {$completedAt}")
             ->line("**Handed Over By:** {$stationStaff}")
-            ->line("**Fulfillment Audit:** All ordered portions were scanned and marked collected with zero items remaining.")
+            ->line('**Fulfillment Audit:** All ordered portions were scanned and marked collected with zero items remaining.')
             ->line("**Items:** {$itemsSummary}")
             ->action('View Final Order Summary', $trackingUrl)
             ->line('We hope you thoroughly enjoy every bite! Thank you for supporting our community event.')

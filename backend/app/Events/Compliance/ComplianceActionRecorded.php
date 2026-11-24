@@ -25,8 +25,7 @@ class ComplianceActionRecorded implements ComplianceAuditable, ShouldDispatchAft
         public readonly ?string $organizerId = null,
         public readonly ?string $eventId = null,
         public readonly bool $isPiiAccess = false,
-    ) {
-    }
+    ) {}
 
     public function auditEntry(): array
     {

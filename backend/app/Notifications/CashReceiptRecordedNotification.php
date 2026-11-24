@@ -12,24 +12,26 @@ class CashReceiptRecordedNotification extends Notification implements ShouldQueu
     use Queueable;
 
     public array $receiptData;
+
     public string $idempotencyKey;
 
     public function __construct(array $receiptData)
     {
         $this->receiptData = $receiptData;
-        $this->idempotencyKey = 'idemp_cash_rcpt_' . ($receiptData['receiptNumber'] ?? uniqid());
+        $this->idempotencyKey = 'idemp_cash_rcpt_'.($receiptData['receiptNumber'] ?? uniqid());
         $this->onQueue(config('queue.names.notifications'));
     }
 
     public function via(object $notifiable): array
     {
         $channels = [];
-        if (!empty($notifiable->email ?? $this->receiptData['customerEmail'] ?? null)) {
+        if (! empty($notifiable->email ?? $this->receiptData['customerEmail'] ?? null)) {
             $channels[] = 'mail';
         }
-        if (!empty($notifiable->phone ?? $this->receiptData['customerPhone'] ?? null)) {
+        if (! empty($notifiable->phone ?? $this->receiptData['customerPhone'] ?? null)) {
             $channels[] = 'sms';
         }
+
         return $channels ?: ['mail'];
     }
 
@@ -42,18 +44,18 @@ class CashReceiptRecordedNotification extends Notification implements ShouldQueu
         $receivedBy = $this->receiptData['receivedBy'] ?? 'Authorized Event Agent';
         $receivedAt = $this->receiptData['receivedAt'] ?? date('M d, Y h:i A');
         $ticketCode = $this->receiptData['ticketCode'] ?? 'TCK-CASH';
-        $ticketUrl = $this->receiptData['ticketUrl'] ?? url('/tickets/' . $ticketCode);
+        $ticketUrl = $this->receiptData['ticketUrl'] ?? url('/tickets/'.$ticketCode);
 
         return (new MailMessage)
             ->subject("Official Cash Receipt #{$receiptNumber} - Order #{$orderNumber}")
             ->greeting("Hello {$customerName},")
-            ->line("An authorized event agent has recorded your in-person cash payment.")
+            ->line('An authorized event agent has recorded your in-person cash payment.')
             ->line("**Receipt Number:** `{$receiptNumber}`")
             ->line("**Order Number:** #{$orderNumber}")
             ->line("**Amount Collected:** {$amountReceived}")
             ->line("**Received By:** {$receivedBy}")
             ->line("**Date & Time:** {$receivedAt}")
-            ->line("Your order is now fully settled and your digital redemption ticket is active.")
+            ->line('Your order is now fully settled and your digital redemption ticket is active.')
             ->action('View Digital Ticket & Receipt', $ticketUrl)
             ->line('Please present this ticket on event day for food collection.')
             ->salutation('Warm regards, Event Box Office');
@@ -64,7 +66,7 @@ class CashReceiptRecordedNotification extends Notification implements ShouldQueu
         $orderNumber = $this->receiptData['orderNumber'] ?? 'N/A';
         $receiptNumber = $this->receiptData['receiptNumber'] ?? 'RCP-CASH';
         $amountReceived = $this->receiptData['amountReceived'] ?? '$0.00';
-        $ticketUrl = $this->receiptData['ticketUrl'] ?? url('/orders/' . $orderNumber);
+        $ticketUrl = $this->receiptData['ticketUrl'] ?? url('/orders/'.$orderNumber);
 
         return [
             'to' => $notifiable->phone ?? $this->receiptData['customerPhone'],

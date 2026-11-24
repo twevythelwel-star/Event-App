@@ -33,7 +33,7 @@ return new class extends Migration
             $table->unique(['organizer_id', 'creation_key'], 'events_org_creation_key_unique');
         });
 
-        if (!in_array(DB::getDriverName(), ['mysql', 'mariadb', 'pgsql'], true)) {
+        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb', 'pgsql'], true)) {
             return;
         }
         $problems = [];
@@ -46,7 +46,7 @@ return new class extends Migration
             }
         }
         if ($problems !== []) {
-            throw new RuntimeException('Cannot add menu constraints until these rows are reviewed (no data was changed): ' . implode('; ', $problems) . '.');
+            throw new RuntimeException('Cannot add menu constraints until these rows are reviewed (no data was changed): '.implode('; ', $problems).'.');
         }
         foreach (self::CHECKS as $table => $checks) {
             foreach ($checks as $name => $condition) {

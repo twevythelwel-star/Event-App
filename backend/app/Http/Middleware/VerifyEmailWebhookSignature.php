@@ -26,8 +26,9 @@ class VerifyEmailWebhookSignature
             ? $this->verifyMailgun($request)
             : $this->verifyBasicAuth($request);
 
-        if (!$verified) {
+        if (! $verified) {
             Log::warning('[EmailWebhook] Rejected webhook with missing or invalid credentials.');
+
             return response()->json(['error' => 'Invalid signature'], 403);
         }
 
@@ -41,7 +42,7 @@ class VerifyEmailWebhookSignature
         $token = (string) $request->input('signature.token', '');
         $signature = (string) $request->input('signature.signature', '');
 
-        if ($signingKey === '' || $timestamp === '' || $token === '' || !ctype_digit($timestamp)) {
+        if ($signingKey === '' || $timestamp === '' || $token === '' || ! ctype_digit($timestamp)) {
             return false;
         }
 
@@ -49,7 +50,7 @@ class VerifyEmailWebhookSignature
             return false;
         }
 
-        return hash_equals(hash_hmac('sha256', $timestamp . $token, $signingKey), $signature);
+        return hash_equals(hash_hmac('sha256', $timestamp.$token, $signingKey), $signature);
     }
 
     private function verifyBasicAuth(Request $request): bool

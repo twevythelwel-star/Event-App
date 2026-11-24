@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\AuditLogService;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,17 +18,17 @@ class ProhibitedActionGuard
     public function handle(Request $request, Closure $next, string $action): Response
     {
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             return response()->json(['error' => 'Unauthenticated'], 401);
         }
 
         $assignment = $request->attributes->get('worker_assignment');
-        if (!$assignment) {
+        if (! $assignment) {
             return response()->json(['error' => 'No active worker assignment'], 403);
         }
 
         if ($assignment->isProhibited($action)) {
-            \App\Services\AuditLogService::log(
+            AuditLogService::log(
                 action: 'prohibited_action_attempt',
                 targetEntity: 'event_worker_assignments',
                 targetId: (string) $assignment->id,

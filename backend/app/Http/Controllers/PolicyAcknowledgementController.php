@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Compliance\AcknowledgePoliciesRequest;
 use App\Services\Compliance\PolicyCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ class PolicyAcknowledgementController extends Controller
         return view('policies.acknowledge', ['outstanding' => $catalog->outstanding($request->user())]);
     }
 
-    public function store(\App\Http\Requests\Compliance\AcknowledgePoliciesRequest $request, PolicyCatalog $catalog): RedirectResponse
+    public function store(AcknowledgePoliciesRequest $request, PolicyCatalog $catalog): RedirectResponse
     {
         $data = $request->validated();
         $outstanding = $catalog->outstanding($request->user());
@@ -32,7 +33,7 @@ class PolicyAcknowledgementController extends Controller
 
         $remaining = $catalog->outstanding($request->user());
         if ($remaining !== []) {
-            return redirect()->route('policies.acknowledge')->with('success', 'Recorded. ' . count($remaining) . ' still to accept.');
+            return redirect()->route('policies.acknowledge')->with('success', 'Recorded. '.count($remaining).' still to accept.');
         }
 
         return redirect()->intended(route('home'))->with('success', 'Thank you. Your acceptance is recorded.');

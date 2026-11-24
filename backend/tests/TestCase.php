@@ -2,6 +2,11 @@
 
 namespace Tests;
 
+use App\Models\HostIdentityVerification;
+use App\Models\PolicyAcceptance;
+use App\Models\User;
+use App\Services\Compliance\EventComplianceService;
+use App\Services\LegalComplianceService;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Http;
 
@@ -22,7 +27,7 @@ abstract class TestCase extends BaseTestCase
      */
     protected function eventComplianceFields(array $overrides = []): array
     {
-        $ticked = array_fill_keys(\App\Services\Compliance\EventComplianceService::fieldNames(), '1');
+        $ticked = array_fill_keys(EventComplianceService::fieldNames(), '1');
 
         return array_merge(['compliance_jurisdiction_county' => 'Miami-Dade County', 'compliance_jurisdiction_municipality' => 'City of Miami'], $ticked, $overrides);
     }
@@ -43,12 +48,27 @@ abstract class TestCase extends BaseTestCase
         ] : [], $overrides);
     }
 
-    /** Gives a test host what an approved host has: an approved ID verification and the host acknowledgements. */
-    protected function approveHostForPublishing(\App\Models\User $host): void
+    /**
+     * Marks a user as having completed authenticator-app 2FA enrollment. Needed by tests
+     * that exercise admin surfaces while mandatory_2fa_for_admins is enabled — the
+     * EnsureTwoFactorEnrolled middleware redirects unenrolled admins to setup.
+     */
+    protected function enrollTwoFactor(User $user): User
     {
-        \App\Models\HostIdentityVerification::firstOrCreate(['user_id' => $host->id], ['status' => 'approved', 'legal_full_name' => $host->name]);
-        foreach (\App\Services\LegalComplianceService::hostResponsibilityPolicies() as $spec) {
-            \App\Models\PolicyAcceptance::firstOrCreate(['user_id' => $host->id, 'policy_name' => $spec['policy_name'], 'policy_version' => $spec['version']],
+        $user->forceFill([
+            'two_factor_secret' => 'JBSWY3DPEHPK3PXP',
+            'two_factor_confirmed_at' => now(),
+        ])->save();
+
+        return $user;
+    }
+
+    /** Gives a test host what an approved host has: an approved ID verification and the host acknowledgements. */
+    protected function approveHostForPublishing(User $host): void
+    {
+        HostIdentityVerification::firstOrCreate(['user_id' => $host->id], ['status' => 'approved', 'legal_full_name' => $host->name]);
+        foreach (LegalComplianceService::hostResponsibilityPolicies() as $spec) {
+            PolicyAcceptance::firstOrCreate(['user_id' => $host->id, 'policy_name' => $spec['policy_name'], 'policy_version' => $spec['version']],
                 ['acceptance_status' => 'accepted', 'accepted_at_utc' => now(), 'context' => 'host_application']);
         }
     }

@@ -5,14 +5,18 @@ declare(strict_types=1);
 namespace App\Services\Compliance;
 
 use App\Enums\AccountType;
+use App\Events\Compliance\ComplianceActionRecorded;
 use App\Models\Compliance\CompliancePolicyVersion;
 use App\Models\Event;
 use App\Models\OrganizerUser;
 use App\Models\PolicyAcceptance;
 use App\Models\User;
+use App\Services\LegalComplianceService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\LazyCollection;
 
 /**
  * The version-controlled policy catalog.
@@ -120,8 +124,8 @@ final class PolicyCatalog
     public function group(string $group): array
     {
         $builtIn = $group === 'account'
-            ? \App\Services\LegalComplianceService::registrationPolicies()
-            : \App\Services\LegalComplianceService::hostResponsibilityPolicies();
+            ? LegalComplianceService::registrationPolicies()
+            : LegalComplianceService::hostResponsibilityPolicies();
         $specs = [];
         foreach ($builtIn as $spec) {
             $specs[$spec['policy_name']] = $spec + ['description' => $spec['description'] ?? implode(' ', $spec['clauses'] ?? [])];
@@ -131,7 +135,7 @@ final class PolicyCatalog
                 continue;
             }
             $roles = $version->roles();
-            $isHost = in_array('event_host', $roles, true) && !in_array('all', $roles, true);
+            $isHost = in_array('event_host', $roles, true) && ! in_array('all', $roles, true);
             if (($group === 'host') === $isHost) {
                 $specs[$name] = self::withVersion(['policy_name' => $name], $version);
             }
@@ -186,7 +190,7 @@ final class PolicyCatalog
      */
     public function outstanding(User $user, bool $updatesOnly = false): array
     {
-        if ($updatesOnly && !$this->hasAdministratorVersions()) {
+        if ($updatesOnly && ! $this->hasAdministratorVersions()) {
             return [];
         }
         $out = [];
@@ -211,7 +215,7 @@ final class PolicyCatalog
      */
     public function record(User $user, array $names, string $context, ?Request $request = null): int
     {
-        return \Illuminate\Support\Facades\DB::transaction(fn () => $this->recordEach($user, $names, $context, $request));
+        return DB::transaction(fn () => $this->recordEach($user, $names, $context, $request));
     }
 
     private function recordEach(User $user, array $names, string $context, ?Request $request): int
@@ -219,7 +223,7 @@ final class PolicyCatalog
         $created = 0;
         foreach (array_unique($names) as $name) {
             $spec = $this->all()[$name] ?? null;
-            if (!$spec || in_array($spec['version'], $this->acceptedVersions($user)[$name] ?? [], true)) {
+            if (! $spec || in_array($spec['version'], $this->acceptedVersions($user)[$name] ?? [], true)) {
                 continue;
             }
             PolicyAcceptance::create([
@@ -236,7 +240,7 @@ final class PolicyCatalog
                 'metadata' => ['title' => $spec['title'], 'previous_versions' => $this->acceptedVersions($user)[$name] ?? []],
             ]);
             $this->accepted[$user->id][$name][] = $spec['version'];
-            \App\Events\Compliance\ComplianceActionRecorded::dispatch('policy_acknowledged', 'policy_acceptances', $name,
+            ComplianceActionRecorded::dispatch('policy_acknowledged', 'policy_acceptances', $name,
                 "{$user->email} acknowledged {$spec['title']} version {$spec['version']} ({$context}).", $user);
             $created++;
         }
@@ -247,13 +251,13 @@ final class PolicyCatalog
     /**
      * People a version applies to who are not up to date with it: who must acknowledge it.
      *
-     * @return \Illuminate\Support\LazyCollection<int, User>
+     * @return LazyCollection<int, User>
      */
     public function affectedUsers(CompliancePolicyVersion $version)
     {
         $roles = $version->roles();
         $query = User::query()->where('status', 'active');
-        if (!in_array('all', $roles, true) && !in_array('attendee', $roles, true)) {
+        if (! in_array('all', $roles, true) && ! in_array('attendee', $roles, true)) {
             $dbRoles = [];
             foreach ($roles as $role) {
                 array_push($dbRoles, ...($role === 'admin' ? ['admin', 'system_admin'] : [$role]));
@@ -293,7 +297,7 @@ final class PolicyCatalog
             || (in_array('attendee', $roles, true))
             || (in_array('event_host', $roles, true) && $user->hasRole(AccountType::EVENT_HOST))
             || (in_array('admin', $roles, true) && ($user->hasRole(AccountType::ADMINISTRATOR) || $user->hasRole(AccountType::SYSTEM_ADMIN)));
-        if (!$roleMatch) {
+        if (! $roleMatch) {
             return false;
         }
         if ($spec['jurisdictions'] === []) {
@@ -306,7 +310,7 @@ final class PolicyCatalog
     /** States where the user hosts current events or holds orders. */
     private function userJurisdictions(User $user): array
     {
-        if (!isset($this->jurisdictions[$user->id])) {
+        if (! isset($this->jurisdictions[$user->id])) {
             $organizers = OrganizerUser::where('user_id', $user->id)->where('is_active', true)->pluck('organizer_id');
             $hosted = Event::allTenants()->whereIn('organizer_id', $organizers)->where('status', '!=', 'cancelled')->pluck('state_code');
             $attended = Event::allTenants()->whereIn('id', fn ($q) => $q->select('event_id')->from('orders')->where('user_id', $user->id))->pluck('state_code');
@@ -319,7 +323,7 @@ final class PolicyCatalog
     /** @return array<string, list<string>> */
     private function acceptedVersions(User $user): array
     {
-        if (!isset($this->accepted[$user->id])) {
+        if (! isset($this->accepted[$user->id])) {
             $this->accepted[$user->id] = PolicyAcceptance::where('user_id', $user->id)->where('acceptance_status', 'accepted')
                 ->orderByDesc('accepted_at_utc')->get(['policy_name', 'policy_version'])
                 ->groupBy('policy_name')->map(fn ($rows) => $rows->pluck('policy_version')->unique()->values()->all())->all();

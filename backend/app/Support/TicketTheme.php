@@ -83,7 +83,7 @@ final class TicketTheme
     /** The class and custom properties for a ticket's root element. */
     public function cssClass(): string
     {
-        return 'eb-ticket-theme eb-ticket-theme-' . $this->key;
+        return 'eb-ticket-theme eb-ticket-theme-'.$this->key;
     }
 
     public function style(): string

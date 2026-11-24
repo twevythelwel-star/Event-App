@@ -13,10 +13,10 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('orders', function (Blueprint $table) {
-            if (!Schema::hasColumn('orders', 'checked_in_at')) {
+            if (! Schema::hasColumn('orders', 'checked_in_at')) {
                 $table->timestamp('checked_in_at')->nullable()->after('closed_at');
             }
-            if (!Schema::hasColumn('orders', 'checked_in_by')) {
+            if (! Schema::hasColumn('orders', 'checked_in_by')) {
                 $table->foreignId('checked_in_by')->nullable()->after('checked_in_at')->constrained('users')->nullOnDelete();
             }
             $table->index(['event_id', 'checked_in_at']);

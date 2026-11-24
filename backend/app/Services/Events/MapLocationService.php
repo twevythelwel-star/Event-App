@@ -43,7 +43,7 @@ final class MapLocationService
             return [];
         }
         try {
-            $response = Http::timeout(6)->acceptJson()->get('https://api.mapbox.com/geocoding/v5/mapbox.places/' . rawurlencode(trim($address)) . '.json', [
+            $response = Http::timeout(6)->acceptJson()->get('https://api.mapbox.com/geocoding/v5/mapbox.places/'.rawurlencode(trim($address)).'.json', [
                 'access_token' => config('services.maps.mapbox_token'),
                 'country' => strtolower($countryCode),
                 'types' => 'address,poi',
@@ -55,7 +55,7 @@ final class MapLocationService
 
             return [];
         }
-        if (!$response->successful()) {
+        if (! $response->successful()) {
             Log::warning('maps.lookup_failed', ['status' => $response->status()]);
 
             return [];
@@ -64,7 +64,7 @@ final class MapLocationService
         $results = [];
         foreach ((array) $response->json('features', []) as $feature) {
             $center = $feature['center'] ?? null;
-            if (!is_array($center) || count($center) !== 2 || !is_numeric($center[0]) || !is_numeric($center[1])) {
+            if (! is_array($center) || count($center) !== 2 || ! is_numeric($center[0]) || ! is_numeric($center[1])) {
                 continue;
             }
             [$lng, $lat] = [(float) $center[0], (float) $center[1]];
@@ -91,7 +91,7 @@ final class MapLocationService
      */
     public function verify(?string $token): ?array
     {
-        if (!filled($token)) {
+        if (! filled($token)) {
             return null;
         }
         try {
@@ -99,7 +99,7 @@ final class MapLocationService
         } catch (\Throwable) {
             return null;
         }
-        if (!is_array($data) || !isset($data['lat'], $data['lng'], $data['issued'], $data['source'])
+        if (! is_array($data) || ! isset($data['lat'], $data['lng'], $data['issued'], $data['source'])
             || time() - (int) $data['issued'] > self::TOKEN_TTL_SECONDS) {
             return null;
         }
@@ -117,7 +117,7 @@ final class MapLocationService
     public function previewUrl(float $latitude, float $longitude, int $width = 640, int $height = 320): ?string
     {
         $publicToken = (string) config('services.maps.mapbox_public_token');
-        if ($this->provider() !== 'mapbox' || !filled($publicToken)) {
+        if ($this->provider() !== 'mapbox' || ! filled($publicToken)) {
             return null;
         }
         $pin = sprintf('pin-l+c7ff45(%F,%F)', $longitude, $latitude);

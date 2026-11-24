@@ -2,9 +2,15 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Compliance\ComplianceEventRule;
+use App\Models\Event;
+use App\Services\EventManagementService;
+use App\Services\Events\EventSchedule;
+use App\Services\LocationAddressNormalizer;
+use App\Services\PhotoLibrary;
+use App\Support\Currency;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use App\Services\LocationAddressNormalizer;
 
 class StoreEventRequest extends FormRequest
 {
@@ -13,7 +19,7 @@ class StoreEventRequest extends FormRequest
         // Ownership before validation: someone who does not manage the event gets "not found", never a list of
         // the fields it needs.
         if (($id = $this->route('id')) !== null && $this->user()) {
-            app(\App\Services\EventManagementService::class)->findEvent($this->user(), (string) $id);
+            app(EventManagementService::class)->findEvent($this->user(), (string) $id);
         }
 
         return true;
@@ -34,7 +40,7 @@ class StoreEventRequest extends FormRequest
         if ($this->input('status') === 'published') {
             return false;
         }
-        $status = \App\Models\Event::withoutGlobalScopes()->whereKey($id)->value('status');
+        $status = Event::withoutGlobalScopes()->whereKey($id)->value('status');
 
         return $status !== 'published';
     }
@@ -51,7 +57,7 @@ class StoreEventRequest extends FormRequest
             'slug' => 'nullable|string|max:128|regex:/^[a-z0-9-]+$/',
             'tagline' => 'nullable|string|max:255',
             // The kind of event (photo library subject), chosen by the host; never inferred from the title.
-            'photo_subject' => ['nullable', \Illuminate\Validation\Rule::in(array_keys(\App\Services\PhotoLibrary::subjects()))],
+            'photo_subject' => ['nullable', Rule::in(array_keys(PhotoLibrary::subjects()))],
             // Written from the schedule when left empty (EventDetails).
             'date_str' => 'nullable|string|max:128',
             'time_str' => 'nullable|string|max:128',
@@ -72,7 +78,7 @@ class StoreEventRequest extends FormRequest
             'longitude' => ['nullable', 'required_with:latitude', 'numeric', 'between:-180,180'],
             'coordinates' => 'nullable|string|max:64',
             'description' => 'nullable|string',
-            'currency' => ['nullable', \Illuminate\Validation\Rule::in(\App\Support\Currency::supportedCodes())],
+            'currency' => ['nullable', Rule::in(Currency::supportedCodes())],
             'organizer_name' => "{$needed}|string|max:255",
             'organizer_phone' => "{$needed}|string|min:7|max:32",
             'organizer_whatsapp' => 'nullable|string|max:32',
@@ -97,18 +103,18 @@ class StoreEventRequest extends FormRequest
             // The timetable, in the event's time zone. EventSchedule checks the order of everything and works out
             // events that run past midnight or over several days.
             'end_date_iso' => 'nullable|date_format:Y-m-d',
-            'start_time' => ['nullable', 'regex:' . \App\Services\Events\EventSchedule::TIME],
-            'end_time' => ['nullable', 'regex:' . \App\Services\Events\EventSchedule::TIME],
-            'doors_open_time' => ['nullable', 'regex:' . \App\Services\Events\EventSchedule::TIME],
-            'setup_time' => ['nullable', 'regex:' . \App\Services\Events\EventSchedule::TIME],
-            'food_service_start_time' => ['nullable', 'regex:' . \App\Services\Events\EventSchedule::TIME],
-            'food_service_end_time' => ['nullable', 'regex:' . \App\Services\Events\EventSchedule::TIME],
+            'start_time' => ['nullable', 'regex:'.EventSchedule::TIME],
+            'end_time' => ['nullable', 'regex:'.EventSchedule::TIME],
+            'doors_open_time' => ['nullable', 'regex:'.EventSchedule::TIME],
+            'setup_time' => ['nullable', 'regex:'.EventSchedule::TIME],
+            'food_service_start_time' => ['nullable', 'regex:'.EventSchedule::TIME],
+            'food_service_end_time' => ['nullable', 'regex:'.EventSchedule::TIME],
             'ticket_sales_start_at' => 'nullable|date',
             'ticket_sales_end_at' => 'nullable|date',
             'early_bird_starts_at' => 'nullable|date',
             'early_bird_ends_at' => 'nullable|date',
             // Venue details shown to guests.
-            'venue_type' => ['nullable', Rule::in(array_keys(\App\Models\Event::VENUE_TYPES))],
+            'venue_type' => ['nullable', Rule::in(array_keys(Event::VENUE_TYPES))],
             'venue_instructions' => 'nullable|string|max:2000',
             'parking_information' => 'nullable|string|max:2000',
             'accessibility_information' => 'nullable|string|max:2000',
@@ -116,11 +122,13 @@ class StoreEventRequest extends FormRequest
             'location_token' => 'nullable|string|max:2000',
             'clear_location_pin' => 'nullable|boolean',
             // The food service plan.
-            'food_ordering_mode' => ['nullable', Rule::in(array_keys(\App\Models\Event::FOOD_ORDERING_MODES))],
-            'food_fulfillment' => ['nullable', Rule::in(array_keys(\App\Models\Event::FOOD_FULFILLMENT))],
+            'food_ordering_mode' => ['nullable', Rule::in(array_keys(Event::FOOD_ORDERING_MODES))],
+            'food_fulfillment' => ['nullable', Rule::in(array_keys(Event::FOOD_FULFILLMENT))],
             'food_delivery_instructions' => 'nullable|string|max:1000',
             'food_service_fee' => 'nullable|numeric|min:0|max:1000',
             'food_max_orders' => 'nullable|integer|min:1|max:100000',
+            'fundraising_goal' => 'nullable|numeric|min:0|max:10000000',
+            'fundraising_label' => 'nullable|string|max:160',
             'supports_food_ordering' => 'nullable|boolean',
             'food_pickup_windows' => 'nullable|array|max:24',
             'food_pickup_windows_submitted' => 'nullable|boolean',
@@ -130,16 +138,16 @@ class StoreEventRequest extends FormRequest
             // Food safety, allergen, alcohol, and permit compliance disclosures.
             'serves_alcohol' => 'nullable|boolean',
             'alcohol_age_verification_required' => 'nullable|boolean',
-            'food_permit_status' => ['nullable', Rule::in(array_keys(\App\Models\Event::FOOD_PERMIT_STATUSES))],
+            'food_permit_status' => ['nullable', Rule::in(array_keys(Event::FOOD_PERMIT_STATUSES))],
             'food_permit_number' => 'nullable|string|max:120',
-            'alcohol_permit_status' => ['nullable', Rule::in(array_keys(\App\Models\Event::ALCOHOL_PERMIT_STATUSES))],
+            'alcohol_permit_status' => ['nullable', Rule::in(array_keys(Event::ALCOHOL_PERMIT_STATUSES))],
             'alcohol_permit_number' => 'nullable|string|max:120',
             'allergen_disclosure_confirmed' => 'nullable|boolean',
             'temperature_and_sanitation_confirmed' => 'nullable|boolean',
             'compliance_jurisdiction_county' => 'nullable|string|max:120',
             'compliance_jurisdiction_municipality' => 'nullable|string|max:120',
-            'food_service_mode' => ['nullable', Rule::in(array_keys(\App\Models\Compliance\ComplianceEventRule::FOOD_MODES))],
-            'alcohol_service_mode' => ['nullable', Rule::in(array_keys(\App\Models\Compliance\ComplianceEventRule::ALCOHOL_MODES))],
+            'food_service_mode' => ['nullable', Rule::in(array_keys(ComplianceEventRule::FOOD_MODES))],
+            'alcohol_service_mode' => ['nullable', Rule::in(array_keys(ComplianceEventRule::ALCOHOL_MODES))],
             'uses_licensed_caterer' => 'nullable|boolean',
             'uses_licensed_alcohol_vendor' => 'nullable|boolean',
             'food_prepared_elsewhere' => 'nullable|boolean',

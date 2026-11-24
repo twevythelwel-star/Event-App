@@ -10,7 +10,6 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Organizer;
 use App\Models\Payment;
-use App\Models\User;
 use App\Services\Checkout\InventoryReservationExpiryService;
 use App\Services\Payments\StripePaymentReconciliationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -40,6 +39,7 @@ class ProductionResilienceTest extends TestCase
             'currency' => 'USD', 'status' => 'awaiting_payment', 'secure_ticket_token' => 'tok_resilience-test-100',
             'reservation_expires_at' => now()->subMinute(),
         ], $overrides));
+
         return [$organizer, $event, $order];
     }
 

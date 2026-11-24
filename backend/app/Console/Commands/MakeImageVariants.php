@@ -28,7 +28,7 @@ class MakeImageVariants extends Command
         $missing = 0;
 
         $make = function (string $label, string $path, string $organizerId, string $kind, callable $save) use ($disk, $dry, $media, &$done, &$missing) {
-            if (!$disk->exists($path)) {
+            if (! $disk->exists($path)) {
                 $this->warn("{$label}: original {$path} is missing; left as it is.");
                 $missing++;
 
@@ -57,7 +57,7 @@ class MakeImageVariants extends Command
 
         EventMedia::whereNull('variants')->each(function (EventMedia $item) use ($make) {
             $event = Event::allTenants()->find($item->event_id);
-            if (!$event || !MediaStorageService::isStoredPath($item->original_path)) {
+            if (! $event || ! MediaStorageService::isStoredPath($item->original_path)) {
                 return;
             }
             $make("Gallery photo {$item->id}", $item->original_path, (string) $event->organizer_id, 'event-media', function (array $variants) use ($item) {
@@ -67,7 +67,7 @@ class MakeImageVariants extends Command
 
         MenuItem::withoutGlobalScopes()->whereNull('image_variants')->where('image_path', 'like', 'tenants/%')->each(function (MenuItem $item) use ($make) {
             $event = Event::allTenants()->find($item->event_id);
-            if (!$event) {
+            if (! $event) {
                 return;
             }
             $make("Menu photo of {$item->name}", $item->image_path, (string) $event->organizer_id, 'menu', function (array $variants) use ($item) {
@@ -75,7 +75,7 @@ class MakeImageVariants extends Command
             });
         });
 
-        $this->info(($dry ? 'Would process ' : 'Processed ') . "{$done} image(s); {$missing} original(s) missing.");
+        $this->info(($dry ? 'Would process ' : 'Processed ')."{$done} image(s); {$missing} original(s) missing.");
 
         return self::SUCCESS;
     }

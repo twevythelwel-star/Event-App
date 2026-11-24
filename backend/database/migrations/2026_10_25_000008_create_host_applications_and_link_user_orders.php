@@ -17,7 +17,7 @@ return new class extends Migration
     public function up(): void
     {
         // 1. Host Applications Table
-        if (!Schema::hasTable('host_applications')) {
+        if (! Schema::hasTable('host_applications')) {
             Schema::create('host_applications', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
@@ -39,7 +39,7 @@ return new class extends Migration
         }
 
         // 2. Add user_id to orders table if not already present
-        if (Schema::hasTable('orders') && !Schema::hasColumn('orders', 'user_id')) {
+        if (Schema::hasTable('orders') && ! Schema::hasColumn('orders', 'user_id')) {
             Schema::table('orders', function (Blueprint $table) {
                 $table->foreignId('user_id')->nullable()->after('event_id')->constrained('users')->nullOnDelete();
                 $table->index('user_id');

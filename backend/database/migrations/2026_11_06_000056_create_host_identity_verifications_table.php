@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('host_identity_verifications')) {
+        if (! Schema::hasTable('host_identity_verifications')) {
             Schema::create('host_identity_verifications', function (Blueprint $table) {
                 $table->uuid('id')->primary();
                 $table->unsignedBigInteger('user_id')->index();
@@ -55,4 +55,3 @@ return new class extends Migration
         Schema::dropIfExists('host_identity_verifications');
     }
 };
-

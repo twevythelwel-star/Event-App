@@ -1,2 +1,44 @@
 User-agent: *
-Disallow:
+Allow: /
+
+# Block authentication pages
+Disallow: /register
+Disallow: /login
+Disallow: /forgot-password
+Disallow: /reset-password
+
+# Block authenticated areas
+Disallow: /attendee
+Disallow: /host
+Disallow: /worker
+Disallow: /admin
+Disallow: /system-admin
+
+# Block sensitive areas
+Disallow: /api
+Disallow: /api/webhooks
+Disallow: /policies
+Disallow: /settings
+Disallow: /saved
+Disallow: /tickets
+Disallow: /vendor-applications
+Disallow: /staff-codes
+Disallow: /staff-assignments
+
+# Block development/admin tools
+Disallow: /events/create
+Disallow: /events/*/edit
+Disallow: /events/*/ticketing
+Disallow: /events/*/menu-studio
+Disallow: /events/*/partners
+Disallow: /events/*/venue-designer
+Disallow: /events/*/schedule-studio
+Disallow: /events/*/requirements
+Disallow: /events/*/qr
+
+# Legacy mobile-only paths now 301-redirect to the unified responsive pages (/explore, /food-experience)
+Disallow: /mobile
+
+# Sitemap reference
+# Note: Update this with your production domain when configured
+Sitemap: https://eventbite.com/sitemap.xml

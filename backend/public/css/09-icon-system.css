@@ -1,0 +1,14 @@
+/* ==========================================================================
+   EVENTBITE DESIGN SYSTEM — MODULE 09: SVG ICON SYSTEM
+   ========================================================================== */
+
+.eb-icon {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.eb-icon-sm { width: 1rem; height: 1rem; }
+.eb-icon-lg { width: 1.5rem; height: 1.5rem; }
+.eb-icon-stack { display: inline-flex; align-items: center; gap: var(--space-2); }

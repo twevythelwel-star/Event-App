@@ -72,4 +72,3 @@ return [
         'retention_days_unreviewed_abandoned' => (int) env('HOST_ID_RETENTION_DAYS_ABANDONED', 60),
     ],
 ];
-

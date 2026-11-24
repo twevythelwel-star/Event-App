@@ -23,19 +23,19 @@ class TwilioSmsSender
     {
         $config = config('services.twilio');
 
-        return !empty($config['account_sid']) && !empty($config['auth_token'])
-            && (!empty($config['from']) || !empty($config['messaging_service_sid']));
+        return ! empty($config['account_sid']) && ! empty($config['auth_token'])
+            && (! empty($config['from']) || ! empty($config['messaging_service_sid']));
     }
 
     public function send(string $to, string $body): string
     {
-        if (!$this->isConfigured()) {
+        if (! $this->isConfigured()) {
             throw new NotificationNotSent('SMS not sent: Twilio is not configured (set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_FROM).');
         }
 
         $config = config('services.twilio');
         $payload = ['To' => self::toE164($to), 'Body' => $body];
-        if (!empty($config['messaging_service_sid'])) {
+        if (! empty($config['messaging_service_sid'])) {
             $payload['MessagingServiceSid'] = $config['messaging_service_sid'];
         } else {
             $payload['From'] = $config['from'];
@@ -76,16 +76,16 @@ class TwilioSmsSender
     {
         $digits = preg_replace('/\D/', '', $phone);
         if (strlen($digits) === 10) {
-            return '+1' . $digits;
+            return '+1'.$digits;
         }
         if (strlen($digits) === 11 && str_starts_with($digits, '1')) {
-            return '+' . $digits;
+            return '+'.$digits;
         }
         if (strlen($digits) < 10 || strlen($digits) > 15) {
             throw new NotificationNotSent("SMS not sent: '{$phone}' is not a valid phone number.");
         }
 
-        return '+' . $digits;
+        return '+'.$digits;
     }
 
     /**
@@ -94,10 +94,10 @@ class TwilioSmsSender
     private static function statusCallbackUrl(): ?string
     {
         $base = config('services.twilio.status_callback_base') ?: config('app.url');
-        if (!$base || preg_match('#^https?://(localhost|127\.|\[::1\])#i', $base)) {
+        if (! $base || preg_match('#^https?://(localhost|127\.|\[::1\])#i', $base)) {
             return null;
         }
 
-        return rtrim($base, '/') . '/api/webhooks/twilio/status-callback';
+        return rtrim($base, '/').'/api/webhooks/twilio/status-callback';
     }
 }

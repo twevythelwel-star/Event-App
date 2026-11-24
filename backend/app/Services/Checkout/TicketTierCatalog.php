@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Checkout;
 
 use App\Models\Event;
+use App\Support\Currency;
+use App\Support\Money;
 
 /**
  * Reads the host-configured ticket types stored in events.ticket_tiers.
@@ -36,11 +38,11 @@ final class TicketTierCatalog
         $price = $currency === 'JMD'
             ? ($tier['price_jmd'] ?? $tier['priceJMD'] ?? null)
             : ($tier['price_usd'] ?? $tier['priceUSD'] ?? null);
-        if (!is_numeric($price) || (float) $price < 0) {
+        if (! is_numeric($price) || (float) $price < 0) {
             return null;
         }
 
-        return \App\Support\Money::parse(is_string($price) ? $price : (string) $price, $currency)->minor();
+        return Money::parse(is_string($price) ? $price : (string) $price, $currency)->minor();
     }
 
     /**
@@ -50,28 +52,28 @@ final class TicketTierCatalog
     public static function currentPriceMinor(array $tier, string $currency, ?Event $event, ?int $now = null): ?int
     {
         $regular = self::priceMinorFor($tier, $currency);
-        if ($regular === null || !self::isEarlyBird($event, $now)) {
+        if ($regular === null || ! self::isEarlyBird($event, $now)) {
             return $regular;
         }
         $early = strtoupper($currency) === 'USD' ? ($tier['earlyBirdPriceUSD'] ?? null) : null;
-        if (!is_numeric($early) || (float) $early < 0) {
+        if (! is_numeric($early) || (float) $early < 0) {
             return $regular;
         }
 
-        return min($regular, \App\Support\Money::parse((string) $early, $currency)->minor());
+        return min($regular, Money::parse((string) $early, $currency)->minor());
     }
 
     /** Whether the event's early-bird period is running inside its configured start/end window. */
     public static function isEarlyBird(?Event $event, ?int $now = null): bool
     {
-        if (!$event?->early_bird_ends_at) {
+        if (! $event?->early_bird_ends_at) {
             return false;
         }
         $now ??= time();
         $startsAt = $event->early_bird_starts_at ?? $event->ticket_sales_start_at;
 
         return $now < $event->early_bird_ends_at->getTimestamp()
-            && (!$startsAt || $now >= $startsAt->getTimestamp());
+            && (! $startsAt || $now >= $startsAt->getTimestamp());
     }
 
     /**
@@ -80,7 +82,7 @@ final class TicketTierCatalog
      */
     public static function withEventSaleWindow(array $tier, ?Event $event): array
     {
-        if (!$event) {
+        if (! $event) {
             return $tier;
         }
         $start = $tier['saleStartIso'] ?? $tier['sale_start_iso'] ?? null;
@@ -126,10 +128,10 @@ final class TicketTierCatalog
         $now ??= time();
         $start = $tier['saleStartIso'] ?? $tier['sale_start_iso'] ?? null;
         $end = $tier['saleEndIso'] ?? $tier['sale_end_iso'] ?? null;
-        if (!empty($start) && ($ts = strtotime((string) $start)) !== false && $now < $ts) {
+        if (! empty($start) && ($ts = strtotime((string) $start)) !== false && $now < $ts) {
             return 'not_started';
         }
-        if (!empty($end) && ($ts = strtotime((string) $end)) !== false && $now >= $ts) {
+        if (! empty($end) && ($ts = strtotime((string) $end)) !== false && $now >= $ts) {
             return 'ended';
         }
 
@@ -153,14 +155,19 @@ final class TicketTierCatalog
      *
      * @return list<array{id: string, name: string, description: ?string, price: float, available: ?int, max: int, sold_out: bool, sale_window: string, on_sale: bool}>
      */
-    public static function sellable(Event $event, ?int $userId = null): array
+    /**
+     * @param  array{sold?: array<string, int>, held?: array<string, int>}|null  $stock  precomputed counts for this
+     *                                                                                   event (ListingStock::forEvents) so listing pages don't query per card; null keeps the live lookups
+     * @return list<array{id: string, name: string, description: ?string, price: float, available: ?int, max: int, sold_out: bool, sale_window: string, on_sale: bool}>
+     */
+    public static function sellable(Event $event, ?int $userId = null, ?array $stock = null): array
     {
-        $currency = (string) ($event->currency ?: \App\Support\Currency::defaultCode());
+        $currency = (string) ($event->currency ?: Currency::defaultCode());
         $tiers = [];
         // Smarter pricing and inventory (TicketPricing, TicketInventory) need what is sold; read it once.
-        $sold = $event->exists ? TicketPricing::soldByTier($event) : [];
+        $sold = $stock['sold'] ?? ($event->exists ? TicketPricing::soldByTier($event) : []);
         foreach (is_array($event->ticket_tiers) ? $event->ticket_tiers : [] as $tier) {
-            if (!is_array($tier) || !isset($tier['id']) || ($tier['isActive'] ?? true) === false
+            if (! is_array($tier) || ! isset($tier['id']) || ($tier['isActive'] ?? true) === false
                 || ($tier['visibility'] ?? 'public') !== 'public') {
                 continue;
             }
@@ -171,9 +178,11 @@ final class TicketTierCatalog
                 continue;
             }
             $regularMinor = self::priceMinorFor($tier, $currency);
-            $price = \App\Support\Money::ofMinor($priceMinor, $currency)->toMajorNumber();
+            $price = Money::ofMinor($priceMinor, $currency)->toMajorNumber();
             // Stock, limited by the release schedule, less what other buyers hold right now.
-            $available = $event->exists ? TicketInventory::availableFor($event, $tier, $userId, $sold) : self::available($tier);
+            $available = $event->exists
+                ? TicketInventory::availableFor($event, $tier, $userId, $sold, $stock === null ? null : ($stock['held'][(string) $tier['id']] ?? 0))
+                : self::available($tier);
             $steps = TicketPricing::steps($tier, $currency);
             $nextStep = collect($steps)->first(fn ($s) => $tierSold < $s['up_to']);
             $window = self::saleWindow(self::withEventSaleWindow($tier, $event));
@@ -203,7 +212,7 @@ final class TicketTierCatalog
                 'max' => $window === 'open' ? $max : 0,
                 'sold_out' => $soldOut,
                 'sale_window' => $window,
-                'on_sale' => $window === 'open' && !$soldOut && $max > 0,
+                'on_sale' => $window === 'open' && ! $soldOut && $max > 0,
                 // Smarter ticketing, for display: the price step now selling and how many remain at it, the next
                 // limited release, group prices and what a bundle includes.
                 'price_step' => $nextStep && count($steps) > 1 ? ['left_at_price' => max(0, $nextStep['up_to'] - $tierSold), 'is_last' => $nextStep === end($steps)] : null,

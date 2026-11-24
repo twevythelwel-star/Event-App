@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Exceptions\SecurityException;
+use App\Events\AdmissionScanned;
 use App\Models\Event;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\EventQr\EventQrService;
+use App\Services\Passes\PassService;
+use App\Support\TicketLifecycle;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Centralized ticket verification service for validating tickets against authoritative server-side data.
@@ -28,10 +32,10 @@ class TicketVerificationService
     /**
      * Verify a ticket for admission.
      *
-     * @param string $identifier Either secure_ticket_token (tok_...), ticket_code, or order_number
-     * @param Event $event The event being checked into
-     * @param User $verifier The user performing the verification
-     * @param bool $manual Whether this is a manual verification (typed code vs QR scan)
+     * @param  string  $identifier  Either secure_ticket_token (tok_...), ticket_code, or order_number
+     * @param  Event  $event  The event being checked into
+     * @param  User  $verifier  The user performing the verification
+     * @param  bool  $manual  Whether this is a manual verification (typed code vs QR scan)
      * @return array{success: bool, valid: bool, already_admitted: bool, rejection_reason: ?string, ticket: array}
      */
     public function verifyTicket(
@@ -44,7 +48,7 @@ class TicketVerificationService
         $identifier = trim($identifier);
 
         // Architecture A vs B guardrail: Public Event QR codes can never be used for gate admission
-        if (\App\Services\EventQr\EventQrService::isPromotionalEventQrPayload($identifier)) {
+        if (EventQrService::isPromotionalEventQrPayload($identifier)) {
             $reason = 'Promotional Event QR scanned — DO NOT ADMIT. Public event QR codes only open the event page and cannot admit guests.';
             AuditLogService::log(
                 action: 'ticket_redemption_rejected',
@@ -76,7 +80,13 @@ class TicketVerificationService
                 fn ($q) => $q->where(fn ($w) => $w->where('ticket_code', $identifier)->orWhere('order_number', $identifier)))
             ->first();
 
-        if (!$order) {
+        if (! $order) {
+            // Pass credentials (pass_…) are not orders — resolve them separately.
+            if (str_starts_with($identifier, PassService::TOKEN_PREFIX)) {
+                return app(PassService::class)
+                    ->verifyGate($identifier, $event, $verifier, $manual, $requestId);
+            }
+
             $reason = 'No ticket for this event matches that code.';
             AuditLogService::log(
                 action: 'ticket_redemption_rejected',
@@ -97,6 +107,89 @@ class TicketVerificationService
             ];
         }
 
+        return $this->verifyResolvedOrder($order, $event, $verifier, $manual, $identifier, $requestId);
+    }
+
+    /**
+     * Verify a ticket during offline-sync reconciliation, addressed by its SHA-256 token hash.
+     *
+     * Offline devices never transmit raw tok_... tokens — they sync the hash they computed
+     * locally. This path re-runs the exact same admission checks as a live scan, so an
+     * offline admit is never weaker than an online one.
+     *
+     * @param  string  $tokenHash  64-char lowercase hex SHA-256 of the raw ticket token
+     * @return array{success: bool, valid: bool, already_admitted: bool, replayed?: bool, rejection_reason: ?string, ticket: array}
+     */
+    public function verifyTicketByHash(
+        string $tokenHash,
+        Event $event,
+        User $verifier,
+        ?string $requestId = null
+    ): array {
+        $hash = strtolower(trim($tokenHash));
+        $identifier = 'sha256:'.$hash;
+
+        if (! preg_match('/^[a-f0-9]{64}$/', $hash)) {
+            return [
+                'success' => false,
+                'valid' => false,
+                'already_admitted' => false,
+                'rejection_reason' => 'Malformed offline token hash.',
+                'ticket' => [],
+            ];
+        }
+
+        $order = Order::withoutGlobalScopes()->whereNull('deleted_at')
+            ->where('event_id', $event->id)
+            ->where(function ($q) use ($hash) {
+                $q->where('secure_ticket_token_hash', $hash)
+                    ->orWhere('secure_ticket_token', 'sha256:'.$hash);
+            })
+            ->first();
+
+        if (! $order) {
+            // Offline-synced pass credentials: same admission rules as a live scan.
+            $passResult = app(PassService::class)->verifyGateByHash($hash, $event, $verifier, $requestId);
+            if ($passResult !== null) {
+                return $passResult;
+            }
+
+            AuditLogService::log(
+                action: 'ticket_redemption_rejected',
+                targetEntity: 'events',
+                targetId: (string) $event->id,
+                details: "Offline-synced token hash not recognized at gate by {$verifier->email}.",
+                actor: $verifier,
+                organizerId: (string) $event->organizer_id,
+                eventId: (string) $event->id
+            );
+
+            return [
+                'success' => false,
+                'valid' => false,
+                'already_admitted' => false,
+                'rejection_reason' => 'No ticket for this event matches that code.',
+                'ticket' => [],
+            ];
+        }
+
+        // Offline reconciliation is always a QR-equivalent scan, never a manual typed-code entry.
+        return $this->verifyResolvedOrder($order, $event, $verifier, false, $identifier, $requestId);
+    }
+
+    /**
+     * Run the locked, idempotent admission transaction for an already-resolved order.
+     *
+     * @return array{success: bool, valid: bool, already_admitted: bool, replayed?: bool, rejection_reason: ?string, ticket: array}
+     */
+    private function verifyResolvedOrder(
+        Order $order,
+        Event $event,
+        User $verifier,
+        bool $manual,
+        string $identifier,
+        ?string $requestId
+    ): array {
         // Verify the ticket with row locking to prevent concurrent redemption
         return DB::transaction(function () use ($order, $event, $verifier, $manual, $identifier, $requestId) {
             $locked = Order::query()->withoutGlobalScopes()->where('id', $order->id)->lockForUpdate()->first();
@@ -121,11 +214,11 @@ class TicketVerificationService
     /**
      * Verify a ticket that is already locked for update.
      *
-     * @param Order $order The locked order row
-     * @param Event $event The event
-     * @param User $verifier The user performing verification
-     * @param bool $manual Whether this is manual verification
-     * @param string $identifier The original identifier
+     * @param  Order  $order  The locked order row
+     * @param  Event  $event  The event
+     * @param  User  $verifier  The user performing verification
+     * @param  bool  $manual  Whether this is manual verification
+     * @param  string  $identifier  The original identifier
      * @return array{success: bool, valid: bool, already_admitted: bool, rejection_reason: ?string, ticket: array}
      */
     private function verifyLockedTicket(
@@ -156,12 +249,12 @@ class TicketVerificationService
 
         // 4. Payment or authorized admission state check
         $isPaidOrAuthorized = in_array($order->status, ['paid', 'confirmed'], true) || $order->authorized_unpaid === true;
-        if (!$isPaidOrAuthorized) {
+        if (! $isPaidOrAuthorized) {
             $rejectionReason = $rejectionReason ?? "Invalid admission state: Ticket status is '{$order->status}'. Must be paid, confirmed, or authorized unpaid.";
         }
 
         // 5. Prior admission check (duplicate redemption prevention)
-        $isAlreadyAdmitted = !empty($order->checked_in_at);
+        $isAlreadyAdmitted = ! empty($order->checked_in_at);
         if ($isAlreadyAdmitted) {
             $checkInStr = $order->checked_in_at instanceof \DateTimeInterface
                 ? $order->checked_in_at->format('Y-m-d H:i:s')
@@ -184,17 +277,40 @@ class TicketVerificationService
             $order->check_in_request_id = $requestId;
             $order->save();
 
+            // Loyalty: attendance points (idempotent per order).
+            try {
+                app(PointsService::class)->awardForAttendance($order->fresh(['user', 'event']) ?? $order);
+            } catch (\Throwable $e) {
+                Log::warning('rewards.attendance_award_failed', [
+                    'order_id' => $order->id, 'error' => $e->getMessage(),
+                ]);
+            }
+
             AuditLogService::log(
                 action: 'ticket_redemption_verified',
                 targetEntity: 'orders',
                 targetId: (string) $order->id,
                 details: "Ticket {$order->ticket_code} (Order #{$order->order_number}) successfully verified and redeemed by {$verifier->email}"
-                    . ($manual ? ' using typed code (manual check).' : ' by QR scan.'),
+                    .($manual ? ' using typed code (manual check).' : ' by QR scan.'),
                 actor: $verifier
             );
+
+            // Live Event Command Center: refresh the admission counter, broadcast the scan,
+            // and log staff activity. Failures must never block a gate admission.
+            try {
+                LiveEventService::forget($event);
+                event(new AdmissionScanned($event, $order, $verifier, $manual));
+                app(StaffPerformanceService::class)->recordActivity(
+                    $verifier,
+                    $event,
+                    $manual ? 'manual_check_in' : 'ticket_scan',
+                    ['order_id' => $order->id, 'order_number' => $order->order_number, 'ticket_code' => $order->ticket_code]
+                );
+            } catch (\Throwable) {
+            }
         } else {
             if ($isAlreadyAdmitted) {
-                \Illuminate\Support\Facades\Log::warning('ticket.redemption_conflict', [
+                Log::warning('ticket.redemption_conflict', [
                     'event_id' => $event->id, 'order_id' => $order->id, 'verifier_id' => $verifier->id,
                 ]);
             }
@@ -235,12 +351,12 @@ class TicketVerificationService
         }
 
         // A finished event's tickets are keepsakes, never valid for admission again.
-        if ($order->event && \App\Support\TicketLifecycle::eventIsOver($order->event)) {
+        if ($order->event && TicketLifecycle::eventIsOver($order->event)) {
             return 'This event has ended; admission is closed.';
         }
 
         // Check if ticket has any custom restrictions (stored in ticket_restrictions JSON field)
-        if (!empty($order->ticket_restrictions) && is_array($order->ticket_restrictions)) {
+        if (! empty($order->ticket_restrictions) && is_array($order->ticket_restrictions)) {
             foreach ($order->ticket_restrictions as $restriction) {
                 if (isset($restriction['type']) && isset($restriction['value'])) {
                     $failure = $this->evaluateRestriction($restriction);
@@ -257,7 +373,7 @@ class TicketVerificationService
     /**
      * Evaluate a single ticket restriction.
      *
-     * @param array{type: string, value: mixed} $restriction
+     * @param  array{type: string, value: mixed}  $restriction
      * @return string|null Reason for rejection, or null if restriction passes
      */
     private function evaluateRestriction(array $restriction): ?string
@@ -313,8 +429,6 @@ class TicketVerificationService
     /**
      * Sanitize ticket data for display.
      * Removes payment details and sensitive personal information.
-     *
-     * @return array
      */
     private function sanitizeTicketData(Order $order): array
     {
@@ -331,13 +445,12 @@ class TicketVerificationService
     /**
      * Validate that a QR token is secure and unguessable.
      *
-     * @param string $token The token to validate
-     * @return bool
+     * @param  string  $token  The token to validate
      */
     public function isValidSecureToken(string $token): bool
     {
         // Must start with 'tok_' prefix
-        if (!str_starts_with($token, 'tok_')) {
+        if (! str_starts_with($token, 'tok_')) {
             return false;
         }
 
@@ -347,7 +460,7 @@ class TicketVerificationService
         }
 
         // Must contain only URL-safe characters
-        if (!preg_match('/^tok_[A-Za-z0-9_-]+$/', $token)) {
+        if (! preg_match('/^tok_[A-Za-z0-9_-]+$/', $token)) {
             return false;
         }
 
@@ -364,8 +477,6 @@ class TicketVerificationService
 
     /**
      * Generate a new secure ticket token with 256 bits of CSPRNG randomness.
-     *
-     * @return string
      */
     public static function generateSecureToken(): string
     {

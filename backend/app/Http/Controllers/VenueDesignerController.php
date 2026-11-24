@@ -37,7 +37,7 @@ class VenueDesignerController extends Controller
     public function save(Request $request, string $id): RedirectResponse
     {
         $data = $request->validate([
-            'areas' => ['nullable', 'array', 'max:' . SeatingService::MAX_AREAS],
+            'areas' => ['nullable', 'array', 'max:'.SeatingService::MAX_AREAS],
             'areas.*.id' => ['nullable', 'string', 'max:64'],
             'areas.*.kind' => ['required', Rule::in(array_keys(VenueArea::KINDS))],
             'areas.*.label' => ['required', 'string', 'max:60'],
@@ -52,11 +52,14 @@ class VenueDesignerController extends Controller
             'areas.*.seats_per_table' => ['nullable', 'integer', 'min:1', 'max:20'],
             'areas.*.is_accessible' => ['nullable', 'boolean'],
             'areas.*.notes' => ['nullable', 'string', 'max:200'],
+            'areas.*.fee_minor' => ['nullable', 'integer', 'min:0', 'max:100000000'],
             'notes' => ['nullable', 'string', 'max:500'],
+            'capacity' => ['nullable', 'integer', 'min:1', 'max:65000'],
         ]);
 
         try {
-            $this->seating->saveLayout($request->user(), $id, array_values($data['areas'] ?? []), $request->boolean('seat_selection_enabled'), $data['notes'] ?? null);
+            $this->seating->saveLayout($request->user(), $id, array_values($data['areas'] ?? []), $request->boolean('seat_selection_enabled'), $data['notes'] ?? null,
+                isset($data['capacity']) ? (int) $data['capacity'] : null);
         } catch (\InvalidArgumentException $e) {
             return back()->withInput()->withErrors(['venue' => $e->getMessage()]);
         }

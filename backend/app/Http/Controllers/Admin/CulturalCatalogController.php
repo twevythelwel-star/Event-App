@@ -9,7 +9,6 @@ use App\Models\Cuisine;
 use App\Models\CulturalCategory;
 use App\Models\CulturalRegion;
 use App\Models\Dish;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -32,16 +31,18 @@ class CulturalCatalogController extends Controller
         if ($type === 'categories') {
             $data['id'] ??= Str::slug($data['name']);
         } elseif ($type === 'regions') {
-            $data['id'] ??= Str::slug($data['cultural_category_id'] . '-' . $data['name']);
+            $data['id'] ??= Str::slug($data['cultural_category_id'].'-'.$data['name']);
         } elseif ($type === 'cuisines') {
-            $data['id'] ??= Str::slug($data['country_id'] . '-' . $data['name']);
+            $data['id'] ??= Str::slug($data['country_id'].'-'.$data['name']);
         }
         if ($type === 'countries') {
             $regionIds = $data['region_ids'];
             unset($data['region_ids']);
         }
         $record = $model::create($data);
-        if ($type === 'countries') $record->regions()->sync($regionIds);
+        if ($type === 'countries') {
+            $record->regions()->sync($regionIds);
+        }
 
         return response()->json(['data' => $record->fresh()], 201);
     }
@@ -74,6 +75,7 @@ class CulturalCatalogController extends Controller
     {
         abort_unless($request->user()?->hasRole(AccountType::SYSTEM_ADMIN), 403, 'Only System Administrators may maintain the cultural catalog.');
         abort_unless(isset(self::TYPES[$type]), 404);
+
         return self::TYPES[$type];
     }
 

@@ -22,15 +22,15 @@
             @foreach($outstanding as $name => $policy)
                 <section class="eb-card eb-stack" style="padding: 1.25rem; gap: 0.6rem;" aria-labelledby="policy-{{ $name }}">
                     <div class="eb-cluster" style="justify-content: space-between; gap: 0.5rem;">
-                        <h2 id="policy-{{ $name }}" class="eb-text-section-title" style="margin: 0;">{{ $policy['title'] }}</h2>
+                        <h2 id="policy-{{ $name }}" class="eb-text-section-title eb-m-0">{{ $policy['title'] }}</h2>
                         <span class="eb-badge {{ $policy['state'] === 'updated' ? 'eb-badge-warning' : 'eb-badge-error' }}">{{ $policy['state'] === 'updated' ? 'Updated' : 'New' }} · version {{ $policy['version'] }}</span>
                     </div>
-                    <p class="eb-help-text" style="margin: 0;">
+                    <p class="eb-help-text eb-m-0">
                         {{ \App\Models\Compliance\CompliancePolicyVersion::CATEGORIES[$policy['category']] ?? 'Policy' }}
                         @if($policy['effective_at']) · in effect from {{ $policy['effective_at']->format('j M Y') }}@endif
                     </p>
                     @if($policy['change_summary'] && $policy['state'] === 'updated')
-                        <p style="margin: 0;"><strong>What changed:</strong> {{ $policy['change_summary'] }}</p>
+                        <p class="eb-m-0"><strong>What changed:</strong> {{ $policy['change_summary'] }}</p>
                     @endif
                     <div style="white-space: pre-line; max-height: 18rem; overflow: auto; padding: 0.75rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm);" tabindex="0" aria-label="Full text of {{ $policy['title'] }}">{{ $policy['body'] ?? $policy['description'] }}</div>
                     <label style="display: flex; gap: 0.6rem; align-items: flex-start;">

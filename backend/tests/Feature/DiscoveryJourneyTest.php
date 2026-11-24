@@ -7,7 +7,6 @@ use App\Models\Event;
 use App\Models\HostPaymentPolicy;
 use App\Models\TargetMarket;
 use App\Models\User;
-use App\Models\UserRole;
 use App\Services\Checkout\OrderQuoteService;
 use App\Services\Discovery\HomeSections;
 use App\Services\EventQr\EventQrService;
@@ -66,7 +65,7 @@ class DiscoveryJourneyTest extends TestCase
         preg_match_all('#href="[^"]*/events/([A-Za-z0-9-]+)"#', $page->getContent(), $links);
         $this->assertNotEmpty($links[1]);
         foreach (array_unique($links[1]) as $id) {
-            $this->get('/events/' . $id)->assertOk();
+            $this->get('/events/'.$id)->assertOk();
         }
 
         // Caribbean is one tradition among several.
@@ -79,7 +78,7 @@ class DiscoveryJourneyTest extends TestCase
     {
         $atlanta = TargetMarket::where('city', 'Atlanta')->firstOrFail();
 
-        $this->get('/?market=' . $atlanta->id)->assertOk()
+        $this->get('/?market='.$atlanta->id)->assertOk()
             ->assertSee('Near Atlanta, GA')
             ->assertSee('Reggae and Dancehall Night');
     }
@@ -150,7 +149,7 @@ class DiscoveryJourneyTest extends TestCase
         $this->assertFalse($result['success']);
         $this->assertStringContainsString('have ended', $result['error']);
 
-        $this->get('/events/' . self::SOUTH_FLORIDA)->assertOk()->assertSee('Sales ended')->assertSee('Not on sale yet');
+        $this->get('/events/'.self::SOUTH_FLORIDA)->assertOk()->assertSee('Sales ended')->assertSee('Not on sale yet');
     }
 
     public function test_event_page_shows_payment_fees_refunds_and_share_code_from_configuration(): void
@@ -161,7 +160,7 @@ class DiscoveryJourneyTest extends TestCase
             'currency' => 'JMD', 'applies_to' => 'all', 'is_active' => true]);
         app(EventQrService::class)->ensureFor($this->event());
 
-        $page = $this->get('/events/' . self::SOUTH_FLORIDA)->assertOk()
+        $page = $this->get('/events/'.self::SOUTH_FLORIDA)->assertOk()
             ->assertSee('Accepted payment methods')
             ->assertSee('Bank transfer')
             ->assertSee('Packaging fee')
@@ -177,7 +176,7 @@ class DiscoveryJourneyTest extends TestCase
         HostPaymentPolicy::where('organizer_id', 'org-kingston-youth')->update([
             'refund_policy_notes' => 'Refund requests are reviewed by the organizer. Provider-backed refunds are not supported in EventBite.', 'refund_policy_deadline_hours' => 48,
         ]);
-        $this->get('/events/' . self::SOUTH_FLORIDA)->assertSee('Provider-backed refunds are not supported in EventBite.')
+        $this->get('/events/'.self::SOUTH_FLORIDA)->assertSee('Provider-backed refunds are not supported in EventBite.')
             ->assertSee('Refund requests close 48 hours before the event starts.');
     }
 
@@ -186,7 +185,7 @@ class DiscoveryJourneyTest extends TestCase
         $this->setTiers(self::SOUTH_FLORIDA, [['id' => 'a', 'name' => 'A', 'priceUSD' => 10, 'availableStock' => 0]]);
         Event::allTenants()->whereKey(self::SOUTH_FLORIDA)->update(['supports_food_ordering' => false]);
 
-        $this->get('/events/' . self::SOUTH_FLORIDA)->assertOk()
+        $this->get('/events/'.self::SOUTH_FLORIDA)->assertOk()
             ->assertSee('Sold out')
             ->assertSee("Tickets can't be bought right now.", false)
             ->assertDontSee('btn-blade-signin-purchase', false);

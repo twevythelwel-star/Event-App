@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\Event;
 use App\Models\HostApplication;
 use App\Models\PolicyAcceptance;
 use App\Models\SecurityAuditLog;
 use App\Models\User;
+use App\Services\Compliance\EventRequirementChecklist;
+use App\Services\Compliance\PolicyCatalog;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -32,11 +35,11 @@ class LegalComplianceService
 
     private static function currentVersions(array $specs): array
     {
-        if (!function_exists('app')) {
+        if (! function_exists('app')) {
             return $specs;
         }
         try {
-            return app(\App\Services\Compliance\PolicyCatalog::class)->overlay($specs);
+            return app(PolicyCatalog::class)->overlay($specs);
         } catch (\Throwable) {
             return $specs;
         }
@@ -157,8 +160,8 @@ class LegalComplianceService
     /**
      * Validate that registration policy acknowledgements are accepted.
      *
-     * @param array<string, mixed> $data
-     * @param bool $requireExplicitIndividual
+     * @param  array<string, mixed>  $data
+     *
      * @throws \InvalidArgumentException
      */
     public static function assertRegistrationPoliciesAccepted(array $data, bool $requireExplicitIndividual = false): void
@@ -172,7 +175,7 @@ class LegalComplianceService
             }
         }
 
-        if ($requireExplicitIndividual || $anyIndividualKeyPresent || !empty($data['enforce_policy_acknowledgements'])) {
+        if ($requireExplicitIndividual || $anyIndividualKeyPresent || ! empty($data['enforce_policy_acknowledgements'])) {
             foreach ($policies as $spec) {
                 $field = $spec['field'];
                 if (empty($data[$field])) {
@@ -181,7 +184,7 @@ class LegalComplianceService
             }
         }
 
-        if (empty($data['agree_terms']) && !$anyIndividualKeyPresent) {
+        if (empty($data['agree_terms']) && ! $anyIndividualKeyPresent) {
             throw new \InvalidArgumentException('You must agree to the platform terms and privacy policy.');
         }
     }
@@ -189,10 +192,7 @@ class LegalComplianceService
     /**
      * Persist auditable registration policy acceptance records for a newly registered user.
      *
-     * @param User $user
-     * @param array<string, mixed> $data
-     * @param string|null $ipAddress
-     * @param string|null $userAgent
+     * @param  array<string, mixed>  $data
      * @return array<int, PolicyAcceptance>
      */
     public static function recordRegistrationAcceptances(
@@ -226,13 +226,13 @@ class LegalComplianceService
                 'metadata' => [
                     'title' => $spec['title'],
                     'clauses_count' => count($spec['clauses']),
-                    'explicit_field' => !empty($data[$spec['field']]),
+                    'explicit_field' => ! empty($data[$spec['field']]),
                 ],
             ], $canPersist);
         }
 
         // Also record if user checked optional host-intent responsibility during registration
-        if (!empty($data['accept_host_responsibility'])) {
+        if (! empty($data['accept_host_responsibility'])) {
             $records[] = self::persistAcceptanceRecord([
                 'user_id' => $user->id,
                 'policy_name' => 'host_responsibility_pre_acknowledgement',
@@ -256,8 +256,8 @@ class LegalComplianceService
      * Validate that a Host Application includes all required individual Host Responsibility acknowledgements
      * whenever the compliance form fields are submitted or strict enforcement is requested.
      *
-     * @param array<string, mixed> $data
-     * @param bool $requireExplicitIndividual
+     * @param  array<string, mixed>  $data
+     *
      * @throws \InvalidArgumentException
      */
     public static function assertHostApplicationPoliciesAccepted(array $data, bool $requireExplicitIndividual = false): void
@@ -271,7 +271,7 @@ class LegalComplianceService
             }
         }
 
-        if ($requireExplicitIndividual || $anyHostAckPresent || !empty($data['enforce_host_compliance'])) {
+        if ($requireExplicitIndividual || $anyHostAckPresent || ! empty($data['enforce_host_compliance'])) {
             foreach ($policies as $spec) {
                 $field = $spec['field'];
                 if (empty($data[$field])) {
@@ -286,11 +286,7 @@ class LegalComplianceService
     /**
      * Persist auditable Host Responsibility policy acceptances for a Host Application.
      *
-     * @param User $user
-     * @param HostApplication $application
-     * @param array<string, mixed> $data
-     * @param string|null $ipAddress
-     * @param string|null $userAgent
+     * @param  array<string, mixed>  $data
      * @return array<int, PolicyAcceptance>
      */
     public static function recordHostApplicationAcceptances(
@@ -343,8 +339,8 @@ class LegalComplianceService
             'target_id' => (string) $application->id,
             'ip_address' => $resolvedIp,
             'user_agent' => $resolvedUa,
-            'details' => "User {$user->email} accepted " . count($records) . ' of ' . count(self::hostResponsibilityPolicies())
-                . ' host responsibility acknowledgements with their host application' . ($records === [] ? '; none were ticked, so they must be accepted before publishing.' : '.'),
+            'details' => "User {$user->email} accepted ".count($records).' of '.count(self::hostResponsibilityPolicies())
+                .' host responsibility acknowledgements with their host application'.($records === [] ? '; none were ticked, so they must be accepted before publishing.' : '.'),
             'is_pii_access' => false,
             'created_at' => now(),
         ]);
@@ -414,7 +410,7 @@ class LegalComplianceService
     /**
      * Determine whether all 15 mandatory event declarations are accepted in the payload.
      *
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      */
     public static function hasAllEventDeclarationsAccepted(array $data): bool
     {
@@ -430,10 +426,10 @@ class LegalComplianceService
     /**
      * Extract normalized compliance arrangement state (jurisdiction, food-service, alcohol-service) from an event.
      *
-     * @param array<string, mixed> $overrides
+     * @param  array<string, mixed>  $overrides
      * @return array<string, mixed>
      */
-    public static function extractComplianceState(\App\Models\Event $event, array $overrides = []): array
+    public static function extractComplianceState(Event $event, array $overrides = []): array
     {
         $country = strtoupper(trim((string) ($overrides['country_code'] ?? $event->country_code ?? 'US')));
         $state = strtoupper(trim((string) ($overrides['state_code'] ?? $event->state_code ?? '')));
@@ -485,7 +481,7 @@ class LegalComplianceService
     /**
      * Compute a deterministic SHA-256 fingerprint of an event's jurisdiction, food-service, and alcohol-service arrangements.
      *
-     * @param array<string, mixed> $state
+     * @param  array<string, mixed>  $state
      */
     public static function computeArrangementFingerprint(array $state): string
     {
@@ -514,8 +510,8 @@ class LegalComplianceService
      * Detect whether an event's jurisdiction, food-service arrangements, or alcohol-service arrangements
      * materially changed between two states.
      *
-     * @param array<string, mixed> $beforeState
-     * @param array<string, mixed> $afterState
+     * @param  array<string, mixed>  $beforeState
+     * @param  array<string, mixed>  $afterState
      * @return array{changed: bool, categories: list<string>, reasons: list<string>, summary: ?string}
      */
     public static function detectMaterialComplianceChanges(array $beforeState, array $afterState): array
@@ -576,7 +572,7 @@ class LegalComplianceService
             'changed' => $changed,
             'categories' => $categories,
             'reasons' => $reasons,
-            'summary' => $changed ? implode('; ', $reasons) . '.' : null,
+            'summary' => $changed ? implode('; ', $reasons).'.' : null,
         ];
     }
 
@@ -587,10 +583,10 @@ class LegalComplianceService
      *
      * @return array{food_arrangement: string, alcohol_arrangement: string}
      */
-    private static function arrangementState(\App\Models\Event $event, array $overrides): array
+    private static function arrangementState(Event $event, array $overrides): array
     {
         $pick = fn (string $key) => array_key_exists($key, $overrides) ? $overrides[$key] : $event->{$key};
-        $facts = \App\Services\Compliance\EventRequirementChecklist::facts([
+        $facts = EventRequirementChecklist::facts([
             'category' => $pick('category'),
             'food_service_mode' => $pick('food_service_mode'),
             'alcohol_service_mode' => $pick('alcohol_service_mode'),
@@ -629,11 +625,12 @@ class LegalComplianceService
         } catch (\Throwable) {
             // Standalone unit test runner fallback
         }
+
         return true;
     }
 
     /**
-     * @param array<string, mixed> $attributes
+     * @param  array<string, mixed>  $attributes
      */
     private static function persistAcceptanceRecord(array $attributes, bool $canPersist): PolicyAcceptance
     {
@@ -645,11 +642,11 @@ class LegalComplianceService
             }
         }
 
-        $model = new PolicyAcceptance();
+        $model = new PolicyAcceptance;
         foreach ($attributes as $k => $v) {
             $model->{$k} = $v;
         }
+
         return $model;
     }
 }
-

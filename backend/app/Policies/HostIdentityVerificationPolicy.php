@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
+use App\Enums\AccountType;
+use App\Models\HostApplication;
 use App\Models\HostIdentityVerification;
 use App\Models\User;
 use App\Support\AdminAuthorization as Admin;
@@ -20,10 +22,10 @@ class HostIdentityVerificationPolicy
      */
     public function create(User $user): bool
     {
-        if ($user->hasRole(\App\Enums\AccountType::EVENT_HOST)) {
+        if ($user->hasRole(AccountType::EVENT_HOST)) {
             return true;
         }
-        $application = \App\Models\HostApplication::where('user_id', $user->id)->latest()->first();
+        $application = HostApplication::where('user_id', $user->id)->latest()->first();
 
         return $application !== null && $application->status !== 'rejected';
     }

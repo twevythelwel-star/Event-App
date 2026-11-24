@@ -30,11 +30,11 @@ class PublishingSuspensionNotification extends Notification implements ShouldQue
     public function toMail(object $notifiable): MailMessage
     {
         $what = $this->eventTitle ? "your event \"{$this->eventTitle}\"" : 'your publishing privileges';
-        $mail = (new MailMessage)->greeting('Hello ' . $notifiable->name . ',');
+        $mail = (new MailMessage)->greeting('Hello '.$notifiable->name.',');
         if ($this->suspended) {
             $mail->error()->subject($this->eventTitle ? "Event suspended: {$this->eventTitle}" : 'Your publishing privileges are suspended')
                 ->line("EventBite has suspended {$what} on compliance grounds.")
-                ->line('Reason: ' . $this->reason);
+                ->line('Reason: '.$this->reason);
         } else {
             $mail->success()->subject($this->eventTitle ? "Event reinstated: {$this->eventTitle}" : 'Your publishing privileges are restored')
                 ->line("EventBite has lifted the suspension of {$what}.")

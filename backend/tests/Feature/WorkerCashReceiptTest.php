@@ -20,6 +20,7 @@ class WorkerCashReceiptTest extends TestCase
     use RefreshDatabase;
 
     private Event $event;
+
     private User $clerk;
 
     protected function setUp(): void
@@ -78,7 +79,7 @@ class WorkerCashReceiptTest extends TestCase
 
     private function pay(Order $order, $amount, ?User $as = null, ?Event $event = null)
     {
-        return $this->actingAs($as ?? $this->clerk)->postJson('/worker/events/' . ($event ?? $this->event)->id . '/cash', [
+        return $this->actingAs($as ?? $this->clerk)->postJson('/worker/events/'.($event ?? $this->event)->id.'/cash', [
             'order_number' => $order->order_number,
             'amount' => $amount,
         ]);

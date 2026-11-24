@@ -1,7 +1,37 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', ($event->title ?? 'Event Details') . ' — EventBite')
 @section('page-title', $event->title ?? 'Event Details')
+
+@section('meta-description')
+    {{ \App\Services\Seo\MetaDescriptionService::forEvent($event) }}
+@endsection
+
+@push('canonical')
+    <x-canonical :url="route('events.show', $event->id)" />
+@endpush
+
+@push('head')
+<x-preload-image :image="$event->coverImage()" sizes="100vw" />
+    <script type="application/ld+json">
+        {!! \App\Services\Seo\SchemaService::event($event) !!}
+    </script>
+    <script type="application/ld+json">
+        {!! \App\Services\Seo\SchemaService::breadcrumb([
+            ['name' => 'Home', 'url' => route('home')],
+            ['name' => 'Events', 'url' => route('events.index')],
+            ['name' => $event->title, 'url' => route('events.show', $event->id)],
+        ]) !!}
+    </script>
+@endpush
+
+@push('breadcrumbs')
+    <x-breadcrumbs :items="[
+        ['name' => 'Home', 'url' => route('home')],
+        ['name' => 'Events', 'url' => route('events.index')],
+        ['name' => $event->title, 'url' => route('events.show', $event->id)],
+    ]" />
+@endpush
 
 @section('content')
 @php
@@ -17,386 +47,12 @@
     $policy ??= \App\Models\HostPaymentPolicy::where('organizer_id', $event->organizer_id)->first();
     $eventQr ??= null;
 @endphp
-@push('head')
-    <x-preload-image :image="$event->coverImage()" sizes="100vw" />
-@endpush
-<style>
-    /* 3D Soft Realism & Dark Mode Elevation for Event Details */
-    .event-detail-root {
-        background-color: var(--color-background);
-        min-height: 100vh;
-        color: var(--color-text-primary);
-        font-family: var(--font-sans);
-        margin: calc(-1 * var(--layout-page-padding-y)) calc(-1 * var(--layout-page-padding-x)) 0;
-        padding-bottom: 5rem;
-        overflow-wrap: anywhere;
-    }
 
-    /* The banner keeps the site's banner shape (21:9), and the event-cover shape (16:10) on phones, within limits */
-    .detail-hero {
-        position: relative;
-        width: 100%;
-        aspect-ratio: var(--ratio-banner, 21 / 9);
-        min-height: 260px;
-        max-height: 480px;
-        overflow: hidden;
-        background-color: var(--color-surface-recessed);
-        border-bottom: 1px solid var(--color-border-strong);
-    }
-    @media (max-width: 639px) { .detail-hero { aspect-ratio: var(--ratio-event, 16 / 10); } }
-
-    .detail-hero-img {
-        position: relative;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        object-position: center 30%;
-        filter: brightness(0.92);
-    }
-
-    .detail-hero-backdrop {
-        position: absolute;
-        inset: -40px;
-        width: calc(100% + 80px);
-        height: calc(100% + 80px);
-        object-fit: cover;
-        filter: blur(28px) saturate(1.3) brightness(0.68);
-        transform: scale(1.1);
-    }
-
-    .detail-hero-overlay {
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(180deg, rgba(7, 17, 31, 0.58) 0%, rgba(7, 17, 31, 0.18) 45%, rgba(7, 17, 31, 0.94) 90%, var(--color-background) 100%);
-        pointer-events: none;
-    }
-
-    .detail-hero-nav {
-        position: absolute;
-        top: 20px;
-        left: 0;
-        right: 0;
-        max-width: 1200px;
-        margin: 0 auto;
-        padding: 0 24px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        z-index: 10;
-    }
-
-    .btn-glass {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        background-color: rgba(13, 27, 45, 0.82);
-        background-image: var(--gradient-secondary-btn-3d);
-        backdrop-filter: blur(12px);
-        color: var(--color-text-primary);
-        border: 1px solid var(--color-border-strong);
-        border-top-color: rgba(255, 255, 255, 0.18);
-        border-radius: 9999px;
-        padding: 8px 18px;
-        font-size: 13px;
-        font-weight: 700;
-        text-decoration: none;
-        cursor: pointer;
-        box-shadow: var(--shadow-btn-secondary);
-        transition: transform 0.18s var(--ease-out-quart), border-color 0.18s ease, background-color 0.18s ease;
-    }
-
-    .btn-glass:hover {
-        background-color: var(--color-surface-elevated);
-        border-color: var(--color-accent-border);
-        color: var(--color-text-primary);
-        transform: translateY(-1px);
-    }
-
-    .icon-glass-btn {
-        width: 42px;
-        height: 42px;
-        border-radius: 50%;
-        background-color: rgba(13, 27, 45, 0.82);
-        background-image: var(--gradient-secondary-btn-3d);
-        backdrop-filter: blur(12px);
-        border: 1px solid var(--color-border-strong);
-        border-top-color: rgba(255, 255, 255, 0.18);
-        color: var(--color-text-primary);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        font-size: 16px;
-        box-shadow: var(--shadow-btn-secondary);
-        transition: transform 0.18s var(--ease-out-quart), border-color 0.18s ease;
-    }
-
-    .icon-glass-btn:hover {
-        border-color: var(--color-accent-border);
-        transform: translateY(-1px);
-    }
-
-    .detail-main-layout {
-        max-width: 1200px;
-        margin: -44px auto 0;
-        padding: 0 24px;
-        position: relative;
-        z-index: 5;
-        display: grid;
-        /* minmax(0, 1fr): long words and links wrap instead of widening the column past the screen */
-        grid-template-columns: minmax(0, 1fr) 380px;
-        gap: 32px;
-        align-items: start;
-    }
-
-    @media (max-width: 900px) {
-        .detail-main-layout {
-            grid-template-columns: minmax(0, 1fr);
-            margin-top: -20px;
-            padding: 0 16px;
-        }
-    }
-
-    .card-navy {
-        background-color: var(--color-surface);
-        background-image: var(--gradient-surface-3d);
-        border-radius: 20px;
-        border: 1px solid var(--color-border);
-        border-top-color: rgba(255, 255, 255, 0.13);
-        padding: 24px;
-        box-shadow: var(--shadow-card);
-    }
-
-    .detail-well {
-        background-color: var(--color-surface-recessed);
-        border-radius: 14px;
-        border: 1px solid var(--color-border-strong);
-        box-shadow: var(--shadow-3d-inset);
-        padding: 16px;
-    }
-
-    .detail-highlights-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-        gap: 10px;
-    }
-
-    .detail-highlight-pill {
-        display: flex;
-        flex-direction: column;
-        gap: 3px;
-        padding: 11px 14px;
-        border-radius: 12px;
-        background-color: var(--color-surface-recessed);
-        border: 1px solid var(--color-border);
-        box-shadow: var(--shadow-3d-inset);
-    }
-
-    .detail-highlight-label {
-        font-size: 10px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        color: var(--color-text-muted);
-    }
-
-    .detail-highlight-value {
-        font-size: 13px;
-        font-weight: 700;
-        color: var(--color-text-primary);
-    }
-
-    .section-tab-nav {
-        background-color: var(--color-surface-recessed);
-        padding: 6px;
-        border-radius: 16px;
-        display: flex;
-        border: 1px solid var(--color-border-strong);
-        box-shadow: var(--shadow-3d-inset);
-        gap: 6px;
-        margin-bottom: 24px;
-        overflow-x: auto;
-    }
-
-    .section-tab-btn {
-        flex: 1;
-        padding: 12px 16px;
-        border-radius: 12px;
-        border: 1px solid transparent;
-        background-color: transparent;
-        color: var(--color-text-secondary);
-        font-weight: 700;
-        font-size: 14px;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        white-space: nowrap;
-        transition: all 0.2s ease;
-    }
-
-    .section-tab-btn:hover:not(.active) {
-        color: var(--color-text-primary);
-        background-color: rgba(255, 255, 255, 0.04);
-    }
-
-    .section-tab-btn.active {
-        background-color: var(--color-surface-elevated);
-        background-image: var(--gradient-surface-elevated-3d);
-        color: var(--color-accent);
-        border-color: var(--color-accent-border);
-        border-top-color: rgba(199, 255, 69, 0.45);
-        box-shadow: var(--shadow-subtle);
-    }
-
-    .tab-pane {
-        display: none;
-    }
-
-    .tab-pane.active {
-        display: block;
-    }
-
-    .gallery-scroll {
-        display: flex;
-        gap: 14px;
-        overflow-x: auto;
-        padding-bottom: 12px;
-        scroll-snap-type: x mandatory;
-        -webkit-overflow-scrolling: touch;
-    }
-
-    .gallery-item {
-        width: 220px;
-        aspect-ratio: var(--ratio-photo, 4 / 3);
-        border-radius: 14px;
-        overflow: hidden;
-        border: 1px solid var(--color-border-strong);
-        border-top-color: rgba(255, 255, 255, 0.14);
-        background-color: var(--color-surface-recessed);
-        box-shadow: var(--shadow-subtle);
-        position: relative;
-        flex-shrink: 0;
-        cursor: pointer;
-        transition: transform 0.2s var(--ease-out-quart), border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .gallery-item:hover {
-        transform: translateY(-3px);
-        border-color: var(--color-accent-border);
-        box-shadow: var(--shadow-card);
-    }
-
-    .gallery-item img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        transition: transform 0.35s var(--ease-out-quart);
-    }
-    .gallery-item:hover img {
-        transform: scale(1.04);
-    }
-    .gallery-open { all: unset; display: block; width: 100%; height: 100%; cursor: zoom-in; }
-    .gallery-open:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
-    .gallery-tag { display: block; font-size: 10px; font-weight: 600; color: #CBD5E1; }
-
-    .gallery-caption {
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(7, 17, 31, 0.92) 100%);
-        padding: 10px 12px 8px;
-        font-size: 11px;
-        font-weight: 700;
-        color: #FFFFFF;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        pointer-events: none;
-    }
-
-    .btn-gradient-purchase {
-        width: 100%;
-        background-color: var(--color-accent);
-        background-image: var(--gradient-accent-3d);
-        border: 1px solid rgba(255, 255, 255, 0.3);
-        border-radius: 14px;
-        padding: 15px 24px;
-        font-size: 15px;
-        font-weight: 800;
-        color: var(--color-accent-text);
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        box-shadow: var(--shadow-btn-primary);
-        transition: transform 0.18s var(--ease-out-quart), box-shadow 0.18s ease, background-color 0.18s ease;
-        text-decoration: none;
-        box-sizing: border-box;
-    }
-
-    .btn-gradient-purchase:hover {
-        background-color: var(--color-accent-hover);
-        transform: translateY(-2px);
-        box-shadow: var(--shadow-btn-primary-hover);
-        color: var(--color-accent-text);
-    }
-
-    .tier-option-card {
-        background-color: var(--color-surface);
-        background-image: var(--gradient-surface-3d);
-        border: 1px solid var(--color-border);
-        border-top-color: rgba(255, 255, 255, 0.13);
-        border-radius: 16px;
-        padding: 20px;
-        display: flex;
-        justify-content: space-between;
-        gap: 16px;
-        align-items: flex-start;
-        box-shadow: var(--shadow-subtle);
-        transition: transform 0.2s var(--ease-out-quart), border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .tier-option-card:hover {
-        transform: translateY(-2px);
-        border-color: var(--color-border-strong);
-        border-top-color: rgba(199, 255, 69, 0.35);
-        box-shadow: var(--shadow-card);
-    }
-
-    .menu-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-        gap: 16px;
-    }
-
-    @media (max-width: 767px) {
-        body:has(#event-detail-page) .eb-app-header { display: none !important; }
-        body:has(#event-detail-page) main.content-canvas { padding-top: 0 !important; padding-left: 0 !important; padding-right: 0 !important; padding-bottom: calc(var(--layout-bottom-nav-height) + 84px + env(safe-area-inset-bottom, 0px)) !important; }
-        #event-detail-page .detail-hero { min-height: 0; height: auto; aspect-ratio: 4 / 5; max-height: 560px; border: 0; }
-        #event-detail-page .detail-hero-img { position: absolute; inset: 0; }
-        #event-detail-page .detail-hero-overlay { background: linear-gradient(180deg, rgba(7,17,31,.08) 35%, rgba(7,17,31,.45) 64%, rgba(7,17,31,.98) 100%); }
-        #event-detail-page .detail-hero-nav { top: max(14px, env(safe-area-inset-top, 0px)); padding: 0 14px; }
-        #event-detail-page .detail-hero-nav .btn-glass { width: 42px; height: 42px; padding: 0; justify-content: center; overflow: hidden; font-size: 0; }
-        #event-detail-page .detail-hero-nav .btn-glass span:first-child { font-size: 1.4rem; }
-        #event-detail-page .detail-hero-nav .btn-glass span:last-child { display: none; }
-        #event-detail-page .detail-main-layout { margin: -56px 0 0; padding: 0 14px; gap: 18px; }
-        #event-detail-page .card-navy { padding: 18px; border-radius: 18px; }
-        #event-detail-page .section-tab-nav { position: sticky; top: 0; z-index: 20; margin: 0 -14px 4px; border-radius: 0; border-left: 0; border-right: 0; padding: 6px 10px; }
-        #event-detail-page .section-tab-btn { min-height: 44px; padding: 8px 10px; font-size: .76rem; }
-        #event-detail-page .gallery-item { width: min(70vw, 260px); }
-        #event-detail-page .eb-buy-bar { bottom: calc(var(--layout-bottom-nav-height) + env(safe-area-inset-bottom, 0px)); padding: 9px 14px; }
-        #event-detail-page .eb-buy-bar .eb-btn { min-width: 52%; min-height: 48px; border-radius: 999px; }
-        .eb-customer-bottom-nav { height: calc(var(--layout-bottom-nav-height) + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); }
-    }
-</style>
+    {{-- Event detail page styles live in public/css/07-page-specific.css and 08-button-variants.css. --}}
 
 <div class="event-detail-root" id="event-detail-page">
     <!-- Toast Notification -->
-    <div id="detail-toast" style="display: none; position: fixed; top: 24px; left: 50%; transform: translateX(-50%); background-color: #1E293B; color: #FFFFFF; padding: 12px 24px; border-radius: 9999px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.15); z-index: 9999; font-size: 14px; font-weight: 600;"></div>
+    <div id="detail-toast" style="display: none; position: fixed; top: 24px; left: 50%; transform: translateX(-50%); background-color: var(--color-surface-elevated); color: var(--color-legacy-heading); padding: 12px 24px; border-radius: 9999px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.15); z-index: 9999; font-size: 14px; font-weight: 600;"></div>
 
     <!-- 1. Cinematic Hero Section -->
     <div class="detail-hero">
@@ -421,13 +77,26 @@
         <!-- Floating Top Navigation -->
         <div class="detail-hero-nav">
             <a href="{{ route('events.index') }}" class="btn-glass" id="btn-back-to-discovery">
-                <span>&larr;</span>
+                <x-icon name="arrow-left" size="sm" />
                 <span>Back to All Events</span>
             </a>
 
-            <div style="display: flex; align-items: center; gap: 10px;">
-                <button type="button" class="icon-glass-btn" onclick="shareCurrentEvent()" title="Share Event" aria-label="Share this event">
-                    <span>🔗</span>
+            <div class="eb-share-cluster" role="group" aria-label="Share this event">
+                <button type="button" class="icon-glass-btn" data-csp-click="shareCurrentEvent" title="Share Event" aria-label="Share this event">
+                    <x-icon name="share" size="sm" />
+                </button>
+                @php
+                    $shareUrl = urlencode(url()->current());
+                    $shareTitle = urlencode(($event->title ?? 'Event') . ' — EventBite');
+                @endphp
+                <a href="https://wa.me/?text={{ $shareTitle }}%20{{ $shareUrl }}" target="_blank" rel="noopener noreferrer" class="icon-glass-btn" title="Share on WhatsApp" aria-label="Share on WhatsApp">
+                    <x-icon name="whatsapp" size="sm" />
+                </a>
+                <a href="mailto:?subject={{ $shareTitle }}&body={{ $shareUrl }}" class="icon-glass-btn" title="Share by email" aria-label="Share by email">
+                    <x-icon name="mail" size="sm" />
+                </a>
+                <button type="button" class="icon-glass-btn" data-csp-click="copyEventLink" title="Copy link" aria-label="Copy event link">
+                    <x-icon name="link" size="sm" />
                 </button>
             </div>
         </div>
@@ -445,7 +114,7 @@
                             {{ $event->category ?: 'Event' }}
                         </span>
                         @foreach($event->traditionLabels() as $tradition)
-                            <a href="{{ route('events.index', ['q' => $tradition]) }}" style="border: 1px solid rgba(255, 255, 255, 0.24); background: rgba(255, 255, 255, 0.05); color: #F8FAFC; font-size: 11px; font-weight: 700; padding: 3px 11px; border-radius: 9999px; text-decoration: none;">{{ $tradition }}</a>
+                            <a href="{{ route('events.index', ['q' => $tradition]) }}" style="border: 1px solid rgba(255, 255, 255, 0.24); background: rgba(255, 255, 255, 0.05); color: var(--color-text-primary); font-size: 11px; font-weight: 700; padding: 3px 11px; border-radius: 9999px; text-decoration: none;">{{ $tradition }}</a>
                         @endforeach
                         @php $heroTone = ['success' => 'eb-badge-success', 'danger' => 'eb-badge-error', 'warning' => 'eb-badge-warning'][$availability['tone']] ?? 'eb-badge-info'; @endphp
                         <span class="eb-badge {{ $heroTone }}">
@@ -454,18 +123,36 @@
                         </span>
                         @if($event->is_ordering_open)
                             <span class="eb-badge eb-badge-accent">
-                                ✓ Taking orders
+                                <span aria-hidden="true">✓</span> Taking orders
                             </span>
                         @endif
                     </div>
 
-                    <h1 style="font-size: clamp(1.6rem, 2.5vw, 2.1rem); font-weight: 900; color: #FFFFFF; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em;">
+                    <h1 style="font-size: clamp(1.6rem, 2.5vw, 2.1rem); font-weight: 900; color: var(--color-legacy-heading); line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em;">
                         {{ $event->title }}
                     </h1>
+
+                    @if(isset($availableTranslations) && $availableTranslations->isNotEmpty())
+                        <nav aria-label="Event languages" class="eb-cluster" style="gap: 6px; margin: 8px 0 0;">
+                            <a href="{{ route('events.show', $event->id) }}" class="eb-badge {{ $activeLang ? 'eb-badge-info' : 'eb-badge-accent' }}" style="text-decoration: none;">English</a>
+                            @foreach($availableTranslations->keys() as $lang)
+                                <a href="{{ route('events.show', $event->id) }}?lang={{ $lang }}" class="eb-badge {{ $activeLang === $lang ? 'eb-badge-accent' : 'eb-badge-info' }}" style="text-decoration: none;" @if($activeLang === $lang) aria-current="true" @endif>{{ strtoupper($lang) }}</a>
+                            @endforeach
+                            @if($activeLang)<span class="eb-help-text" style="font-size: 0.75rem;">Translated content</span>@endif
+                        </nav>
+                    @endif
 
                     @if(!empty($event->tagline))
                         <p style="font-size: 15px; color: var(--color-text-secondary); line-height: 1.5; margin: 0; font-weight: 600;">
                             {{ $event->tagline }}
+                        </p>
+                    @endif
+
+                    @if(($ratingSummary['count'] ?? 0) > 0)
+                        <p style="font-size: 13px; color: var(--color-text-secondary); margin: 8px 0 0;">
+                            <strong style="color: var(--color-warning-text, #f59e0b);">★ {{ number_format($ratingSummary['average'], 1) }}</strong>
+                            · {{ $ratingSummary['count'] }} {{ \Illuminate\Support\Str::plural('review', $ratingSummary['count']) }}
+                            · <a href="#reviews" style="color: var(--color-accent);">Read reviews</a>
                         </p>
                     @endif
                 </div>
@@ -481,15 +168,24 @@
                 @endphp
                 <div class="detail-well" id="venue-information" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
                     <div style="display: flex; gap: 12px; align-items: flex-start;">
-                        <span style="font-size: 20px;" aria-hidden="true">📅</span>
+                        <x-icon name="calendar" size="lg" />
                         <div>
                             <div style="font-size: 10px; text-transform: uppercase; color: var(--color-text-muted); font-weight: 700; letter-spacing: 0.05em;">Date &amp; Time</div>
-                            <div style="font-size: 14px; font-weight: 800; color: #FFFFFF; margin-top: 2px;">
+                            <div style="font-size: 14px; font-weight: 800; color: var(--color-legacy-heading); margin-top: 2px;">
                                 {{ $event->date_str ?? ($event->date ? (is_string($event->date) ? date('l, F j, Y', strtotime($event->date)) : $event->date->format('l, F j, Y')) : 'Date TBA') }}
                             </div>
                             <div style="font-size: 12px; color: var(--color-text-secondary); margin-top: 2px;">
                                 {{ $event->time_str ?: 'Time to be announced' }}@if($event->timezone) ({{ $event->timezone }})@endif
                             </div>
+                            @php
+                                $countdownDate = $event->event_date_iso ?? (is_object($event->date) ? $event->date->toDateString() : null);
+                                $daysUntil = $countdownDate ? (int) now()->startOfDay()->diffInDays(\Illuminate\Support\Carbon::parse($countdownDate)->startOfDay(), false) : null;
+                            @endphp
+                            @if($daysUntil !== null && $daysUntil >= 0 && $daysUntil <= 60)
+                                <div style="font-size: 11px; color: var(--color-accent); font-weight: 700; margin-top: 3px;">
+                                    {{ $daysUntil === 0 ? 'Today' : ($daysUntil === 1 ? 'Tomorrow' : "In {$daysUntil} days") }}
+                                </div>
+                            @endif
                             @if($event->doors_open_time)
                                 <div style="font-size: 11px; color: var(--color-accent); font-weight: 600; margin-top: 3px;">
                                     Doors open: {{ $event->doors_open_time }}
@@ -499,10 +195,10 @@
                     </div>
 
                     <div style="display: flex; gap: 12px; align-items: flex-start;">
-                        <span style="font-size: 20px;" aria-hidden="true">📍</span>
+                        <x-icon name="map-pin" size="lg" />
                         <div>
                             <div style="font-size: 10px; text-transform: uppercase; color: var(--color-text-muted); font-weight: 700; letter-spacing: 0.05em;">Venue &amp; Location</div>
-                            <div style="font-size: 14px; font-weight: 800; color: #FFFFFF; margin-top: 2px;">
+                            <div style="font-size: 14px; font-weight: 800; color: var(--color-legacy-heading); margin-top: 2px;">
                                 {{ $event->venue_name ?: 'Venue to be announced' }}
                                 @if($event->venue_building_name)
                                     <span style="font-weight: 600; color: var(--color-text-secondary);"> · {{ $event->venue_building_name }}</span>
@@ -528,6 +224,18 @@
                         </div>
                     </div>
                 </div>
+
+                {{-- Add to calendar: .ics for Apple/Android, plus Google and Outlook deep links. --}}
+                @if($event->starts_at || $event->event_date_iso)
+                    <div class="detail-highlight-pill" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <span class="detail-highlight-label"><x-icon name="calendar" size="sm" /> Add to calendar</span>
+                        <span class="detail-highlight-value" style="display: flex; gap: 12px; flex-wrap: wrap; font-weight: 600;">
+                            <a href="{{ route('events.calendar.google', $event->id) }}" rel="noopener">Google</a>
+                            <a href="{{ route('events.calendar.outlook', $event->id) }}" rel="noopener">Outlook</a>
+                            <a href="{{ route('events.calendar.ics', $event->id) }}">Apple / .ics</a>
+                        </span>
+                    </div>
+                @endif
 
                 @php $venuePhotos = $event->visiblePhotos('venue'); @endphp
                 @if($venuePhotos->isNotEmpty())
@@ -562,10 +270,31 @@
                     </div>
                 @endif
 
+                @if(isset($parkingAreas) && $parkingAreas->isNotEmpty())
+                    <div id="event-parking" style="padding-top: 4px; border-top: 1px solid var(--color-border);">
+                        <h2 class="eb-text-section-title" style="margin: 0 0 8px;">Parking</h2>
+                        <ul style="list-style: none; margin: 0; padding: 0; display: grid; gap: 8px;">
+                            @foreach($parkingAreas as $area)
+                                <li class="detail-highlight-pill" style="align-items: flex-start;">
+                                    <span class="detail-highlight-value" style="font-weight: 600; font-size: 13px;">
+                                        {{ $area->label }}
+                                        @if($area->capacity) <span style="font-weight: 400; color: var(--color-text-secondary);">· {{ number_format($area->capacity) }} spaces</span>@endif
+                                        @if($area->is_accessible) <span class="eb-badge eb-badge-success" style="margin-left: 4px;">Accessible</span>@endif
+                                    </span>
+                                    <span class="detail-highlight-value" style="font-weight: 500; font-size: 12px; color: var(--color-text-secondary);">
+                                        {{ $area->fee_minor === null ? 'Fee not stated' : ($area->fee_minor === 0 ? 'Free parking' : \App\Support\Money::formatMinor($area->fee_minor, $currency).' parking') }}
+                                        @if($area->notes) — {{ $area->notes }}@endif
+                                    </span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
                 <!-- Event Description -->
                 @if($event->summary || $event->description)
                     <div id="event-description" style="padding-top: 4px; border-top: 1px solid var(--color-border);">
-                        <h2 style="font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-secondary); margin: 0 0 8px;">Event Description</h2>
+                        <h2 class="eb-text-section-title" style="margin: 0 0 8px;">Event Description</h2>
                         @if($event->summary && $event->summary !== $event->description)
                             <p style="font-size: 14px; font-weight: 600; color: var(--color-text-primary); line-height: 1.55; margin: 0 0 8px;">{{ $event->summary }}</p>
                         @endif
@@ -595,7 +324,7 @@
                 @endphp
                 @if($highlights !== [])
                     <div id="event-highlights" style="padding-top: 4px; border-top: 1px solid var(--color-border);">
-                        <h2 style="font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-secondary); margin: 0 0 10px;">Event Highlights</h2>
+                        <h2 class="eb-text-section-title" style="margin: 0 0 10px;">Event Highlights</h2>
                         <div class="detail-highlights-grid">
                             @foreach($highlights as $hLabel => $hValue)
                                 <div class="detail-highlight-pill">
@@ -610,26 +339,26 @@
 
             <!-- 3. Section Switcher Tabs (Tickets · Food · Details) -->
             <div>
-                <div class="section-tab-nav" role="tablist">
-                    <button type="button" class="section-tab-btn active" id="tab-tickets-btn" onclick="switchSection('tickets')">
-                        <span>🎟️</span>
+                <div class="section-tab-nav" role="tablist" aria-label="Event sections" id="event-section-tabs">
+                    <button type="button" class="section-tab-btn active" id="tab-tickets-btn" role="tab" aria-selected="true" aria-controls="pane-tickets" tabindex="0" data-csp-click="switchSection" data-csp-args='["tickets"]'>
+                        <x-icon name="ticket" size="sm" />
                         <span>Tickets &amp; Passes</span>
                     </button>
-                    <button type="button" class="section-tab-btn" id="tab-food-btn" onclick="switchSection('food')">
-                        <span>🍲</span>
+                    <button type="button" class="section-tab-btn" id="tab-food-btn" role="tab" aria-selected="false" aria-controls="pane-food" tabindex="-1" data-csp-click="switchSection" data-csp-args='["food"]'>
+                        <x-icon name="utensils" size="sm" />
                         <span>Food &amp; Dining ({{ $menu->count() }})</span>
                     </button>
-                    <button type="button" class="section-tab-btn" id="tab-details-btn" onclick="switchSection('details')">
-                        <span>ℹ️</span>
+                    <button type="button" class="section-tab-btn" id="tab-details-btn" role="tab" aria-selected="false" aria-controls="pane-details" tabindex="-1" data-csp-click="switchSection" data-csp-args='["details"]'>
+                        <x-icon name="file-text" size="sm" />
                         <span>Event Guide &amp; Policies</span>
                     </button>
                 </div>
 
                 <!-- TAB 1: TICKETS & MENU PREVIEW (host-configured types from TicketTierCatalog + dish previews) -->
-                <div class="tab-pane active" id="pane-tickets">
+                <div class="tab-pane active" id="pane-tickets" role="tabpanel" aria-labelledby="tab-tickets-btn" tabindex="0">
                     @if(empty($tiers))
                         <div class="card-navy" style="text-align: center; padding: 36px 20px;">
-                            <h3 style="font-size: 16px; font-weight: 700; color: #FFFFFF; margin: 0 0 6px;">No tickets on sale</h3>
+                            <h3 style="font-size: 16px; font-weight: 700; color: var(--color-legacy-heading); margin: 0 0 6px;">No tickets on sale</h3>
                             <p style="font-size: 13px; color: var(--color-text-secondary); margin: 0;">
                                 {{ $menu->isNotEmpty() ? 'This event sells food only. See the Food tab.' : 'The organizer hasn’t put tickets on sale yet.' }}
                             </p>
@@ -640,7 +369,7 @@
                                 <div class="tier-option-card">
                                     <div style="min-width: 0;">
                                         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                            <h3 style="font-size: 16px; font-weight: 800; color: #FFFFFF; margin: 0;">{{ $tier['name'] }}</h3>
+                                            <h3 style="font-size: 16px; font-weight: 800; color: var(--color-legacy-heading); margin: 0;">{{ $tier['name'] }}</h3>
                                             @if(!empty($tier['category']))
                                                 <span class="eb-badge eb-badge-purple">{{ $tier['category'] }}</span>
                                             @endif
@@ -654,10 +383,10 @@
                                         </div>
                                     </div>
                                     <div style="text-align: right; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
-                                        <div style="font-size: 21px; font-weight: 900; color: #FFFFFF; font-variant-numeric: tabular-nums;">{{ \App\Support\Money::formatMinor($tier['price_minor'], $tier['currency']) }}</div>
+                                        <div style="font-size: 21px; font-weight: 900; color: var(--color-legacy-heading); font-variant-numeric: tabular-nums;">{{ \App\Support\Money::formatMinor($tier['price_minor'], $tier['currency']) }}</div>
                                         <div style="font-size: 11px; color: var(--color-text-muted);">per ticket</div>
                                         @if($canOrder && !empty($tier['on_sale']))
-                                            <a href="{{ auth()->check() ? route('checkout.tickets', $event) : route('login') }}" class="eb-btn eb-btn-secondary eb-btn-sm" style="margin-top: 4px; font-size: 12px; padding: 6px 12px;">
+                                            <a href="{{ auth()->check() ? route('checkout.tickets', $event) : route('guest.checkout.show', $event) }}" class="eb-btn eb-btn-secondary eb-btn-sm" style="margin-top: 4px; font-size: 12px; padding: 6px 12px;">
                                                 Select
                                             </a>
                                         @endif
@@ -671,13 +400,13 @@
                         <div class="card-navy" id="menu-preview" style="margin-top: 22px;">
                             <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px;">
                                 <div>
-                                    <h3 style="font-size: 16px; font-weight: 800; color: #FFFFFF; margin: 0;">Menu Preview</h3>
+                                    <h3 style="font-size: 16px; font-weight: 800; color: var(--color-legacy-heading); margin: 0;">Menu Preview</h3>
                                     <p style="font-size: 12px; color: var(--color-text-secondary); margin: 2px 0 0;">
                                         {{ $menu->count() }} {{ \Illuminate\Support\Str::plural('item', $menu->count()) }} prepared for this event
                                     </p>
                                 </div>
-                                <button type="button" onclick="switchSection('food')" class="btn-glass" style="font-size: 12px; padding: 7px 14px;">
-                                    <span>🍲</span>
+                                <button type="button" data-csp-click="switchSection" data-csp-args='["food"]' class="btn-glass" style="font-size: 12px; padding: 7px 14px;">
+                                    <x-icon name="utensils" size="sm" />
                                     <span>View full menu ({{ $menu->count() }})</span>
                                 </button>
                             </div>
@@ -691,10 +420,31 @@
                 </div>
 
                 <!-- TAB 2: FOOD & DINING (active menu items with dish photography) -->
-                <div class="tab-pane" id="pane-food">
+                <div class="tab-pane" id="pane-food" role="tabpanel" aria-labelledby="tab-food-btn" tabindex="0">
+                    @if($fundraising ?? null)
+                        @php $pct = min(100, $fundraising['goal_minor'] > 0 ? round($fundraising['raised_minor'] / $fundraising['goal_minor'] * 100) : 0); @endphp
+                        <div class="card-navy" style="margin-bottom: 16px; padding: 18px 20px;">
+                            <div class="eb-cluster" style="justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                                <div>
+                                    <p style="font-size: 13px; font-weight: 700; color: var(--color-legacy-heading); margin: 0;">
+                                        {{ $event->fundraising_label ?: 'Community fundraiser' }}
+                                    </p>
+                                    <p style="font-size: 12px; color: var(--color-text-secondary); margin: 4px 0 0;">
+                                        {{ \App\Support\Money::formatMinor($fundraising['raised_minor'], $currency) }} raised of {{ \App\Support\Money::formatMinor($fundraising['goal_minor'], $currency) }} goal{{ $pct >= 100 ? ' — goal reached!' : '' }}
+                                    </p>
+                                </div>
+                                <strong style="font-size: 20px; color: var(--color-accent);">{{ $pct }}%</strong>
+                            </div>
+                            <div role="progressbar" aria-valuenow="{{ $pct }}" aria-valuemin="0" aria-valuemax="100" aria-label="Fundraising progress"
+                                 style="margin-top: 12px; height: 10px; border-radius: 999px; background: rgba(255,255,255,.12); overflow: hidden;">
+                                <div style="width: {{ $pct }}%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--color-accent), #8b5cf6);"></div>
+                            </div>
+                            <p class="eb-help-text" style="margin: 10px 0 0;">Add a donation or pay-what-you-can item from the menu below to contribute.</p>
+                        </div>
+                    @endif
                     @if($menu->isEmpty())
                         <div class="card-navy" style="text-align: center; padding: 36px 20px;">
-                            <h3 style="font-size: 16px; font-weight: 700; color: #FFFFFF; margin: 0 0 6px;">No food menu</h3>
+                            <h3 style="font-size: 16px; font-weight: 700; color: var(--color-legacy-heading); margin: 0 0 6px;">No food menu</h3>
                             <p style="font-size: 13px; color: var(--color-text-secondary); margin: 0;">This event has no food to order in advance.</p>
                         </div>
                     @else
@@ -709,12 +459,12 @@
                                 </p>
                                 @if($event->food_service_start_time && $event->food_service_end_time)
                                     <p style="font-size: 12px; color: var(--color-text-secondary); margin: 4px 0 0;">
-                                        Service hours: <strong style="color: #FFFFFF;">{{ $event->food_service_start_time }} – {{ $event->food_service_end_time }}</strong>
+                                        Service hours: <strong style="color: var(--color-legacy-heading);">{{ $event->food_service_start_time }} – {{ $event->food_service_end_time }}</strong>
                                     </p>
                                 @endif
                             </div>
                             @if($canOrder && $event->supports_food_ordering)
-                                <a href="{{ auth()->check() ? route('checkout.tickets', $event) : route('login') }}" class="eb-btn eb-btn-primary eb-btn-sm">
+                                <a href="{{ auth()->check() ? route('checkout.tickets', $event) : route('guest.checkout.show', $event) }}" class="eb-btn eb-btn-primary eb-btn-sm">
                                     Order Food
                                 </a>
                             @endif
@@ -729,24 +479,24 @@
                 </div>
 
                 <!-- TAB 3: DETAILS: description, pickup, payment, fees, refunds and the event QR code -->
-                <div class="tab-pane" id="pane-details">
+                <div class="tab-pane" id="pane-details" role="tabpanel" aria-labelledby="tab-details-btn" tabindex="0">
                     <div class="card-navy" style="display: flex; flex-direction: column; gap: 20px;">
                         <div>
-                            <h3 style="font-size: 16px; font-weight: 800; color: #FFFFFF; margin: 0 0 8px;">About this event</h3>
-                            <p style="font-size: 13px; color: #CBD5E1; line-height: 1.6; margin: 0; white-space: pre-line;">{{ $event->description ?: $event->tagline }}</p>
+                            <h2 class="eb-text-section-title" style="margin: 0 0 8px;">About this event</h2>
+                            <p style="font-size: 13px; color: var(--color-legacy-body); line-height: 1.6; margin: 0; white-space: pre-line;">{{ $event->description ?: $event->tagline }}</p>
                         </div>
 
                         @if($event->pickup_instructions && $menu->isNotEmpty())
                             <div>
-                                <h3 style="font-size: 15px; font-weight: 800; color: #FFFFFF; margin: 0 0 6px;">Food pickup</h3>
-                                <p style="font-size: 13px; color: #CBD5E1; margin: 0;">{{ $event->pickup_instructions }}</p>
+                                <h3 class="eb-text-section-title" style="margin: 0 0 6px;">Food pickup</h3>
+                                <p style="font-size: 13px; color: var(--color-legacy-body); margin: 0;">{{ $event->pickup_instructions }}</p>
                             </div>
                         @endif
 
                         <div id="payment-methods">
-                            <h3 style="font-size: 15px; font-weight: 800; color: #FFFFFF; margin: 0 0 8px;">Accepted payment methods</h3>
+                            <h3 class="eb-text-section-title" style="margin: 0 0 8px;">Accepted payment methods</h3>
                             @if($paymentMethods === [])
-                                <p style="font-size: 13px; color: #94A3B8; margin: 0;">The organizer has not set up a payment method yet, so orders can't be paid for at the moment.</p>
+                                <p style="font-size: 13px; color: var(--color-legacy-muted); margin: 0;">The organizer has not set up a payment method yet, so orders can't be paid for at the moment.</p>
                             @else
                                 <div class="eb-stack" style="gap: 8px;">
                                     @foreach($paymentMethods as $method)
@@ -759,68 +509,68 @@
                                                 <x-icon :name="$pmIcon" size="md" />
                                             </span>
                                             <div style="min-width: 0; flex: 1;">
-                                                <strong style="color: #FFFFFF; font-size: 13px; display: block;">{{ $method['label'] }}</strong>
-                                                <span style="font-size: 12px; color: #CBD5E1;">{{ $method['description'] }}</span>
+                                                <strong style="color: var(--color-legacy-heading); font-size: 13px; display: block;">{{ $method['label'] }}</strong>
+                                                <span style="font-size: 12px; color: var(--color-legacy-body);">{{ $method['description'] }}</span>
                                             </div>
                                         </div>
                                     @endforeach
                                 </div>
-                                <p style="font-size: 12px; color: #94A3B8; margin: 6px 0 0;">Transfers and cash are marked paid only after the organizer confirms them.</p>
+                                <p style="font-size: 12px; color: var(--color-legacy-muted); margin: 6px 0 0;">Transfers and cash are marked paid only after the organizer confirms them.</p>
                             @endif
                         </div>
 
                         <div id="fees-and-taxes">
-                            <h3 style="font-size: 15px; font-weight: 800; color: #FFFFFF; margin: 0 0 6px;">Fees and taxes</h3>
+                            <h3 class="eb-text-section-title" style="margin: 0 0 6px;">Fees and taxes</h3>
                             @if($packagingFeeMinor <= 0 && $chargeRules === [])
-                                <p style="font-size: 13px; color: #CBD5E1; margin: 0;">No fees or taxes are added. You pay the ticket and food prices shown.</p>
+                                <p style="font-size: 13px; color: var(--color-legacy-body); margin: 0;">No fees or taxes are added. You pay the ticket and food prices shown.</p>
                             @else
-                                <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: #CBD5E1; line-height: 1.6;">
+                                <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: var(--color-legacy-body); line-height: 1.6;">
                                     @if($packagingFeeMinor > 0)
-                                        <li><strong style="color: #FFFFFF;">Packaging fee</strong> (organizer fee): {{ \App\Support\Money::formatMinor($packagingFeeMinor, $currency) }} per order with food</li>
+                                        <li><strong style="color: var(--color-legacy-heading);">Packaging fee</strong> (organizer fee): {{ \App\Support\Money::formatMinor($packagingFeeMinor, $currency) }} per order with food</li>
                                     @endif
                                     @foreach($chargeRules as $rule)
-                                        <li><strong style="color: #FFFFFF;">{{ $rule->label }}</strong> ({{ strtolower($rule->kindLabel()) }}): {{ $rule->describe() }}</li>
+                                        <li><strong style="color: var(--color-legacy-heading);">{{ $rule->label }}</strong> ({{ strtolower($rule->kindLabel()) }}): {{ $rule->describe() }}</li>
                                     @endforeach
                                 </ul>
-                                <p style="font-size: 12px; color: #94A3B8; margin: 6px 0 0;">The exact amount of each fee and tax is shown, line by line, before you confirm your order.</p>
+                                <p style="font-size: 12px; color: var(--color-legacy-muted); margin: 6px 0 0;">The exact amount of each fee and tax is shown, line by line, before you confirm your order.</p>
                             @endif
                         </div>
 
                         <div id="refund-policy">
-                            <h3 style="font-size: 15px; font-weight: 800; color: #FFFFFF; margin: 0 0 6px;">Cancellations and refunds</h3>
+                            <h3 class="eb-text-section-title" style="margin: 0 0 6px;">Cancellations and refunds</h3>
                             @php $refundPolicyNotes = $event->refund_policy_notes ?: $policy?->refund_policy_notes; @endphp
                             @php $refundDeadlineHours = $event->refund_policy_deadline_hours ?? $policy?->refund_policy_deadline_hours; @endphp
                             @php $refundMode = $event->refund_policy_mode ?? $policy?->refund_policy_mode ?? 'manual_full_and_partial'; @endphp
                             @if(trim((string) $refundPolicyNotes) !== '')
-                                <p style="font-size: 13px; color: #CBD5E1; margin: 0; white-space: pre-line;">{{ $refundPolicyNotes }}</p>
+                                <p style="font-size: 13px; color: var(--color-legacy-body); margin: 0; white-space: pre-line;">{{ $refundPolicyNotes }}</p>
                             @else
-                                <p style="font-size: 13px; color: #CBD5E1; margin: 0;">The organizer has not published a refund policy. Contact them before you buy if you may need a refund.</p>
+                                <p style="font-size: 13px; color: var(--color-legacy-body); margin: 0;">The organizer has not published a refund policy. Contact them before you buy if you may need a refund.</p>
                             @endif
                             @if($refundDeadlineHours !== null)
-                                <p style="font-size: 12px; color: #94A3B8; margin: 6px 0 0;">Refund requests close {{ (int) $refundDeadlineHours }} hours before the event starts.</p>
+                                <p style="font-size: 12px; color: var(--color-legacy-muted); margin: 6px 0 0;">Refund requests close {{ (int) $refundDeadlineHours }} hours before the event starts.</p>
                             @endif
-                            <p style="font-size: 12px; color: #CBD5E1; margin: 6px 0 0;">
+                            <p style="font-size: 12px; color: var(--color-legacy-body); margin: 6px 0 0;">
                                 @if($refundMode === 'non_refundable') This event is marked non-refundable.
                                 @elseif($refundMode === 'manual_full_only') Organizers may record full manual refunds for supported payment methods; partial refunds are not offered.
                                 @else Organizers may record full or partial manual refunds for supported payment methods.
                                 @endif
                             </p>
-                            <p style="font-size: 12px; color: #94A3B8; margin: 6px 0 0;">EventBite cannot process provider-backed refunds. A cancellation request or approval is not a completed refund; the organizer must complete any supported manual refund and record its reference.</p>
+                            <p style="font-size: 12px; color: var(--color-legacy-muted); margin: 6px 0 0;">EventBite cannot process provider-backed refunds. A cancellation request or approval is not a completed refund; the organizer must complete any supported manual refund and record its reference.</p>
                             @php $nonRefundableCategories = $event->non_refundable_ticket_categories ?? []; @endphp
                             @if(count($nonRefundableCategories))
-                                <p style="font-size: 12px; color: #94A3B8; margin: 6px 0 0;">Non-refundable ticket types: {{ implode(', ', $nonRefundableCategories) }}.</p>
+                                <p style="font-size: 12px; color: var(--color-legacy-muted); margin: 6px 0 0;">Non-refundable ticket types: {{ implode(', ', $nonRefundableCategories) }}.</p>
                             @endif
-                            <p style="font-size: 12px; color: #94A3B8; margin: 6px 0 0;">
+                            <p style="font-size: 12px; color: var(--color-legacy-muted); margin: 6px 0 0;">
                                 @if(($event->host_cancellation_policy ?? $policy?->host_cancellation_policy) === 'manual_refund_if_supported') If the host cancels, a manual refund may be recorded only for a supported payment method.
                                 @else If the host cancels, contact the organizer; no automatic refund is promised.
                                 @endif
                             </p>
-                            <p style="font-size: 12px; color: #94A3B8; margin: 6px 0 0;">
+                            <p style="font-size: 12px; color: var(--color-legacy-muted); margin: 6px 0 0;">
                                 @if(($event->postponement_policy ?? $policy?->postponement_policy ?? 'tickets_valid_for_new_date') === 'tickets_valid_for_new_date') If postponed or rescheduled, existing tickets remain valid for the new date.
                                 @else If postponed or rescheduled, contact the organizer for next steps.
                                 @endif
                             </p>
-                            <p style="font-size: 12px; color: #94A3B8; margin: 6px 0 0;">
+                            <p style="font-size: 12px; color: var(--color-legacy-muted); margin: 6px 0 0;">
                                 @if(($event->weather_cancellation_policy ?? $policy?->weather_cancellation_policy ?? 'contact_organizer') === 'reschedule_tickets_valid') For weather cancellation, the event will be rescheduled and existing tickets remain valid.
                                 @elseif(($event->weather_cancellation_policy ?? $policy?->weather_cancellation_policy ?? 'contact_organizer') === 'manual_refund_if_supported') For weather cancellation, a manual refund may be recorded only for a supported payment method.
                                 @else For weather cancellation, contact the organizer; no automatic refund is promised.
@@ -829,50 +579,50 @@
                             @php $foodCancelHours = $event->food_order_cancellation_deadline_hours ?? $policy?->food_order_cancellation_deadline_hours; @endphp
                             @php $foodModifyHours = $event->food_order_modification_deadline_hours ?? $policy?->food_order_modification_deadline_hours; @endphp
                             @if($foodCancelHours !== null)
-                                <p style="font-size: 12px; color: #94A3B8; margin: 6px 0 0;">Food cancellation requests close {{ (int) $foodCancelHours }} hours before the event starts.</p>
+                                <p style="font-size: 12px; color: var(--color-legacy-muted); margin: 6px 0 0;">Food cancellation requests close {{ (int) $foodCancelHours }} hours before the event starts.</p>
                             @endif
                             @if($foodModifyHours !== null)
-                                <p style="font-size: 12px; color: #94A3B8; margin: 6px 0 0;">Food orders cannot be modified in EventBite; contact the organizer at least {{ (int) $foodModifyHours }} hours before the event.</p>
+                                <p style="font-size: 12px; color: var(--color-legacy-muted); margin: 6px 0 0;">Food orders cannot be modified in EventBite; contact the organizer at least {{ (int) $foodModifyHours }} hours before the event.</p>
                             @endif
                             @if($foodCancelHours !== null && $refundDeadlineHours !== null)
-                                <p style="font-size: 12px; color: #94A3B8; margin: 6px 0 0;">If multiple cancellation cutoffs apply, the earliest deadline controls.</p>
+                                <p style="font-size: 12px; color: var(--color-legacy-muted); margin: 6px 0 0;">If multiple cancellation cutoffs apply, the earliest deadline controls.</p>
                             @endif
                         </div>
 
                         <div id="food-safety-and-alcohol-policy" style="border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 16px;">
-                            <h3 style="font-size: 15px; font-weight: 800; color: #FFFFFF; margin: 0 0 6px;">Food safety, allergen &amp; alcohol compliance</h3>
-                            <p style="font-size: 12px; color: #CBD5E1; line-height: 1.6; margin: 0;">
+                            <h3 class="eb-text-section-title" style="margin: 0 0 6px;">Food safety, allergen &amp; alcohol compliance</h3>
+                            <p style="font-size: 12px; color: var(--color-legacy-body); line-height: 1.6; margin: 0;">
                                 Event hosts and participating vendors are independently responsible for safe food preparation, proper cooking and holding temperatures, refrigeration, sanitation, allergen identification, and required state, county, and municipal food-service permits and inspections. Guests with severe allergies should confirm cross-contamination precautions directly with the organizer before ordering.
                             </p>
                             @if($event->serves_alcohol)
-                                <p style="font-size: 12px; color: #FCD34D; line-height: 1.6; margin: 8px 0 0; font-weight: 600;">
+                                <p style="font-size: 12px; color: var(--color-legacy-warning); line-height: 1.6; margin: 8px 0 0; font-weight: 600;">
                                     Alcohol Service &amp; Age Restriction Notice: Alcohol is served at this event subject to state and local liquor laws. Valid government-issued photo ID and minimum legal drinking age verification are strictly required at the venue.
                                 </p>
                             @endif
-                            <p style="font-size: 12px; color: #94A3B8; line-height: 1.5; margin: 6px 0 0;">
+                            <p style="font-size: 12px; color: var(--color-legacy-muted); line-height: 1.5; margin: 6px 0 0;">
                                 Purchasing an event ticket does not automatically authorize alcohol consumption, and EventBite does not grant an alcohol licence.
                             </p>
                             @auth
                                 <details id="report-safety-issue" style="margin-top: 10px;" @if($errors->hasAny(['category', 'description', 'occurred_on'])) open @endif>
-                                    <summary style="cursor: pointer; font-size: 12px; font-weight: 700; color: #FCD34D;">Report a safety issue at this event</summary>
+                                    <summary style="cursor: pointer; font-size: 12px; font-weight: 700; color: var(--color-legacy-warning);">Report a safety issue at this event</summary>
                                     <form method="POST" action="{{ route('events.safety-report', $event->id) }}" style="display: grid; gap: 8px; margin-top: 8px;">
                                         @csrf
-                                        <p style="font-size: 12px; color: #CBD5E1; margin: 0;">Your report goes to EventBite's compliance team, not the host. If someone is in danger, call 911.</p>
-                                        <label style="font-size: 12px; color: #E2E8F0;">What kind of issue
+                                        <p style="font-size: 12px; color: var(--color-legacy-body); margin: 0;">Your report goes to EventBite's compliance team, not the host. If someone is in danger, call 911.</p>
+                                        <label style="font-size: 12px; color: var(--color-legacy-error);">What kind of issue
                                             <select name="category" required class="eb-input" style="margin-top: 4px;">
                                                 @foreach(\App\Models\Compliance\ComplianceSafetyReport::CATEGORIES as $value => $label)
                                                     <option value="{{ $value }}" @selected(old('category') === $value)>{{ $label }}</option>
                                                 @endforeach
                                             </select>
                                         </label>
-                                        <label style="font-size: 12px; color: #E2E8F0;">What happened
+                                        <label style="font-size: 12px; color: var(--color-legacy-error);">What happened
                                             <textarea name="description" required minlength="20" maxlength="5000" rows="3" class="eb-input" style="margin-top: 4px;">{{ old('description') }}</textarea>
                                         </label>
-                                        @error('description')<p style="font-size: 12px; color: #FCA5A5; margin: 0;">{{ $message }}</p>@enderror
-                                        <label style="font-size: 12px; color: #E2E8F0;">When it happened (optional)
+                                        @error('description')<p style="font-size: 12px; color: var(--color-legacy-danger); margin: 0;">{{ $message }}</p>@enderror
+                                        <label style="font-size: 12px; color: var(--color-legacy-error);">When it happened (optional)
                                             <input type="date" name="occurred_on" value="{{ old('occurred_on') }}" max="{{ now()->toDateString() }}" class="eb-input" style="margin-top: 4px;">
                                         </label>
-                                        <label style="font-size: 12px; color: #E2E8F0; display: flex; gap: 6px;"><input type="checkbox" name="may_contact" value="1"> EventBite may contact me about this report</label>
+                                        <label style="font-size: 12px; color: var(--color-legacy-error); display: flex; gap: 6px;"><input type="checkbox" name="may_contact" value="1"> EventBite may contact me about this report</label>
                                         <div><button type="submit" class="eb-btn eb-btn-secondary eb-btn-sm">Send report</button></div>
                                     </form>
                                 </details>
@@ -882,13 +632,13 @@
                         @if($eventQr)
                             <div id="event-qr" class="eb-promotional-qr-card" data-qr-type="promotional">
                                 <div class="eb-promotional-qr-well">
-                                    <img src="{{ $eventQr['image'] }}" alt="QR code linking to this event page" width="120" height="120" style="background: #FFFFFF; border-radius: 8px; padding: 6px; display: block;">
+                                    <img src="{{ $eventQr['image'] }}" alt="QR code linking to this event page" width="120" height="120" style="background: var(--color-legacy-heading); border-radius: 8px; padding: 6px; display: block;">
                                 </div>
                                 <div style="min-width: 0; flex: 1;">
                                     <span class="eb-badge eb-badge-info" style="margin-bottom: 6px;">Promotional Share Code · Not an Admission Ticket</span>
-                                    <h3 style="font-size: 15px; font-weight: 800; color: #FFFFFF; margin: 0 0 4px;">Share this event</h3>
-                                    <p style="font-size: 12px; color: #94A3B8; margin: 0 0 4px;">Scan to open this page. This code is for sharing only and is not a ticket.</p>
-                                    <a href="{{ $eventQr['link'] }}" style="font-size: 12px; color: #C7FF45; word-break: break-all;">{{ $eventQr['link'] }}</a>
+                                    <h3 style="font-size: 15px; font-weight: 800; color: var(--color-legacy-heading); margin: 0 0 4px;">Share this event</h3>
+                                    <p style="font-size: 12px; color: var(--color-legacy-muted); margin: 0 0 4px;">Scan to open this page. This code is for sharing only and is not a ticket.</p>
+                                    <a href="{{ $eventQr['link'] }}" style="font-size: 12px; color: var(--color-accent); word-break: break-all;">{{ $eventQr['link'] }}</a>
                                 </div>
                             </div>
                         @endif
@@ -903,6 +653,9 @@
                     @include('events.partials.schedule', ['schedule' => $publicSchedule, 'performers' => $event->performers()->with('activities')->get(), 'headingLevel' => 3])
                 </div>
             @endif
+
+            <!-- Live Event Feed: host-published updates -->
+            @include('event-feed._posts', ['event' => $event])
 
             <!-- Sponsors and vendors, as the host credited and approved them -->
             @php
@@ -930,81 +683,11 @@
                     ->unique(fn ($photo) => $photo['image']->src)->take(9)->values();
             @endphp
             @if($photos->isNotEmpty())
-            <section aria-labelledby="photos-heading">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 12px;">
-                    <h3 id="photos-heading" style="font-size: 16px; font-weight: 800; color: #FFFFFF; margin: 0;">Photos</h3>
-                    <span style="font-size: 11px; color: #94A3B8;">From this listing</span>
-                </div>
-
-                <ul class="gallery-scroll" style="list-style: none; margin: 0; padding: 0;">
-                    @foreach($photos as $photo)
-                        <li class="gallery-item">
-                            <button type="button" class="gallery-open" data-lightbox-src="{{ $photo['image']->src }}" data-lightbox-caption="{{ $photo['caption'] }}{{ $photo['kind'] === 'illustrative' ? ' (illustrative photo)' : '' }}"
-                                aria-label="Open photo {{ $loop->iteration }} of {{ $loop->count }}: {{ $photo['caption'] }}" aria-haspopup="dialog">
-                                {{-- A photo that cannot be loaded is left out rather than shown as a broken tile. --}}
-                                <x-responsive-image :image="$photo['image']" alt="" sizes="220px" onerror="this.closest('.gallery-item').remove()" />
-                            </button>
-                            <div class="gallery-caption">
-                                {{ $photo['caption'] }}
-                                @if($photo['kind'] === 'illustrative')<span class="gallery-tag">Illustrative photo</span>@endif
-                            </div>
-                        </li>
-                    @endforeach
-                </ul>
-                {{-- The photo viewer: a native dialog (focus moves in, Escape closes, focus returns to the photo opened),
-                     with previous/next buttons and the arrow keys, and the caption read out with each photo. --}}
-                <dialog class="eb-lightbox" id="photo-lightbox" aria-labelledby="photo-lightbox-caption">
-                    <figure>
-                        <img id="photo-lightbox-image" alt="" decoding="async">
-                        <figcaption>
-                            <span id="photo-lightbox-caption" aria-live="polite"></span>
-                            <span class="eb-lightbox-nav">
-                                <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-lightbox-step="-1" aria-label="Previous photo">‹</button>
-                                <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-lightbox-step="1" aria-label="Next photo">›</button>
-                                <button type="button" class="eb-btn eb-btn-primary eb-btn-sm" data-lightbox-close>Close</button>
-                            </span>
-                        </figcaption>
-                    </figure>
-                </dialog>
-            </section>
+            @include('events.partials.photos')
             @endif
 
             <!-- 5. Host / Organizer Information -->
-            <div class="card-navy" id="host-information">
-                <div style="display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 14px;">
-                    <div style="display: flex; align-items: center; gap: 14px;">
-                        <div style="width: 48px; height: 48px; border-radius: 14px; background: linear-gradient(135deg, rgba(199, 255, 69, 0.22) 0%, rgba(139, 92, 246, 0.28) 100%); border: 1px solid var(--color-accent-border); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 12px rgba(2, 6, 14, 0.4); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900; color: var(--color-accent);">
-                            {{ mb_substr($event->organizer_name ?: 'EventBite', 0, 1) }}
-                        </div>
-                        <div>
-                            <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-muted); font-weight: 700;">Host Information</div>
-                            <h3 style="font-size: 16px; font-weight: 800; color: #FFFFFF; margin: 2px 0 0;">{{ $event->organizer_name ?? 'EventBite Host' }}</h3>
-                            <div style="font-size: 11px; color: var(--color-text-secondary); font-weight: 600;">Event organizer</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div style="display: flex; flex-wrap: wrap; gap: 10px;">
-                    @if(!empty($event->organizer_phone))
-                        <a href="tel:{{ $event->organizer_phone }}" class="btn-glass" style="font-size: 12px; padding: 6px 14px;">
-                            <span>📞</span>
-                            <span>{{ $event->organizer_phone }}</span>
-                        </a>
-                    @endif
-                    @if(!empty($event->organizer_whatsapp))
-                        <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $event->organizer_whatsapp) }}" target="_blank" rel="noopener" class="btn-glass" style="font-size: 12px; padding: 6px 14px; color: #34D399;">
-                            <span>💬</span>
-                            <span>WhatsApp Host</span>
-                        </a>
-                    @endif
-                    @if(!empty($event->organizer_email))
-                        <a href="mailto:{{ $event->organizer_email }}" class="btn-glass" style="font-size: 12px; padding: 6px 14px;">
-                            <span>✉️</span>
-                            <span>{{ $event->organizer_email }}</span>
-                        </a>
-                    @endif
-                </div>
-            </div>
+            @include('events.partials.host-info')
 
             <!-- 6. Cancellation & Refund Information Overview -->
             @php
@@ -1016,10 +699,10 @@
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 10px;">
                     <div>
                         <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-muted); font-weight: 700;">Policy Summary</div>
-                        <h3 style="font-size: 16px; font-weight: 800; color: #FFFFFF; margin: 2px 0 0;">Cancellation &amp; Refund Information</h3>
+                        <h3 style="font-size: 16px; font-weight: 800; color: var(--color-legacy-heading); margin: 2px 0 0;">Cancellation &amp; Refund Information</h3>
                     </div>
-                    <button type="button" onclick="switchSection('details'); document.getElementById('refund-policy')?.scrollIntoView({behavior:'smooth'});" class="btn-glass" style="font-size: 11px; padding: 5px 12px;">
-                        Full policy details &rarr;
+                    <button type="button" data-csp-click="switchToRefunds" class="btn-glass" style="font-size: 11px; padding: 5px 12px;">
+                        Full policy details
                     </button>
                 </div>
                 <p style="font-size: 13px; color: var(--color-text-secondary); line-height: 1.55; margin: 0;">
@@ -1048,7 +731,7 @@
             <div class="card-navy" style="box-shadow: var(--shadow-elevated); border-color: var(--color-border-strong); border-top-color: rgba(255, 255, 255, 0.16);">
                 <div style="margin-bottom: 14px;">
                     @if($fromPriceText)
-                        <div style="font-size: 28px; font-weight: 900; color: #FFFFFF; font-variant-numeric: tabular-nums; letter-spacing: -0.02em;">{{ $fromPriceText }}</div>
+                        <div style="font-size: 28px; font-weight: 900; color: var(--color-legacy-heading); font-variant-numeric: tabular-nums; letter-spacing: -0.02em;">{{ $fromPriceText }}</div>
                         <div style="font-size: 11px; color: var(--color-text-secondary); font-weight: 700;">Ticket prices; fees and taxes are shown before you pay</div>
                     @endif
                     @php $tone = ['success' => 'eb-badge-success', 'danger' => 'eb-badge-error', 'warning' => 'eb-badge-warning'][$availability['tone']] ?? 'eb-badge-info'; @endphp
@@ -1071,18 +754,23 @@
 
                 @if($canOrder)
                     @auth
-                        <a href="{{ route('checkout.tickets', $event) }}" class="btn-gradient-purchase" id="btn-blade-purchase-tickets">
+                        <a href="{{ route('checkout.tickets', $event) }}" class="btn-gradient-purchase" id="btn-blade-purchase-tickets"
+                           data-track="checkout_step" data-step="start">
                             <span>{{ collect($tiers)->contains('on_sale', true) ? 'Get tickets' : 'Order food' }}</span>
-                            <span aria-hidden="true">&rarr;</span>
+                            <x-icon name="arrow-right" size="sm" />
                         </a>
                     @else
-                        <a href="{{ route('login') }}" class="btn-gradient-purchase" id="btn-blade-signin-purchase">
-                            <span>Sign in to get tickets</span>
-                            <span aria-hidden="true">&rarr;</span>
+                        <a href="{{ route('guest.checkout.show', $event) }}" class="btn-gradient-purchase" id="btn-blade-signin-purchase"
+                           data-track="checkout_step" data-step="start">
+                            <span>Check out as a guest</span>
+                            <x-icon name="arrow-right" size="sm" />
                         </a>
+                        <p style="font-size: 12px; color: var(--color-text-secondary); text-align: center; margin: 8px 0 0;">
+                            No account needed · <a href="{{ route('login') }}" style="color: var(--color-accent); font-weight: 700;">Sign in</a> for the full checkout
+                        </p>
                     @endauth
                 @else
-                    <p style="font-size: 13px; color: #CBD5E1; margin: 0;">{{ $availability['label'] }}. Tickets can't be bought right now.</p>
+                    <p style="font-size: 13px; color: var(--color-legacy-body); margin: 0;">{{ $availability['label'] }}. Tickets can't be bought right now.</p>
                 @endif
 
                 @auth
@@ -1098,64 +786,121 @@
 
                 <!-- Jump to Food Ordering -->
                 @if($menu->isNotEmpty())
-                    <button type="button" onclick="switchSection('food')" class="btn-glass" style="width: 100%; justify-content: center; margin-top: 10px; padding: 11px 16px; border-radius: 12px; font-size: 13px;">
-                        <span>🍲</span>
+                    <button type="button" data-csp-click="switchSection" data-csp-args='["food"]' class="btn-glass" style="width: 100%; justify-content: center; margin-top: 10px; padding: 11px 16px; border-radius: 12px; font-size: 13px;">
+                        <x-icon name="utensils" size="sm" />
                         <span>View the menu ({{ $menu->count() }})</span>
                     </button>
                 @endif
 
                 <div style="margin-top: 14px; font-size: 11px; color: var(--color-text-secondary); text-align: center; line-height: 1.4;">
-                    Your ticket QR code appears in My tickets once your payment is confirmed. <a href="#payment-methods" onclick="switchSection('details')" style="color: var(--color-accent); font-weight: 700;">Payment, fees and refunds</a>
+                    Your ticket QR code appears in My tickets once your payment is confirmed. <a href="#payment-methods" data-csp-click="switchSection" data-csp-args='["details"]' style="color: var(--color-accent); font-weight: 700;">Payment, fees and refunds</a>
                 </div>
             </div>
         </div>
     </div>
 
+    {{-- Reviews: aggregate + latest visible reviews + post-purchase review form --}}
+    @include('events.partials.reviews')
+
+    {{-- Related events: same category or city first (ordered in the controller), soonest upcoming. --}}
+    @if(($relatedEvents ?? collect())->isNotEmpty())
+        <section class="eb-related-events" aria-labelledby="related-events-heading">
+            <div class="eb-home-section-head">
+                <h2 id="related-events-heading" class="eb-text-section-title eb-m-0">You may also like</h2>
+                <a class="eb-text-label" href="{{ route('events.index') }}">Browse all events →</a>
+            </div>
+            <div class="eb-grid-4">
+                @foreach($relatedEvents as $related)
+                    <x-event-card :event="$related" :heading-level="3" />
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     {{-- Phones: the price and the way to buy stay in reach above the bottom navigation, wherever the reader is --}}
     @if($canOrder)
         <div class="eb-buy-bar" role="region" aria-label="Buy tickets">
             <div style="min-width: 0;">
-                @if($fromPriceText)<strong style="display: block; font-size: 1rem; color: #F8FAFC;">{{ $fromPriceText }}</strong>@endif
-                <span style="font-size: 0.75rem; color: #A8B6C8;">{{ $availability['label'] }}</span>
+                @if($fromPriceText)<strong style="display: block; font-size: 1rem; color: var(--color-text-primary);">{{ $fromPriceText }}</strong>@endif
+                <span style="font-size: 0.75rem; color: var(--color-text-secondary);">{{ $availability['label'] }}</span>
             </div>
             @auth
-                <a href="{{ route('checkout.tickets', $event) }}" class="eb-btn eb-btn-primary">{{ collect($tiers)->contains('on_sale', true) ? 'Get tickets' : 'Order food' }}</a>
+                <a href="{{ route('checkout.tickets', $event) }}" class="eb-btn eb-btn-primary" data-track="checkout_step" data-step="start">{{ collect($tiers)->contains('on_sale', true) ? 'Get tickets' : 'Order food' }}</a>
             @else
-                <a href="{{ route('login') }}" class="eb-btn eb-btn-primary">Sign in to buy</a>
+                <a href="{{ route('guest.checkout.show', $event) }}" class="eb-btn eb-btn-primary" data-track="checkout_step" data-step="start">Buy as guest</a>
             @endauth
         </div>
     @endif
 </div>
 
-<style>
-    .eb-buy-bar { display: none; }
-    @media (max-width: 1023px) {
-        .eb-buy-bar {
-            display: flex; align-items: center; justify-content: space-between; gap: 12px;
-            position: fixed; left: 0; right: 0; bottom: var(--layout-bottom-nav-height); z-index: 55;
-            padding: 10px 16px; background: rgba(11, 25, 43, 0.96); border-top: 1px solid var(--color-border);
-            backdrop-filter: blur(10px);
-        }
-        .eb-buy-bar .eb-btn { min-height: 44px; flex-shrink: 0; }
-        .event-detail-root { padding-bottom: calc(5rem + 72px); }
-    }
-</style>
+    {{-- Sticky purchase-bar styles live in public/css/07-page-specific.css. --}}
 
-<script>
-    // Tab switching logic: swaps the active section content
-    function switchSection(tabName) {
-        document.querySelectorAll('.section-tab-btn').forEach(btn => btn.classList.remove('active'));
-        document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active'));
+<script nonce="{{ $cspNonce ?? '' }}">
+    // Tab switching logic: swaps the active section content and keeps ARIA tab
+    // state (aria-selected, tabindex, hidden) in sync for assistive technology.
+    function switchSection(tabName, moveFocus) {
+        document.querySelectorAll('.section-tab-btn').forEach(btn => {
+            btn.classList.remove('active');
+            btn.setAttribute('aria-selected', 'false');
+            btn.setAttribute('tabindex', '-1');
+        });
+        document.querySelectorAll('.tab-pane').forEach(pane => {
+            pane.classList.remove('active');
+            pane.hidden = true;
+        });
 
         const targetBtn = document.getElementById('tab-' + tabName + '-btn');
         const targetPane = document.getElementById('pane-' + tabName);
 
-        if (targetBtn) targetBtn.classList.add('active');
-        if (targetPane) targetPane.classList.add('active');
+        if (targetBtn) {
+            targetBtn.classList.add('active');
+            targetBtn.setAttribute('aria-selected', 'true');
+            targetBtn.setAttribute('tabindex', '0');
+        }
+        if (targetPane) {
+            targetPane.classList.add('active');
+            targetPane.hidden = false;
+            if (moveFocus) { targetPane.focus(); }
+        }
     }
+
+    function switchToRefunds() {
+        switchSection('details');
+        const el = document.getElementById('refund-policy');
+        if (el && el.scrollIntoView) { el.scrollIntoView({ behavior: 'smooth' }); }
+    }
+
+    // WAI-ARIA tabs keyboard pattern: Arrow keys / Home / End move between tabs.
+    (function () {
+        const tablist = document.getElementById('event-section-tabs');
+        if (!tablist) { return; }
+        tablist.addEventListener('keydown', function (event) {
+            const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+            const index = tabs.indexOf(document.activeElement);
+            if (index === -1) { return; }
+            let next = null;
+            if (event.key === 'ArrowRight') { next = tabs[(index + 1) % tabs.length]; }
+            else if (event.key === 'ArrowLeft') { next = tabs[(index - 1 + tabs.length) % tabs.length]; }
+            else if (event.key === 'Home') { next = tabs[0]; }
+            else if (event.key === 'End') { next = tabs[tabs.length - 1]; }
+            if (!next) { return; }
+            event.preventDefault();
+            const name = next.id.replace('tab-', '').replace('-btn', '');
+            switchSection(name, true);
+            next.focus();
+        });
+    })();
 
 
     // Share Event
+    function copyEventLink() {
+        navigator.clipboard.writeText(window.location.href).then(function () {
+            showDetailToast('Event link copied to clipboard!');
+        }).catch(function () {
+            showDetailToast('Copy failed — long-press the address bar to copy the link.');
+        });
+    }
+
     function shareCurrentEvent() {
         if (navigator.share) {
             navigator.share({

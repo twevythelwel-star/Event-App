@@ -36,7 +36,7 @@ class LegalPageController extends Controller
         abort_if($shown === null, 404);
 
         $related = [];
-        if (!empty($page['related_host_acknowledgements'])) {
+        if (! empty($page['related_host_acknowledgements'])) {
             $related['Host responsibility acknowledgements'] = collect($catalog->group('host'))->filter(fn ($s) => $s['mandatory'])
                 ->map(fn ($s) => ['title' => $s['title'], 'text' => $s['description'], 'version' => $s['version']])->values()->all();
             $related['Event Compliance declarations (confirmed for each event)'] = collect(EventComplianceService::POLICY_NAMES)

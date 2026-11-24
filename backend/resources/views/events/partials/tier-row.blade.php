@@ -139,6 +139,6 @@
         </div>
     </div>
     <div style="text-align: right;">
-        <button type="button" class="eb-btn eb-btn-ghost eb-btn-sm" data-remove-tier>Remove ticket type</button>
+        <button type="button" class="eb-btn eb-btn-ghost eb-btn-sm" data-remove-tier data-confirm="Remove this ticket type? Tickets already sold are not affected, but no more will be sold.">Remove ticket type</button>
     </div>
 </fieldset>

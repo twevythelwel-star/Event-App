@@ -17,7 +17,7 @@ class EnsureAccountType
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'error' => 'Unauthenticated',
                 'message' => 'Authentication required to access this resource.',
@@ -47,7 +47,7 @@ class EnsureAccountType
             }
         }
 
-        if (!$authorized) {
+        if (! $authorized) {
             return response()->json([
                 'error' => 'Forbidden',
                 'message' => 'You do not have the required role permissions to access this area.',

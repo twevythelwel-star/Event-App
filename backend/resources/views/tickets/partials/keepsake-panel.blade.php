@@ -10,7 +10,7 @@
 @endphp
 <div class="eb-keepsake-panel">
     <span class="eb-keepsake-stamp">Keepsake</span>
-    <p class="eb-text-supporting" style="margin: 0;">
+    <p class="eb-text-supporting eb-m-0">
         This event is over. Your ticket stays here to remember it by. It is <strong>not valid for admission</strong>, and showing it at a gate will not admit anyone.
     </p>
     <dl class="eb-keepsake-facts">
@@ -31,7 +31,7 @@
             data-accent2="{{ $theme->accent2 }}"
             data-art="{{ $shareCover->src }}"
             data-illustrative="{{ $shareCover->label ?? '' }}"
-            data-logo="{{ asset('images/brand/eventbite-logo-600.png') }}"
+            data-logo="{{ asset('images/branding/logos/eventbite-logo-mark-256.png') }}"
             data-filename="{{ \Illuminate\Support\Str::slug((string) $event->title) ?: 'event' }}-keepsake.png">
         <x-icon name="sparkles" size="sm" /> <span data-confirm-label>Share keepsake image</span>
     </button>

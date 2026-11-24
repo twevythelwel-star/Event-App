@@ -13,7 +13,7 @@
 @endphp
 <div class="eb-stack eb-legal" style="gap: var(--layout-section-gap); max-width: 900px;">
     <x-page-header :title="$state->name . ': compliance information'" description="Government agencies responsible for food and alcohol, and the requirements EventBite has recorded." />
-    <p style="margin: 0;"><a href="{{ route('legal.jurisdictions') }}">All states</a></p>
+    <p class="eb-m-0"><a href="{{ route('legal.jurisdictions') }}">All states</a></p>
     @include('legal._notice')
 
     <section class="eb-card" style="padding: 1.25rem 1.5rem;" aria-labelledby="agencies-title">
@@ -28,7 +28,7 @@
                 @if($authority->website_url)<div><a href="{{ $authority->website_url }}" rel="noopener noreferrer" target="_blank">{{ $authority->website_url }}</a></div>@endif
             </div>
         @empty
-            <p style="margin: 0;">No agencies recorded yet. Contact the state's health department and alcohol control agency.</p>
+            <p class="eb-m-0">No agencies recorded yet. Contact the state's health department and alcohol control agency.</p>
         @endforelse
     </section>
 
@@ -60,6 +60,6 @@
         </section>
     @endif
 
-    <p class="eb-help-text" style="margin: 0;">Counties and cities often have their own requirements. Contact the county health department and city clerk where your event takes place.</p>
+    <p class="eb-help-text eb-m-0">Counties and cities often have their own requirements. Contact the county health department and city clerk where your event takes place.</p>
 </div>
 @endsection

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Compliance\CompliancePolicyVersion;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -25,7 +26,7 @@ class PolicyAcceptance extends Model
         static::creating(function (self $acceptance) {
             if ($acceptance->policy_version_id === null && $acceptance->policy_name && $acceptance->policy_version) {
                 try {
-                    $acceptance->policy_version_id = \App\Models\Compliance\CompliancePolicyVersion::where('policy_name', $acceptance->policy_name)
+                    $acceptance->policy_version_id = CompliancePolicyVersion::where('policy_name', $acceptance->policy_name)
                         ->where('version', $acceptance->policy_version)->value('id');
                 } catch (\Throwable) {
                     // Table not migrated (isolated runner): leave it unlinked.
@@ -38,7 +39,7 @@ class PolicyAcceptance extends Model
 
     public function policyVersion(): BelongsTo
     {
-        return $this->belongsTo(\App\Models\Compliance\CompliancePolicyVersion::class, 'policy_version_id');
+        return $this->belongsTo(CompliancePolicyVersion::class, 'policy_version_id');
     }
 
     protected $fillable = [
@@ -65,4 +66,3 @@ class PolicyAcceptance extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 }
-

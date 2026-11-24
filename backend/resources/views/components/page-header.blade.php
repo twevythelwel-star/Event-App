@@ -25,7 +25,7 @@
             </nav>
         @endif
         <div class="eb-cluster">
-            <h1 class="eb-text-page-title" style="margin: 0;">{{ $title }}</h1>
+            <h1 class="eb-text-page-title eb-m-0">{{ $title }}</h1>
             @if($badge)<span class="eb-badge eb-badge-purple">{{ $badge }}</span>@endif
         </div>
         @if($description)

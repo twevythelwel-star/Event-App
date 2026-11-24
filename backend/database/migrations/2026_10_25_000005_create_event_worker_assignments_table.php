@@ -13,7 +13,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasTable('event_worker_assignments')) {
+        if (! Schema::hasTable('event_worker_assignments')) {
             Schema::create('event_worker_assignments', function (Blueprint $table) {
                 $table->id();
                 $table->foreignUuid('organizer_id')->constrained('organizers')->cascadeOnDelete();

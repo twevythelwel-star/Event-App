@@ -222,6 +222,7 @@
 
         <!-- Header -->
         <div class="auth-header">
+            <x-brand-logo variant="icon" class="auth-brand-icon" style="margin-bottom:0.9rem" />
             <span class="auth-brand-badge">
                 <span>🔐</span>
                 <span>Account Recovery</span>

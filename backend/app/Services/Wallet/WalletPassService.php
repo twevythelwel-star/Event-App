@@ -34,7 +34,7 @@ final class WalletPassService
     /** Why this holder can't add the ticket to Wallet now, or null when they can. */
     public function refusal(Order $order, User $user): ?string
     {
-        if (!$this->config->enabled()) {
+        if (! $this->config->enabled()) {
             return 'Apple Wallet passes aren’t available yet.';
         }
         if ($order->user_id !== null && (int) $order->user_id !== (int) $user->id) {
@@ -79,6 +79,13 @@ final class WalletPassService
                 $pass->forceFill(['voided_at' => now(), 'void_reason' => 'transferred']);
             }
             $this->modified($pass);
+        }
+
+        // Keep Google Wallet objects in step too (void on refund/revoke, refresh on transfer).
+        try {
+            app(GoogleWalletService::class)->syncOrder($order);
+        } catch (\Throwable) {
+            // Google Wallet sync is best-effort; never break the order update.
         }
     }
 

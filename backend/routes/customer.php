@@ -1,12 +1,46 @@
 <?php
 
+use App\Http\Controllers\AppleWalletController;
+use App\Http\Controllers\CalendarFeedController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\EventReviewController;
+use App\Http\Controllers\GoogleWalletController;
+use App\Http\Controllers\GuestCheckoutController;
+use App\Http\Controllers\GuestOrderController;
+use App\Http\Controllers\RefundRequestController;
+use App\Http\Controllers\TicketCalendarController;
+use App\Http\Controllers\TicketCollectionController;
+use App\Http\Controllers\TicketTransferController;
+use App\Http\Controllers\WalletController;
 use Illuminate\Support\Facades\Route;
 
 /*
 | Customer ordering flow (Blade): tickets → food → checkout → digital ticket.
 | Signed-in, active accounts only; the controller checks event state and order ownership.
 */
+// Guest checkout: no account needed; a private hashed-token tracking link replaces "My tickets".
+Route::prefix('events/{event}/order/guest')->name('guest.checkout.')->group(function () {
+    Route::get('/', [GuestCheckoutController::class, 'show'])->name('show')->middleware('throttle:60,1');
+    Route::post('/', [GuestCheckoutController::class, 'save'])->name('save')->middleware('throttle:30,1');
+    Route::get('/review', [GuestCheckoutController::class, 'review'])->name('review')->middleware('throttle:60,1');
+    Route::post('/review/code', [GuestCheckoutController::class, 'applyCode'])->name('code.apply')->middleware('throttle:20,1');
+    Route::delete('/review/code', [GuestCheckoutController::class, 'removeCode'])->name('code.remove')->middleware('throttle:20,1');
+    Route::post('/place', [GuestCheckoutController::class, 'place'])->name('place')->middleware('throttle:30,1');
+});
+
+Route::prefix('guest/orders/{order}/{token}')->name('guest.orders.')->group(function () {
+    Route::get('/', [GuestOrderController::class, 'show'])->name('show')->middleware('throttle:60,1');
+    Route::get('/ticket', [GuestOrderController::class, 'ticket'])->name('ticket')->middleware('throttle:60,1');
+    Route::post('/cancel', [GuestOrderController::class, 'cancel'])->name('cancel')->middleware('throttle:10,1');
+    Route::post('/payment-reference', [GuestOrderController::class, 'submitReference'])->name('payment-reference')->middleware('throttle:10,1');
+    // Guest refund requests: token-gated like every other guest order action.
+    Route::get('/refund-request', [GuestOrderController::class, 'refundRequest'])->name('refund-request')->middleware('throttle:30,1');
+    Route::post('/refund-request', [GuestOrderController::class, 'storeRefundRequest'])->name('refund-request.store')->middleware('throttle:10,1');
+    // Guest card payment via Stripe PaymentIntent (token-gated; Stripe confirms, never the browser alone).
+    Route::get('/pay/card', [GuestOrderController::class, 'payCard'])->name('pay')->middleware('throttle:30,1');
+    Route::get('/payment-status', [GuestOrderController::class, 'paymentStatus'])->name('payment-status')->middleware('throttle:120,1');
+});
+
 Route::middleware(['auth', 'active'])->group(function () {
     Route::prefix('events/{event}/order')->name('checkout.')->group(function () {
         Route::get('/tickets', [CheckoutController::class, 'tickets'])->name('tickets');
@@ -18,19 +52,35 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::delete('/checkout/code', [CheckoutController::class, 'removeCode'])->name('code.remove');
         Route::post('/waitlist', [CheckoutController::class, 'joinWaitlist'])->name('waitlist.join')->middleware('throttle:20,1');
         Route::delete('/waitlist/{entryId}', [CheckoutController::class, 'leaveWaitlist'])->name('waitlist.leave');
-        Route::post('/checkout', [CheckoutController::class, 'place'])->name('place')->middleware('throttle:15,1');
+        Route::post('/checkout', [CheckoutController::class, 'place'])->name('place')->middleware('throttle:30,1');
     });
 
-    Route::get('/my-tickets', [\App\Http\Controllers\TicketCollectionController::class, 'index'])->name('tickets.collection');
+    // Post-purchase event reviews: one per customer per event, editable/removable by its author.
+    Route::post('/events/{event}/review', [EventReviewController::class, 'store'])->name('events.review.store')->middleware('throttle:20,1');
+    Route::delete('/events/{event}/review', [EventReviewController::class, 'destroy'])->name('events.review.destroy')->middleware('throttle:20,1');
+
+    Route::get('/my-tickets', [TicketCollectionController::class, 'index'])->name('tickets.collection');
+    // Universal Wallet: tickets, food orders, receipts, rewards, waitlist and past events in one place.
+    Route::get('/wallet', [WalletController::class, 'index'])->name('wallet.index');
+    Route::get('/calendar/my-events.ics', [CalendarFeedController::class, 'mine'])->name('calendar.mine')->middleware('throttle:30,1');
     Route::get('/tickets/{order}', [CheckoutController::class, 'ticket'])->name('tickets.show');
-    Route::get('/tickets/{order}/wallet.pkpass', [\App\Http\Controllers\AppleWalletController::class, 'download'])->name('tickets.wallet')->middleware('throttle:20,1');
-    Route::get('/tickets/{order}/calendar.ics', [\App\Http\Controllers\TicketCalendarController::class, 'show'])->name('tickets.calendar')->middleware('throttle:30,1');
+    // Card payment (Stripe PaymentIntent) and its poll endpoint; wallet passes next.
+    Route::get('/tickets/{order}/pay/card', [CheckoutController::class, 'payCard'])->name('tickets.pay-card');
+    Route::get('/tickets/{order}/payment-status', [CheckoutController::class, 'paymentStatus'])->name('tickets.payment-status')->middleware('throttle:120,1');
+    Route::get('/tickets/{order}/wallet.pkpass', [AppleWalletController::class, 'download'])->name('tickets.wallet')->middleware('throttle:20,1');
+    Route::get('/tickets/{order}/wallet/google', [GoogleWalletController::class, 'saveUrl'])->name('tickets.wallet.google')->middleware('throttle:20,1');
+    Route::get('/tickets/{order}/calendar.ics', [TicketCalendarController::class, 'show'])->name('tickets.calendar')->middleware('throttle:30,1');
+    // Customer refund requests: request form, status list, withdraw.
+    Route::get('/tickets/{order}/refund-request', [RefundRequestController::class, 'create'])->name('tickets.refund-request');
+    Route::post('/tickets/{order}/refund-request', [RefundRequestController::class, 'store'])->name('tickets.refund-request.store')->middleware('throttle:10,1');
+    Route::get('/refund-requests', [RefundRequestController::class, 'index'])->name('refund-requests.index');
+    Route::post('/refund-requests/{refundRequest}/cancel', [RefundRequestController::class, 'cancel'])->name('refund-requests.cancel')->middleware('throttle:10,1');
     Route::post('/tickets/{order}/reissue', [CheckoutController::class, 'reissueTicket'])->name('tickets.reissue')->middleware('throttle:10,1');
     Route::post('/tickets/{order}/revoke', [CheckoutController::class, 'revokeTicket'])->name('tickets.revoke')->middleware('throttle:10,1');
-    Route::post('/tickets/{order}/transfer', [\App\Http\Controllers\TicketTransferController::class, 'start'])->name('tickets.transfer.start')->middleware('throttle:10,1');
-    Route::post('/ticket-transfers/{transferId}/cancel', [\App\Http\Controllers\TicketTransferController::class, 'cancel'])->name('tickets.transfer.cancel');
-    Route::get('/ticket-transfers/accept/{token}', [\App\Http\Controllers\TicketTransferController::class, 'show'])->name('tickets.transfer.accept');
-    Route::post('/ticket-transfers/accept/{token}', [\App\Http\Controllers\TicketTransferController::class, 'accept'])->name('tickets.transfer.confirm')->middleware('throttle:10,1');
+    Route::post('/tickets/{order}/transfer', [TicketTransferController::class, 'start'])->name('tickets.transfer.start')->middleware('throttle:10,1');
+    Route::post('/ticket-transfers/{transferId}/cancel', [TicketTransferController::class, 'cancel'])->name('tickets.transfer.cancel');
+    Route::get('/ticket-transfers/accept/{token}', [TicketTransferController::class, 'show'])->name('tickets.transfer.accept');
+    Route::post('/ticket-transfers/accept/{token}', [TicketTransferController::class, 'accept'])->name('tickets.transfer.confirm')->middleware('throttle:10,1');
     Route::post('/tickets/{order}/payment-reference', [CheckoutController::class, 'submitReference'])
         ->name('tickets.payment-reference')->middleware('throttle:10,1');
 });

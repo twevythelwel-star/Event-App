@@ -10,6 +10,7 @@ use App\Support\AdminAuthorization as Admin;
 class RevokePublicationOverrideRequest extends ComplianceReasonRequest
 {
     protected string $field = 'revoke_reason';
+
     protected int $min = 5;
 
     public function authorize(): bool

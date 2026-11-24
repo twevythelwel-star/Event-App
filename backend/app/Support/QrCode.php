@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use chillerlan\QRCode\Common\EccLevel;
+use chillerlan\QRCode\QROptions;
+
 /**
  * Minimal QR Code encoder (byte mode, error correction level L, mask 0), ported from
  * src/lib/qrCodeMatrix.ts so the Blade ticket shows the same code as the React app.
@@ -28,6 +31,7 @@ final class QrCode
     private const FORMAT_BITS = [1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 0, 0];
 
     private static array $exp = [];
+
     private static array $log = [];
 
     /** @return list<list<bool>> true = dark module */
@@ -159,7 +163,7 @@ final class QrCode
                     }
                 }
             }
-            $upward = !$upward;
+            $upward = ! $upward;
         }
 
         return array_map(fn (array $row) => array_map(fn ($cell) => (bool) $cell, $row), $m);
@@ -174,8 +178,8 @@ final class QrCode
      */
     public static function svg(string $text, int $pixels = 220, string $label = 'Ticket QR code'): string
     {
-        $matrix = (new \chillerlan\QRCode\QRCode(new \chillerlan\QRCode\QROptions([
-            'eccLevel' => \chillerlan\QRCode\Common\EccLevel::Q,
+        $matrix = (new \chillerlan\QRCode\QRCode(new QROptions([
+            'eccLevel' => EccLevel::Q,
             'addQuietzone' => true,
             'quietzoneSize' => 4,
         ])))->addByteSegment($text)->getQRMatrix();
@@ -185,7 +189,7 @@ final class QrCode
         for ($y = 0; $y < $size; $y++) {
             for ($x = 0; $x < $size; $x++) {
                 if ($matrix->check($x, $y)) {
-                    $path .= 'M' . $x . ' ' . $y . 'h1v1h-1z';
+                    $path .= 'M'.$x.' '.$y.'h1v1h-1z';
                 }
             }
         }

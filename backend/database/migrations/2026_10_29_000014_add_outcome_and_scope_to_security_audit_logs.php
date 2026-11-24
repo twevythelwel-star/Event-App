@@ -13,13 +13,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('security_audit_logs', function (Blueprint $table) {
-            if (!Schema::hasColumn('security_audit_logs', 'outcome')) {
+            if (! Schema::hasColumn('security_audit_logs', 'outcome')) {
                 $table->string('outcome', 16)->default('success')->after('details'); // success, denied, failed
             }
-            if (!Schema::hasColumn('security_audit_logs', 'organizer_id')) {
+            if (! Schema::hasColumn('security_audit_logs', 'organizer_id')) {
                 $table->string('organizer_id', 36)->nullable()->after('outcome')->index();
             }
-            if (!Schema::hasColumn('security_audit_logs', 'event_id')) {
+            if (! Schema::hasColumn('security_audit_logs', 'event_id')) {
                 $table->string('event_id', 36)->nullable()->after('organizer_id')->index();
             }
         });

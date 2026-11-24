@@ -14,8 +14,8 @@ use App\Support\Money;
 final class OrderTotals
 {
     /**
-     * @param list<array{line_total_minor: int}> $lines
-     * @param list<array{kind: string, amount_minor: int}> $charges
+     * @param  list<array{line_total_minor: int}>  $lines
+     * @param  list<array{kind: string, amount_minor: int}>  $charges
      */
     public function __construct(
         public readonly string $currency,
@@ -25,12 +25,11 @@ final class OrderTotals
         public readonly int $hostFeeMinor,
         public readonly int $taxMinor,
         public readonly array $charges,
-    ) {
-    }
+    ) {}
 
     /**
-     * @param list<array{line_total_minor: int}> $lines
-     * @param list<array{kind: string, amount_minor: int}> $charges
+     * @param  list<array{line_total_minor: int}>  $lines
+     * @param  list<array{kind: string, amount_minor: int}>  $charges
      */
     public static function from(string $currency, array $lines, array $charges): self
     {

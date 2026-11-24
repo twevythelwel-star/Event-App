@@ -11,6 +11,7 @@ class NotificationWebhookSignatureTest extends TestCase
     use RefreshDatabase;
 
     private const TWILIO_TOKEN = 'test-twilio-auth-token';
+
     private const MAILGUN_KEY = 'test-mailgun-signing-key';
 
     protected function setUp(): void
@@ -28,7 +29,7 @@ class NotificationWebhookSignatureTest extends TestCase
     private function makeLog(string $providerMessageId): NotificationLog
     {
         return NotificationLog::create([
-            'idempotency_key' => 'idem-' . $providerMessageId,
+            'idempotency_key' => 'idem-'.$providerMessageId,
             'customer_name' => 'Test Guest',
             'recipient' => '+18765550000',
             'channel' => 'sms',
@@ -45,7 +46,7 @@ class NotificationWebhookSignatureTest extends TestCase
         ksort($params, SORT_STRING);
         $payload = $url;
         foreach ($params as $key => $value) {
-            $payload .= $key . $value;
+            $payload .= $key.$value;
         }
 
         return base64_encode(hash_hmac('sha1', $payload, $token, true));
@@ -101,7 +102,7 @@ class NotificationWebhookSignatureTest extends TestCase
         return [
             'timestamp' => (string) $timestamp,
             'token' => $token,
-            'signature' => hash_hmac('sha256', $timestamp . $token, $key),
+            'signature' => hash_hmac('sha256', $timestamp.$token, $key),
         ];
     }
 
@@ -142,10 +143,10 @@ class NotificationWebhookSignatureTest extends TestCase
         $payload = ['MessageID' => 'pm-1', 'RecordType' => 'Delivery'];
 
         $this->postJson('/api/webhooks/email', $payload)->assertForbidden();
-        $this->postJson('/api/webhooks/email', $payload, ['Authorization' => 'Basic ' . base64_encode('postmark:wrong')])
+        $this->postJson('/api/webhooks/email', $payload, ['Authorization' => 'Basic '.base64_encode('postmark:wrong')])
             ->assertForbidden();
 
-        $this->postJson('/api/webhooks/email', $payload, ['Authorization' => 'Basic ' . base64_encode('postmark:hook-secret')])
+        $this->postJson('/api/webhooks/email', $payload, ['Authorization' => 'Basic '.base64_encode('postmark:hook-secret')])
             ->assertOk();
 
         $this->assertSame('delivered', $log->fresh()->status);

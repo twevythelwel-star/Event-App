@@ -3,10 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Event;
-use App\Models\NotificationLog;
 use App\Models\Order;
 use App\Models\Organizer;
 use App\Models\User;
+use App\Services\OrderPlacementException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -19,6 +19,7 @@ class TicketTokenLifecycleTest extends TestCase
     use RefreshDatabase;
 
     private Event $event;
+
     private User $owner;
 
     protected function setUp(): void
@@ -110,7 +111,7 @@ class TicketTokenLifecycleTest extends TestCase
         $order = $this->paidOrder();
         $order->forceFill(['checked_in_at' => now()])->save();
 
-        $this->expectException(\App\Services\OrderPlacementException::class);
+        $this->expectException(OrderPlacementException::class);
         $order->reissueTicketToken($this->owner, 'too late');
     }
 

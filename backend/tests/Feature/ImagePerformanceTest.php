@@ -57,16 +57,16 @@ class ImagePerformanceTest extends TestCase
 
     public function test_cache_headers_let_a_cdn_keep_public_images_and_never_private_ones(): void
     {
-        $this->actingAs($this->host())->post('/api/v1/host/events/' . self::EVENT . '/flyer',
+        $this->actingAs($this->host())->post('/api/v1/host/events/'.self::EVENT.'/flyer',
             ['flyer' => UploadedFile::fake()->image('f.jpg', 900, 600)], ['Accept' => 'application/json'])->assertOk();
         auth()->logout();
-        $base = '/api/v1/media/events/' . self::EVENT . '/flyer';
+        $base = '/api/v1/media/events/'.self::EVENT.'/flyer';
 
-        $this->get($base . '?variant=medium&v=abc')->assertOk()->assertHeader('Cache-Control', 'immutable, max-age=31536000, public');
-        $this->get($base . '?variant=medium')->assertOk()->assertHeader('Cache-Control', 'max-age=300, public');
+        $this->get($base.'?variant=medium&v=abc')->assertOk()->assertHeader('Cache-Control', 'immutable, max-age=31536000, public');
+        $this->get($base.'?variant=medium')->assertOk()->assertHeader('Cache-Control', 'max-age=300, public');
 
         Event::allTenants()->whereKey(self::EVENT)->update(['status' => 'unpublished']);
-        $this->actingAs($this->host())->get($base . '?v=abc')->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $this->actingAs($this->host())->get($base.'?v=abc')->assertOk()->assertHeader('Cache-Control', 'no-store, private');
         $this->assertSame('local', MediaStorageService::diskName(), 'The private local disk unless MEDIA_DISK says otherwise.');
     }
 
@@ -77,7 +77,7 @@ class ImagePerformanceTest extends TestCase
         $this->actingAs($host)->post(route('events.photos.store', self::EVENT), ['photo' => UploadedFile::fake()->image('p.jpg', 1200, 800), 'alt_text' => 'Tables by the water']);
 
         $page = $this->actingAs(User::where('email', 'attendee@islandevents.example')->firstOrFail())->get(route('events.show', self::EVENT))->assertOk();
-        $page->assertSee('<link rel="preload" as="image"', false)->assertSee('imagesrcset="/api/v1/media/events/' . self::EVENT . '/flyer', false);
+        $page->assertSee('<link rel="preload" as="image"', false)->assertSee('imagesrcset="/api/v1/media/events/'.self::EVENT.'/flyer', false);
         $page->assertSee('fetchpriority="high"', false);
         $page->assertSee('<dialog class="eb-lightbox" id="photo-lightbox"', false);
         // The host's gallery photo comes first; the total includes the flyer and matching dish samples.
@@ -92,13 +92,13 @@ class ImagePerformanceTest extends TestCase
         $event = Event::allTenants()->whereKey(self::EVENT)->firstOrFail()->forceFill(['flyer_path' => 'tenants/x/flyers/gone.jpg', 'flyer_variants' => null]);
         $html = Blade::render('<x-responsive-image :image="$image" />', ['image' => $event->coverImage()]);
 
-        $this->assertStringContainsString('onerror="this.onerror=null;', $html);
-        $this->assertStringContainsString('/events/' . self::EVENT . '/flyer.svg', $html);
+        $this->assertStringContainsString('data-csp-error="img.fallback"', $html);
+        $this->assertStringContainsString('/events/'.self::EVENT.'/flyer.svg', $html);
 
         // Callers that handle errors themselves (food cards, gallery tiles) keep their own handler.
-        $own = Blade::render('<x-responsive-image :image="$image" onerror="custom()" />', ['image' => $event->coverImage()]);
-        $this->assertStringContainsString('onerror="custom()"', $own);
-        $this->assertStringNotContainsString('this.onerror=null', $own);
+        $own = Blade::render('<x-responsive-image :image="$image" data-csp-error="custom()" />', ['image' => $event->coverImage()]);
+        $this->assertStringContainsString('data-csp-error="custom()"', $own);
+        $this->assertStringNotContainsString('img.fallback', $own);
     }
 
     public function test_variant_backfill_keeps_originals_and_the_audit_reports_relationships(): void

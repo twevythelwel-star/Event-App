@@ -32,6 +32,7 @@ class EventPublicationGatesTest extends TestCase
     private const EVENT = 'evt-kingston-harbour-fry';
 
     private User $host;
+
     private ComplianceJurisdiction $florida;
 
     protected function setUp(): void
@@ -59,7 +60,7 @@ class EventPublicationGatesTest extends TestCase
 
     private function systemAdmin(string $email): User
     {
-        $user = User::create(['name' => 'Compliance ' . $email, 'email' => $email, 'password' => bcrypt('password'), 'status' => 'active', 'is_system_admin' => true]);
+        $user = User::create(['name' => 'Compliance '.$email, 'email' => $email, 'password' => bcrypt('password'), 'status' => 'active', 'is_system_admin' => true]);
         UserRole::create(['user_id' => $user->id, 'role' => 'system_admin', 'is_active' => true, 'assigned_at' => now()]);
 
         return $user;
@@ -171,7 +172,7 @@ class EventPublicationGatesTest extends TestCase
         $this->assertSame([], $this->codes($event));
         $this->assertDatabaseHas('security_audit_logs', ['user_id' => $admin->id, 'action' => 'compliance_override_granted', 'target_id' => $event->id]);
         $this->assertTrue(collect(app(EventManagementService::class)->publicationReadiness($event, $this->host))
-            ->contains(fn ($i) => !$i['critical'] && str_starts_with($i['message'], 'Overridden by ' . $admin->name)));
+            ->contains(fn ($i) => ! $i['critical'] && str_starts_with($i['message'], 'Overridden by '.$admin->name)));
 
         // It lapses on its review date, and a revoked override blocks again at once.
         $override->forceFill(['review_by' => now()->subDay()])->save();

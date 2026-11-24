@@ -89,8 +89,8 @@ class ChargeRuleController extends Controller
             targetEntity: 'charge_rules',
             targetId: $rule->id,
             details: "Charge rule '{$rule->label}' ({$rule->kind}, {$rule->method}"
-                . ($rateBp !== null ? ', ' . intdiv($rateBp, 100) . '.' . str_pad((string) ($rateBp % 100), 2, '0', STR_PAD_LEFT) . '%' : '')
-                . ($rule->amount_minor !== null ? ', ' . Money::formatMinor($rule->amount_minor, $rule->currency) : '') . ') created.',
+                .($rateBp !== null ? ', '.intdiv($rateBp, 100).'.'.str_pad((string) ($rateBp % 100), 2, '0', STR_PAD_LEFT).'%' : '')
+                .($rule->amount_minor !== null ? ', '.Money::formatMinor($rule->amount_minor, $rule->currency) : '').') created.',
             actor: $request->user(),
         );
 
@@ -101,14 +101,14 @@ class ChargeRuleController extends Controller
     {
         Gate::authorize(Admin::SETTINGS_MANAGE);
 
-        $rule->is_active = !$rule->is_active;
+        $rule->is_active = ! $rule->is_active;
         $rule->save();
 
         AuditLogService::log(
             action: $rule->is_active ? 'charge_rule_enabled' : 'charge_rule_disabled',
             targetEntity: 'charge_rules',
             targetId: $rule->id,
-            details: "Charge rule '{$rule->label}' " . ($rule->is_active ? 'switched on' : 'switched off') . '.',
+            details: "Charge rule '{$rule->label}' ".($rule->is_active ? 'switched on' : 'switched off').'.',
             actor: $request->user(),
         );
 

@@ -12,7 +12,12 @@ use Tests\TestCase;
 class BrandIdentityTest extends TestCase
 {
     private const LOCKUP_RATIO = 1594 / 543;
-    private const MARK_RATIO = 450 / 543;
+
+    private const MARK_RATIO = 1.0; // square app-icon mark (128×128 derivatives)
+
+    // The legacy images/brand/eventbite-mark-* files predate the square mark and keep
+    // their original 450×543 proportions.
+    private const LEGACY_MARK_RATIO = 450 / 543;
 
     public function test_logo_derivatives_exist_with_the_official_proportions_and_transparency(): void
     {
@@ -30,7 +35,7 @@ class BrandIdentityTest extends TestCase
             $this->assertFileExists($path);
             [$w, $h] = getimagesize($path);
             $this->assertSame($width, $w);
-            $this->assertEqualsWithDelta(self::MARK_RATIO, $w / $h, 0.02, "mark-{$width} keeps the mark ratio");
+            $this->assertEqualsWithDelta(self::LEGACY_MARK_RATIO, $w / $h, 0.02, "mark-{$width} keeps the mark ratio");
         }
 
         // The derivatives sit on any dark surface without a box: their corners are fully transparent.
@@ -66,7 +71,7 @@ class BrandIdentityTest extends TestCase
         $expect = [
             'wordmark' => ['eventbite-logo-360.webp', self::LOCKUP_RATIO],
             'compact' => ['eventbite-logo-360.webp', self::LOCKUP_RATIO],
-            'icon' => ['eventbite-mark-128.png', self::MARK_RATIO],
+            'icon' => ['eventbite-logo-mark-128.png', self::MARK_RATIO],
             'email' => ['eventbite-logo-600.png', self::LOCKUP_RATIO],
         ];
         foreach ($expect as $variant => [$file, $ratio]) {

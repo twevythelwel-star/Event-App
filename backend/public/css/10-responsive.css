@@ -1,0 +1,136 @@
+/* ==========================================================================
+   EVENTBITE DESIGN SYSTEM — MODULE 10: UNIFIED RESPONSIVE LAYER
+   Mobile-first responsive utilities shared by every view. There is no
+   separate "mobile" view tree and no User-Agent detection: one markup
+   serves phones, tablets and desktops; CSS does the adapting.
+
+   Breakpoint system (canonical — documented in docs/responsive-design.md):
+     compact : <= 390px   ultra-small phones; only token/spacing tweaks apply
+     mobile  : <  640px   single-column layouts, bottom nav visible
+     tablet  : 640–1023px two/three-column grids, drawer navigation
+     desktop : >= 1024px  full multi-column layouts, sidebar navigation
+     wide    : >= 1440px  max-width widens to 1400px
+   Media queries cannot read custom properties, so breakpoints are literal
+   pixel values; the JS helper in public/js/responsive-utils.js mirrors them
+   for scripts that need to react to the current breakpoint.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Breakpoint-scoped visibility helpers
+   Pair with the existing .desktop-only / .eb-hide-mobile / .eb-hide-desktop
+   utilities in 02-typography-layout.css.
+   -------------------------------------------------------------------------- */
+
+/* Visible only below the tablet breakpoint (phones) */
+.eb-only-mobile { display: revert; }
+@media (min-width: 640px) {
+  .eb-only-mobile { display: none !important; }
+}
+
+/* Visible only from tablet up (hides on phones) */
+.eb-hide-mobile-up {
+  /* base (mobile-first): hidden */
+  display: none !important;
+}
+@media (min-width: 640px) {
+  .eb-hide-mobile-up { display: revert !important; }
+}
+
+/* Visible only on tablets (640px – 1023px) */
+.eb-only-tablet { display: none !important; }
+@media (min-width: 640px) and (max-width: 1023px) {
+  .eb-only-tablet { display: revert !important; }
+}
+
+/* --------------------------------------------------------------------------
+   2. Touch-friendly interactions
+   Anything tappable on a phone must offer at least a 44×44px target
+   (WCAG 2.5.5 / Apple HIG). Use on icon buttons and dense list rows.
+   -------------------------------------------------------------------------- */
+.eb-touch-target {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* On coarse-pointer devices, enlarge small text links/buttons that sit in
+   rows so they remain comfortably tappable. */
+@media (pointer: coarse) {
+  .eb-touch-target,
+  .eb-customer-nav-item,
+  .eb-btn-sm {
+    min-height: 44px;
+  }
+  .eb-btn-sm {
+    min-width: 44px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   3. Fluid layout helpers
+   -------------------------------------------------------------------------- */
+
+/* Horizontal scrolling rail for card rows on small screens.
+   Usage: <div class="eb-rail">…cards…</div> — cards keep a readable width
+   and the rail scrolls with momentum on touch devices. */
+.eb-rail {
+  display: flex;
+  gap: var(--space-4, 1rem);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  padding-bottom: var(--space-2, .5rem);
+}
+.eb-rail > * {
+  flex: 0 0 min(78vw, 300px);
+  scroll-snap-align: start;
+}
+@media (min-width: 1024px) {
+  .eb-rail { overflow-x: visible; }
+  .eb-rail > * { flex: 1 1 0; min-width: 0; }
+}
+
+/* Auto-fill grid that stays fluid at every width without media queries.
+   min(100%, …) prevents a single column from overflowing tiny screens. */
+.eb-grid-auto {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: var(--space-4, 1rem);
+}
+
+/* Stack helper: children stack vertically until the given breakpoint. */
+.eb-stack { display: flex; flex-direction: column; gap: var(--space-4, 1rem); }
+@media (min-width: 768px) {
+  .eb-stack-row-md { flex-direction: row; align-items: flex-start; }
+}
+@media (min-width: 1024px) {
+  .eb-stack-row-lg { flex-direction: row; align-items: flex-start; }
+}
+
+/* --------------------------------------------------------------------------
+   4. Safe-area & device chrome
+   -------------------------------------------------------------------------- */
+
+/* Respect notches / home indicators on iOS and Android gesture bars. */
+.eb-safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.eb-safe-top { padding-top: env(safe-area-inset-top, 0px); }
+
+/* Page-level bottom padding so fixed/sticky bars never cover content.
+   The app shell already adds the bottom-nav height; this adds safe-area. */
+.eb-content-bottom-pad {
+  padding-bottom: calc(var(--layout-bottom-nav-height, 68px) + env(safe-area-inset-bottom, 0px) + var(--space-4, 1rem));
+}
+
+/* --------------------------------------------------------------------------
+   5. Compact-phone adjustments (<= 390px)
+   -------------------------------------------------------------------------- */
+@media (max-width: 390px) {
+  .eb-rail > * { flex-basis: min(86vw, 280px); }
+}
+
+/* --------------------------------------------------------------------------
+   6. Reduced motion & print parity
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .eb-rail { scroll-behavior: auto; }
+}

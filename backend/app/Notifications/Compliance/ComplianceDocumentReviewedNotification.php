@@ -28,17 +28,17 @@ class ComplianceDocumentReviewedNotification extends Notification implements Sho
     public function toMail(object $notifiable): MailMessage
     {
         $event = $this->evidence->event?->title ?? 'your event';
-        $mail = (new MailMessage)->greeting('Hello ' . $notifiable->name . ',');
+        $mail = (new MailMessage)->greeting('Hello '.$notifiable->name.',');
         if ($this->evidence->status === 'verified') {
             $mail->success()->subject("Verified: {$this->evidence->item_title}")
                 ->line("EventBite verified the permit or licence you submitted for {$event}.");
             if ($this->evidence->expires_on) {
-                $mail->line('It expires on ' . $this->evidence->expires_on->format('j F Y') . '. We will remind you before then.');
+                $mail->line('It expires on '.$this->evidence->expires_on->format('j F Y').'. We will remind you before then.');
             }
         } else {
             $mail->error()->subject("Action needed: {$this->evidence->item_title}")
                 ->line("EventBite could not accept the permit or licence you submitted for {$event}.")
-                ->line('Reason: ' . ($this->evidence->review_comment ?: 'see the requirements checklist'))
+                ->line('Reason: '.($this->evidence->review_comment ?: 'see the requirements checklist'))
                 ->line('Submit a corrected document. The event cannot be published until this requirement is resolved.');
         }
 

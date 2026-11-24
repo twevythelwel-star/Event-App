@@ -23,8 +23,7 @@ final class Money implements JsonSerializable
     private function __construct(
         private readonly int $minor,
         private readonly Currency $currency,
-    ) {
-    }
+    ) {}
 
     public static function ofMinor(int $minor, ?string $currency = null): self
     {
@@ -136,11 +135,11 @@ final class Money implements JsonSerializable
         $abs = abs($this->minor);
         $sign = $this->minor < 0 ? '-' : '';
         if ($digits === 0) {
-            return $sign . $abs;
+            return $sign.$abs;
         }
         $factor = $this->currency->factor();
 
-        return $sign . intdiv($abs, $factor) . '.' . str_pad((string) ($abs % $factor), $digits, '0', STR_PAD_LEFT);
+        return $sign.intdiv($abs, $factor).'.'.str_pad((string) ($abs % $factor), $digits, '0', STR_PAD_LEFT);
     }
 
     /** For JSON clients that expect a number in major units. Exact for any amount below 2^53 minor units. */
@@ -157,11 +156,11 @@ final class Money implements JsonSerializable
         $factor = $c->factor();
         $whole = number_format(intdiv($abs, $factor), 0, '', $c->thousands);
         $number = $c->minorUnit > 0
-            ? $whole . $c->decimal . str_pad((string) ($abs % $factor), $c->minorUnit, '0', STR_PAD_LEFT)
+            ? $whole.$c->decimal.str_pad((string) ($abs % $factor), $c->minorUnit, '0', STR_PAD_LEFT)
             : $whole;
-        $text = $c->symbolPosition === 'after' ? $number . ' ' . $c->symbol : $c->symbol . $number;
+        $text = $c->symbolPosition === 'after' ? $number.' '.$c->symbol : $c->symbol.$number;
 
-        return ($this->minor < 0 ? '-' : '') . $text;
+        return ($this->minor < 0 ? '-' : '').$text;
     }
 
     /** @return array{amount_minor: int, currency: string, amount: string, formatted: string} */
@@ -208,10 +207,10 @@ final class Money implements JsonSerializable
         // Floats arrive only at input boundaries (JSON numbers); render them with enough digits to be exact
         // to the currency's precision plus one rounding digit, then parse as text.
         $text = is_float($amount)
-            ? sprintf('%.' . ($currency->minorUnit + 1) . 'F', $amount)
+            ? sprintf('%.'.($currency->minorUnit + 1).'F', $amount)
             : str_replace([',', ' ', $currency->symbol], '', trim($amount));
 
-        if (!preg_match('/^([+-])?(\d*)(?:\.(\d*))?$/', $text, $m) || ($m[2] === '' && ($m[3] ?? '') === '')) {
+        if (! preg_match('/^([+-])?(\d*)(?:\.(\d*))?$/', $text, $m) || ($m[2] === '' && ($m[3] ?? '') === '')) {
             throw new InvalidArgumentException("'{$amount}' is not a valid amount.");
         }
         $negative = ($m[1] ?? '') === '-';
@@ -225,7 +224,7 @@ final class Money implements JsonSerializable
         if (strlen($whole) > 15) {
             throw new InvalidArgumentException("'{$amount}' is too large.");
         }
-        $minor = (int) (($whole === '' ? '0' : $whole) . $kept) + ($roundUp ? 1 : 0);
+        $minor = (int) (($whole === '' ? '0' : $whole).$kept) + ($roundUp ? 1 : 0);
 
         return $negative ? -$minor : $minor;
     }

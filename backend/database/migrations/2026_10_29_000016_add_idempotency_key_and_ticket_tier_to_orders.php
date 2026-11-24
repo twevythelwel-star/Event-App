@@ -16,14 +16,14 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('orders', function (Blueprint $table) {
-            if (!Schema::hasColumn('orders', 'idempotency_key')) {
+            if (! Schema::hasColumn('orders', 'idempotency_key')) {
                 $table->string('idempotency_key', 120)->nullable()->after('secure_ticket_token');
                 $table->unique(['event_id', 'idempotency_key']);
             }
         });
 
         Schema::table('order_items', function (Blueprint $table) {
-            if (!Schema::hasColumn('order_items', 'ticket_tier_id')) {
+            if (! Schema::hasColumn('order_items', 'ticket_tier_id')) {
                 $table->string('ticket_tier_id', 64)->nullable()->after('menu_item_id');
             }
         });

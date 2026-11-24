@@ -16,7 +16,9 @@ use InvalidArgumentException;
 class MarketConfigurationService
 {
     public const DEFAULT_COUNTRY = 'US';
+
     public const DEFAULT_CURRENCY = 'USD';
+
     public const DEFAULT_TIMEZONE = 'America/New_York';
 
     public const US_STATES = [
@@ -77,7 +79,7 @@ class MarketConfigurationService
             'default_timezone' => 'America/New_York',
             'timezones' => [
                 'America/New_York', 'America/Chicago', 'America/Denver',
-                'America/Los_Angeles', 'America/Phoenix', 'America/Anchorage', 'Pacific/Honolulu'
+                'America/Los_Angeles', 'America/Phoenix', 'America/Anchorage', 'Pacific/Honolulu',
             ],
             'postal_regex' => '/^\d{5}(-\d{4})?$/',
             'is_active' => true,
@@ -103,8 +105,9 @@ class MarketConfigurationService
     /**
      * Validate and normalize a US address.
      *
-     * @param array $address ['street' => ..., 'city' => ..., 'state' => ..., 'zip' => ..., 'country' => ...]
+     * @param  array  $address  ['street' => ..., 'city' => ..., 'state' => ..., 'zip' => ..., 'country' => ...]
      * @return array Normalized valid address
+     *
      * @throws InvalidArgumentException if invalid
      */
     public static function validateUSAddress(array $address): array
@@ -116,22 +119,22 @@ class MarketConfigurationService
 
         $street = trim((string) ($address['street'] ?? ''));
         if (strlen($street) < 3) {
-            throw new InvalidArgumentException("US Street Address is required and must be at least 3 characters.");
+            throw new InvalidArgumentException('US Street Address is required and must be at least 3 characters.');
         }
 
         $city = trim((string) ($address['city'] ?? ''));
         if (strlen($city) < 2) {
-            throw new InvalidArgumentException("US City is required and must be at least 2 characters.");
+            throw new InvalidArgumentException('US City is required and must be at least 2 characters.');
         }
 
         $state = strtoupper(trim((string) ($address['state'] ?? '')));
         $jurisdictions = self::US_STATES + self::US_TERRITORIES;
-        if (!array_key_exists($state, $jurisdictions)) {
+        if (! array_key_exists($state, $jurisdictions)) {
             throw new InvalidArgumentException("Invalid US state code: {$state}. Must be a valid 2-letter US state or territory code.");
         }
 
         $zip = trim((string) ($address['zip'] ?? ''));
-        if (!preg_match('/^\d{5}(-\d{4})?$/', $zip)) {
+        if (! preg_match('/^\d{5}(-\d{4})?$/', $zip)) {
             throw new InvalidArgumentException("Invalid US ZIP code format: {$zip}. Must be 5 digits (e.g. 10001) or ZIP+4 (e.g. 10001-1234).");
         }
 
@@ -191,11 +194,11 @@ class MarketConfigurationService
         self::$marketRegistry[$code] = $config;
 
         if ($activateNow) {
-            if (!in_array($code, self::$allowedCountries, true)) {
+            if (! in_array($code, self::$allowedCountries, true)) {
                 self::$allowedCountries[] = $code;
             }
             $currency = strtoupper($config['currency'] ?? '');
-            if ($currency && !in_array($currency, self::$allowedCurrencies, true)) {
+            if ($currency && ! in_array($currency, self::$allowedCurrencies, true)) {
                 self::$allowedCurrencies[] = $currency;
             }
         }

@@ -49,7 +49,7 @@ class DemoEventBindingTest extends TestCase
         $order = Order::allTenants()->where('event_id', self::EVENT)->where('status', 'paid')->firstOrFail();
 
         $this->actingAs($this->checker)
-            ->postJson('/worker/events/' . self::EVENT . '/scan', ['ticket_code' => $order->secure_ticket_token])
+            ->postJson('/worker/events/'.self::EVENT.'/scan', ['ticket_code' => $order->secure_ticket_token])
             ->assertOk()
             ->assertJson(['success' => true]);
 
@@ -58,16 +58,16 @@ class DemoEventBindingTest extends TestCase
 
     public function test_malformed_event_keys_are_still_not_found(): void
     {
-        foreach (['EVT-KINGSTON-HARBOUR-FRY', 'evt-', 'evt--kingston', 'kingston-harbour-fry', "evt-kingston'or'1", 'evt-' . str_repeat('a', 80)] as $key) {
+        foreach (['EVT-KINGSTON-HARBOUR-FRY', 'evt-', 'evt--kingston', 'kingston-harbour-fry', "evt-kingston'or'1", 'evt-'.str_repeat('a', 80)] as $key) {
             $this->actingAs($this->checker)
-                ->postJson('/worker/events/' . rawurlencode($key) . '/scan', ['ticket_code' => 'X'])
+                ->postJson('/worker/events/'.rawurlencode($key).'/scan', ['ticket_code' => 'X'])
                 ->assertNotFound();
         }
     }
 
     public function test_uuid_events_still_bind(): void
     {
-        $this->assertTrue((new Event())->resolveRouteBinding(Event::allTenants()->create([
+        $this->assertTrue((new Event)->resolveRouteBinding(Event::allTenants()->create([
             'organizer_id' => 'org-kingston-youth',
             'slug' => 'uuid-night',
             'title' => 'UUID Night',

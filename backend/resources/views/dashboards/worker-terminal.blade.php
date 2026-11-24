@@ -9,6 +9,8 @@
     $canScan = $may('scan_qr_tickets');
     $canCash = $may('record_cash_received');
     $canFood = $may('mark_quantities_collected');
+    $canVerifyPayments = $may('verify_payments');
+    $canPaymentDesk = $canVerifyPayments || $canCash;
     $shiftStatusLabel = $assignment->isCurrentlyActive() ? 'Active Shift' : ($assignment->isScheduled() ? 'Scheduled Shift' : 'Assigned');
 @endphp
 
@@ -71,7 +73,7 @@
                 @if($event->currency)<span class="eb-badge eb-badge-neutral">{{ $event->currency }}</span>@endif
             </div>
             <h2 id="assigned-event-heading" class="eb-text-section-title" style="margin: 0 0 0.2rem;">{{ $event->title }}</h2>
-            <p class="eb-text-supporting" style="margin: 0;">
+            <p class="eb-text-supporting eb-m-0">
                 Venue: {{ $event->venue_name ?? 'On-Site' }}{{ $event->city ? ', ' . $event->city : '' }}
                 @if($event->date_str) &bull; {{ $event->date_str }}{{ $event->time_str ? ' · ' . $event->time_str : '' }} @endif
             </p>
@@ -85,6 +87,8 @@
             </div>
         </div>
     </section>
+    @include('emergency._banner', ['event' => $event, 'audience' => 'staff'])
+    @include('event-feed._posts', ['event' => $event])
 
     {{-- 2. Ticket Scanning — the primary gate action stays above status metrics and dashboards --}}
     @if ($canScan)
@@ -95,8 +99,8 @@
     <section id="operational-status" class="eb-stack" aria-labelledby="operational-status-heading">
         <div class="eb-section-header">
             <div>
-                <h2 id="operational-status-heading" class="eb-text-section-title" style="margin: 0;">Operational status</h2>
-                <p class="eb-text-supporting" style="margin: 0;">Active terminal permissions, station assignment, and live event supervision metrics.</p>
+                <h2 id="operational-status-heading" class="eb-text-section-title eb-m-0">Operational status</h2>
+                <p class="eb-text-supporting eb-m-0">Active terminal permissions, station assignment, and live event supervision metrics.</p>
             </div>
         </div>
 
@@ -121,7 +125,7 @@
 
         @if ($supervises)
             <!-- EVENT SUPERVISOR: live figures for this event -->
-            <div class="eb-panel card" style="margin: 0;">
+            <div class="eb-panel card eb-m-0">
                 <div class="eb-card-header card-header">
                     <div>
                         <h3 class="eb-card-title card-title">Event Operations &amp; Supervision Desk</h3>
@@ -148,6 +152,13 @@
                         :value="$stats['staff_on_shift'] ?? 0"
                         note="Assignments active right now" />
                 </div>
+                <div id="live_stats_strip" class="eb-cluster" style="gap: 0.25rem 1.25rem; flex-wrap: wrap; margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid var(--color-border);">
+                    <span class="eb-help-text">Live:</span>
+                    <span class="eb-help-text"><strong id="ls_admitted" style="color: var(--color-text-primary); font-size: 1rem;">—</strong> admitted</span>
+                    <span class="eb-help-text"><strong id="ls_food" style="color: var(--color-text-primary); font-size: 1rem;">—</strong> portions handed over</span>
+                    <span class="eb-help-text"><strong id="ls_staff" style="color: var(--color-text-primary); font-size: 1rem;">—</strong> staff on shift</span>
+                    <span class="eb-help-text" id="ls_updated"></span>
+                </div>
             </div>
         @endif
     </section>
@@ -163,13 +174,13 @@
                 <span class="eb-badge eb-badge-warning">Payment Desk</span>
             </div>
 
-            <form id="cash_form" onsubmit="event.preventDefault(); recordPayment();" data-url="{{ route('worker.cash', $event->id) }}" class="eb-grid-2" style="gap: 1rem;">
-                <div class="eb-form-group" style="margin: 0;">
+            <form id="cash_form" data-csp-submit="recordPayment" data-url="{{ route('worker.cash', $event->id) }}" class="eb-grid-2" style="gap: 1rem;">
+                <div class="eb-form-group eb-m-0">
                     <label class="eb-label" for="cash_order_num">Order Number</label>
                     <input type="text" id="cash_order_num" class="eb-input" placeholder="ORD-2026-XXXX" required>
                 </div>
 
-                <div class="eb-form-group" style="margin: 0;">
+                <div class="eb-form-group eb-m-0">
                     <label class="eb-label" for="cash_amount">Cash Received ({{ $event->currency ?: 'USD' }})</label>
                     <input type="number" step="0.01" min="0.01" id="cash_amount" class="eb-input" placeholder="0.00" required>
                 </div>
@@ -190,6 +201,41 @@
         </section>
     @endif
 
+    {{-- Transfer / wallet payments customers say they sent, waiting for a decision --}}
+    @if ($canPaymentDesk)
+        <section id="pending-payments" class="eb-panel card" aria-labelledby="pending-payments-heading">
+                <div class="eb-card-header card-header">
+                    <div>
+                        <h2 id="pending-payments-heading" class="eb-card-title card-title">Payments awaiting review</h2>
+                        <p class="eb-card-subtitle card-subtitle">Check each reference against your account before verifying. Tickets are issued only once a payment is verified.</p>
+                    </div>
+                    <div class="eb-cluster" style="gap: 0.5rem;">
+                        <button type="button" id="payments_refresh" class="eb-btn eb-btn-ghost eb-btn-sm">
+                            <x-icon name="refresh" size="sm" />
+                            <span>Refresh</span>
+                        </button>
+                        <span class="eb-badge eb-badge-warning">Payment Desk</span>
+                    </div>
+                </div>
+                <p id="payments_message" role="status" aria-live="polite" class="eb-help-text" style="margin: 0 0 0.75rem;"></p>
+                <div style="overflow-x: auto;">
+                    <table class="eb-table" id="pending_payments_table" hidden>
+                        <thead>
+                            <tr>
+                                <th scope="col">Order</th>
+                                <th scope="col">Customer</th>
+                                <th scope="col">Method &amp; reference</th>
+                                <th scope="col" class="eb-table-num">Amount</th>
+                                <th scope="col" class="eb-table-num">Decision</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pending_payments_rows"></tbody>
+                    </table>
+                </div>
+                <p id="payments_empty" class="eb-help-text" hidden>Nothing waiting for review right now.</p>
+            </section>
+    @endif
+
     {{-- 5. Food Fulfillment --}}
     @if ($canFood)
         <section id="food-fulfillment" class="eb-panel card" aria-labelledby="food-fulfillment-heading">
@@ -202,7 +248,7 @@
             </div>
 
             <form id="lookup_form" data-url="{{ route('worker.lookup', $event->id) }}" data-collect-url="{{ route('worker.collect', $event->id) }}"
-                onsubmit="event.preventDefault(); lookupOrder();" class="eb-cluster" style="gap: 0.75rem; align-items: flex-end;">
+                data-csp-submit="lookupOrder" class="eb-cluster" style="gap: 0.75rem; align-items: flex-end;">
                 <div class="eb-form-group" style="flex: 1 1 16rem; margin: 0;">
                     <label class="eb-label" for="lookup_code">Ticket QR, ticket code or order number</label>
                     <input type="text" id="lookup_code" class="eb-input" autocomplete="off" spellcheck="false" required style="font-family: var(--font-mono); font-size: 1rem;">
@@ -225,7 +271,7 @@
     @endif
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 // One scanner-session id per device/browser session: sent on every terminal call so audit
 // records can be correlated to a device without storing anything reusable or permanent.
 const SCANNER_SESSION_KEY = 'eventbite:scanner_session';
@@ -257,9 +303,325 @@ async function postJson(url, body) {
     return { ok: response.ok, status: response.status, data };
 }
 
-// Ticket check-in: the verdict shown is the server's. Nothing is shown as admitted unless the server admitted it.
+// ── Offline admission: signed manifest + provisional queue ──────────────────
+// The server issues an HMAC-signed manifest of token hashes (raw tokens never leave
+// the server). Offline scans are PROVISIONAL: they admit locally, queue for sync,
+// and reconcile against authoritative server state on reconnect. Conflicts and
+// rejections are kept flagged for supervisor review — never silently resolved.
+const EVENT_ID = @json((string) $event->id);
+const OFFLINE_DATA_URL = @json(route('api.offline.data', $event->id));
+const OFFLINE_SYNC_URL = @json(route('api.offline.sync'));
+const OFFLINE_DB_NAME = 'eventbite-offline';
+const OFFLINE_KV = 'kv';
+const OFFLINE_QUEUE = 'queue';
+const MANIFEST_KEY = 'manifest:' + EVENT_ID;
+const LOCAL_ADMITS_KEY = 'localadmits:' + EVENT_ID;
+const SECURE_CONTEXT = !!(window.crypto && window.crypto.subtle);
+let manifestCache = null;
+
+function offlineDb() {
+    return new Promise((resolve, reject) => {
+        const req = indexedDB.open(OFFLINE_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(OFFLINE_KV)) db.createObjectStore(OFFLINE_KV);
+            if (!db.objectStoreNames.contains(OFFLINE_QUEUE)) db.createObjectStore(OFFLINE_QUEUE, { keyPath: 'client_scan_id' });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+function idbRun(storeName, mode, fn) {
+    return offlineDb().then((db) => new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, mode);
+        const store = tx.objectStore(storeName);
+        const req = fn(store);
+        tx.oncomplete = () => resolve(req ? req.result : undefined);
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+    })).finally(() => {});
+}
+function idbGet(storeName, key) { return idbRun(storeName, 'readonly', (s) => s.get(key)); }
+function idbPut(storeName, value, key) { return idbRun(storeName, 'readwrite', (s) => key === undefined ? s.put(value) : s.put(value, key)); }
+function idbDelete(storeName, key) { return idbRun(storeName, 'readwrite', (s) => s.delete(key)); }
+function idbAll(storeName) { return idbRun(storeName, 'readonly', (s) => s.getAll()); }
+
+async function sha256Hex(text) {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function deviceId() {
+    try {
+        let id = localStorage.getItem('eventbite:device_id');
+        if (!id) { id = crypto.randomUUID(); localStorage.setItem('eventbite:device_id', id); }
+        return id;
+    } catch (_) { return null; }
+}
+
+async function loadManifest() {
+    if (manifestCache) return manifestCache;
+    if (!window.indexedDB) return null;
+    try {
+        const raw = await idbGet(OFFLINE_KV, MANIFEST_KEY);
+        if (!raw || !raw.manifest) return null;
+        const parsed = JSON.parse(raw.manifest);
+        if (parsed.expires_at && new Date(parsed.expires_at).getTime() < Date.now()) return null;
+        manifestCache = {
+            version: raw.version,
+            expiresAt: parsed.expires_at,
+            ticketCount: parsed.tickets ? parsed.tickets.length : 0,
+            tickets: new Map((parsed.tickets || []).map((t) => [t.token_sha256, t])),
+        };
+        return manifestCache;
+    } catch (_) { return null; }
+}
+
+async function localAdmits() {
+    try {
+        const raw = await idbGet(OFFLINE_KV, LOCAL_ADMITS_KEY);
+        return new Set(Array.isArray(raw) ? raw : []);
+    } catch (_) { return new Set(); }
+}
+async function markLocalAdmit(hash) {
+    try {
+        const set = await localAdmits();
+        set.add(hash);
+        await idbPut(OFFLINE_KV, Array.from(set), LOCAL_ADMITS_KEY);
+    } catch (_) {}
+}
+
+// Mirrors OfflineTicketValidator::evaluateEntry — keep the two in step.
+function offlineVerdict(entry) {
+    if (entry.revoked) return { result: 'reject', reason: 'Ticket has been revoked.' };
+    if (!entry.eligible) return { result: 'reject', reason: 'Ticket is not in an admittable state.' };
+    if (entry.admitted) {
+        return { result: 'duplicate', reason: 'Ticket was already admitted' + (entry.admitted_at ? ' at ' + entry.admitted_at : '') + '.' };
+    }
+    return { result: 'admit', reason: null };
+}
+
+async function enqueueOfflineScan(tokenHash) {
+    await idbPut(OFFLINE_QUEUE, {
+        client_scan_id: crypto.randomUUID(),
+        event_id: EVENT_ID,
+        token_hash: tokenHash,
+        scanned_at: new Date().toISOString(),
+        status: 'pending',
+    });
+}
+
+async function downloadOfflineManifest() {
+    const btn = document.getElementById('offline_download');
+    const info = document.getElementById('offline_manifest_info');
+    if (!window.indexedDB) { info.textContent = 'This browser cannot store the offline pass list.'; return; }
+    btn.disabled = true;
+    info.textContent = 'Downloading the event pass list…';
+    try {
+        let knownVersion = null;
+        try { knownVersion = (await idbGet(OFFLINE_KV, MANIFEST_KEY))?.version || null; } catch (_) {}
+        const url = OFFLINE_DATA_URL + (knownVersion ? '?known_version=' + encodeURIComponent(knownVersion) : '');
+        const res = await fetch(url, { headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken() } });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || data.message || 'Download failed');
+        if (data.unchanged) {
+            info.textContent = 'Pass list is already up to date.';
+        } else {
+            await idbPut(OFFLINE_KV, {
+                version: data.version, manifest: data.manifest, signature: data.signature,
+                expires_at: data.expires_at, ticket_count: data.ticket_count, saved_at: Date.now(),
+            }, MANIFEST_KEY);
+            manifestCache = null;
+            info.textContent = data.disclaimer || 'Pass list saved on this device.';
+        }
+    } catch (e) {
+        info.textContent = 'Could not download the pass list: ' + (e.message || 'check your connection') + '.';
+    } finally {
+        btn.disabled = false;
+        updateOfflineUI();
+    }
+}
+
+async function flushOfflineQueue() {
+    if (!navigator.onLine || !window.indexedDB || !SECURE_CONTEXT) { updateOfflineUI(); return; }
+    let pending;
+    try { pending = (await idbAll(OFFLINE_QUEUE)).filter((s) => s.status === 'pending' || s.status === 'error'); }
+    catch (_) { updateOfflineUI(); return; }
+    if (!pending.length) { updateOfflineUI(); return; }
+
+    const manifest = await loadManifest();
+    for (let i = 0; i < pending.length; i += 500) {
+        const batch = pending.slice(i, i + 500);
+        try {
+            const { ok, status, data } = await postJson(OFFLINE_SYNC_URL, {
+                event_id: EVENT_ID,
+                device_id: deviceId(),
+                manifest_version: manifest ? manifest.version : null,
+                scans: batch.map((s) => ({ client_scan_id: s.client_scan_id, token_hash: s.token_hash, scanned_at: s.scanned_at })),
+            });
+            if (!ok && status >= 500) break; // server trouble: keep everything queued for the next attempt
+            if (!ok && status >= 400) {
+                // Permanent rejection (permission revoked, bad payload): stop retrying this batch
+                // and flag it so a supervisor sees the scans need attention.
+                for (const scan of batch) {
+                    scan.status = 'error';
+                    scan.resolution = 'sync_rejected_' + status;
+                    await idbPut(OFFLINE_QUEUE, scan);
+                }
+                break;
+            }
+            const results = Array.isArray(data.results) ? data.results : [];
+            for (const r of results) {
+                const scan = batch.find((b) => b.client_scan_id === r.client_scan_id);
+                if (!scan) continue;
+                if (r.status === 'applied' || r.status === 'replayed') {
+                    await idbDelete(OFFLINE_QUEUE, scan.client_scan_id);
+                } else {
+                    scan.status = r.status === 'conflict' ? 'conflict' : (r.status === 'rejected' ? 'rejected' : 'error');
+                    scan.resolution = r.resolution || r.error || null;
+                    await idbPut(OFFLINE_QUEUE, scan);
+                }
+            }
+            if (data.recommend_manifest_refresh) { manifestCache = null; await downloadOfflineManifest(); }
+        } catch (_) { break; } // offline again mid-flush: stop, retry on next trigger
+    }
+    updateOfflineUI();
+}
+
+async function updateOfflineUI() {
+    const badge = document.getElementById('offline_manifest_badge');
+    const info = document.getElementById('offline_manifest_info');
+    const pendingInfo = document.getElementById('offline_pending_info');
+    const syncBtn = document.getElementById('offline_sync_now');
+    if (!badge) return;
+    try {
+        const manifest = await loadManifest();
+        const queue = await idbAll(OFFLINE_QUEUE);
+        const waiting = queue.filter((s) => s.status === 'pending' || s.status === 'error');
+        const flagged = queue.filter((s) => s.status === 'conflict' || s.status === 'rejected');
+        badge.textContent = manifest
+            ? `Offline: ${manifest.ticketCount} passes · v${String(manifest.version).slice(-6)}`
+            : 'Offline: not loaded';
+        badge.className = 'eb-badge ' + (manifest ? 'eb-badge-info' : 'eb-badge-neutral');
+        if (manifest && info && !info.dataset.userEdited) {
+            const exp = manifest.expiresAt ? new Date(manifest.expiresAt).toLocaleString() : '';
+            info.textContent = `Pass list saved on this device (${manifest.ticketCount} tickets). Valid until ${exp}. Re-download before the event if sales change.`;
+        }
+        if (pendingInfo) {
+            pendingInfo.hidden = waiting.length === 0 && flagged.length === 0;
+            const parts = [];
+            if (waiting.length) parts.push(`${waiting.length} scan${waiting.length === 1 ? '' : 's'} waiting to sync`);
+            if (flagged.length) parts.push(`${flagged.length} need${flagged.length === 1 ? 's' : ''} supervisor review (conflict/rejected)`);
+            pendingInfo.textContent = parts.join(' · ') + (navigator.onLine ? '' : ' — you are offline; they will send automatically on reconnect.');
+        }
+        if (syncBtn) syncBtn.hidden = waiting.length === 0 || !navigator.onLine;
+    } catch (_) {}
+}
+
+function offlineUnavailable(box, verdict, details) {
+    box.dataset.scanState = 'offline';
+    box.style.borderColor = 'var(--color-warning-border, var(--color-warning-text))';
+    verdict.style.color = 'var(--color-warning-text, var(--color-legacy-warning))';
+    verdict.textContent = 'OFFLINE — CANNOT VERIFY';
+    details.textContent = 'This device cannot check tickets offline (secure hashing unavailable or no pass list downloaded). Do not admit; reconnect or escalate to a supervisor.';
+}
+
+async function validateTicketOffline(code, box, verdict, details, input) {
+    if (!SECURE_CONTEXT) { offlineUnavailable(box, verdict, details); return; }
+    const manifest = await loadManifest();
+    if (!manifest) {
+        box.dataset.scanState = 'offline';
+        box.style.borderColor = 'var(--color-warning-border, var(--color-warning-text))';
+        verdict.style.color = 'var(--color-warning-text, var(--color-legacy-warning))';
+        verdict.textContent = 'OFFLINE — NO PASS LIST';
+        details.textContent = 'Download the event pass list while you still have signal (button above). Until then the gate cannot verify tickets.';
+        return;
+    }
+
+    const hash = await sha256Hex(code);
+    const admittedHere = await localAdmits();
+    const entry = manifest.tickets.get(hash);
+
+    if (!entry) {
+        box.dataset.scanState = 'rejected';
+        box.style.borderColor = 'var(--color-error-border, var(--color-error-text))';
+        verdict.style.color = 'var(--color-error-text, var(--color-legacy-danger))';
+        verdict.textContent = '✕ DO NOT ADMIT (offline list)';
+        details.textContent = 'This code is not on the downloaded pass list — it may be fake, belong to another event, or the list is stale. Do not admit; reconnect to re-check or escalate to a supervisor.';
+        addScanLog('reject', 'Unknown code (offline)');
+        return;
+    }
+    if (admittedHere.has(hash)) {
+        box.dataset.scanState = 'rejected';
+        box.style.borderColor = 'var(--color-error-border, var(--color-error-text))';
+        verdict.style.color = 'var(--color-error-text, var(--color-legacy-danger))';
+        verdict.textContent = '✕ ALREADY USED ON THIS DEVICE';
+        details.textContent = `${entry.customer_name} • ${entry.order_number} was provisionally admitted offline and is still waiting to sync. Do not admit again.`;
+        addScanLog('reject', `${entry.customer_name} — duplicate (offline)`);
+        return;
+    }
+
+    const v = offlineVerdict(entry);
+    const party = `Party of ${entry.party_size || 1}` + (entry.ticket_summary ? ` • ${entry.ticket_summary}` : '');
+    if (v.result === 'admit') {
+        await enqueueOfflineScan(hash);
+        await markLocalAdmit(hash);
+        box.dataset.scanState = 'provisional';
+        box.style.borderColor = 'var(--color-warning-border, var(--color-warning-text))';
+        verdict.style.color = 'var(--color-warning-text, var(--color-legacy-warning))';
+        verdict.textContent = '◐ PROVISIONAL ADMIT — SYNC PENDING';
+        details.textContent = `${entry.customer_name} • ${entry.order_number} • ${party}. Admission is queued and will be confirmed by the server on reconnect; a conflict will be flagged for supervisor review.`;
+        addScanLog('provisional', `${entry.customer_name} • ${entry.order_number} • ${party}`);
+    } else if (v.result === 'duplicate') {
+        box.dataset.scanState = 'rejected';
+        box.style.borderColor = 'var(--color-error-border, var(--color-error-text))';
+        verdict.style.color = 'var(--color-error-text, var(--color-legacy-danger))';
+        verdict.textContent = '✕ ALREADY USED';
+        details.textContent = `${entry.customer_name} • ${entry.order_number} — ${v.reason} (from the offline pass list; confirm with a supervisor if disputed.)`;
+        addScanLog('reject', `${entry.customer_name} — already admitted`);
+    } else {
+        box.dataset.scanState = 'rejected';
+        box.style.borderColor = 'var(--color-error-border, var(--color-error-text))';
+        verdict.style.color = 'var(--color-error-text, var(--color-legacy-danger))';
+        verdict.textContent = '✕ DO NOT ADMIT';
+        details.textContent = `${entry.customer_name} • ${entry.order_number} — ${v.reason}`;
+        addScanLog('reject', `${entry.customer_name} — ${v.reason}`);
+    }
+    updateOfflineUI();
+}
+
+function addScanLog(kind, text) {
+    const wrap = document.getElementById('scan_log_wrap');
+    const list = document.getElementById('scan_log');
+    if (!wrap || !list) return;
+    wrap.hidden = false;
+    const li = document.createElement('li');
+    li.style.cssText = 'display: flex; gap: 0.6rem; align-items: baseline; font-size: 0.85rem;';
+    const icon = document.createElement('span');
+    icon.textContent = kind === 'admit' ? '✓' : (kind === 'provisional' ? '◐' : '✕');
+    icon.style.color = kind === 'admit' ? 'var(--color-success-text)' : (kind === 'provisional' ? 'var(--color-warning-text)' : 'var(--color-error-text)');
+    icon.style.fontWeight = '700';
+    const body = document.createElement('span');
+    body.style.cssText = 'color: var(--color-text-primary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;';
+    body.textContent = text;
+    const time = document.createElement('span');
+    time.className = 'eb-help-text';
+    time.style.whiteSpace = 'nowrap';
+    time.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    li.append(icon, body, time);
+    list.prepend(li);
+    while (list.children.length > 8) list.lastElementChild.remove();
+}
+
+function csrfToken() {
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.content : '';
+}
+
+// Ticket check-in: the verdict shown is the server's — unless clearly marked PROVISIONAL offline.
 async function validateTicket() {
     const form = document.getElementById('scan_form');
+    if (!form) return;
     const input = document.getElementById('ticket_input');
     const button = document.getElementById('scan_submit');
     const box = document.getElementById('scan_result');
@@ -268,17 +630,31 @@ async function validateTicket() {
     const code = input.value.trim();
     if (!code) return;
 
-    const requestKey = `eventbite:scan:{{ $event->id }}`;
-    const codeHashBytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
-    const codeHash = Array.from(new Uint8Array(codeHashBytes), b => b.toString(16).padStart(2, '0')).join('');
+    // Idempotent retry key: same code → same request id so a retried scan replays, not double-admits.
+    // crypto.subtle needs a secure context; without it we simply omit the key (still safe server-side).
     let scanRequestId = null;
-    try {
-        const saved = JSON.parse(sessionStorage.getItem(requestKey) || 'null');
-        if (saved?.code_hash === codeHash && saved?.id) scanRequestId = saved.id;
-    } catch (_) {}
-    if (!scanRequestId) {
-        scanRequestId = crypto.randomUUID();
-        try { sessionStorage.setItem(requestKey, JSON.stringify({ code_hash: codeHash, id: scanRequestId })); } catch (_) {}
+    if (SECURE_CONTEXT) {
+        const requestKey = `eventbite:scan:${EVENT_ID}`;
+        const codeHash = await sha256Hex(code);
+        try {
+            const saved = JSON.parse(sessionStorage.getItem(requestKey) || 'null');
+            if (saved?.code_hash === codeHash && saved?.id) scanRequestId = saved.id;
+        } catch (_) {}
+        if (!scanRequestId) {
+            scanRequestId = crypto.randomUUID();
+            try { sessionStorage.setItem(requestKey, JSON.stringify({ code_hash: codeHash, id: scanRequestId })); } catch (_) {}
+        }
+    }
+
+    // Offline path: no point attempting the network when the browser knows it's down.
+    if (!navigator.onLine) {
+        button.disabled = true;
+        box.hidden = false;
+        verdict.textContent = 'Checking offline list…';
+        details.textContent = '';
+        try { await validateTicketOffline(code, box, verdict, details, input); }
+        finally { button.disabled = false; input.focus(); }
+        return;
     }
 
     button.disabled = true;
@@ -291,33 +667,46 @@ async function validateTicket() {
 
     try {
         const { ok, status, data } = await postJson(form.dataset.url, { ticket_code: code, scan_request_id: scanRequestId });
-        if (status < 500) { try { sessionStorage.removeItem(requestKey); } catch (_) {} }
+        if (status < 500) { try { sessionStorage.removeItem(`eventbite:scan:${EVENT_ID}`); } catch (_) {} }
         const admitted = ok && data.success === true;
         box.dataset.scanState = admitted ? 'admitted' : 'rejected';
-        box.style.borderColor = admitted ? 'var(--color-success-border, #34d399)' : 'var(--color-error-border, #f87171)';
-        verdict.style.color = admitted ? 'var(--color-success-text, #6ee7b7)' : 'var(--color-error-text, #fca5a5)';
+        box.style.borderColor = admitted ? 'var(--color-success-border, var(--color-success-text))' : 'var(--color-error-border, var(--color-error-text))';
+        verdict.style.color = admitted ? 'var(--color-success-text, var(--color-success-text))' : 'var(--color-error-text, var(--color-legacy-danger))';
         if (admitted) {
             verdict.textContent = data.replayed ? '✓ ADMIT (confirmed retry)' : '✓ ADMIT';
-            details.textContent = [data.ticket?.customer_name, data.ticket?.order_number].filter(Boolean).join(' • ');
+            const t = data.ticket || {};
+            const party = t.party_size ? `Party of ${t.party_size}` : '';
+            details.textContent = [t.customer_name, t.order_number, party, t.ticket_summary].filter(Boolean).join(' • ');
+            addScanLog('admit', [t.customer_name || code, t.order_number, party].filter(Boolean).join(' • '));
         } else if (data.promotional_qr_rejected) {
             verdict.textContent = '✕ PROMOTIONAL EVENT QR — DO NOT ADMIT';
             details.textContent = data.rejection_reason || 'Public event QR codes are for event discovery only and cannot admit guests.';
+            addScanLog('reject', 'Promotional QR — do not admit');
         } else if (data.already_admitted) {
             verdict.textContent = '✕ ALREADY USED — DO NOT ADMIT';
             details.textContent = (data.rejection_reason || '') + ' (Screenshot/duplicate scan detected — escalate to Supervisor for purchaser identity verification if disputed.)';
+            addScanLog('reject', 'Already admitted');
         } else {
             verdict.textContent = '✕ DO NOT ADMIT';
             details.textContent = data.rejection_reason || data.error || data.message || 'The ticket could not be verified.';
+            addScanLog('reject', data.rejection_reason || data.error || 'Rejected');
         }
     } catch (e) {
+        // Network failure mid-scan: fall back to the offline pass list when we have one.
         box.dataset.scanState = 'offline';
-        box.style.borderColor = 'var(--color-warning-border, #fbbf24)';
-        verdict.style.color = 'var(--color-warning-text, #fcd34d)';
-        verdict.textContent = 'CONNECTION LOST — NOT ADMITTED';
-        details.textContent = 'The scan is still in the input. Reconnect and retry this same code; do not admit based on an offline result.';
+        box.style.borderColor = 'var(--color-warning-border, var(--color-warning-text))';
+        verdict.style.color = 'var(--color-warning-text, var(--color-legacy-warning))';
+        verdict.textContent = 'CONNECTION LOST — CHECKING OFFLINE LIST';
+        details.textContent = '';
+        try { await validateTicketOffline(code, box, verdict, details, input); }
+        catch (_) {
+            verdict.textContent = 'CONNECTION LOST — NOT ADMITTED';
+            details.textContent = 'The scan is still in the input. Reconnect and retry this same code; do not admit based on an offline result.';
+        }
     } finally {
         button.disabled = false;
-        if (navigator.onLine && verdict.textContent.startsWith('✓ ADMIT')) input.value = '';
+        const admittedNow = verdict.textContent.startsWith('✓ ADMIT');
+        if (navigator.onLine && admittedNow) input.value = '';
         input.focus();
     }
 }
@@ -332,18 +721,163 @@ function updateScannerConnection() {
     if (!status) return;
     status.textContent = navigator.onLine
         ? 'Connected. Each admission is verified and recorded by the server.'
-        : 'Offline. Ticket lookup may be unavailable; scans cannot admit guests until the server confirms them.';
+        : 'Offline. The downloaded pass list can admit provisionally; scans queue and sync on reconnect.';
 }
-window.addEventListener('online', updateScannerConnection);
-window.addEventListener('offline', updateScannerConnection);
+window.addEventListener('online', () => { updateScannerConnection(); flushOfflineQueue(); });
+window.addEventListener('offline', () => { updateScannerConnection(); updateOfflineUI(); });
 updateScannerConnection();
+
+// Keep the pending-sync badge honest and auto-flush shortly after load if anything queued.
+setInterval(updateOfflineUI, 30000);
+setTimeout(flushOfflineQueue, 5000);
+const offlineDownloadBtn = document.getElementById('offline_download');
+if (offlineDownloadBtn) offlineDownloadBtn.addEventListener('click', downloadOfflineManifest);
+const offlineSyncBtn = document.getElementById('offline_sync_now');
+if (offlineSyncBtn) offlineSyncBtn.addEventListener('click', flushOfflineQueue);
+updateOfflineUI();
+
+// ── Payment desk: orders awaiting verification ──────────────────────────────
+const PAYMENTS_URL = @json($canPaymentDesk ? route('worker.payments', $event->id) : '');
+const OPERATIONS_PAYMENTS_URL = @json(url('/api/v1/operations/orders'));
+const CAN_VERIFY_PAYMENTS = @json($canVerifyPayments);
+
+function paymentsMessage(text, isError) {
+    const el = document.getElementById('payments_message');
+    if (!el) return;
+    el.style.color = isError ? 'var(--color-error-text, var(--color-legacy-danger))' : 'var(--color-text-secondary)';
+    el.textContent = text;
+}
+
+async function loadPendingPayments() {
+    const table = document.getElementById('pending_payments_table');
+    const rows = document.getElementById('pending_payments_rows');
+    const empty = document.getElementById('payments_empty');
+    if (!table || !PAYMENTS_URL) return;
+    paymentsMessage('Loading…', false);
+    try {
+        const res = await fetch(PAYMENTS_URL, { headers: { 'Accept': 'application/json' } });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+            paymentsMessage(data.error || 'Could not load pending payments.', true);
+            return;
+        }
+        const orders = data.orders || [];
+        rows.replaceChildren();
+        table.hidden = orders.length === 0;
+        empty.hidden = orders.length !== 0;
+        for (const o of orders) {
+            const tr = document.createElement('tr');
+            const method = (o.method || '').replace(/_/g, ' ');
+            const ref = o.payment_reference ? `Ref. ${o.payment_reference}` : 'No reference given';
+            const cells = [
+                `<td style="font-family: var(--font-mono);">${escapeHtml(o.order_number)}</td>`,
+                `<td>${escapeHtml(o.customer_name)}</td>`,
+                `<td><div style="text-transform: capitalize;">${escapeHtml(method)}</div><div class="eb-help-text">${escapeHtml(ref)}${o.sender_name ? ' · from ' + escapeHtml(o.sender_name) : ''}</div></td>`,
+                `<td class="eb-table-num">${escapeHtml(o.total_formatted || '')}<div class="eb-help-text">balance ${escapeHtml(o.balance_formatted || '')}</div></td>`,
+            ];
+            const decision = document.createElement('td');
+            decision.className = 'eb-table-num';
+            decision.style.whiteSpace = 'nowrap';
+            if (data.can_verify && CAN_VERIFY_PAYMENTS) {
+                const verify = document.createElement('button');
+                verify.type = 'button';
+                verify.className = 'eb-btn eb-btn-primary eb-btn-sm';
+                verify.textContent = 'Verify';
+                verify.addEventListener('click', () => decidePayment(o, 'paid', verify));
+                const reject = document.createElement('button');
+                reject.type = 'button';
+                reject.className = 'eb-btn eb-btn-destructive eb-btn-sm';
+                reject.textContent = 'Reject';
+                reject.addEventListener('click', () => decidePayment(o, 'rejected', reject));
+                decision.append(verify, document.createTextNode(' '), reject);
+            } else {
+                decision.innerHTML = '<span class="eb-help-text">View only</span>';
+            }
+            tr.innerHTML = cells.join('');
+            tr.appendChild(decision);
+            rows.appendChild(tr);
+        }
+        paymentsMessage(orders.length ? '' : '', false);
+    } catch (e) {
+        paymentsMessage('Could not reach the server.', true);
+    }
+}
+
+function escapeHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+async function decidePayment(order, status, button) {
+    const body = { status };
+    if (status === 'rejected') {
+        const reason = await window.EventBiteConfirm.ask({
+            title: 'Reject payment',
+            message: 'Why is the payment for ' + order.order_number + ' being rejected? The customer sees this reason.',
+            confirmText: 'Reject payment',
+            destructive: true,
+            input: { label: 'Reason for rejection', required: true, placeholder: 'e.g. Reference not found in our account' }
+        });
+        if (reason === null) return;
+        if (!String(reason).trim()) { paymentsMessage('Please give a reason for the rejection.', true); return; }
+        body.rejection_reason = String(reason).trim();
+    } else {
+        const ok = await window.EventBiteConfirm.ask({
+            title: 'Verify payment',
+            message: 'Verify payment for ' + order.order_number + '? Only do this once the money is in your account.',
+            confirmText: 'Verify payment'
+        });
+        if (ok !== true) { return; }
+    }
+    button.disabled = true;
+    paymentsMessage('Saving decision…', false);
+    try {
+        const res = await fetch(`${OPERATIONS_PAYMENTS_URL}/${encodeURIComponent(order.id)}/payment`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken() },
+            body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+            paymentsMessage(`Payment for ${order.order_number} marked ${status === 'paid' ? 'verified' : 'rejected'}.`, false);
+            loadPendingPayments();
+        } else {
+            paymentsMessage(data.message || data.error || 'The decision was not saved.', true);
+            button.disabled = false;
+        }
+    } catch (e) {
+        paymentsMessage('Could not reach the server. The decision was not saved.', true);
+        button.disabled = false;
+    }
+}
+const paymentsRefreshBtn = document.getElementById('payments_refresh');
+if (paymentsRefreshBtn) paymentsRefreshBtn.addEventListener('click', loadPendingPayments);
+if (PAYMENTS_URL) loadPendingPayments();
+
+// ── Supervisor live strip: poll lightweight stats, no page reload ───────────
+const STATS_URL = @json($supervises ? route('worker.stats', $event->id) : '');
+async function pollSupervisorStats() {
+    if (!STATS_URL) return;
+    try {
+        const res = await fetch(STATS_URL, { headers: { 'Accept': 'application/json' } });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) return;
+        const s = data.stats || {};
+        const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+        set('ls_admitted', `${s.tickets_admitted ?? 0} / ${s.tickets_valid ?? 0}`);
+        set('ls_food', `${s.portions_collected ?? 0} / ${s.portions_ordered ?? 0}`);
+        set('ls_staff', s.staff_on_shift ?? 0);
+        const upd = document.getElementById('ls_updated');
+        if (upd) upd.textContent = '· updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    } catch (_) {}
+}
+if (STATS_URL) { pollSupervisorStats(); setInterval(pollSupervisorStats, 15000); }
 
 // Food station: look up an order, then hand over portions one line at a time.
 let currentFoodOrder = null;
 
 function foodMessage(text, isError) {
     const el = document.getElementById('food_message');
-    el.style.color = isError ? 'var(--color-error-text, #fca5a5)' : 'var(--color-success-text, #6ee7b7)';
+    el.style.color = isError ? 'var(--color-error-text, var(--color-legacy-danger))' : 'var(--color-success-text, var(--color-success-text))';
     el.textContent = text;
 }
 
@@ -391,10 +925,12 @@ function renderFoodOrder(order) {
         qty.disabled = !canHandOver;
         qty.setAttribute('aria-label', `Portions of ${item.name} to hand over`);
         qty.className = 'eb-input';
-        qty.style.cssText = 'width: 68px; min-height: 36px; padding: 0.35rem; text-align: center;';
+        qty.style.cssText = 'width: 72px; min-height: 44px; padding: 0.4rem; text-align: center; font-size: 1rem;';
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = 'eb-btn eb-btn-primary eb-btn-sm';
+        button.className = 'eb-btn eb-btn-primary';
+        button.style.minHeight = '44px';
+        button.style.padding = '0 1.1rem';
         button.textContent = item.remaining > 0 ? 'Hand over' : 'All handed over';
         button.disabled = !canHandOver;
         button.addEventListener('click', () => handOver(item, qty, button));
@@ -477,16 +1013,16 @@ async function recordPayment() {
         });
         const data = await response.json().catch(() => ({}));
         if (response.ok && data.success) {
-            result.style.color = 'var(--color-success-text, #6ee7b7)';
+            result.style.color = 'var(--color-success-text, var(--color-success-text))';
             result.textContent = `Receipt ${data.receipt_number} recorded for ${data.order_number}. `
                 + `Paid ${data.currency} ${data.amount_paid.toFixed(2)}; balance ${data.currency} ${data.balance.toFixed(2)} (${data.status.replace('_', ' ')}).`;
             form.reset();
         } else {
-            result.style.color = 'var(--color-error-text, #fca5a5)';
+            result.style.color = 'var(--color-error-text, var(--color-legacy-danger))';
             result.textContent = data.error || data.message || 'The cash receipt was not recorded.';
         }
     } catch (e) {
-        result.style.color = 'var(--color-error-text, #fca5a5)';
+        result.style.color = 'var(--color-error-text, var(--color-legacy-danger))';
         result.textContent = 'Could not reach the server. The cash receipt was not recorded.';
     } finally {
         button.disabled = false;

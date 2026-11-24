@@ -3,6 +3,11 @@
 namespace App\Models;
 
 use App\Models\Concerns\SyncsMinorUnits;
+use App\Services\MediaStorageService;
+use App\Support\Currency;
+use App\Support\ImageSubjects;
+use App\Support\Money;
+use App\Support\ResponsiveImage;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,7 +17,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class MenuItem extends Model
 {
-    use HasFactory, HasUuids, SoftDeletes, BelongsToTenant, SyncsMinorUnits;
+    use BelongsToTenant, HasFactory, HasUuids, SoftDeletes, SyncsMinorUnits;
 
     protected $fillable = [
         'organizer_id',
@@ -105,15 +110,15 @@ class MenuItem extends Model
     }
 
     /** The photo as a responsive image (sizes, formats, focal point, alt text), or null when there is none to show. */
-    public function responsiveImage(): ?\App\Support\ResponsiveImage
+    public function responsiveImage(): ?ResponsiveImage
     {
-        return \App\Support\ResponsiveImage::forMenuItem($this);
+        return ResponsiveImage::forMenuItem($this);
     }
 
     public function photoIsIllustrative(): bool
     {
         return (bool) $this->image_is_illustrative
-            || (!\App\Services\MediaStorageService::isStoredPath($this->image_path ?? null) && str_starts_with((string) $this->image_url, '/images/'));
+            || (! MediaStorageService::isStoredPath($this->image_path ?? null) && str_starts_with((string) $this->image_url, '/images/'));
     }
 
     public function isPackage(): bool
@@ -158,33 +163,32 @@ class MenuItem extends Model
         if ($this->imageIsHidden()) {
             return null;
         }
-        if (\App\Services\MediaStorageService::isStoredPath($this->image_path ?? null)) {
+        if (MediaStorageService::isStoredPath($this->image_path ?? null)) {
             // The versioned link written at upload, so a replaced photo is never served from a stale cache.
             $versioned = (string) ($this->image_url ?? '');
 
-            return str_starts_with($versioned, '/api/v1/media/menu/' . $this->id . '/photo')
+            return str_starts_with($versioned, '/api/v1/media/menu/'.$this->id.'/photo')
                 ? $versioned
                 : route('api.media.menu-photo', $this->id, false);
         }
         $url = (string) ($this->image_url ?? '');
         // A bundled sample photo only where it shows this very dish (ImageSubjects); otherwise the labelled
         // fallback shows, never a picture of some other food.
-        if (\App\Support\ImageSubjects::isBundled($url)) {
-            return \App\Support\ImageSubjects::sampleFitsMenuItem($url, $this) ? $url : null;
+        if (ImageSubjects::isBundled($url)) {
+            return ImageSubjects::sampleFitsMenuItem($url, $this) ? $url : null;
         }
 
         return (str_starts_with($url, '/') || str_starts_with($url, 'https://')) ? $url : null;
     }
 
-
     protected static function booted(): void
     {
         // A dish is priced in its event's currency.
         static::saving(function (MenuItem $item) {
-            if (!$item->currency) {
+            if (! $item->currency) {
                 $item->currency = $item->event_id
-                    ? (Event::withoutGlobalScopes()->whereKey($item->event_id)->value('currency') ?: \App\Support\Currency::defaultCode())
-                    : \App\Support\Currency::defaultCode();
+                    ? (Event::withoutGlobalScopes()->whereKey($item->event_id)->value('currency') ?: Currency::defaultCode())
+                    : Currency::defaultCode();
             }
         });
     }
@@ -198,11 +202,11 @@ class MenuItem extends Model
 
     protected function minorUnitCurrency(): string
     {
-        if (!$this->currency && $this->event_id) {
+        if (! $this->currency && $this->event_id) {
             $this->currency = Event::withoutGlobalScopes()->whereKey($this->event_id)->value('currency') ?: null;
         }
 
-        return (string) ($this->currency ?: \App\Support\Currency::defaultCode());
+        return (string) ($this->currency ?: Currency::defaultCode());
     }
 
     /**
@@ -216,11 +220,11 @@ class MenuItem extends Model
             return (int) $this->price_minor;
         }
 
-        return \App\Support\Money::parse((string) (($currency === 'JMD' ? $this->price_jmd : $this->price_usd) ?? 0), $currency)->minor();
+        return Money::parse((string) (($currency === 'JMD' ? $this->price_jmd : $this->price_usd) ?? 0), $currency)->minor();
     }
 
     /** The dish's base price as Money (in its event's currency). */
-    public function priceMoney(): \App\Support\Money
+    public function priceMoney(): Money
     {
         return $this->money('price_minor');
     }
@@ -241,7 +245,7 @@ class MenuItem extends Model
                 'name' => 'standard',
                 'label' => 'Standard',
                 'price_minor' => $this->price_minor,
-            ]
+            ],
         ];
     }
 
@@ -262,11 +266,27 @@ class MenuItem extends Model
     }
 
     /**
+     * The dish's ingredient list, parsed from the host's free-text ingredients field
+     * ("Chicken, scallion, thyme"). Used for "remove ingredient" customizations.
+     *
+     * @return list<string>
+     */
+    public function ingredientList(): array
+    {
+        $raw = is_array($this->ingredients) ? $this->ingredients : preg_split('/[,;\n]+/', (string) $this->ingredients);
+
+        return array_values(array_filter(array_map(
+            fn ($part) => trim((string) $part),
+            (array) $raw
+        ), fn (string $part) => $part !== ''));
+    }
+
+    /**
      * Check if item has a specific dietary tag.
      */
     public function hasDietaryTag(string $tag): bool
     {
-        if (!$this->dietary_tags || !is_array($this->dietary_tags)) {
+        if (! $this->dietary_tags || ! is_array($this->dietary_tags)) {
             return false;
         }
 
@@ -278,7 +298,7 @@ class MenuItem extends Model
      */
     public function hasAllergen(string $allergen): bool
     {
-        if (!$this->allergens || !is_array($this->allergens)) {
+        if (! $this->allergens || ! is_array($this->allergens)) {
             return false;
         }
 

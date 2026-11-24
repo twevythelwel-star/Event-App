@@ -25,11 +25,12 @@ use Illuminate\Support\Facades\DB;
 class SeatingService
 {
     public const MAX_AREAS = 120;
+
     public const MAX_SEATS = 3000;
 
     public function __construct(private readonly EventManagementService $events) {}
 
-    /** @return array{width: int, height: int, seat_selection_enabled: bool, notes: ?string} */
+    /** @return array{width: int, height: int, seat_selection_enabled: bool, notes: ?string, capacity: ?int} */
     public function layout(Event $event): array
     {
         $row = DB::table('venue_layouts')->where('event_id', $event->id)->first();
@@ -39,6 +40,7 @@ class SeatingService
             'height' => (int) ($row->height ?? 640),
             'seat_selection_enabled' => (bool) ($row->seat_selection_enabled ?? false),
             'notes' => $row->notes ?? null,
+            'capacity' => isset($row->capacity) ? (int) $row->capacity : null,
         ];
     }
 
@@ -52,15 +54,15 @@ class SeatingService
      * Saves the whole plan. Areas keep their ids; a new area has none. Seated areas (re)generate their seats unless
      * seats are already sold, in which case their seat structure cannot change and they cannot be removed.
      *
-     * @param list<array<string, mixed>> $areas
+     * @param  list<array<string, mixed>>  $areas
      */
-    public function saveLayout(User $user, string $eventId, array $areas, bool $seatSelection, ?string $notes): void
+    public function saveLayout(User $user, string $eventId, array $areas, bool $seatSelection, ?string $notes, ?int $capacity = null): void
     {
         $event = $this->events->findEvent($user, $eventId);
         $layout = $this->layout($event);
         $tierIds = collect(is_array($event->ticket_tiers) ? $event->ticket_tiers : [])->pluck('id')->map(fn ($id) => (string) $id)->all();
         if (count($areas) > self::MAX_AREAS) {
-            throw new \InvalidArgumentException('A plan can have at most ' . self::MAX_AREAS . ' areas.');
+            throw new \InvalidArgumentException('A plan can have at most '.self::MAX_AREAS.' areas.');
         }
 
         $clean = [];
@@ -69,7 +71,7 @@ class SeatingService
         foreach (array_values($areas) as $i => $area) {
             $kind = (string) ($area['kind'] ?? '');
             $label = trim((string) ($area['label'] ?? ''));
-            if (!array_key_exists($kind, VenueArea::KINDS)) {
+            if (! array_key_exists($kind, VenueArea::KINDS)) {
                 throw new \InvalidArgumentException('Unknown area type.');
             }
             if ($label === '') {
@@ -80,13 +82,14 @@ class SeatingService
                 throw new \InvalidArgumentException("'{$label}' must sit inside the plan and be at least 20 × 20.");
             }
             $tier = filled($area['ticket_tier_id'] ?? null) ? (string) $area['ticket_tier_id'] : null;
-            if ($tier !== null && (!in_array($kind, VenueArea::TICKETED, true) || !in_array($tier, $tierIds, true))) {
+            if ($tier !== null && (! in_array($kind, VenueArea::TICKETED, true) || ! in_array($tier, $tierIds, true))) {
                 throw new \InvalidArgumentException("'{$label}' links to a ticket type this event does not have.");
             }
             $row = ['id' => filled($area['id'] ?? null) ? (string) $area['id'] : null, 'kind' => $kind, 'label' => mb_substr($label, 0, 60),
                 'x' => $x, 'y' => $y, 'width' => $w, 'height' => $h, 'ticket_tier_id' => $tier, 'capacity' => null, 'rows' => null,
                 'seats_per_row' => null, 'seats_per_table' => null, 'is_accessible' => (bool) ($area['is_accessible'] ?? false),
-                'notes' => filled($area['notes'] ?? null) ? mb_substr(trim((string) $area['notes']), 0, 200) : null, 'sort_order' => $i];
+                'notes' => filled($area['notes'] ?? null) ? mb_substr(trim((string) $area['notes']), 0, 200) : null, 'sort_order' => $i,
+                'fee_minor' => null];
 
             if ($kind === 'seat_rows') {
                 $row['rows'] = (int) ($area['rows'] ?? 0);
@@ -101,8 +104,11 @@ class SeatingService
                     throw new \InvalidArgumentException("'{$label}' needs 1–20 seats.");
                 }
                 $totalSeats += $row['seats_per_table'];
-            } elseif (in_array($kind, ['general_admission', 'vip'], true) && filled($area['capacity'] ?? null)) {
+            } elseif (in_array($kind, ['general_admission', 'vip', 'parking'], true) && filled($area['capacity'] ?? null)) {
                 $row['capacity'] = max(1, min(65000, (int) $area['capacity']));
+            }
+            if ($kind === 'parking' && ($area['fee_minor'] ?? null) !== null && $area['fee_minor'] !== '') {
+                $row['fee_minor'] = max(0, min(100000000, (int) $area['fee_minor']));
             }
             if (in_array($kind, VenueArea::SEATED, true)) {
                 $key = mb_strtolower($row['label']);
@@ -114,16 +120,16 @@ class SeatingService
             $clean[] = $row;
         }
         if ($totalSeats > self::MAX_SEATS) {
-            throw new \InvalidArgumentException('A plan can have at most ' . self::MAX_SEATS . ' seats.');
+            throw new \InvalidArgumentException('A plan can have at most '.self::MAX_SEATS.' seats.');
         }
 
-        DB::transaction(function () use ($user, $event, $clean, $seatSelection, $notes, $layout) {
+        DB::transaction(function () use ($user, $event, $clean, $seatSelection, $notes, $layout, $capacity) {
             $existing = VenueArea::where('event_id', $event->id)->lockForUpdate()->get()->keyBy('id');
             $taken = $this->takenSeatIds($event, lock: true);
             $keepIds = collect($clean)->pluck('id')->filter()->all();
 
             foreach ($existing as $id => $area) {
-                if (!in_array($id, $keepIds, true)) {
+                if (! in_array($id, $keepIds, true)) {
                     if ($area->seats()->whereIn('id', $taken)->exists()) {
                         throw new \InvalidArgumentException("'{$area->label}' has seats that are already sold, so it cannot be removed.");
                     }
@@ -133,13 +139,14 @@ class SeatingService
 
             foreach ($clean as $row) {
                 $area = $row['id'] && $existing->has($row['id']) ? $existing[$row['id']] : new VenueArea(['event_id' => $event->id]);
-                $structureChanged = !$area->exists || $area->kind !== $row['kind'] || $area->rows !== $row['rows']
+                $structureChanged = ! $area->exists || $area->kind !== $row['kind'] || $area->rows !== $row['rows']
                     || $area->seats_per_row !== $row['seats_per_row'] || $area->seats_per_table !== $row['seats_per_table'] || $area->label !== $row['label'];
                 unset($row['id']);
                 $area->fill($row)->save();
 
-                if (!$area->isSeated()) {
+                if (! $area->isSeated()) {
                     $area->seats()->delete();
+
                     continue;
                 }
                 $soldHere = $area->seats()->whereIn('id', $taken)->exists();
@@ -153,10 +160,11 @@ class SeatingService
                 'seat_selection_enabled' => $seatSelection && collect($clean)->contains(fn ($a) => in_array($a['kind'], VenueArea::SEATED, true) && $a['ticket_tier_id']),
                 'width' => $layout['width'], 'height' => $layout['height'],
                 'notes' => filled($notes) ? mb_substr(trim((string) $notes), 0, 500) : null,
+                'capacity' => $capacity !== null ? max(1, min(65000, $capacity)) : null,
                 'updated_at' => now(), 'created_at' => now(),
             ]);
             AuditLogService::log(action: 'venue_layout_saved', targetEntity: 'events', targetId: (string) $event->id,
-                details: "{$event->title}: venue plan saved (" . count($clean) . ' areas).', actor: $user,
+                details: "{$event->title}: venue plan saved (".count($clean).' areas).', actor: $user,
                 organizerId: (string) $event->organizer_id, eventId: (string) $event->id);
         });
     }
@@ -200,7 +208,7 @@ class SeatingService
         return VenueSeat::where('event_id', $event->id)->orderBy('label')->get()->map(fn (VenueSeat $seat) => [
             'seat' => $seat->setRelation('area', $areas[$seat->area_id] ?? null),
             'area' => $areas[$seat->area_id] ?? null,
-            'available' => !$seat->is_blocked && !isset($taken[$seat->id]),
+            'available' => ! $seat->is_blocked && ! isset($taken[$seat->id]),
         ])->filter(fn ($row) => $row['area'] !== null)->values();
     }
 
@@ -208,8 +216,8 @@ class SeatingService
      * Checks a buyer's seat choice against their ticket quantities without holding anything: every seated ticket
      * type needs exactly one free seat of that type per ticket.
      *
-     * @param array<string, int> $quantities ticket type => quantity
-     * @param list<string> $seatIds
+     * @param  array<string, int>  $quantities  ticket type => quantity
+     * @param  list<string>  $seatIds
      * @return array<string, list<string>> seat ids by ticket type
      */
     public function validateChoice(Event $event, array $quantities, array $seatIds, bool $lock = false): array
@@ -235,11 +243,11 @@ class SeatingService
             $have = count($byTier[$tierId] ?? []);
             if ($want !== $have) {
                 $name = $names[$tierId] ?? 'these tickets';
-                throw new OrderPlacementException("Choose {$want} " . ($want === 1 ? 'seat' : 'seats') . " for {$name} (you chose {$have}).");
+                throw new OrderPlacementException("Choose {$want} ".($want === 1 ? 'seat' : 'seats')." for {$name} (you chose {$have}).");
             }
         }
         foreach (array_keys($byTier) as $tierId) {
-            if (!in_array($tierId, $seated, true) || (int) ($quantities[$tierId] ?? 0) === 0) {
+            if (! in_array($tierId, $seated, true) || (int) ($quantities[$tierId] ?? 0) === 0) {
                 throw new OrderPlacementException('A chosen seat does not match the tickets in your order.');
             }
         }
@@ -251,12 +259,12 @@ class SeatingService
      * Gives the chosen seats to a new order. Called inside the order's transaction: the seat rows are locked and
      * checked again, so two buyers can never end up with the same seat.
      *
-     * @param array<string, int> $quantities
-     * @param list<string> $seatIds
+     * @param  array<string, int>  $quantities
+     * @param  list<string>  $seatIds
      */
     public function claim(Event $event, Order $order, array $quantities, array $seatIds): void
     {
-        if (!$this->seatSelectionOpen($event)) {
+        if (! $this->seatSelectionOpen($event)) {
             return;
         }
         $this->validateChoice($event, $quantities, $seatIds, lock: true);

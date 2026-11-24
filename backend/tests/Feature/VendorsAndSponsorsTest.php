@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\EventSponsor;
+use App\Models\SponsorshipPackage;
 use App\Models\User;
 use App\Models\VendorApplication;
 use App\Models\VendorOffer;
@@ -13,6 +14,7 @@ use Database\Seeders\FishFryEventsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**
@@ -43,7 +45,7 @@ class VendorsAndSponsorsTest extends TestCase
         return User::firstOrCreate(['email' => $email], ['name' => 'Grill Owner', 'phone' => '+18765550199', 'password' => bcrypt('password'), 'status' => 'active']);
     }
 
-    private function application(array $overrides = [], ?User $as = null): \Illuminate\Testing\TestResponse
+    private function application(array $overrides = [], ?User $as = null): TestResponse
     {
         return $this->actingAs($as ?? $this->vendor())->post(route('vendors.apply.store', self::EVENT), $overrides + [
             'category' => 'food', 'business_name' => 'Smoke Pit Grill', 'contact_name' => 'Grill Owner', 'email' => 'grill@example.test',
@@ -117,7 +119,7 @@ class VendorsAndSponsorsTest extends TestCase
         $host = $this->host();
         $this->actingAs($host)->post(route('events.partners.packages.store', self::EVENT), ['level' => 'gold', 'name' => 'Gold partner', 'price' => '5000', 'quantity' => 1, 'benefits' => 'Logo on tickets'])
             ->assertSessionHas('status');
-        $gold = \App\Models\SponsorshipPackage::where('event_id', self::EVENT)->firstOrFail();
+        $gold = SponsorshipPackage::where('event_id', self::EVENT)->firstOrFail();
 
         $this->actingAs($host)->post(route('events.partners.sponsors.store', self::EVENT), [
             'name' => 'Harbour Bank', 'level' => 'bronze', 'package_id' => $gold->id, 'website' => 'https://harbourbank.example',
@@ -160,5 +162,64 @@ class VendorsAndSponsorsTest extends TestCase
         $sponsor = EventSponsor::where('application_id', $app->id)->firstOrFail();
         $this->assertSame(['Island Juice Co', 'silver', 'https://juice.example'], [$sponsor->name, $sponsor->level, $sponsor->website]);
         $this->assertNull($sponsor->logo_path, 'No logo is invented; the host adds the real one.');
+    }
+
+    private function approvedApplication(): VendorApplication
+    {
+        $host = $this->host();
+        $this->actingAs($host)->post(route('events.partners.settings', self::EVENT), ['open' => '1']);
+        $this->application();
+        $app = VendorApplication::firstOrFail();
+        $this->actingAs($host)->post(route('events.partners.applications.decide', [self::EVENT, $app->id]), ['decision' => 'approve']);
+
+        return $app->fresh();
+    }
+
+    public function test_hosts_track_contracts_payouts_and_documents_for_approved_vendors(): void
+    {
+        $host = $this->host();
+        $app = $this->approvedApplication();
+
+        $this->actingAs($host)->post(route('events.partners.applications.contract', [self::EVENT, $app->id]), [
+            'contract_status' => 'signed', 'contract_reference' => 'CTR-2026-014', 'insurance_expires_at' => '2027-01-31',
+        ])->assertSessionHas('status');
+        $this->assertSame('signed', $app->fresh()->contract_status);
+        $this->assertSame('CTR-2026-014', $app->fresh()->contract_reference);
+
+        $this->actingAs($host)->post(route('events.partners.applications.payout', [self::EVENT, $app->id]), [
+            'payout_status' => 'settled', 'payout_amount' => '1250.50', 'payout_reference' => 'ACH-8842',
+        ])->assertSessionHas('status');
+        $fresh = $app->fresh();
+        $this->assertSame('settled', $fresh->payout_status);
+        $this->assertSame(125050, $fresh->payout_amount_minor);
+        $this->assertNotNull($fresh->payout_settled_at);
+        $this->assertDatabaseHas('security_audit_logs', ['action' => 'vendor_payout_recorded']);
+
+        // Documents: upload, download, remove — all authorized through findEvent.
+        $file = UploadedFile::fake()->create('health-permit.pdf', 100, 'application/pdf');
+        $this->actingAs($host)->post(route('events.partners.applications.documents.store', [self::EVENT, $app->id]), ['document' => $file])
+            ->assertSessionHas('status');
+        $this->assertCount(1, $app->fresh()->documents);
+        Storage::disk('local')->assertExists($app->fresh()->documents[0]['path']);
+
+        $this->actingAs($host)->get(route('events.partners.applications.documents.download', [self::EVENT, $app->id, 0]))->assertOk();
+        $this->actingAs($host)->delete(route('events.partners.applications.documents.destroy', [self::EVENT, $app->id, 0]))->assertSessionHas('status');
+        $this->assertCount(0, $app->fresh()->documents);
+    }
+
+    public function test_vendor_operations_are_host_only_and_require_approval(): void
+    {
+        $app = $this->approvedApplication();
+        $vendor = $this->vendor();
+
+        // The applicant cannot manage their own contract/payout/documents.
+        $this->actingAs($vendor)->post(route('events.partners.applications.contract', [self::EVENT, $app->id]), ['contract_status' => 'signed'])->assertNotFound();
+        $this->actingAs($vendor)->post(route('events.partners.applications.payout', [self::EVENT, $app->id]), ['payout_status' => 'settled'])->assertNotFound();
+
+        // Pending applications cannot get payout records — use a second vendor account.
+        $this->actingAs($this->host())->post(route('events.partners.settings', self::EVENT), ['open' => '1']);
+        $this->application(['business_name' => 'Second Vendor'], $this->vendor('second@example.test'));
+        $pending = VendorApplication::where('business_name', 'Second Vendor')->firstOrFail();
+        $this->actingAs($this->host())->post(route('events.partners.applications.payout', [self::EVENT, $pending->id]), ['payout_status' => 'settled'])->assertNotFound();
     }
 }

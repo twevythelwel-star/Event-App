@@ -6,6 +6,7 @@ namespace App\Services\Pricing;
 
 use App\Models\ChargeRule;
 use App\Models\Event;
+use App\Support\Currency;
 use App\Support\Money;
 
 /**
@@ -25,7 +26,7 @@ use App\Support\Money;
 final class ChargeCalculator
 {
     /**
-     * @param list<array{kind: string, line_total_minor: int, quantity: int}> $lines kind is 'ticket' or 'food'
+     * @param  list<array{kind: string, line_total_minor: int, quantity: int}>  $lines  kind is 'ticket' or 'food'
      * @return list<array{kind: string, label: string, charge_rule_id: ?string, method: string, rate_bp: ?int, basis_minor: int, amount_minor: int, currency: string}>
      */
     public function charges(Event $event, array $lines, string $currency, array $extraDiscounts = []): array
@@ -111,7 +112,7 @@ final class ChargeCalculator
      */
     public function applicableRules(Event $event): array
     {
-        $currency = strtoupper((string) ($event->currency ?: \App\Support\Currency::defaultCode()));
+        $currency = strtoupper((string) ($event->currency ?: Currency::defaultCode()));
 
         return array_values(array_filter($this->rulesFor($event),
             fn (ChargeRule $rule) => $rule->method === 'percent' || strtoupper((string) $rule->currency) === $currency));
@@ -119,7 +120,7 @@ final class ChargeCalculator
 
     private function rulesFor(Event $event): array
     {
-        if (!function_exists('app')) {
+        if (! function_exists('app')) {
             return []; // standalone scripts: no database, no configured rules
         }
 
@@ -138,8 +139,8 @@ final class ChargeCalculator
     }
 
     /**
-     * @param list<ChargeRule> $rules
-     * @param list<string> $kinds
+     * @param  list<ChargeRule>  $rules
+     * @param  list<string>  $kinds
      * @return list<ChargeRule>
      */
     private function ofKind(array $rules, array $kinds): array

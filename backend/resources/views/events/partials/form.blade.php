@@ -1,4 +1,4 @@
-{{--
+﻿{{--
     The event form, shared by Create and Edit. $event is null when creating.
     Ticket types are rows of ticket_tiers[n][...]; the controller turns them into the stored tier format.
 --}}
@@ -39,7 +39,7 @@
     $traditionCatalog = (array) ($traditions ?? config('traditions', []));
 @endphp
 
-<section class="eb-panel card studio-section-card" style="margin: 0;" id="studio-overview" data-studio-section="overview">
+<section class="eb-panel card studio-section-card eb-m-0" id="studio-overview" data-studio-section="overview">
     <div class="eb-card-header card-header"><div>
         <h2 class="eb-card-title card-title">Basics</h2>
         <p class="eb-card-subtitle card-subtitle">What people see first on the event page and in search.</p>
@@ -54,6 +54,7 @@
         <x-form-field name="tagline" label="Tagline" :value="$e?->tagline" placeholder="One line about the event" />
     </div>
     <x-form-field name="slug" label="Web address (optional)" :value="$e?->slug" placeholder="summer-food-festival-2027"
+                  tip="The /events/… link guests will visit. Leave empty and EventBite makes one from the name."
                   help="Lower-case letters, numbers and dashes. Left empty, one is made from the name." />
     <x-form-field name="description" type="textarea" label="Description" :value="$e?->description" :rows="5"
                   help="Programme, parking, entry rules and anything guests should know." />
@@ -61,7 +62,7 @@
         <x-form-field name="category" id="eb-field-category" label="Event category" :value="$e?->category" type="select" :options="['Community'=>'Community','Food'=>'Food & drink','Music'=>'Music','Culture'=>'Arts & culture','Sports'=>'Sports','Fundraiser'=>'Fundraiser','Market'=>'Market','Workshop'=>'Workshop','Other'=>'Other']" placeholder="Choose a category" />
         @php $photoSubject = old('photo_subject', $e?->photo_subject); @endphp
         <div class="eb-field">
-            <label class="eb-label" for="eb-field-photo-subject">What kind of event is this? <span class="eb-help-text">(optional)</span></label>
+            <label class="eb-label" for="eb-field-photo-subject">What kind of event is this? <span class="eb-help-text">(optional)</span><x-tooltip text="Picks an illustrative photo for guests until you upload your own flyer. It also helps guests find events like yours." /></label>
             <select id="eb-field-photo-subject" name="photo_subject" class="eb-input" aria-describedby="eb-photo-subject-help">
                 <option value="">Not specified</option>
                 @foreach(\App\Services\PhotoLibrary::subjectOptions() as $group => $options)
@@ -78,7 +79,7 @@
     // The host's own choice; for an event that has not chosen yet, the suggestion from its text is pre-ticked.
     $chosenTraditions = old('traditions', $e ? $e->traditionKeys() : []);
 @endphp
-<section class="eb-panel card studio-section-card" style="margin: 0;" id="studio-identity" data-studio-section="identity">
+<section class="eb-panel card studio-section-card eb-m-0" id="studio-identity" data-studio-section="identity">
     <fieldset style="border: 0; margin: 0; padding: 0;">
         <legend class="eb-card-title card-title" style="padding: 0;">Traditions and cuisines</legend>
         <p class="eb-card-subtitle card-subtitle" style="margin: 0 0 var(--space-4);">
@@ -108,7 +109,7 @@
     $maps = app(\App\Services\Events\MapLocationService::class);
     $pinPreview = ($e?->location_verified_at && $e->latitude !== null) ? $maps->previewUrl((float) $e->latitude, (float) $e->longitude) : null;
 @endphp
-<section class="eb-panel card studio-section-card" style="margin: 0;" id="studio-location" data-studio-section="location">
+<section class="eb-panel card studio-section-card eb-m-0" id="studio-location" data-studio-section="location">
     <div class="eb-card-header card-header"><div>
         <h2 class="eb-card-title card-title">When and where</h2>
         <p class="eb-card-subtitle card-subtitle">All times are in the event's own time zone. An event can run past midnight or over several days.</p>
@@ -127,13 +128,14 @@
             <x-form-field name="doors_open_time" type="time" label="Doors open" :value="$e?->doors_open_time" help="On the start date, at or before the start." />
             <x-form-field name="setup_time" type="time" label="Setup begins (optional)" :value="$e?->setup_time" help="For your team and vendors; not shown to guests." />
             <x-form-field name="timezone" type="select" label="Time zone" :value="$e?->timezone" placeholder="Work it out from the city and state"
+                          tip="Every time on the event page is shown in this zone. It is worked out from the venue when left empty."
                           :options="collect($timezones)->mapWithKeys(fn ($zone) => [$zone => $zone])->all()" />
             <div></div>
         </div>
         <div class="eb-grid-3">
             <x-form-field name="ticket_sales_start_at" type="datetime-local" label="Ticket sales open" :value="$local($e?->ticket_sales_start_at)" help="Empty: on sale as soon as the event is published." />
             <x-form-field name="ticket_sales_end_at" type="datetime-local" label="Ticket sales close" :value="$local($e?->ticket_sales_end_at)" help="Empty: until the event ends." />
-            <x-form-field name="early_bird_starts_at" type="datetime-local" label="Early-bird pricing starts" :value="$local($e?->early_bird_starts_at)" help="Empty: when ticket sales open." />
+            <x-form-field name="early_bird_starts_at" type="datetime-local" label="Early-bird pricing starts" :value="$local($e?->early_bird_starts_at)" tip="Ticket types with an early-bird price charge it from this moment until early-bird pricing ends." help="Empty: when ticket sales open." />
             <x-form-field name="early_bird_ends_at" type="datetime-local" label="Early-bird pricing ends" :value="$local($e?->early_bird_ends_at)" help="Ticket types with an early-bird price charge it until then." />
         </div>
         <div class="eb-grid-2">
@@ -146,7 +148,8 @@
         <legend class="eb-text-label">Venue</legend>
         <div class="eb-grid-2">
             <x-form-field name="venue_name" label="Venue name" :value="$e?->venue_name" :required="true" />
-            <x-form-field name="venue_type" type="select" label="Venue type" :value="$e?->venue_type" placeholder="Choose a type" :options="\App\Models\Event::VENUE_TYPES" />
+            <x-form-field name="venue_type" type="select" label="Venue type" :value="$e?->venue_type" placeholder="Choose a type"
+                          tip="Shown to guests on the event page and used in search filters." :options="\App\Models\Event::VENUE_TYPES" />
         </div>
         @if(count($countries) > 1)
             <x-form-field name="country_code" type="select" label="Country" :value="$e?->country_code ?? 'US'" :options="collect($countries)->mapWithKeys(fn ($c) => [$c => $c])->all()" />
@@ -187,7 +190,7 @@
 
         <div class="eb-map-confirm" data-map-lookup data-endpoint="{{ route('events.location-lookup') }}" data-enabled="{{ $maps->enabled() ? '1' : '0' }}">
             <input type="hidden" name="location_token" value="" data-location-token>
-            <div style="display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap;">
+            <div class="eb-cluster">
                 <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-map-find>Find this address on the map</button>
                 <span class="eb-help-text" data-map-status role="status" aria-live="polite">
                     @if(!$maps->enabled()) Map lookup isn't set up for this site, so no map pin is shown. Check the address above carefully.
@@ -213,7 +216,7 @@
         </div>
     </fieldset>
 </section>
-<section class="eb-panel card studio-section-card" style="margin: 0;" id="studio-contact" data-studio-section="contact">
+<section class="eb-panel card studio-section-card eb-m-0" id="studio-contact" data-studio-section="contact">
     <div class="eb-card-header card-header"><div>
         <h2 class="eb-card-title card-title">Contact</h2>
         <p class="eb-card-subtitle card-subtitle">Printed on tickets and receipts so guests can reach you.</p>
@@ -226,7 +229,7 @@
     </div>
 </section>
 
-<section class="eb-panel card studio-section-card" style="margin: 0;" id="studio-menu" data-studio-section="menu">
+<section class="eb-panel card studio-section-card eb-m-0" id="studio-menu" data-studio-section="menu">
     <div class="eb-card-header card-header"><div>
         <h2 class="eb-card-title card-title">Food ordering</h2>
         <p class="eb-card-subtitle card-subtitle">Create the dishes and drinks guests can order. Cuisine, serving category and pricing style connect to EventBite's existing menu and checkout.</p>
@@ -253,6 +256,11 @@
         <x-form-field name="pickup_instructions" label="Where to collect food" :value="$e?->pickup_instructions" placeholder="e.g. Show your ticket QR at the food tent" />
         <x-form-field name="food_delivery_instructions" label="Delivery to tables or areas (if offered)" :value="$e?->food_delivery_instructions" placeholder="e.g. We deliver to tables 1–40 and the VIP tent" />
         <x-form-field name="food_max_orders" type="number" label="Most food orders in total (optional)" :value="$e?->food_max_orders" :min="1" help="Food ordering closes when reached." />
+    </div>
+    <div class="eb-grid-2">
+        <x-form-field name="fundraising_goal" type="number" label="Fundraising goal (optional)" :value="old('fundraising_goal', $e?->fundraising_goal_minor !== null ? \App\Support\Money::ofMinor((int) $e->fundraising_goal_minor, $e->currency ?: 'USD')->toDecimalString() : '')" :min="0" :step="0.01"
+                      help="Shown as a progress bar on the event page. Donations come from custom-amount menu items guests can add." />
+        <x-form-field name="fundraising_label" label="Fundraising story (optional)" :value="$e?->fundraising_label" placeholder="e.g. Help us reach $5,000 for the community kitchen" maxlength="160" />
     </div>
     <fieldset class="eb-fieldset">
         <legend class="eb-text-label">Pickup windows (optional)</legend>
@@ -304,18 +312,19 @@
         @if($e?->menuItems)
             <div class="eb-grid-2">@foreach($e->menuItems as $item)<div class="studio-menu-row"><strong>{{ $item->name }}</strong><span class="eb-help-text">{{ ucfirst($item->category) }} · {{ $item->cuisine ? ($traditionCatalog[$item->cuisine]['label'] ?? $item->cuisine) : 'Cuisine not specified' }} · ${{ number_format((float) $item->price_usd, 2) }}</span></div>@endforeach</div>
         @endif
-        <p class="eb-help-text" style="display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap;">Build the full menu, meal packages and photos in the menu studio, and preview it as guests will see it.
+        <p class="eb-help-text eb-cluster">Build the full menu, meal packages and photos in the menu studio, and preview it as guests will see it.
             <a class="eb-btn eb-btn-secondary eb-btn-sm" href="{{ route('events.menu-studio', $e->id) }}">Open menu studio</a></p>
     @endif
 </section>
 
-<section class="eb-panel card studio-section-card" style="margin: 0;" id="studio-policy" data-studio-section="policy">
+<section class="eb-panel card studio-section-card eb-m-0" id="studio-policy" data-studio-section="policy">
     <div class="eb-card-header card-header"><div>
         <h2 class="eb-card-title card-title">Cancellations and refunds</h2>
         <p class="eb-card-subtitle card-subtitle">Set this event's policy. Leave either field blank to inherit your organizer settings.</p>
     </div></div>
     <div class="eb-grid-2">
         <x-form-field name="refund_policy_deadline_hours" type="number" label="Refund requests close (hours before event)"
+                      tip="Guests can ask for a refund up to this many hours before the event starts. 0 means until it starts."
                       :value="old('refund_policy_deadline_hours', $e?->refund_policy_deadline_hours)" :min="0" :max="720"
                       help="Use 0 to allow requests until the event starts." />
         <x-form-field name="refund_policy_notes" type="textarea" label="Event cancellation and refund terms" :rows="3"
@@ -323,7 +332,37 @@
     </div>
 </section>
 
-<section class="eb-panel card studio-section-card" style="margin: 0;" id="studio-compliance" data-studio-section="compliance">
+@php
+    // Legal, compliance and requirements stay collapsed by default: they open themselves
+    // when a relevant field has a validation error or when editing a published event.
+    $complianceFieldKeys = [
+        'compliance_jurisdiction_county', 'compliance_jurisdiction_municipality',
+        'food_service_mode', 'alcohol_service_mode', 'uses_licensed_caterer', 'uses_licensed_alcohol_vendor',
+        'food_prepared_elsewhere', 'food_prep_state_code', 'food_prep_county', 'food_prep_city',
+        'alcohol_served_elsewhere', 'alcohol_service_state_code', 'alcohol_service_county', 'alcohol_service_city',
+        'serves_alcohol', 'alcohol_age_verification_required', 'food_permit_status', 'food_permit_number',
+        'alcohol_permit_status', 'alcohol_permit_number', 'allergen_disclosure_confirmed', 'temperature_and_sanitation_confirmed',
+    ];
+    $complianceDeclKeys = collect(\App\Services\Compliance\EventComplianceService::declarations())->flatMap(fn ($group) => array_keys($group['items']))->all();
+    $advancedOpen = $errors->has('compliance')
+        || $errors->hasAny(array_merge($complianceFieldKeys, $complianceDeclKeys))
+        || ($e && $e->status === 'published');
+@endphp
+<div style="display: flex; justify-content: flex-end; margin: 0 0 .4rem;">
+    <button type="button" class="eb-advanced-toggle" data-advanced-toggle aria-expanded="{{ $advancedOpen ? 'true' : 'false' }}">
+        <span class="eb-advanced-toggle-chevron" aria-hidden="true">▾</span>
+        <span data-advanced-toggle-label>{{ $advancedOpen ? 'Hide advanced options' : 'Show advanced options' }}</span>
+    </button>
+</div>
+<x-progressive-section id="studio-advanced-compliance"
+                       title="Legal, compliance & requirements"
+                       subtitle="Food safety, alcohol service, event compliance declarations and the jurisdiction checklist. Everything here must be confirmed before the event can be published."
+                       summary="Confirm before publishing"
+                       :open="$advancedOpen"
+                       status="incomplete"
+                       icon="§">
+
+<section class="eb-panel card studio-section-card eb-m-0" id="studio-compliance" data-studio-section="compliance">
     <div class="eb-card-header card-header"><div>
         <h2 class="eb-card-title card-title">Food safety, alcohol service and legal compliance</h2>
         <p class="eb-card-subtitle card-subtitle">Confirm safe food handling, allergen disclosures, alcohol licensing, and municipal permit compliance for this event.</p>
@@ -379,7 +418,7 @@
                           :value="old('alcohol_permit_number', $e?->alcohol_permit_number)"
                           placeholder="e.g. ABT-TEMP-4410" />
         </div>
-        <p class="eb-help-text" style="margin-top: var(--space-2);">
+        <p class="eb-help-text eb-mt-2">
             <strong>Legal notice:</strong> Purchasing an event ticket does not automatically authorize alcohol consumption and EventBite does not grant an alcohol licence. Hosts are independently responsible for applicable alcohol-related insurance, licences, and legal obligations.
         </p>
     </fieldset>
@@ -392,7 +431,7 @@
     $complianceStateCode = old('state_code', $e?->state_code);
     $complianceStateName = $complianceStateCode ? (collect($states ?? [])->firstWhere('code', $complianceStateCode)?->name ?? $complianceStateCode) : null;
 @endphp
-<section class="eb-panel card studio-section-card" style="margin: 0;" id="studio-event-compliance" data-studio-section="event-compliance" data-event-compliance aria-labelledby="event-compliance-heading">
+<section class="eb-panel card studio-section-card eb-m-0" id="studio-event-compliance" data-studio-section="event-compliance" data-event-compliance aria-labelledby="event-compliance-heading">
     <div class="eb-card-header card-header"><div>
         <h2 class="eb-card-title card-title" id="event-compliance-heading">Event Compliance</h2>
         <p class="eb-card-subtitle card-subtitle">Confirm these for this event. They are separate from the policies you accepted when you registered: every new event needs them, and they are recorded for this event only.</p>
@@ -452,7 +491,7 @@
             @endforeach
         </div>
         @foreach(['food_prepared_elsewhere' => ['food_prep', 'Where the food is prepared'], 'alcohol_served_elsewhere' => ['alcohol_service', 'Where the alcohol is served']] as $flag => [$prefix, $title])
-            <div class="eb-grid-3" style="margin-top: var(--space-2);" data-arrangement-location="{{ $flag }}" @if($flagValue($flag) !== '1') hidden @endif>
+            <div class="eb-grid-3 eb-mt-2" data-arrangement-location="{{ $flag }}" @if($flagValue($flag) !== '1') hidden @endif>
                 <x-form-field :name="$prefix . '_state_code'" type="select" :label="$title . ': state'" :value="old($prefix . '_state_code', $e?->{$prefix . '_state_code'})" :options="$stateOptions" placeholder="Same state" />
                 <x-form-field :name="$prefix . '_county'" label="County" :value="old($prefix . '_county', $e?->{$prefix . '_county'})" maxlength="120" />
                 <x-form-field :name="$prefix . '_city'" label="City or municipality" :value="old($prefix . '_city', $e?->{$prefix . '_city'})" maxlength="120" />
@@ -462,7 +501,7 @@
 
     <p class="eb-help-text" data-compliance-locked role="status">Give the state and the county or city above before confirming the declarations.</p>
     @foreach(\App\Services\Compliance\EventComplianceService::declarations() as $group)
-        <fieldset class="eb-fieldset" style="margin-bottom: var(--space-3);">
+        <fieldset class="eb-fieldset eb-mb-3">
             <legend class="eb-text-label">{{ $group['title'] }}</legend>
             <div class="eb-stack" style="gap: var(--space-2);">
                 @foreach($group['items'] as $field => $statement)
@@ -477,7 +516,7 @@
     <p class="eb-help-text">Every declaration is required. When you save, they are stored with the jurisdiction and the food and alcohol arrangements they cover.</p>
 </section>
 
-<section class="eb-panel card studio-section-card" style="margin: 0;" id="studio-requirements" data-studio-section="requirements" aria-labelledby="requirements-heading">
+<section class="eb-panel card studio-section-card eb-m-0" id="studio-requirements" data-studio-section="requirements" aria-labelledby="requirements-heading">
     <div class="eb-card-header card-header"><div>
         <h2 class="eb-card-title card-title" id="requirements-heading">Requirements for this event</h2>
         <p class="eb-card-subtitle card-subtitle">Identified from the event's location and the details above, and updated as you change them.
@@ -494,7 +533,7 @@
         @endif
     </div>
 </section>
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function () {
     // Arrangement locations open with their checkbox; the requirements list follows the form as it changes.
     const panel = document.querySelector('[data-requirements-preview]');
@@ -534,7 +573,7 @@
     if (!panel.dataset.eventId) { schedule(); }
 })();
 </script>
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function () {
     // The declarations open once the jurisdiction is given; the server checks the same rule.
     const section = document.querySelector('[data-event-compliance]');
@@ -559,14 +598,17 @@
 })();
 </script>
 
-<section class="eb-panel card studio-section-card" style="margin: 0;" id="studio-tickets" data-studio-section="tickets">
+</x-progressive-section>
+
+<section class="eb-panel card studio-section-card eb-m-0" id="studio-tickets" data-studio-section="tickets">
     <div class="eb-card-header card-header"><div>
         <h2 class="eb-card-title card-title">Tickets</h2>
         <p class="eb-card-subtitle card-subtitle">One row per ticket type. "Tickets available" is how many are left to sell. Leave the sale dates empty to sell until the event.</p>
     </div></div>
     <x-form-field name="currency" type="select" label="Event currency" :value="old('currency', $e?->currency ?? 'USD')"
+                  tip="Ticket and checkout totals use this event-wide currency. Configure both USD and JMD ticket prices below."
                   :options="collect(\App\Support\Currency::supportedCodes())->mapWithKeys(fn ($code) => [$code => $code])->all()"
-                  help="Ticket and checkout totals use this event-wide currency. Configure both USD and JMD ticket prices below." />
+                  help="Guests pay in this currency; set matching JMD prices on each ticket type for Caribbean buyers." />
     <input type="hidden" name="ticket_tiers_submitted" value="1">
     @error('ticket_tiers')<x-alert type="error">{{ $message }}</x-alert>@enderror
     <div id="tier-rows" class="eb-stack">
@@ -583,12 +625,12 @@
         </template>
     @endif
     <p id="tier-empty" class="eb-help-text" @if($tierRows) hidden @endif>No ticket types yet. Free events still need one, at $0.</p>
-    <div style="margin-top: var(--space-4);">
+    <div class="eb-mt-4">
         <button type="button" id="add-tier" class="eb-btn eb-btn-secondary eb-btn-sm"><x-icon name="plus" size="sm" /> Add ticket type</button>
     </div>
 </section>
 
-<section class="eb-panel card studio-section-card" style="margin: 0;" id="studio-branding" data-studio-section="branding">
+<section class="eb-panel card studio-section-card eb-m-0" id="studio-branding" data-studio-section="branding">
     <div class="eb-card-header card-header"><div>
         <h2 class="eb-card-title card-title">Event Branding</h2>
         <p class="eb-card-subtitle card-subtitle">Upload flyers, cover images, gallery photos, and logos.</p>
@@ -596,60 +638,10 @@
     </div></div>
 
     <!-- Main Flyer -->
-    <fieldset class="eb-fieldset">
-        <legend class="eb-text-label">Main Event Flyer</legend>
-        <p class="eb-help-text">JPG, PNG or WebP, up to 5 MB, between 300 × 200 and 4500 × 4500 pixels.</p>
-        <div class="eb-grid-2" style="align-items: start;">
-            <div class="eb-form-group">
-                <label for="flyer-input" class="eb-file-upload">
-                    <x-icon name="plus" size="md" />
-                    <span class="eb-text-label">{{ $e?->flyer_path ? 'Choose a new flyer to replace the current one' : 'Choose a flyer image' }}</span>
-                    <input type="file" id="flyer-input" name="flyer" accept="image/jpeg,image/png,image/webp" class="eb-input" style="max-width: 280px;">
-                </label>
-                @error('flyer')<div class="eb-field-error" role="alert"><span>{{ $message }}</span></div>@enderror
-                <p id="flyer-check" class="eb-help-text" role="status" aria-live="polite"></p>
-            </div>
-            <div>
-                <img id="flyer-preview" alt="Flyer preview" src="{{ $e?->flyer_path ? $e->display_image_url : '' }}"
-                     style="width: 100%; max-height: 260px; object-fit: contain; border-radius: var(--radius-md); border: 1px solid var(--color-border); background: var(--color-background-secondary);" @unless($e?->flyer_path) hidden @endunless>
-            </div>
-        </div>
-        <div class="eb-grid-2">
-            <x-form-field name="flyer_alt_text" label="Alt text (accessibility)" :value="$e?->flyer_alt_text" placeholder="Describe the flyer for screen readers" />
-            <div class="eb-form-group">
-                <label class="eb-label">Position adjustment (for display)</label>
-                <div class="eb-grid-2">
-                    <input type="range" name="flyer_position_x" id="flyer-position-x" aria-label="Flyer focus, left to right (percent)" min="0" max="100" value="{{ $e?->flyer_position_x ?? 50 }}" style="width: 100%;">
-                    <input type="range" name="flyer_position_y" id="flyer-position-y" aria-label="Flyer focus, top to bottom (percent)" min="0" max="100" value="{{ $e?->flyer_position_y ?? 50 }}" style="width: 100%;">
-                </div>
-                <p class="eb-help-text">Horizontal: {{ $e?->flyer_position_x ?? 50 }}%, Vertical: {{ $e?->flyer_position_y ?? 50 }}%</p>
-            </div>
-        </div>
-        {{-- Focal point and crop: what each place on the site will show. The original upload is always kept whole. --}}
-        <div class="eb-focal-tools" data-focal-tools @unless($e?->flyer_path) hidden @endunless>
-            <p class="eb-help-text" style="margin: 0;">Click the flyer above to choose its focal point (or use the sliders). Every place the flyer is cropped keeps that point in view:</p>
-            <div class="eb-focal-previews">
-                <figure><div class="eb-focal-frame" style="aspect-ratio: 4 / 3;"><img data-focal-preview alt="" src="{{ $e?->flyer_path ? $e->display_image_url : '' }}"></div><figcaption>Event card</figcaption></figure>
-                <figure><div class="eb-focal-frame" style="aspect-ratio: 16 / 9;"><img data-focal-preview alt="" src="{{ $e?->flyer_path ? $e->display_image_url : '' }}"></div><figcaption>Event page banner</figcaption></figure>
-                <figure><div class="eb-focal-frame" style="aspect-ratio: 1 / 1;"><img data-focal-preview alt="" src="{{ $e?->flyer_path ? $e->display_image_url : '' }}"></div><figcaption>Ticket and lists</figcaption></figure>
-            </div>
-            <div class="eb-form-group" style="max-width: 360px;">
-                <label for="flyer-crop" class="eb-label">Crop a new upload (optional)</label>
-                <select id="flyer-crop" class="eb-select eb-input" disabled>
-                    <option value="">Keep the whole image</option>
-                    <option value="1.7778">Banner, 16:9</option>
-                    <option value="1.3333">Card, 4:3</option>
-                    <option value="1">Square, 1:1</option>
-                </select>
-                <input type="hidden" name="flyer_crop_x" id="flyer-crop-x"><input type="hidden" name="flyer_crop_y" id="flyer-crop-y">
-                <input type="hidden" name="flyer_crop_width" id="flyer-crop-width"><input type="hidden" name="flyer_crop_height" id="flyer-crop-height">
-                <p class="eb-help-text">Choose a new flyer first. The crop is centred on the focal point and shapes only the sizes shown on the site; your original file is kept unchanged.</p>
-            </div>
-        </div>
-    </fieldset>
+    @include('events.partials.flyer-fieldset')
 
     <!-- Recommended Dimensions -->
-    <div class="eb-inline-note" style="margin-top: var(--space-4);">
+    <div class="eb-inline-note eb-mt-4">
         <span>✦</span>
         <div>
             <p><strong>Recommended dimensions for different contexts:</strong></p>
@@ -664,7 +656,7 @@
 
     <!-- Device Preview -->
     <div style="margin-top: var(--space-4); padding: var(--space-4); background: var(--color-background-secondary); border-radius: var(--radius-md);">
-        <h3 class="eb-text-label" style="margin-bottom: var(--space-3);">Event Page Preview</h3>
+        <h3 class="eb-text-label eb-mb-3">Event Page Preview</h3>
         <div style="display: flex; gap: var(--space-3); margin-bottom: var(--space-3);">
             <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-preview-device="desktop">Desktop</button>
             <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-preview-device="tablet">Tablet</button>
@@ -673,7 +665,7 @@
         <div id="event-preview-container" style="border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); overflow: hidden; background: var(--color-surface); background-image: var(--gradient-surface-3d); box-shadow: var(--shadow-card); transition: width 0.3s ease, height 0.3s ease;">
             <div id="event-preview-desktop" style="width: 100%; padding: var(--space-4);">
                 <img id="preview-flyer-desktop" src="{{ $e?->flyer_path ? $e->display_image_url : '/images/event-placeholder.svg' }}" alt="Desktop preview" style="width: 100%; max-height: 400px; object-fit: contain; border-radius: var(--radius-md);">
-                <h2 style="margin-top: var(--space-3);">{{ $e?->title ?? 'Event Title' }}</h2>
+                <h2 class="eb-mt-3">{{ $e?->title ?? 'Event Title' }}</h2>
                 <p style="color: var(--color-text-secondary);">{{ $e?->date_str ?? 'Saturday, August 15, 2027' }} · {{ $e?->time_str ?? '4:00 PM – 10:00 PM' }}</p>
             </div>
             <div id="event-preview-tablet" style="width: 100%; padding: var(--space-3); display: none;">
@@ -690,7 +682,7 @@
     </div>
 </section>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     document.addEventListener('DOMContentLoaded', function () {
         // Ticket rows
         const rows = document.getElementById('tier-rows');
@@ -703,10 +695,9 @@
             sync();
             rows.lastElementChild.querySelector('input').focus();
         });
-        rows.addEventListener('click', function (event) {
+        rows.addEventListener('eb:confirmed', function (event) {
             const button = event.target.closest('[data-remove-tier]');
             if (!button) return;
-            if (!confirm('Remove this ticket type? Tickets already sold are not affected, but no more will be sold.')) return;
             button.closest('[data-tier-row]').remove();
             sync();
         });
@@ -1014,4 +1005,73 @@
             }
         }
     });
+</script>
+<script nonce="{{ $cspNonce ?? '' }}">
+(function () {
+    // Progressive disclosure helpers: section completion chips and the "Show advanced options" toggle.
+    // Everything here is an enhancement — the <details> elements work without it.
+    const form = document.querySelector('#event-studio-form, form[action*="events"]');
+
+    // "Show advanced options" opens or closes every collapsible section on the page.
+    document.querySelectorAll('[data-advanced-toggle]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            const panels = Array.from(document.querySelectorAll('details.eb-progressive'));
+            const open = !panels.every(function (panel) { return panel.open; });
+            panels.forEach(function (panel) { panel.open = open; });
+            button.setAttribute('aria-expanded', open ? 'true' : 'false');
+            const label = button.querySelector('[data-advanced-toggle-label]');
+            if (label) { label.textContent = open ? 'Hide advanced options' : 'Show advanced options'; }
+        });
+    });
+
+    if (!form) { return; }
+
+    // Completion chips: one per studio section, kept in sync as the host types.
+    const sections = Array.from(form.querySelectorAll('[data-studio-section]'));
+    const chipFor = function (section) {
+        if (section._ebStatusChip !== undefined) { return section._ebStatusChip; }
+        const header = section.querySelector('.eb-card-header, .card-header');
+        if (!header) { section._ebStatusChip = null; return null; }
+        const chip = document.createElement('span');
+        chip.className = 'eb-section-status';
+        chip.dataset.ebSectionStatus = section.dataset.studioSection;
+        header.appendChild(chip);
+        section._ebStatusChip = chip;
+        return chip;
+    };
+    const refreshChips = function () {
+        sections.forEach(function (section) {
+            const chip = chipFor(section);
+            if (!chip) { return; }
+            let status = 'optional';
+            if (section.id === 'studio-event-compliance') {
+                const boxes = Array.from(section.querySelectorAll('[data-compliance-declaration]')).filter(function (b) { return !b.disabled; });
+                status = boxes.length > 0 && boxes.every(function (b) { return b.checked; }) ? 'complete' : 'incomplete';
+            } else {
+                const required = Array.from(section.querySelectorAll('[required]')).filter(function (el) {
+                    return !el.disabled && el.type !== 'hidden' && el.offsetParent !== null;
+                });
+                if (required.length > 0) {
+                    status = required.every(function (el) { return String(el.value || '').trim() !== ''; }) ? 'complete' : 'incomplete';
+                }
+            }
+            chip.className = 'eb-section-status is-' + status;
+            chip.textContent = { complete: 'Complete', incomplete: 'Needs attention', optional: 'Optional' }[status];
+        });
+    };
+    form.addEventListener('input', refreshChips);
+    form.addEventListener('change', refreshChips);
+    // Ticket and menu rows are added and removed dynamically.
+    new MutationObserver(refreshChips).observe(form, { childList: true, subtree: true });
+    refreshChips();
+
+    // Anchor jumps (studio nav, "Go there" links) open a collapsed section before scrolling to it.
+    document.addEventListener('click', function (event) {
+        const link = event.target.closest('a[href^="#"]');
+        if (!link) { return; }
+        const target = document.getElementById(link.getAttribute('href').slice(1));
+        const details = target && target.closest('details.eb-progressive');
+        if (details && !details.open) { details.open = true; }
+    });
+})();
 </script>

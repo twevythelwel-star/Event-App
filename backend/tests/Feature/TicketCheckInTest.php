@@ -6,8 +6,12 @@ use App\Models\Event;
 use App\Models\EventWorkerAssignment;
 use App\Models\Order;
 use App\Models\Organizer;
+use App\Models\SecurityAuditLog;
 use App\Models\User;
+use App\Services\EventWorkerService;
+use App\Services\OrderPlacementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -19,6 +23,7 @@ class TicketCheckInTest extends TestCase
     use RefreshDatabase;
 
     private Event $event;
+
     private User $checker;
 
     protected function setUp(): void
@@ -81,15 +86,15 @@ class TicketCheckInTest extends TestCase
     public function test_retry_after_lost_checkin_response_returns_original_success_idempotently(): void
     {
         $order = $this->order('paid', 'GATE-RETRY');
-        $requestId = (string) \Illuminate\Support\Str::uuid();
+        $requestId = (string) Str::uuid();
 
-        $first = \App\Services\EventWorkerService::scanAndValidateTicket($this->checker, $order, (string) $this->event->id,
+        $first = EventWorkerService::scanAndValidateTicket($this->checker, $order, (string) $this->event->id,
             requestId: $requestId);
         $this->assertTrue($first['success']);
         $this->assertFalse($first['replayed']);
         $firstTimestamp = $order->fresh()->checked_in_at->toDateTimeString();
 
-        $retry = \App\Services\EventWorkerService::scanAndValidateTicket($this->checker, $order->fresh(), (string) $this->event->id,
+        $retry = EventWorkerService::scanAndValidateTicket($this->checker, $order->fresh(), (string) $this->event->id,
             requestId: $requestId);
         $this->assertTrue($retry['success']);
         $this->assertTrue($retry['replayed']);
@@ -189,7 +194,7 @@ class TicketCheckInTest extends TestCase
 
         $this->scan($order->ticket_code, $supervisor)->assertOk()->assertJson(['success' => true]);
         $this->assertNotNull($order->fresh()->checked_in_at);
-        $this->assertTrue(\App\Models\SecurityAuditLog::where('action', 'ticket_redemption_verified')
+        $this->assertTrue(SecurityAuditLog::where('action', 'ticket_redemption_verified')
             ->where('target_id', $order->id)->where('details', 'like', '%manual check%')->exists());
 
         // The QR of the now-used ticket is refused for everyone.
@@ -205,7 +210,7 @@ class TicketCheckInTest extends TestCase
         $this->scan($order->secure_ticket_token)->assertOk()->assertJson(['success' => true]);
         $firstCheckIn = $order->fresh()->checked_in_at->toDateTimeString();
 
-        $result = \App\Services\EventWorkerService::scanAndValidateTicket($this->checker, $staleCopy, (string) $this->event->id);
+        $result = EventWorkerService::scanAndValidateTicket($this->checker, $staleCopy, (string) $this->event->id);
 
         $this->assertFalse($result['success']);
         $this->assertTrue($result['already_admitted']);
@@ -214,7 +219,7 @@ class TicketCheckInTest extends TestCase
 
     public function test_new_ticket_codes_are_not_derived_from_the_order_number(): void
     {
-        $method = new \ReflectionMethod(\App\Services\OrderPlacementService::class, 'randomTicketSuffix');
+        $method = new \ReflectionMethod(OrderPlacementService::class, 'randomTicketSuffix');
         $codes = array_map(fn () => $method->invoke(null), range(1, 50));
 
         foreach ($codes as $code) {

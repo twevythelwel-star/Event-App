@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Pricing;
 
+use App\Models\CashPayment;
+use App\Models\Order;
 use App\Support\Currency;
 use App\Support\Money;
 
@@ -25,8 +27,8 @@ final class RevenueSummary
     /**
      * Accepts any iterable of orders and cash rows (Eloquent collections, arrays), using plain loops only.
      *
-     * @param iterable<int, \App\Models\Order> $orders
-     * @param iterable<int, \App\Models\CashPayment>|null $cash
+     * @param  iterable<int, Order>  $orders
+     * @param  iterable<int, CashPayment>|null  $cash
      * @return array<string, array<string, array{amount_minor: int, currency: string, amount: string, formatted: string}>> keyed by currency
      */
     public static function byCurrency(iterable $orders, ?iterable $cash = null): array

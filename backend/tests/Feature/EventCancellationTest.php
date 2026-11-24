@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Event;
+use App\Models\OrganizerUser;
 use App\Models\User;
+use App\Services\EventManagementService;
 use Database\Seeders\DemoAccountsSeeder;
 use Database\Seeders\FishFryEventsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,7 +31,7 @@ class EventCancellationTest extends TestCase
 
     private function hostedEventId(): string
     {
-        $organizer = \App\Models\OrganizerUser::where('user_id', $this->host()->id)->where('is_active', true)->value('organizer_id');
+        $organizer = OrganizerUser::where('user_id', $this->host()->id)->where('is_active', true)->value('organizer_id');
 
         return Event::allTenants()->where('organizer_id', $organizer)->value('id') ?? self::EVENT;
     }
@@ -54,7 +56,7 @@ class EventCancellationTest extends TestCase
         // It cannot be reopened, and the edit page no longer offers to cancel it.
         $this->actingAs($this->host())->get(route('events.edit', $id))->assertOk()->assertDontSee('Cancel this event');
         $this->expectException(\InvalidArgumentException::class);
-        app(\App\Services\EventManagementService::class)->setStatus($this->host(), $id, 'published');
+        app(EventManagementService::class)->setStatus($this->host(), $id, 'published');
     }
 
     public function test_nobody_else_can_cancel_it(): void

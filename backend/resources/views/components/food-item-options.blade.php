@@ -226,6 +226,29 @@
         @endif
     @endforeach
 
+    @php $removableIngredients = $item->ingredientList(); @endphp
+    @if($removableIngredients !== [])
+        @php $savedRemovals = array_map('strtolower', (array) ($saved['removals'] ?? [])); @endphp
+        <fieldset class="eb-food-options eb-customization-block">
+            <legend class="eb-customization-head">
+                <span class="eb-text-label">Leave out</span>
+                <span class="eb-customization-rule">Optional · tick what to skip</span>
+            </legend>
+            <div class="eb-option-tiles-grid">
+                @foreach($removableIngredients as $ingredient)
+                    <label class="eb-choice-label eb-option-tile">
+                        <input type="checkbox"
+                               name="items[{{ $item->id }}][removals][]"
+                               value="{{ $ingredient }}"
+                               @checked(in_array(mb_strtolower($ingredient), $savedRemovals, true))
+                               @disabled($soldOut)>
+                        <span class="eb-option-tile-name">No {{ $ingredient }}</span>
+                    </label>
+                @endforeach
+            </div>
+        </fieldset>
+    @endif
+
     @if($item->pricing_type === 'custom_amount')
         <div class="eb-customization-block">
             <label class="eb-text-label" style="width: 100%;">

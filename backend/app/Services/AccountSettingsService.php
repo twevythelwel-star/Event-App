@@ -5,11 +5,10 @@ namespace App\Services;
 use App\Enums\AccountType;
 use App\Models\AccountSetting;
 use App\Models\HostEventSetting;
-use App\Models\HostOperationalRule;
-use App\Models\HostPaymentPolicy;
 use App\Models\Order;
 use App\Models\SystemPlatformSetting;
 use App\Models\User;
+use App\Support\Currency;
 
 class AccountSettingsService
 {
@@ -32,9 +31,9 @@ class AccountSettingsService
                 'raw_phone' => $user->phone,
                 'status' => $user->status,
                 'preferred_display_currency' => $user->preferred_display_currency ?? 'USD',
-                'is_2fa_enabled' => !empty($user->two_factor_confirmed_at),
-                'is_email_verified' => !empty($user->email_verified_at),
-                'is_phone_verified' => !empty($user->phone_verified_at),
+                'is_2fa_enabled' => ! empty($user->two_factor_confirmed_at),
+                'is_email_verified' => ! empty($user->email_verified_at),
+                'is_phone_verified' => ! empty($user->phone_verified_at),
             ],
         ];
 
@@ -83,7 +82,7 @@ class AccountSettingsService
     public static function updateAttendeeDisplayCurrency(User $user, string $newCurrency): array
     {
         $currency = strtoupper(trim($newCurrency));
-        if (!in_array($currency, \App\Support\Currency::supportedCodes(), true)) {
+        if (! in_array($currency, Currency::supportedCodes(), true)) {
             throw new \InvalidArgumentException('Unsupported display currency. Choose JMD or USD.');
         }
 
@@ -142,28 +141,21 @@ class AccountSettingsService
     {
         $settings = HostEventSetting::firstOrNew(['organizer_id' => $organizerId]);
 
-        if (isset($data['default_currency']) && in_array(strtoupper($data['default_currency']), \App\Support\Currency::supportedCodes(), true)) {
+        if (isset($data['default_currency']) && in_array(strtoupper($data['default_currency']), Currency::supportedCodes(), true)) {
             $settings->default_currency = strtoupper($data['default_currency']);
         }
-        if (!empty($data['default_timezone'])) {
+        if (! empty($data['default_timezone'])) {
             $settings->default_timezone = trim($data['default_timezone']);
         }
-        if (!empty($data['default_location'])) {
+        if (! empty($data['default_location'])) {
             $settings->default_location = trim($data['default_location']);
         }
         if (isset($data['default_order_deadline_hours'])) {
             $settings->default_order_deadline_hours = max(1, (int) $data['default_order_deadline_hours']);
         }
-        if (!empty($data['default_pickup_instructions'])) {
+        if (! empty($data['default_pickup_instructions'])) {
             $settings->default_pickup_instructions = trim($data['default_pickup_instructions']);
         }
-        if (!empty($data['default_flyer_aspect_ratio'])) {
-            $settings->default_flyer_aspect_ratio = trim($data['default_flyer_aspect_ratio']);
-        }
-        if (!empty($data['default_brand_theme'])) {
-            $settings->default_brand_theme = trim($data['default_brand_theme']);
-        }
-
         $settings->save();
 
         AuditLogService::log(
@@ -175,5 +167,70 @@ class AccountSettingsService
         );
 
         return $settings;
+    }
+
+    /**
+     * Notification categories a user can control. Order/transactional updates are always on —
+     * they are the receipt for money spent and are never a marketing channel.
+     */
+    public const NOTIFICATION_KEYS = [
+        'order_updates' => ['label' => 'Order and ticket updates', 'locked' => true,
+            'help' => 'Receipts, ticket delivery, payment decisions and pickup instructions. Always on — these confirm what you bought.'],
+        'event_reminders' => ['label' => 'Event reminders', 'locked' => false,
+            'help' => 'Reminder messages before events you have tickets for.'],
+        'waitlist_alerts' => ['label' => 'Waitlist offers', 'locked' => false,
+            'help' => 'Alerts when tickets you joined a waitlist for become available.'],
+        'marketing' => ['label' => 'News and promotions', 'locked' => false,
+            'help' => 'New events, organizer news and promotional messages. Off by default.'],
+    ];
+
+    /** Effective notification preferences for a user (defaults applied). */
+    public static function notificationPreferences(User $user): array
+    {
+        $stored = AccountSetting::where('user_id', $user->id)->where('category', 'notifications')
+            ->pluck('setting_value', 'setting_key');
+
+        $prefs = [];
+        foreach (self::NOTIFICATION_KEYS as $key => $meta) {
+            $prefs[$key] = array_key_exists($key, $stored->all())
+                ? filter_var($stored[$key], FILTER_VALIDATE_BOOLEAN)
+                : ($meta['locked'] || $key !== 'marketing'); // service messages default on; marketing defaults off
+        }
+
+        return $prefs;
+    }
+
+    /** Whether a notification category may be sent to this user. Locked categories always pass. */
+    public static function wantsNotification(User $user, string $key): bool
+    {
+        $meta = self::NOTIFICATION_KEYS[$key] ?? null;
+        if ($meta === null) {
+            return true; // unknown categories are not user-controllable
+        }
+        if ($meta['locked']) {
+            return true;
+        }
+
+        return self::notificationPreferences($user)[$key] ?? false;
+    }
+
+    /** Persist notification preferences; locked keys are forced on and cannot be disabled. */
+    public static function saveNotificationPreferences(User $user, array $submitted): void
+    {
+        foreach (self::NOTIFICATION_KEYS as $key => $meta) {
+            $value = $meta['locked'] ? '1' : (! empty($submitted[$key]) ? '1' : '0');
+            AccountSetting::updateOrCreate(
+                ['user_id' => $user->id, 'setting_key' => $key],
+                ['category' => 'notifications', 'setting_value' => $value, 'is_sensitive' => false]
+            );
+        }
+
+        AuditLogService::log(
+            action: 'notification_preferences_updated',
+            targetEntity: 'users',
+            targetId: (string) $user->id,
+            details: 'User updated notification preferences.',
+            actor: $user
+        );
     }
 }

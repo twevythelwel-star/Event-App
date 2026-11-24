@@ -24,7 +24,7 @@ final class ImageSubjects
     /** Where `php artisan images:optimize-samples` writes a sample's optimized copy (relative to public/). */
     public static function optimizedPath(string $file, string $size, string $format): string
     {
-        return 'images/optimized/' . pathinfo($file, PATHINFO_FILENAME) . "-{$size}.{$format}";
+        return 'images/optimized/'.pathinfo($file, PATHINFO_FILENAME)."-{$size}.{$format}";
     }
 
     /**
@@ -44,7 +44,7 @@ final class ImageSubjects
             foreach (self::SAMPLE_SIZES as $size => $edge) {
                 $path = self::optimizedPath($sample['file'], $size, $format);
                 if (is_file(public_path($path))) {
-                    $entries[] = '/' . $path . " {$edge}w";
+                    $entries[] = '/'.$path." {$edge}w";
                 }
             }
             if ($entries !== []) {
@@ -54,6 +54,7 @@ final class ImageSubjects
 
         return $sources;
     }
+
     /**
      * The catalogue entry for a bundled sample photo, or null when the path is not a catalogued sample.
      *
@@ -62,13 +63,14 @@ final class ImageSubjects
     public static function sample(?string $url): ?array
     {
         $file = ltrim((string) parse_url((string) $url, PHP_URL_PATH), '/');
-        if ($file === '' || !str_starts_with($file, 'images/')) {
+        if ($file === '' || ! str_starts_with($file, 'images/')) {
             return null;
         }
         foreach ((array) config('visual_assets.sample_photos', []) as $cuisine => $photos) {
             foreach ((array) $photos as $photo) {
                 if (($photo['file'] ?? null) === $file) {
                     $matches = (array) ($photo['matches'] ?? [$photo['dish'] ?? '']);
+
                     return array_merge($photo, ['cuisine' => (string) $cuisine,
                         'matches' => array_values(array_unique(array_map(static fn ($dish) => mb_strtolower((string) $dish), $matches)))]);
                 }
@@ -98,7 +100,7 @@ final class ImageSubjects
     /** Bundled photographs are never shown as an event's cover; only the host's own artwork or generated artwork is. */
     public static function eventMayUse(?string $path, Event $event): bool
     {
-        return !self::isBundled($path);
+        return ! self::isBundled($path);
     }
 
     /**
@@ -127,10 +129,10 @@ final class ImageSubjects
     /** @param list<string> $dishes */
     private static function namesDish(string $name, array $dishes): bool
     {
-        $name = ' ' . preg_replace('/[^a-z0-9]+/', ' ', mb_strtolower($name)) . ' ';
+        $name = ' '.preg_replace('/[^a-z0-9]+/', ' ', mb_strtolower($name)).' ';
         foreach ($dishes as $dish) {
             $dish = trim((string) preg_replace('/[^a-z0-9]+/', ' ', mb_strtolower((string) $dish)));
-            if ($dish !== '' && str_contains($name, ' ' . $dish . ' ')) {
+            if ($dish !== '' && str_contains($name, ' '.$dish.' ')) {
                 return true;
             }
         }

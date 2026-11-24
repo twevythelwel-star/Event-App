@@ -20,8 +20,7 @@ final class Currency
         public readonly string $decimal,
         public readonly string $thousands,
         public readonly string $name,
-    ) {
-    }
+    ) {}
 
     public static function of(?string $code): self
     {
@@ -30,14 +29,14 @@ final class Currency
             return self::default();
         }
         $definition = self::definitions()[$code] ?? null;
-        if (!is_array($definition)) {
+        if (! is_array($definition)) {
             throw new InvalidArgumentException("Unsupported currency '{$code}'. Add it to config/money.php.");
         }
 
         return new self(
             $code,
             (int) ($definition['minor_unit'] ?? 2),
-            (string) ($definition['symbol'] ?? $code . ' '),
+            (string) ($definition['symbol'] ?? $code.' '),
             (string) ($definition['symbol_position'] ?? 'before'),
             (string) ($definition['decimal'] ?? '.'),
             (string) ($definition['thousands'] ?? ','),

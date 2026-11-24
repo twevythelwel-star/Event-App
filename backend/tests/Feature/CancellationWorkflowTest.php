@@ -13,6 +13,7 @@ use Database\Seeders\DemoOrdersSeeder;
 use Database\Seeders\FishFryEventsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class CancellationWorkflowTest extends TestCase
@@ -73,7 +74,7 @@ class CancellationWorkflowTest extends TestCase
             'amount_minor' => $order->total_minor,
             'amount_received_minor' => $order->total_minor,
             'currency' => $order->currency,
-            'idempotency_key' => (string) \Illuminate\Support\Str::uuid(),
+            'idempotency_key' => (string) Str::uuid(),
             'provider_reference' => 'pi_refund_policy_test',
         ]);
 

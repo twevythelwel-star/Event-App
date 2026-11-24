@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Events\Compliance\ComplianceActionRecorded;
 use App\Http\Controllers\Controller;
 use App\Models\Compliance\ComplianceSafetyReport;
 use App\Models\Compliance\HostPublishingSuspension;
@@ -12,7 +13,6 @@ use App\Models\EventComplianceEvidence;
 use App\Models\HostIdentityVerification;
 use App\Models\PolicyAcceptance;
 use App\Models\SecurityAuditLog;
-use App\Services\AuditLogService;
 use App\Services\Compliance\EventComplianceService;
 use App\Support\AdminAuthorization as Admin;
 use Illuminate\Http\Request;
@@ -51,10 +51,10 @@ class ComplianceExportController extends Controller
 
         [$header, $rows] = $this->build($report, $events, $admin);
 
-        \App\Events\Compliance\ComplianceActionRecorded::dispatch('compliance_report_exported', 'compliance_reports', $report,
-            self::REPORTS[$report] . ' exported' . ($state !== '' ? ' for ' . strtoupper($state) : '') . ', ' . count($rows) . ' rows.', $admin);
+        ComplianceActionRecorded::dispatch('compliance_report_exported', 'compliance_reports', $report,
+            self::REPORTS[$report].' exported'.($state !== '' ? ' for '.strtoupper($state) : '').', '.count($rows).' rows.', $admin);
 
-        $filename = 'compliance-' . $report . ($state !== '' ? '-' . $state : '') . '-' . now()->format('Y-m-d') . '.csv';
+        $filename = 'compliance-'.$report.($state !== '' ? '-'.$state : '').'-'.now()->format('Y-m-d').'.csv';
 
         return response()->streamDownload(function () use ($header, $rows) {
             $out = fopen('php://output', 'w');
@@ -126,6 +126,6 @@ class ComplianceExportController extends Controller
     {
         $value = (string) ($value ?? '');
 
-        return $value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true) ? "'" . $value : $value;
+        return $value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true) ? "'".$value : $value;
     }
 }

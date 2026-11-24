@@ -4,11 +4,12 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\MenuItem;
-use App\Models\User;
 use App\Support\GeneratedFlyer;
 use Database\Seeders\DemoAccountsSeeder;
 use Database\Seeders\FishFryEventsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\HtmlString;
+use Illuminate\View\ComponentAttributeBag;
 use Tests\TestCase;
 
 /**
@@ -29,7 +30,11 @@ class GuestVisualsTest extends TestCase
 
     public function test_generated_covers_are_layered_artwork_with_their_own_palette_and_no_photography(): void
     {
-        $events = Event::withoutGlobalScopes()->whereNull('flyer_path')->take(6)->get();
+        // The seeded catalogue ships flyers on every event; take events and clear the flyer so they are
+        // the "no artwork" case the generated cover is for.
+        $events = Event::withoutGlobalScopes()->take(6)->get();
+        $events->each(fn (Event $event) => $event->forceFill(
+            ['flyer_path' => null, 'flyer_variants' => null, 'flyer_thumbnail_path' => null])->save());
         $svgs = $events->map(fn (Event $event) => GeneratedFlyer::svg($event));
 
         foreach ($svgs as $i => $svg) {
@@ -61,7 +66,7 @@ class GuestVisualsTest extends TestCase
         $item->update(['image_is_illustrative' => false, 'dietary_tags' => ['vegan', 'gluten_free'], 'spice_level' => 'hot']);
         $this->assertTrue($item->fresh()->photoIsIllustrative(), 'A bundled sample is never presented as the dish.');
 
-        $html = view('components.food-card', ['item' => $item->fresh(), 'currency' => 'USD', 'slot' => new \Illuminate\Support\HtmlString('')])->render();
+        $html = view('components.food-card', ['item' => $item->fresh(), 'currency' => 'USD', 'slot' => new HtmlString('')])->render();
         $this->assertStringContainsString('Illustrative photo', $html);
         $this->assertStringContainsString('alt="Illustrative photo"', $html);
         $this->assertStringContainsString('Vegan', $html);
@@ -71,14 +76,14 @@ class GuestVisualsTest extends TestCase
 
         $noPhoto = MenuItem::allTenants()->where('event_id', self::KINGSTON)->firstOrFail()->replicate(['id']);
         $noPhoto->forceFill(['image_url' => null, 'image_path' => null]);
-        $placeholder = view('components.food-card', ['item' => $noPhoto, 'currency' => 'USD', 'slot' => new \Illuminate\Support\HtmlString('')])->render();
+        $placeholder = view('components.food-card', ['item' => $noPhoto, 'currency' => 'USD', 'slot' => new HtmlString('')])->render();
         $this->assertStringContainsString('No photo yet', $placeholder);
         $this->assertStringNotContainsString('<img', $placeholder);
     }
 
     public function test_payment_choices_have_their_own_illustrations_and_checkout_steps_mark_progress(): void
     {
-        $icons = collect(['bank', 'zelle', 'cash'])->map(fn ($value) => view('components.payment-method', ['value' => $value, 'label' => $value, 'icon' => 'payment', 'attributes' => new \Illuminate\View\ComponentAttributeBag()])->render());
+        $icons = collect(['bank', 'zelle', 'cash'])->map(fn ($value) => view('components.payment-method', ['value' => $value, 'label' => $value, 'icon' => 'payment', 'attributes' => new ComponentAttributeBag])->render());
         $this->assertStringContainsString('M3 10 12 4l9 6', $icons[0], 'Bank building.');
         $this->assertStringContainsString('rx="2.5"', $icons[1], 'Phone for Zelle.');
         $this->assertStringContainsString('r="2.5"', $icons[2], 'Cash notes.');

@@ -7,6 +7,7 @@ namespace App\Services\Menu;
 use App\Models\Event;
 use App\Models\MenuItem;
 use App\Services\OrderPlacementException;
+use App\Support\Currency;
 use App\Support\Money;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -29,8 +30,8 @@ final class MealPackage
     /**
      * What one package costs with the guest's selection, and the parts it is made of.
      *
-     * @param array{substitutions?: array<int|string, string>, choices?: array<string, list<string>|string>, add_ons?: array<string, int|string>} $selection
-     * @param Collection<string, MenuItem> $menuById the event's menu items, keyed by id
+     * @param  array{substitutions?: array<int|string, string>, choices?: array<string, list<string>|string>, add_ons?: array<string, int|string>}  $selection
+     * @param  Collection<string, MenuItem>  $menuById  the event's menu items, keyed by id
      * @return array{unit_minor: int, base_minor: int, extras_minor: int, summary: list<string>, parts: list<array{item: MenuItem, quantity: int, label: string, role: string}>}
      */
     public static function price(MenuItem $package, array $selection, string $currency, Collection $menuById, ?\DateTimeInterface $now = null): array
@@ -43,7 +44,7 @@ final class MealPackage
         $parts = [];
         $item = function (string $id) use ($menuById, $package, $now): MenuItem {
             $found = $menuById->get($id);
-            if (!$found || $found->item_type === 'package' || !$found->isAvailableAt($now)) {
+            if (! $found || $found->item_type === 'package' || ! $found->isAvailableAt($now)) {
                 $name = $found?->name ?? 'An item';
                 throw new OrderPlacementException("{$name} in '{$package->name}' is not available right now.");
             }
@@ -58,17 +59,18 @@ final class MealPackage
             $original = (string) ($component['menu_item_id'] ?? '');
             if ($chosenId !== '' && $chosenId !== $original) {
                 $swap = collect((array) ($component['substitutes'] ?? []))->firstWhere('menu_item_id', $chosenId);
-                if (!$swap) {
+                if (! $swap) {
                     throw new OrderPlacementException("That substitution isn't offered for '{$package->name}'.");
                 }
                 $part = $item($chosenId);
                 $extras += max(0, (int) ($swap['extra_minor'] ?? 0));
-                $summary[] = self::qty($quantity) . $part->name . ' (instead of ' . ($menuById->get($original)?->name ?? 'the original') . ')';
+                $summary[] = self::qty($quantity).$part->name.' (instead of '.($menuById->get($original)?->name ?? 'the original').')';
                 $parts[] = ['item' => $part, 'quantity' => $quantity, 'label' => $part->name, 'role' => 'substitute'];
+
                 continue;
             }
             $part = $item($original);
-            $summary[] = self::qty($quantity) . $part->name;
+            $summary[] = self::qty($quantity).$part->name;
             $parts[] = ['item' => $part, 'quantity' => $quantity, 'label' => $part->name, 'role' => 'included'];
         }
 
@@ -80,14 +82,14 @@ final class MealPackage
             $min = max(0, (int) ($group['min'] ?? 1));
             $max = max(1, (int) ($group['max'] ?? 1));
             if (count($picked) < $min) {
-                throw new OrderPlacementException("Choose " . ($min === 1 ? 'one' : $min) . " for {$title} in '{$package->name}'.");
+                throw new OrderPlacementException('Choose '.($min === 1 ? 'one' : $min)." for {$title} in '{$package->name}'.");
             }
             if (count($picked) > $max) {
                 throw new OrderPlacementException("Choose at most {$max} for {$title} in '{$package->name}'.");
             }
             foreach ($picked as $id) {
                 $option = collect((array) ($group['options'] ?? []))->firstWhere('menu_item_id', $id);
-                if (!$option) {
+                if (! $option) {
                     throw new OrderPlacementException("That choice isn't offered for {$title} in '{$package->name}'.");
                 }
                 $part = $item($id);
@@ -106,15 +108,15 @@ final class MealPackage
             }
             $max = max(1, (int) ($addOn['max'] ?? 5));
             if ($quantity > $max) {
-                throw new OrderPlacementException("At most {$max} extra " . ($menuById->get($id)?->name ?? 'portions') . " per '{$package->name}'.");
+                throw new OrderPlacementException("At most {$max} extra ".($menuById->get($id)?->name ?? 'portions')." per '{$package->name}'.");
             }
             $part = $item($id);
             $extras += max(0, (int) ($addOn['price_minor'] ?? 0)) * $quantity;
-            $summary[] = 'Extra: ' . self::qty($quantity) . $part->name;
-            $parts[] = ['item' => $part, 'quantity' => $quantity, 'label' => 'Extra ' . $part->name, 'role' => 'add_on'];
+            $summary[] = 'Extra: '.self::qty($quantity).$part->name;
+            $parts[] = ['item' => $part, 'quantity' => $quantity, 'label' => 'Extra '.$part->name, 'role' => 'add_on'];
         }
         foreach (array_keys($addOns) as $id) {
-            if ((int) $addOns[$id] > 0 && !collect((array) ($config['add_ons'] ?? []))->contains('menu_item_id', (string) $id)) {
+            if ((int) $addOns[$id] > 0 && ! collect((array) ($config['add_ons'] ?? []))->contains('menu_item_id', (string) $id)) {
                 throw new OrderPlacementException("That extra isn't offered with '{$package->name}'.");
             }
         }
@@ -136,17 +138,17 @@ final class MealPackage
      * A host's package definition, checked and cleaned: every part must be an active single item on the same
      * event, quantities and prices whole and non-negative, at least one included item or choice.
      *
-     * @param array $config raw builder input: components, choice_groups, add_ons (prices in major units)
+     * @param  array  $config  raw builder input: components, choice_groups, add_ons (prices in major units)
      * @return array the stored package_config (prices in minor units)
      */
     public static function normalizeConfig(array $config, Event $event): array
     {
-        $currency = (string) ($event->currency ?: \App\Support\Currency::defaultCode());
+        $currency = (string) ($event->currency ?: Currency::defaultCode());
         $items = MenuItem::withoutGlobalScopes()->where('event_id', $event->id)->where('item_type', 'item')->whereNull('deleted_at')
             ->pluck('name', 'id');
         $check = function (?string $id, string $field) use ($items): string {
             $id = (string) $id;
-            if ($id === '' || !$items->has($id)) {
+            if ($id === '' || ! $items->has($id)) {
                 throw ValidationException::withMessages([$field => 'Choose an item from this event\'s menu.']);
             }
 
@@ -187,7 +189,7 @@ final class MealPackage
             }
             $max = max(1, min(count($options), (int) ($group['max'] ?? 1)));
             $groups[] = [
-                'id' => (string) ($group['id'] ?? '') ?: 'g' . ($i + 1),
+                'id' => (string) ($group['id'] ?? '') ?: 'g'.($i + 1),
                 'title' => trim((string) ($group['title'] ?? '')) ?: 'Choose',
                 'min' => max(0, min($max, (int) ($group['min'] ?? 1))),
                 'max' => $max,

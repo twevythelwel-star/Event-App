@@ -59,7 +59,7 @@ class SpaApiTest extends TestCase
     {
         // Eight different people signing in from the same venue Wi-Fi within a minute
         for ($i = 1; $i <= 8; $i++) {
-            \App\Models\User::create([
+            User::create([
                 'name' => "Gate Staff {$i}",
                 'email' => "gate{$i}@example.test",
                 'password' => password_hash('correct-horse', PASSWORD_DEFAULT),

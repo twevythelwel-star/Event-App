@@ -121,7 +121,7 @@ class EventQrCodeTest extends TestCase
         foreach (['random', 'geometric', 'circular', 'neon', 'minimal', 'festival', 'editorial', 'random_mix'] as $preset) {
             for ($i = 0; $i < 25; $i++) {
                 $design = QrDesignCatalog::generate($preset);
-                $this->assertNull(QrDesignCatalog::problemWith($design), "{$preset}: " . json_encode($design));
+                $this->assertNull(QrDesignCatalog::problemWith($design), "{$preset}: ".json_encode($design));
                 $this->assertContains($design['module'], QrDesignCatalog::MODULE_SHAPES);
                 $this->assertContains($design['finder'], QrDesignCatalog::FINDER_SHAPES);
                 $this->assertContains($design['border'], QrDesignCatalog::BORDERS);
@@ -146,7 +146,7 @@ class EventQrCodeTest extends TestCase
         $svg2 = $this->actingAs($host)->get(route('events.qr.download', [$event->id, 'svg']))->assertOk()->getContent();
         $this->assertSame($svg1, $svg2);
 
-        $this->actingAs($host)->patchJson('/api/v1/host/events/' . $event->id, [
+        $this->actingAs($host)->patchJson('/api/v1/host/events/'.$event->id, [
             'title' => 'Lauderhill Sunset Seafood Night (Extended)',
             'description' => 'Now with a later finish.',
         ])->assertOk();
@@ -194,7 +194,7 @@ class EventQrCodeTest extends TestCase
         $this->app['auth']->forgetGuards();
 
         $this->get("/e/{$code}")->assertRedirect(route('events.show', $event->id));
-        $this->get('/e/' . strtolower($code))->assertRedirect(route('events.show', $event->id));
+        $this->get('/e/'.strtolower($code))->assertRedirect(route('events.show', $event->id));
         $this->get("/e/{$code}/qr.svg")->assertOk()->assertHeader('Content-Type', 'image/svg+xml');
         $this->get('/e/ZZZZZZZZZZ')->assertNotFound();
 
@@ -270,7 +270,7 @@ class EventQrCodeTest extends TestCase
         $this->assertStringContainsString('Fish &amp; Chips &lt;script&gt;', $poster);
         $this->assertStringNotContainsString('<script', $poster);
 
-        $inline = $this->actingAs($host)->get(route('events.qr.download', [$event->id, 'svg']) . '?inline=1')->assertOk();
+        $inline = $this->actingAs($host)->get(route('events.qr.download', [$event->id, 'svg']).'?inline=1')->assertOk();
         $this->assertStringStartsWith('inline; filename="', (string) $inline->headers->get('Content-Disposition'));
         $this->actingAs($host)->get("/events/{$event->id}/qr/pdf")->assertNotFound();
     }
@@ -308,9 +308,9 @@ class EventQrCodeTest extends TestCase
     // 14
     public function test_generated_codes_decode_with_a_qr_reader_for_every_preset(): void
     {
-        $renderer = new QrArtworkRenderer();
+        $renderer = new QrArtworkRenderer;
         $service = app(EventQrService::class);
-        $url = rtrim((string) config('app.url'), '/') . '/e/ABCDEFGH23';
+        $url = rtrim((string) config('app.url'), '/').'/e/ABCDEFGH23';
 
         foreach (array_keys(QrDesignCatalog::PRESETS) as $preset) {
             if ($preset === 'custom_theme') {
@@ -326,7 +326,7 @@ class EventQrCodeTest extends TestCase
         // Negative control: the reader is not just accepting anything.
         $unreadable = array_merge(QrDesignCatalog::fallback(), ['fg' => '#F2F2F2', 'plate' => '#FFFFFF']);
         $this->assertFalse($service->decodes($renderer->png($url, $unreadable, 8), $url));
-        $this->assertFalse($service->decodes($renderer->png($url, QrDesignCatalog::fallback(), 8), $url . 'X'));
+        $this->assertFalse($service->decodes($renderer->png($url, QrDesignCatalog::fallback(), 8), $url.'X'));
 
         // The artwork stored for a real event decodes to its own destination.
         $qr = $this->qrFor($this->createEvent());
@@ -336,7 +336,8 @@ class EventQrCodeTest extends TestCase
     // 15
     public function test_failed_generation_can_be_retried_without_a_second_identity(): void
     {
-        $failing = new class extends QrArtworkRenderer {
+        $failing = new class extends QrArtworkRenderer
+        {
             public bool $fail = true;
 
             public function svg(string $data, array $design, int $pixelsPerModule = 10): string

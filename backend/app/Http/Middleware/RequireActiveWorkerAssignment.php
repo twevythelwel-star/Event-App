@@ -22,15 +22,15 @@ class RequireActiveWorkerAssignment
     public function handle(Request $request, Closure $next): Response
     {
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             return response()->json(['error' => 'Unauthenticated'], 401);
         }
 
         $event = $request->route('event') ?? $request->route('eventId') ?? $request->input('event_id');
-        if (!$event instanceof Event) {
+        if (! $event instanceof Event) {
             $event = $event ? Event::find($event) : null;
         }
-        if (!$event) {
+        if (! $event) {
             return response()->json(['error' => 'Event ID required'], 400);
         }
 
@@ -41,7 +41,7 @@ class RequireActiveWorkerAssignment
         }
 
         $runsEvent = EventWorkerService::actsWithoutAssignment($user, $event);
-        if (!$runsEvent) {
+        if (! $runsEvent) {
             $assignment->update(['last_active_at' => now()]);
         }
 

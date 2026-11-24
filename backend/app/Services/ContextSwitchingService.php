@@ -20,7 +20,7 @@ class ContextSwitchingService
     {
         $roleEnum = $targetRole instanceof AccountType ? $targetRole : AccountType::tryFrom($targetRole);
 
-        if (!$roleEnum) {
+        if (! $roleEnum) {
             return [
                 'success' => false,
                 'message' => 'Invalid dashboard context role specified.',
@@ -39,7 +39,7 @@ class ContextSwitchingService
 
         // Check legitimate entitlement:
         // Attendee is universally allowed for active users
-        if ($roleEnum !== AccountType::ATTENDEE && !$user->hasRole($roleEnum)) {
+        if ($roleEnum !== AccountType::ATTENDEE && ! $user->hasRole($roleEnum)) {
             // Log security event for attempted privilege elevation
             SecurityAuditLog::create([
                 'id' => (string) Str::uuid(),

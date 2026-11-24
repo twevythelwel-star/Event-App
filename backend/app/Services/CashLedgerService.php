@@ -4,13 +4,17 @@ namespace App\Services;
 
 use App\Enums\AccountType;
 use App\Exceptions\SecurityException;
+use App\Models\CancellationRequest;
 use App\Models\CashPayment;
 use App\Models\Event;
 use App\Models\Order;
+use App\Models\OrderAdjustment;
+use App\Models\Payment;
 use App\Models\SecurityAuditLog;
 use App\Models\User;
 use App\Services\Checkout\StockReturnService;
 use App\Services\Notifications\NotificationService;
+use App\Support\Currency;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -59,35 +63,35 @@ class CashLedgerService
     public function recordReceipt(User $user, array $data): array
     {
         $order = null;
-        if (!empty($data['order_id'])) {
+        if (! empty($data['order_id'])) {
             $order = $this->operations->operableOrdersQuery($user)->whereKey($data['order_id'])->first();
-            if (!$order) {
+            if (! $order) {
                 throw (new ModelNotFoundException('Order not found.'))->setModel(Order::class);
             }
             $event = Event::withoutGlobalScopes()->find($order->event_id);
         } else {
-            $event = !empty($data['event_id']) ? Event::withoutGlobalScopes()->find($data['event_id']) : null;
-            if (!$event) {
+            $event = ! empty($data['event_id']) ? Event::withoutGlobalScopes()->find($data['event_id']) : null;
+            if (! $event) {
                 throw new \InvalidArgumentException('Choose the event this cash was received for.');
             }
         }
 
         $organizerId = $order?->organizer_id ?? $event->organizer_id;
-        if (!$this->operations->capabilitiesFor($user, $organizerId, $event?->id)['cash']) {
+        if (! $this->operations->capabilitiesFor($user, $organizerId, $event?->id)['cash']) {
             throw new SecurityException('Unauthorized: you are not permitted to record cash for this event.');
         }
 
-        $currency = $order?->currency ?? ($data['currency'] ?? $event->currency ?? \App\Support\Currency::defaultCode());
+        $currency = $order?->currency ?? ($data['currency'] ?? $event->currency ?? Currency::defaultCode());
         try {
             $amount = Money::parse($data['amount'], $currency);
         } catch (\InvalidArgumentException) {
             throw new \InvalidArgumentException('Enter the cash amount as a number, e.g. 25.00.');
         }
-        if (!$amount->isPositive()) {
+        if (! $amount->isPositive()) {
             throw new \InvalidArgumentException('Cash amount must be greater than zero.');
         }
 
-        if ($order && !empty($data['currency']) && $data['currency'] !== $order->currency) {
+        if ($order && ! empty($data['currency']) && $data['currency'] !== $order->currency) {
             throw new \InvalidArgumentException("This order is priced in {$order->currency}; record the cash in {$order->currency}.");
         }
 
@@ -97,7 +101,7 @@ class CashLedgerService
             }
             $balance = Money::ofMinor($order->balanceMinor(), $currency);
             if ($amount->compareTo($balance) > 0) {
-                throw new \InvalidArgumentException('Amount exceeds the outstanding balance of ' . $balance->display() . '.');
+                throw new \InvalidArgumentException('Amount exceeds the outstanding balance of '.$balance->display().'.');
             }
         }
 
@@ -128,7 +132,7 @@ class CashLedgerService
                 'ticket_code' => $order?->ticket_code,
                 'amount_minor' => $amount->minor(),
                 'currency' => $currency,
-                'received_at' => !empty($data['received_at']) ? $data['received_at'] : now(),
+                'received_at' => ! empty($data['received_at']) ? $data['received_at'] : now(),
                 'received_by' => $user->name,
                 'notes' => $notes ?: null,
             ]);
@@ -145,12 +149,12 @@ class CashLedgerService
                 $order->save();
 
                 NotificationService::notifyOrder($order, 'cash_receipt_recorded', ['amount' => $amount->toDecimalString(), 'receipt' => $receipt->receipt_number], $receipt->id);
-                if (!$wasPaid && $order->status === 'paid') {
+                if (! $wasPaid && $order->status === 'paid') {
                     NotificationService::paymentSettled($order);
                 }
             }
 
-            $this->audit($user, 'cash_receipt_recorded', $receipt->id, "Cash receipt {$receipt->receipt_number}: {$amount->display()} ({$currency})" . ($order ? " for order {$order->order_number}" : ' (walk-up)') . '.');
+            $this->audit($user, 'cash_receipt_recorded', $receipt->id, "Cash receipt {$receipt->receipt_number}: {$amount->display()} ({$currency})".($order ? " for order {$order->order_number}" : ' (walk-up)').'.');
 
             return ['receipt' => $receipt, 'order' => $order?->fresh(['items', 'event'])];
         });
@@ -162,10 +166,10 @@ class CashLedgerService
     public function reverseReceipt(User $user, string $receiptId, float|int|string $amount, string $reason): array
     {
         $receipt = $this->ledgerQuery($user)->whereKey($receiptId)->first();
-        if (!$receipt) {
+        if (! $receipt) {
             throw (new ModelNotFoundException('Cash receipt not found.'))->setModel(CashPayment::class);
         }
-        if (!$this->operations->capabilitiesFor($user, $receipt->organizer_id, $receipt->event_id)['reverse']) {
+        if (! $this->operations->capabilitiesFor($user, $receipt->organizer_id, $receipt->event_id)['reverse']) {
             throw new SecurityException('Unauthorized: only the event owner can reverse cash entries.');
         }
         if ($receipt->transaction_type === 'reversal') {
@@ -180,8 +184,8 @@ class CashLedgerService
         $amount = Money::parse($amount, $receipt->currency);
         $alreadyReversed = abs((int) CashPayment::withoutGlobalScopes()->where('original_record_id', $receipt->id)->sum('amount_minor'));
         $reversible = (int) $receipt->amount_minor - $alreadyReversed;
-        if (!$amount->isPositive() || $amount->minor() > $reversible) {
-            throw new \InvalidArgumentException("Reversal must be more than zero and at most " . Money::formatMinor(max(0, $reversible), $receipt->currency) . " ({$receipt->currency}).");
+        if (! $amount->isPositive() || $amount->minor() > $reversible) {
+            throw new \InvalidArgumentException('Reversal must be more than zero and at most '.Money::formatMinor(max(0, $reversible), $receipt->currency)." ({$receipt->currency}).");
         }
 
         return DB::transaction(function () use ($user, $receipt, $amount, $reason) {
@@ -234,16 +238,16 @@ class CashLedgerService
     public function refundOrder(User $user, string $orderId, float|int|string $amount, string $reason, ?string $refundReference = null): Order
     {
         $order = $this->operations->operableOrdersQuery($user)->whereKey($orderId)->first();
-        if (!$order) {
+        if (! $order) {
             throw (new ModelNotFoundException('Order not found.'))->setModel(Order::class);
         }
-        if (!$this->operations->capabilities($user, $order)['refund']) {
+        if (! $this->operations->capabilities($user, $order)['refund']) {
             throw new SecurityException('Unauthorized: only the event owner can issue refunds.');
         }
 
         // Never write a local ledger refund for provider-collected money. Provider refunds must be executed
         // and confirmed by that provider before the order ledger can move; no provider refund adapter is enabled yet.
-        if (\App\Models\Payment::where('order_id', $order->id)->where('status', \App\Models\Payment::SUCCEEDED)->exists()) {
+        if (Payment::where('order_id', $order->id)->where('status', Payment::SUCCEEDED)->exists()) {
             throw new \InvalidArgumentException('This order was paid through a provider; a verified provider refund integration is required.');
         }
         $this->assertEventRefundPolicyAllows($order);
@@ -267,25 +271,25 @@ class CashLedgerService
         // moment cannot both pass the check against the same, stale history.
         return DB::transaction(function () use ($user, $order, $amount, $reason, $refundReference) {
             $order = Order::withoutGlobalScopes()->lockForUpdate()->find($order->id);
-            if (\App\Models\Payment::where('order_id', $order->id)->where('status', \App\Models\Payment::SUCCEEDED)->exists()) {
+            if (Payment::where('order_id', $order->id)->where('status', Payment::SUCCEEDED)->exists()) {
                 throw new \InvalidArgumentException('This order was paid through a provider; a verified provider refund integration is required.');
             }
             $this->assertEventRefundPolicyAllows($order);
 
             $refundable = Money::ofMinor((int) $order->amount_paid_minor - (int) $order->refunded_minor, $order->currency);
-            if (!$amount->isPositive() || $amount->compareTo($refundable) > 0) {
-                throw new \InvalidArgumentException("Refund must be more than zero and at most " . $refundable->max(Money::zero($order->currency))->display() . " ({$order->currency}), the amount received and not yet refunded.");
+            if (! $amount->isPositive() || $amount->compareTo($refundable) > 0) {
+                throw new \InvalidArgumentException('Refund must be more than zero and at most '.$refundable->max(Money::zero($order->currency))->display()." ({$order->currency}), the amount received and not yet refunded.");
             }
-            $event = \App\Models\Event::withoutGlobalScopes()->find($order->event_id);
+            $event = Event::withoutGlobalScopes()->find($order->event_id);
             if (($event?->refund_policy_mode ?? 'manual_full_and_partial') === 'manual_full_only' && $amount->compareTo($refundable) !== 0) {
                 throw new \InvalidArgumentException('This event policy allows full refunds only.');
             }
 
             // The refund is its own auditable row; refund_details is kept in step for older readers.
-            $adjustment = \App\Models\OrderAdjustment::create([
+            $adjustment = OrderAdjustment::create([
                 'order_id' => $order->id,
                 'organizer_id' => $order->organizer_id,
-                'type' => \App\Models\OrderAdjustment::TYPE_REFUND,
+                'type' => OrderAdjustment::TYPE_REFUND,
                 'amount_minor' => $amount->minor(),
                 'currency' => $order->currency,
                 'reason' => $reason,
@@ -315,7 +319,7 @@ class CashLedgerService
             }
             $order->save();
 
-            \App\Models\CancellationRequest::where('order_id', $order->id)->where('status', 'approved')
+            CancellationRequest::where('order_id', $order->id)->where('status', 'approved')
                 ->latest('requested_at')->limit(1)->update(['status' => (int) $order->refunded_minor >= (int) $order->amount_paid_minor ? 'refunded' : 'partially_refunded', 'updated_at' => now()]);
 
             $this->audit($user, 'order_refunded', $order->id, "Manual refund of {$amount->display()} ({$order->currency}) on order {$order->order_number}. Reference: {$refundReference}. Reason: {$reason}.{$stockNote}", 'orders');
@@ -327,8 +331,10 @@ class CashLedgerService
 
     private function assertEventRefundPolicyAllows(Order $order): void
     {
-        $event = \App\Models\Event::withoutGlobalScopes()->find($order->event_id);
-        if (!$event) return;
+        $event = Event::withoutGlobalScopes()->find($order->event_id);
+        if (! $event) {
+            return;
+        }
         $mode = $event->refund_policy_mode ?? 'manual_full_and_partial';
         if ($mode === 'non_refundable') {
             throw new \InvalidArgumentException('This event is configured as non-refundable.');
@@ -371,7 +377,7 @@ class CashLedgerService
     {
         $year = date('Y');
         do {
-            $number = "{$prefix}-{$year}-" . random_int(100000, 999999);
+            $number = "{$prefix}-{$year}-".random_int(100000, 999999);
         } while (CashPayment::withoutGlobalScopes()->where('receipt_number', $number)->exists());
 
         return $number;

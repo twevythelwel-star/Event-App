@@ -19,6 +19,7 @@ class LogSlowRequests
             Log::warning('http.slow_request', ['method' => $request->method(), 'path' => '/'.$request->path(),
                 'status' => $response->getStatusCode(), 'duration_ms' => $elapsedMs]);
         }
+
         return $response;
     }
 }

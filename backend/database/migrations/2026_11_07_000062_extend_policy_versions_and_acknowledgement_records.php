@@ -56,11 +56,11 @@ return new class extends Migration
         $declarations = LegalComplianceService::eventComplianceDeclarations();
         foreach (['food_safety' => 'event_food_safety_and_sanitation', 'alcohol' => 'event_alcohol_service_and_age_verification',
             'general_legal' => 'event_general_legal_responsibility'] as $group => $name) {
-            $add($name, 'Event Compliance: ' . $declarations[$group]['title'], implode("\n", $declarations[$group]['items']), 'event_compliance', ['event_host']);
+            $add($name, 'Event Compliance: '.$declarations[$group]['title'], implode("\n", $declarations[$group]['items']), 'event_compliance', ['event_host']);
         }
         foreach ($rows as $row) {
             $exists = DB::table('compliance_policy_versions')->where('policy_name', $row['policy_name'])->where('version', $row['version'])->exists();
-            if (!$exists) {
+            if (! $exists) {
                 DB::table('compliance_policy_versions')->insert($row);
             }
         }

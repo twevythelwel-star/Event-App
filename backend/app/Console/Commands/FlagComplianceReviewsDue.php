@@ -16,7 +16,7 @@ class FlagComplianceReviewsDue extends Command
 
     public function handle(ComplianceReviewWorkflow $workflow): int
     {
-        $this->info('Records now due for review: ' . $workflow->flagDueReviews());
+        $this->info('Records now due for review: '.$workflow->flagDueReviews());
 
         return self::SUCCESS;
     }

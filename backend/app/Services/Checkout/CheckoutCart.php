@@ -15,16 +15,14 @@ use Illuminate\Support\Str;
  */
 final class CheckoutCart
 {
-    public function __construct(private readonly Session $session)
-    {
-    }
+    public function __construct(private readonly Session $session) {}
 
     /** @return array{tiers: array<string, int>, items: array<string, array>, key: string} */
     public function get(Event $event): array
     {
         $cart = $this->session->get($this->sessionKey($event));
 
-        if (!is_array($cart) || !isset($cart['key'])) {
+        if (! is_array($cart) || ! isset($cart['key'])) {
             $cart = ['tiers' => [], 'items' => [], 'key' => (string) Str::uuid()];
             $this->session->put($this->sessionKey($event), $cart);
         }
@@ -50,7 +48,7 @@ final class CheckoutCart
     /**
      * The seats chosen for seated ticket types (held only when the order is placed).
      *
-     * @param list<string> $seatIds
+     * @param  list<string>  $seatIds
      */
     public function setSeats(Event $event, array $seatIds): void
     {
@@ -78,7 +76,7 @@ final class CheckoutCart
      * Meal packages, one entry per differently customised package: menu_item_id, quantity, selection
      * (substitutions, choices, add_ons) and instructions.
      *
-     * @param list<array> $packages
+     * @param  list<array>  $packages
      */
     public function setPackages(Event $event, array $packages): void
     {
@@ -102,6 +100,6 @@ final class CheckoutCart
 
     private function sessionKey(Event $event): string
     {
-        return 'checkout.' . $event->id;
+        return 'checkout.'.$event->id;
     }
 }

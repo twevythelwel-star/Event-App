@@ -24,19 +24,21 @@ class OptimizeSamplePhotos extends Command
         foreach ((array) config('visual_assets.sample_photos', []) as $photos) {
             foreach ((array) $photos as $photo) {
                 $source = public_path($photo['file']);
-                if (!is_file($source)) {
+                if (! is_file($source)) {
                     $this->warn("Missing: {$photo['file']}");
+
                     continue;
                 }
                 $image = @imagecreatefromstring((string) file_get_contents($source));
                 if ($image === false) {
                     $this->warn("Unreadable: {$photo['file']}");
+
                     continue;
                 }
                 foreach (ImageSubjects::SAMPLE_SIZES as $size => $edge) {
                     foreach ($formats as $format) {
                         $target = public_path(ImageSubjects::optimizedPath($photo['file'], $size, $format));
-                        if (is_file($target) && !$this->option('force')) {
+                        if (is_file($target) && ! $this->option('force')) {
                             continue;
                         }
                         @mkdir(dirname($target), 0775, true);

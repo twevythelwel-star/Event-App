@@ -44,6 +44,7 @@ class HostOperationalRule extends Model
     public function calculatePrepForecast(int $soldPortions): int
     {
         $buffer = $this->food_prep_buffer_percent ?: 10;
+
         return (int) ceil(($soldPortions * (100 + $buffer)) / 100);
     }
 }

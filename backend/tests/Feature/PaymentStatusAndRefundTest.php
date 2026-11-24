@@ -7,6 +7,7 @@ use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\Organizer;
 use App\Models\OrganizerUser;
+use App\Models\SecurityAuditLog;
 use App\Models\User;
 use App\Models\UserRole;
 use App\Services\CashLedgerService;
@@ -24,8 +25,11 @@ class PaymentStatusAndRefundTest extends TestCase
     use RefreshDatabase;
 
     private Event $event;
+
     private MenuItem $dish;
+
     private User $host;
+
     private User $buyer;
 
     protected function setUp(): void
@@ -205,7 +209,7 @@ class PaymentStatusAndRefundTest extends TestCase
         $this->assertSame('refunded', $order->fresh()->status);
         $this->assertSame(10, $this->tierStock());
         $this->assertSame(19, (int) $this->dish->fresh()->available_stock);
-        $this->assertTrue(\App\Models\SecurityAuditLog::where('action', 'order_refunded')->where('target_id', $order->id)
+        $this->assertTrue(SecurityAuditLog::where('action', 'order_refunded')->where('target_id', $order->id)
             ->where('details', 'like', '%Returned to stock: 2 ticket(s), 2 portion(s)%')->exists());
     }
 

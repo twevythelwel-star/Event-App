@@ -4,11 +4,23 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\AccountType;
+use App\Models\Event;
+use App\Models\EventWorkerAssignment;
+use App\Models\HostApplication;
+use App\Models\NotificationLog;
 use App\Models\Order;
-use App\Models\User;
+use App\Models\OrderItem;
+use App\Models\RewardTransaction;
+use App\Models\StaffClaimCode;
 use App\Services\AccountSettingsService;
-use App\Services\AuditLogService;
+use App\Services\CancellationService;
+use App\Services\PointsService;
+use App\Services\ReferralService;
+use App\Services\RewardService;
+use App\Support\EventListing;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -27,10 +39,10 @@ class AttendeeDashboardController extends Controller
         $orders = Order::withoutGlobalScopes()
             ->where(function ($q) use ($user) {
                 $q->where('user_id', $user->id);
-                if (!empty($user->email)) {
+                if (! empty($user->email)) {
                     $q->orWhere('email', $user->email);
                 }
-                if (!empty($user->phone)) {
+                if (! empty($user->phone)) {
                     $q->orWhere('customer_phone', $user->phone);
                 }
             })
@@ -42,6 +54,7 @@ class AttendeeDashboardController extends Controller
 
         $ordersWithEstimates = $orders->map(function ($order) use ($displayCurrency) {
             $estimate = AccountSettingsService::formatDisplayEstimate($order, $displayCurrency);
+
             return [
                 'id' => $order->id,
                 'order_number' => $order->order_number,
@@ -53,30 +66,30 @@ class AttendeeDashboardController extends Controller
                 'display_estimate' => $estimate['display_formatted_estimate'],
                 'created_at' => $order->created_at,
                 'all_handed_over' => $order->all_handed_over,
-                'cancellation' => app(\App\Services\CancellationService::class)->statusFor($order),
+                'cancellation' => app(CancellationService::class)->statusFor($order),
                 'items' => $order->items ?? [],
             ];
         });
 
-        $activeClaimCode = \App\Models\StaffClaimCode::where('user_id', $user->id)
+        $activeClaimCode = StaffClaimCode::where('user_id', $user->id)
             ->where('status', 'active')
             ->where('expires_at', '>', now())
             ->latest()
             ->first();
 
-        $pendingAssignments = \App\Models\EventWorkerAssignment::with(['event', 'assignedBy'])
+        $pendingAssignments = EventWorkerAssignment::with(['event', 'assignedBy'])
             ->where('user_id', $user->id)
             ->where('status', 'pending_acceptance')
             ->latest()
             ->get();
 
-        $myStaffAssignments = \App\Models\EventWorkerAssignment::with(['event', 'assignedBy'])
+        $myStaffAssignments = EventWorkerAssignment::with(['event', 'assignedBy'])
             ->where('user_id', $user->id)
             ->whereIn('status', ['active', 'scheduled', 'expired', 'revoked'])
             ->latest()
             ->get();
 
-        $hostApplication = \App\Models\HostApplication::where('user_id', $user->id)
+        $hostApplication = HostApplication::where('user_id', $user->id)
             ->latest()
             ->first();
 
@@ -90,7 +103,7 @@ class AttendeeDashboardController extends Controller
 
         // Discovery follows the same rules as public event browsing: published, public, not ended,
         // soonest first — never drafts, private or past events.
-        $upcomingDiscoverEvents = \App\Models\Event::allTenants()
+        $upcomingDiscoverEvents = Event::allTenants()
             ->where('status', 'published')
             ->where('visibility', 'public')
             ->where(fn ($q) => $q->whereNull('event_date_iso')->orWhereDate('event_date_iso', '>=', now()->toDateString()))
@@ -98,7 +111,7 @@ class AttendeeDashboardController extends Controller
             ->orderByRaw('event_date_iso IS NULL')->orderBy('event_date_iso')->orderBy('start_time')
             ->take(8)
             ->get()
-            ->reject(fn (\App\Models\Event $event) => \App\Support\EventListing::hasEnded($event))
+            ->reject(fn (Event $event) => EventListing::hasEnded($event))
             ->values();
 
         // Quick discovery links into the public catalog, one per event kind group.
@@ -110,7 +123,7 @@ class AttendeeDashboardController extends Controller
         $foodOrderLines = collect();
         foreach ($orders as $order) {
             foreach (($order->items ?? []) as $item) {
-                if ($item->category !== 'Tickets' && $item->line_type !== \App\Models\OrderItem::PACKAGE) {
+                if ($item->category !== 'Tickets' && $item->line_type !== OrderItem::PACKAGE) {
                     $foodOrderLines->push([
                         'order' => $order,
                         'item' => $item,
@@ -123,15 +136,15 @@ class AttendeeDashboardController extends Controller
 
         // Recent notifications for this attendee's orders or recipient address
         $orderIds = $orders->pluck('id')->all();
-        $notifications = \App\Models\NotificationLog::withoutGlobalScopes()
+        $notifications = NotificationLog::withoutGlobalScopes()
             ->where(function ($q) use ($user, $orderIds) {
                 if ($orderIds !== []) {
                     $q->whereIn('order_id', $orderIds);
                 }
-                if (!empty($user->email)) {
+                if (! empty($user->email)) {
                     $q->orWhere('recipient', $user->email);
                 }
-                if (!empty($user->phone)) {
+                if (! empty($user->phone)) {
                     $q->orWhere('recipient', $user->phone);
                 }
             })
@@ -143,31 +156,31 @@ class AttendeeDashboardController extends Controller
         $profileChecks = [
             [
                 'label' => 'Full name on pass',
-                'done' => !empty(trim((string) ($user->name ?? ''))),
+                'done' => ! empty(trim((string) ($user->name ?? ''))),
                 'detail' => $user->name ?: 'Add your name in Account Settings',
                 'href' => route('settings.show'),
             ],
             [
                 'label' => 'Email address verified',
-                'done' => !empty($user->email_verified_at) || !empty($user->email),
+                'done' => ! empty($user->email_verified_at) || ! empty($user->email),
                 'detail' => $user->email ?: 'Verify your email address',
                 'href' => route('settings.show'),
             ],
             [
                 'label' => 'Mobile phone for SMS alerts',
-                'done' => !empty(trim((string) ($user->phone ?? ''))),
+                'done' => ! empty(trim((string) ($user->phone ?? ''))),
                 'detail' => $user->phone ?: 'Add a mobile number for gate & food alerts',
                 'href' => route('settings.show'),
             ],
             [
                 'label' => 'Preferred display currency',
-                'done' => !empty($user->preferred_display_currency),
+                'done' => ! empty($user->preferred_display_currency),
                 'detail' => $displayCurrency,
-                'href' => route('settings.show') . '#currency',
+                'href' => route('settings.show').'#currency',
             ],
             [
                 'label' => 'Platform terms acknowledged',
-                'done' => !empty($user->agreed_to_terms_at) || $user->status === 'active',
+                'done' => ! empty($user->agreed_to_terms_at) || $user->status === 'active',
                 'detail' => 'Active & compliant',
                 'href' => route('legal.index'),
             ],
@@ -218,7 +231,7 @@ class AttendeeDashboardController extends Controller
             ->where('ticket_code', $validated['ticket_code'])
             ->first();
 
-        if (!$order) {
+        if (! $order) {
             return response()->json([
                 'success' => false,
                 'error' => 'Invalid ticket credentials. Please verify your order number and ticket code.',
@@ -230,7 +243,7 @@ class AttendeeDashboardController extends Controller
             $isOwner = ((int) $order->user_id === (int) $user->id)
                 || (strtolower((string) $order->email) === strtolower((string) $user->email));
 
-            if (!$isOwner && !$user->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN)) {
+            if (! $isOwner && ! $user->hasRole(AccountType::SYSTEM_ADMIN)) {
                 return response()->json([
                     'success' => false,
                     'error' => 'Access Denied: You do not have permission to view or retrieve this ticket.',
@@ -252,15 +265,42 @@ class AttendeeDashboardController extends Controller
         ]);
     }
 
-    public function requestCancellation(Request $request, string $orderId): \Illuminate\Http\RedirectResponse
+    public function requestCancellation(Request $request, string $orderId): RedirectResponse
     {
         $data = $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
         $order = Order::withoutGlobalScopes()->whereKey($orderId)->where('user_id', $request->user()->id)->firstOrFail();
         try {
-            app(\App\Services\CancellationService::class)->request($request->user(), $order, $data['reason'] ?? null);
+            app(CancellationService::class)->request($request->user(), $order, $data['reason'] ?? null);
         } catch (\InvalidArgumentException $e) {
             return back()->withErrors(['cancellation' => $e->getMessage()]);
         }
+
         return back()->with('success', 'Your cancellation request has been sent to the event organizer.');
+    }
+
+    /**
+     * Attendee Rewards & Loyalty page: points balance, catalog, redemptions, referrals.
+     */
+    public function rewards(Request $request): View
+    {
+        $user = $request->user();
+        $points = app(PointsService::class);
+        $rewards = app(RewardService::class);
+        $referrals = app(ReferralService::class);
+
+        $transactions = RewardTransaction::where('user_id', $user->id)
+            ->orderByDesc('created_at')
+            ->limit(50)
+            ->get();
+
+        return view('attendee.rewards', [
+            'balance' => $points->balance($user),
+            'lifetimePoints' => $points->lifetimePoints($user),
+            'transactions' => $transactions,
+            'catalog' => $rewards->catalog($user),
+            'redemptions' => $rewards->historyFor($user),
+            'referral' => $referrals->dashboardFor($user),
+            'user' => $user,
+        ]);
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Compliance;
 
+use App\Models\HostIdentityVerification;
 use App\Services\HostIdentityVerificationService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -14,16 +15,16 @@ class StoreIdentityDocumentRequest extends FormRequest
     /** Event hosts and host applicants only (HostIdentityVerificationPolicy::create). */
     public function authorize(): bool
     {
-        return (bool) $this->user()?->can('create', \App\Models\HostIdentityVerification::class);
+        return (bool) $this->user()?->can('create', HostIdentityVerification::class);
     }
 
     /** The host application form uses older field names; accept both. */
     protected function prepareForValidation(): void
     {
-        if (!$this->filled('document_type') && $this->filled('government_id_type')) {
+        if (! $this->filled('document_type') && $this->filled('government_id_type')) {
             $this->merge(['document_type' => $this->input('government_id_type')]);
         }
-        if (!$this->filled('document_last4') && $this->filled('government_id_last4')) {
+        if (! $this->filled('document_last4') && $this->filled('government_id_last4')) {
             $this->merge(['document_last4' => $this->input('government_id_last4')]);
         }
     }

@@ -1,21 +1,30 @@
 <?php
 
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\ChargeRuleController;
+use App\Http\Controllers\Admin\ComplianceCentreController;
 use App\Http\Controllers\Admin\ComplianceDatabaseController;
+use App\Http\Controllers\Admin\ComplianceExportController;
+use App\Http\Controllers\Admin\CompliancePolicyController;
+use App\Http\Controllers\Admin\CompliancePublicationOverrideController;
+use App\Http\Controllers\Admin\ComplianceRulesController;
+use App\Http\Controllers\Admin\EventOversightController;
+use App\Http\Controllers\Admin\FeatureFlagController;
 use App\Http\Controllers\Admin\FraudMonitorController;
 use App\Http\Controllers\Admin\FraudPreventionController;
-use App\Http\Controllers\Admin\FeatureFlagController;
 use App\Http\Controllers\Admin\LocationManagementController;
 use App\Http\Controllers\Admin\NotificationSettingsController;
-use App\Http\Controllers\Admin\PaymentConfigurationController;
-use App\Http\Controllers\Admin\QrCodeConfigurationController;
-use App\Http\Controllers\Admin\EventOversightController;
 use App\Http\Controllers\Admin\OrderOversightController;
 use App\Http\Controllers\Admin\OverviewController;
+use App\Http\Controllers\Admin\PaymentConfigurationController;
+use App\Http\Controllers\Admin\PhotoLibraryController;
 use App\Http\Controllers\Admin\PlatformSettingsController;
+use App\Http\Controllers\Admin\QrCodeConfigurationController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\SupportRequestController;
 use App\Http\Controllers\Admin\UserManagementController;
+use App\Http\Controllers\EventController;
 use App\Support\AdminAuthorization as Admin;
 use Illuminate\Support\Facades\Route;
 
@@ -23,7 +32,7 @@ use Illuminate\Support\Facades\Route;
 | Administration console. Every route sits behind the session, the active-account check and the
 | central admin.access gate; each controller action then authorizes its own ability and record scope.
 */
-Route::middleware(['auth', 'active', 'can:' . Admin::ACCESS])
+Route::middleware(['auth', 'active', 'can:'.Admin::ACCESS, 'two-factor.enrolled'])
     ->prefix('admin/console')
     ->name('admin.console.')
     ->group(function () {
@@ -41,6 +50,8 @@ Route::middleware(['auth', 'active', 'can:' . Admin::ACCESS])
         Route::get('/events', [EventOversightController::class, 'index'])->name('events.index');
         Route::get('/events/{event}', [EventOversightController::class, 'show'])->name('events.show');
         Route::post('/events/{event}/moderate', [EventOversightController::class, 'moderate'])->name('events.moderate')->middleware('throttle:20,1');
+        // Discovery search analytics (top terms, zero-result queries).
+        Route::get('/events/search-analytics', [EventController::class, 'searchAnalytics'])->name('events.search-analytics');
         Route::post('/events/{event}/images', [EventOversightController::class, 'moderateImage'])->name('events.images.moderate')->middleware('throttle:30,1');
 
         Route::get('/orders', [OrderOversightController::class, 'index'])->name('orders.index');
@@ -53,24 +64,27 @@ Route::middleware(['auth', 'active', 'can:' . Admin::ACCESS])
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit.index');
         Route::get('/fraud-monitor', [FraudMonitorController::class, 'index'])->name('fraud-monitor.index');
 
+        Route::get('/support', [SupportRequestController::class, 'index'])->name('support.index');
+        Route::post('/support/{supportRequest}', [SupportRequestController::class, 'update'])->name('support.update')->middleware('throttle:30,1');
+
         Route::get('/settings', [PlatformSettingsController::class, 'edit'])->name('settings.edit');
         Route::post('/settings', [PlatformSettingsController::class, 'update'])->name('settings.update')->middleware('throttle:10,1');
 
-        Route::get('/charges', [\App\Http\Controllers\Admin\ChargeRuleController::class, 'index'])->name('charges.index');
-        Route::post('/charges', [\App\Http\Controllers\Admin\ChargeRuleController::class, 'store'])->name('charges.store')->middleware('throttle:20,1');
-        Route::post('/charges/{rule}/toggle', [\App\Http\Controllers\Admin\ChargeRuleController::class, 'toggle'])->name('charges.toggle')->middleware('throttle:30,1');
+        Route::get('/charges', [ChargeRuleController::class, 'index'])->name('charges.index');
+        Route::post('/charges', [ChargeRuleController::class, 'store'])->name('charges.store')->middleware('throttle:20,1');
+        Route::post('/charges/{rule}/toggle', [ChargeRuleController::class, 'toggle'])->name('charges.toggle')->middleware('throttle:30,1');
 
         // The US state and local compliance database and its review workflow (ComplianceReviewWorkflow).
         Route::get('/compliance', [ComplianceDatabaseController::class, 'index'])->name('compliance.index');
         Route::get('/compliance/jurisdictions/{jurisdiction}', [ComplianceDatabaseController::class, 'show'])->name('compliance.jurisdictions.show');
         // Event-checklist rules, exceptions and local requirements, and the hosts' evidence to verify.
-        Route::post('/compliance/jurisdictions/{jurisdiction}/rules', [\App\Http\Controllers\Admin\ComplianceRulesController::class, 'store'])->name('compliance.rules.store')->middleware('throttle:30,1');
-        Route::post('/compliance/rules/{rule}/approve', [\App\Http\Controllers\Admin\ComplianceRulesController::class, 'approve'])->name('compliance.rules.approve')->middleware('throttle:compliance-sensitive');
-        Route::post('/compliance/rules/{rule}/toggle', [\App\Http\Controllers\Admin\ComplianceRulesController::class, 'toggle'])->name('compliance.rules.toggle')->middleware('throttle:30,1');
-        Route::post('/events/{event}/compliance-overrides', [\App\Http\Controllers\Admin\CompliancePublicationOverrideController::class, 'store'])->name('compliance.overrides.store')->middleware('throttle:compliance-sensitive');
-        Route::post('/compliance/overrides/{override}/revoke', [\App\Http\Controllers\Admin\CompliancePublicationOverrideController::class, 'revoke'])->name('compliance.overrides.revoke')->middleware('throttle:compliance-sensitive');
-        Route::get('/compliance/evidence',[\App\Http\Controllers\Admin\ComplianceRulesController::class, 'evidence'])->name('compliance.evidence.index');
-        Route::post('/compliance/evidence/{evidence}/{action}', [\App\Http\Controllers\Admin\ComplianceRulesController::class, 'review'])->whereIn('action', ['start', 'verify', 'reject'])->name('compliance.evidence.review')->middleware('throttle:compliance-sensitive');
+        Route::post('/compliance/jurisdictions/{jurisdiction}/rules', [ComplianceRulesController::class, 'store'])->name('compliance.rules.store')->middleware('throttle:30,1');
+        Route::post('/compliance/rules/{rule}/approve', [ComplianceRulesController::class, 'approve'])->name('compliance.rules.approve')->middleware('throttle:compliance-sensitive');
+        Route::post('/compliance/rules/{rule}/toggle', [ComplianceRulesController::class, 'toggle'])->name('compliance.rules.toggle')->middleware('throttle:30,1');
+        Route::post('/events/{event}/compliance-overrides', [CompliancePublicationOverrideController::class, 'store'])->name('compliance.overrides.store')->middleware('throttle:compliance-sensitive');
+        Route::post('/compliance/overrides/{override}/revoke', [CompliancePublicationOverrideController::class, 'revoke'])->name('compliance.overrides.revoke')->middleware('throttle:compliance-sensitive');
+        Route::get('/compliance/evidence', [ComplianceRulesController::class, 'evidence'])->name('compliance.evidence.index');
+        Route::post('/compliance/evidence/{evidence}/{action}', [ComplianceRulesController::class, 'review'])->whereIn('action', ['start', 'verify', 'reject'])->name('compliance.evidence.review')->middleware('throttle:compliance-sensitive');
         Route::post('/compliance/jurisdictions/{jurisdiction}/research', [ComplianceDatabaseController::class, 'startResearch'])->name('compliance.jurisdictions.research')->middleware('throttle:30,1');
         Route::post('/compliance/jurisdictions/{jurisdiction}/authorities', [ComplianceDatabaseController::class, 'storeAuthority'])->name('compliance.authorities.store')->middleware('throttle:30,1');
         Route::patch('/compliance/records/{type}/{id}', [ComplianceDatabaseController::class, 'update'])->whereIn('type', ['authority', 'requirement'])->whereNumber('id')->name('compliance.records.update')->middleware('throttle:60,1');
@@ -78,8 +92,8 @@ Route::middleware(['auth', 'active', 'can:' . Admin::ACCESS])
 
         // The compliance management dashboard (ComplianceCentreController): every action authorizes its own Gate or Policy.
         Route::prefix('compliance-centre')->name('compliance-centre.')->group(function () {
-            $c = \App\Http\Controllers\Admin\ComplianceCentreController::class;
-            $p = \App\Http\Controllers\Admin\CompliancePolicyController::class;
+            $c = ComplianceCentreController::class;
+            $p = CompliancePolicyController::class;
             Route::get('/', [$c, 'dashboard'])->name('dashboard');
             Route::get('/identity', [$c, 'identity'])->name('identity');
             Route::post('/identity/{verification}/document', [$c, 'identityDocument'])->name('identity.document')->middleware('throttle:identity-verification');
@@ -101,15 +115,15 @@ Route::middleware(['auth', 'active', 'can:' . Admin::ACCESS])
             Route::post('/policies/{version}/publish', [$p, 'publish'])->name('policies.publish')->middleware('throttle:10,1');
             Route::get('/policies/{version}/affected', [$p, 'affected'])->name('policies.affected')->middleware('throttle:10,1');
             Route::delete('/policies/{version}', [$p, 'destroy'])->name('policies.destroy')->middleware('throttle:20,1');
-            Route::get('/export/{report}', [\App\Http\Controllers\Admin\ComplianceExportController::class, 'export'])->name('export')->middleware('throttle:10,1');
+            Route::get('/export/{report}', [ComplianceExportController::class, 'export'])->name('export')->middleware('throttle:10,1');
         });
 
         // The event photography library: uploads with provenance, two-person review, focal points and alt text.
-        Route::get('/photo-library', [\App\Http\Controllers\Admin\PhotoLibraryController::class, 'index'])->name('photo-library.index');
-        Route::post('/photo-library', [\App\Http\Controllers\Admin\PhotoLibraryController::class, 'store'])->name('photo-library.store')->middleware('throttle:30,1');
-        Route::patch('/photo-library/{photo}', [\App\Http\Controllers\Admin\PhotoLibraryController::class, 'update'])->name('photo-library.update')->middleware('throttle:60,1');
-        Route::post('/photo-library/{photo}/review', [\App\Http\Controllers\Admin\PhotoLibraryController::class, 'review'])->name('photo-library.review')->middleware('throttle:60,1');
-        Route::post('/photo-library/{photo}/retire', [\App\Http\Controllers\Admin\PhotoLibraryController::class, 'retire'])->name('photo-library.retire')->middleware('throttle:30,1');
+        Route::get('/photo-library', [PhotoLibraryController::class, 'index'])->name('photo-library.index');
+        Route::post('/photo-library', [PhotoLibraryController::class, 'store'])->name('photo-library.store')->middleware('throttle:30,1');
+        Route::patch('/photo-library/{photo}', [PhotoLibraryController::class, 'update'])->name('photo-library.update')->middleware('throttle:60,1');
+        Route::post('/photo-library/{photo}/review', [PhotoLibraryController::class, 'review'])->name('photo-library.review')->middleware('throttle:60,1');
+        Route::post('/photo-library/{photo}/retire', [PhotoLibraryController::class, 'retire'])->name('photo-library.retire')->middleware('throttle:30,1');
 
         Route::get('/locations', [LocationManagementController::class, 'index'])->name('locations.index');
         Route::post('/locations/states', [LocationManagementController::class, 'storeState'])->name('locations.states.store')->middleware('throttle:20,1');

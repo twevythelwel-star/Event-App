@@ -2,6 +2,8 @@
 
 namespace App\Policies;
 
+use App\Enums\AccountType;
+use App\Models\Event;
 use App\Models\EventWorkerAssignment;
 use App\Models\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
@@ -16,17 +18,17 @@ class EventWorkerAssignmentPolicy
     public function view(User $user, EventWorkerAssignment $assignment): bool
     {
         // System administrators can view any assignment
-        if ($user->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN)) {
+        if ($user->hasRole(AccountType::SYSTEM_ADMIN)) {
             return true;
         }
 
         // Delegated administrators can view within scope
-        if ($user->hasRole(\App\Enums\AccountType::ADMINISTRATOR)) {
+        if ($user->hasRole(AccountType::ADMINISTRATOR)) {
             return true;
         }
 
         // Event hosts can view assignments for their events
-        if ($user->hasRole(\App\Enums\AccountType::EVENT_HOST)) {
+        if ($user->hasRole(AccountType::EVENT_HOST)) {
             return $assignment->organizer_id === $user->organizer_id;
         }
 
@@ -44,15 +46,15 @@ class EventWorkerAssignmentPolicy
     public function create(User $user, ?EventWorkerAssignment $assignment = null): bool
     {
         // Only event hosts and administrators can create assignments
-        if ($user->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN)) {
+        if ($user->hasRole(AccountType::SYSTEM_ADMIN)) {
             return true;
         }
 
-        if ($user->hasRole(\App\Enums\AccountType::ADMINISTRATOR)) {
+        if ($user->hasRole(AccountType::ADMINISTRATOR)) {
             return true;
         }
 
-        if ($user->hasRole(\App\Enums\AccountType::EVENT_HOST)) {
+        if ($user->hasRole(AccountType::EVENT_HOST)) {
             return true;
         }
 
@@ -65,17 +67,17 @@ class EventWorkerAssignmentPolicy
     public function update(User $user, EventWorkerAssignment $assignment): bool
     {
         // System administrators can update any assignment
-        if ($user->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN)) {
+        if ($user->hasRole(AccountType::SYSTEM_ADMIN)) {
             return true;
         }
 
         // Delegated administrators can update within scope
-        if ($user->hasRole(\App\Enums\AccountType::ADMINISTRATOR)) {
+        if ($user->hasRole(AccountType::ADMINISTRATOR)) {
             return true;
         }
 
         // Event hosts can update assignments for their events
-        if ($user->hasRole(\App\Enums\AccountType::EVENT_HOST)) {
+        if ($user->hasRole(AccountType::EVENT_HOST)) {
             return $assignment->organizer_id === $user->organizer_id;
         }
 
@@ -94,7 +96,7 @@ class EventWorkerAssignmentPolicy
     {
         // Only system administrators can delete assignments
         // Hosts should revoke instead of delete to maintain audit trail
-        return $user->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN);
+        return $user->hasRole(AccountType::SYSTEM_ADMIN);
     }
 
     /**
@@ -102,15 +104,15 @@ class EventWorkerAssignmentPolicy
      */
     public function revoke(User $user, EventWorkerAssignment $assignment): bool
     {
-        if ($user->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN)) {
+        if ($user->hasRole(AccountType::SYSTEM_ADMIN)) {
             return true;
         }
 
-        if ($user->hasRole(\App\Enums\AccountType::ADMINISTRATOR)) {
+        if ($user->hasRole(AccountType::ADMINISTRATOR)) {
             return true;
         }
 
-        if ($user->hasRole(\App\Enums\AccountType::EVENT_HOST)) {
+        if ($user->hasRole(AccountType::EVENT_HOST)) {
             return $assignment->organizer_id === $user->organizer_id;
         }
 
@@ -122,16 +124,17 @@ class EventWorkerAssignmentPolicy
      */
     public function manageForEvent(User $user, string $eventId): bool
     {
-        if ($user->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN)) {
+        if ($user->hasRole(AccountType::SYSTEM_ADMIN)) {
             return true;
         }
 
-        if ($user->hasRole(\App\Enums\AccountType::ADMINISTRATOR)) {
+        if ($user->hasRole(AccountType::ADMINISTRATOR)) {
             return true;
         }
 
-        if ($user->hasRole(\App\Enums\AccountType::EVENT_HOST)) {
-            $event = \App\Models\Event::find($eventId);
+        if ($user->hasRole(AccountType::EVENT_HOST)) {
+            $event = Event::find($eventId);
+
             return $event && $event->organizer_id === $user->organizer_id;
         }
 

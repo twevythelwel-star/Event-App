@@ -2,28 +2,44 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AccountType;
+use App\Enums\TenantRole;
 use App\Http\Requests\ChangePasswordRequest;
 use App\Http\Requests\UpdateHostSettingsRequest;
 use App\Http\Requests\UpdatePersonalProfileRequest;
 use App\Http\Requests\UpdatePlatformSettingsRequest;
+use App\Models\AccountSetting;
+use App\Models\Event;
+use App\Models\HostEventSetting;
+use App\Models\HostOperationalRule;
 use App\Models\HostPaymentPolicy;
+use App\Models\Order;
+use App\Models\Organizer;
+use App\Models\OrganizerUser;
+use App\Models\SecurityAuditLog;
+use App\Models\SupportRequest;
 use App\Models\SystemPlatformSetting;
+use App\Models\User;
 use App\Services\AccountSettingsService;
 use App\Services\AuditLogService;
 use App\Services\TenantContext;
-use App\Enums\TenantRole;
-use App\Models\HostOperationalRule;
-use App\Models\OrganizerUser;
+use App\Support\Currency;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AccountSettingsController extends Controller
 {
     /**
      * Get settings visible to current authenticated user.
      */
-    public function show(Request $request): JsonResponse|\Illuminate\View\View
+    public function show(Request $request): JsonResponse|View
     {
         $user = $request->user();
         $settings = AccountSettingsService::getSettingsForUser($user);
@@ -33,15 +49,25 @@ class AccountSettingsController extends Controller
         }
 
         // A host who owns an organizer edits that organizer's saved defaults, payment instructions and refund policy.
-        $organizerId = $user->hasRole(\App\Enums\AccountType::EVENT_HOST) ? self::ownedOrganizerId($user) : null;
+        $organizerId = $user->hasRole(AccountType::EVENT_HOST) ? self::ownedOrganizerId($user) : null;
 
         return view('dashboards.settings', [
             'settings' => $settings,
             'user' => $user,
-            'hostOrganizer' => $organizerId ? \App\Models\Organizer::find($organizerId) : null,
-            'hostDefaults' => $organizerId ? \App\Models\HostEventSetting::firstOrNew(['organizer_id' => $organizerId]) : null,
+            'hostOrganizer' => $organizerId ? Organizer::find($organizerId) : null,
+            'hostDefaults' => $organizerId ? HostEventSetting::firstOrNew(['organizer_id' => $organizerId]) : null,
             'hostPolicy' => $organizerId ? HostPaymentPolicy::firstOrNew(['organizer_id' => $organizerId]) : null,
             'hostRule' => $organizerId ? HostOperationalRule::firstOrNew(['organizer_id' => $organizerId]) : null,
+            // Activity history: the user's own security audit trail, newest first.
+            'activity' => SecurityAuditLog::where('user_id', $user->id)
+                ->latest('created_at')->limit(15)->get(['action', 'details', 'outcome', 'created_at']),
+            // Payment information: methods this account has actually used at checkout.
+            'paymentMethodsUsed' => Order::allTenants()->where('user_id', $user->id)
+                ->whereNotNull('method')->distinct()->orderBy('method')->pluck('method'),
+            'notificationPrefs' => AccountSettingsService::notificationPreferences($user),
+            'notificationMeta' => AccountSettingsService::NOTIFICATION_KEYS,
+            'supportRequests' => SupportRequest::where('user_id', $user->id)
+                ->latest('created_at')->limit(10)->get(),
         ]);
     }
 
@@ -54,9 +80,18 @@ class AccountSettingsController extends Controller
         $validated = $request->validated();
 
         $user->name = $validated['name'];
-        $user->email = strtolower($validated['email']);
+        $newEmail = strtolower($validated['email']);
+        if ($newEmail !== $user->email) {
+            // A new address must be re-verified; otherwise email-matched lookups
+            // (e.g. guest-order ticket retrieval) could be claimed by someone else's address.
+            $user->email = $newEmail;
+            $user->email_verified_at = null;
+        }
         if (isset($validated['phone'])) {
             $user->phone = $validated['phone'];
+        }
+        if (array_key_exists('avatar_url', $validated)) {
+            $user->avatar_url = $validated['avatar_url'];
         }
         if (isset($validated['preferred_display_currency'])) {
             $user->preferred_display_currency = $validated['preferred_display_currency'];
@@ -76,6 +111,7 @@ class AccountSettingsController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'phone' => $user->phone,
+                'avatar_url' => $user->avatar_url,
                 'preferred_display_currency' => $user->preferred_display_currency,
             ],
         ], '#profile');
@@ -89,26 +125,29 @@ class AccountSettingsController extends Controller
         $user = $request->user();
         $validated = $request->validated();
 
-        if (!password_verify($validated['current_password'], $user->password)) {
+        if (! password_verify($validated['current_password'], $user->password)) {
             if ($request->wantsJson()) {
                 return response()->json(['error' => 'Current password does not match.'], 422);
             }
 
-            return redirect(route('settings.show') . '#security')->withErrors(['current_password' => 'Your current password is not correct.']);
+            return redirect(route('settings.show').'#security')->withErrors(['current_password' => 'Your current password is not correct.']);
         }
 
         $user->password = password_hash($validated['new_password'], PASSWORD_DEFAULT);
         $user->save();
 
+        // A new password must not leave old sessions alive on other devices.
+        self::revokeSessionsExceptCurrent($request, $user);
+
         AuditLogService::log(
             action: 'password_rotated',
             targetEntity: 'users',
             targetId: (string) $user->id,
-            details: "User {$user->email} rotated password across active sessions.",
+            details: "User {$user->email} rotated password and signed out other sessions.",
             actor: $user
         );
 
-        return $this->respond($request, 'Your password was changed.', [], '#security');
+        return $this->respond($request, 'Your password was changed and other devices were signed out.', [], '#security');
     }
 
     /**
@@ -118,7 +157,7 @@ class AccountSettingsController extends Controller
     public function updateDisplayCurrency(Request $request): JsonResponse|RedirectResponse
     {
         $validated = $request->validate([
-            'currency' => ['required', 'string', \Illuminate\Validation\Rule::in(\App\Support\Currency::supportedCodes())],
+            'currency' => ['required', 'string', Rule::in(Currency::supportedCodes())],
         ]);
 
         $result = AccountSettingsService::updateAttendeeDisplayCurrency($request->user(), $validated['currency']);
@@ -151,6 +190,12 @@ class AccountSettingsController extends Controller
         }
         if (isset($validated['cash_app_instructions'])) {
             $policies->cash_app_instructions = $validated['cash_app_instructions'];
+        }
+        if (isset($validated['zelle_handle'])) {
+            $policies->zelle_handle = $validated['zelle_handle'];
+        }
+        if (isset($validated['cashapp_handle'])) {
+            $policies->cashapp_handle = $validated['cashapp_handle'];
         }
         if (isset($validated['bank_transfer_instructions'])) {
             $policies->bank_transfer_instructions = $validated['bank_transfer_instructions'];
@@ -187,8 +232,22 @@ class AccountSettingsController extends Controller
         }
         $policies->save();
 
-        if (isset($validated['food_prep_buffer_percent'])) {
-            HostOperationalRule::updateOrCreate(['organizer_id' => $tenantId], ['food_prep_buffer_percent' => (int) $validated['food_prep_buffer_percent']]);
+        $ruleAttributes = [];
+        foreach (['food_prep_buffer_percent', 'max_event_capacity', 'max_per_item_portions'] as $intField) {
+            if (isset($validated[$intField])) {
+                $ruleAttributes[$intField] = (int) $validated[$intField];
+            }
+        }
+        foreach (['enforce_anti_duplicate_redemption', 'allow_partial_collection'] as $boolField) {
+            if (isset($validated[$boolField])) {
+                $ruleAttributes[$boolField] = (bool) $validated[$boolField];
+            }
+        }
+        if (isset($validated['stations'])) {
+            $ruleAttributes['stations'] = array_values(array_filter(array_map('trim', explode(',', (string) $validated['stations']))));
+        }
+        if ($ruleAttributes !== []) {
+            HostOperationalRule::updateOrCreate(['organizer_id' => $tenantId], $ruleAttributes);
         }
 
         AuditLogService::log(
@@ -206,6 +265,318 @@ class AccountSettingsController extends Controller
     }
 
     /**
+     * Save notification preferences. Transactional order updates are locked on;
+     * marketing is opt-in. Enforcement lives in the notification send paths.
+     */
+    public function updateNotifications(Request $request): JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'notifications' => ['nullable', 'array'],
+            'notifications.event_reminders' => ['nullable', 'boolean'],
+            'notifications.waitlist_alerts' => ['nullable', 'boolean'],
+            'notifications.marketing' => ['nullable', 'boolean'],
+        ]);
+
+        AccountSettingsService::saveNotificationPreferences($request->user(), $validated['notifications'] ?? []);
+
+        return $this->respond($request, 'Your notification preferences were saved.', [], '#notifications');
+    }
+
+    /**
+     * Sign out every session except this one ("sign out other devices").
+     */
+    public function revokeOtherSessions(Request $request): JsonResponse|RedirectResponse
+    {
+        $count = self::revokeSessionsExceptCurrent($request, $request->user());
+
+        AuditLogService::log(
+            action: 'sessions_revoked',
+            targetEntity: 'users',
+            targetId: (string) $request->user()->id,
+            details: "User signed out {$count} other session(s).",
+            actor: $request->user()
+        );
+
+        return $this->respond($request, $count > 0
+            ? "Signed out {$count} other session".($count === 1 ? '' : 's').'.'
+            : 'There were no other sessions to sign out.', [], '#security');
+    }
+
+    /**
+     * Self-service account closure. Refused for administrators and for hosts whose
+     * organizers still have published upcoming events — closing then would strand
+     * ticket holders. The account is deactivated (not deleted): orders, tickets and
+     * audit history are preserved as required records.
+     */
+    public function deactivateAccount(Request $request): JsonResponse|RedirectResponse
+    {
+        $user = $request->user();
+        $data = $request->validate(['confirm' => ['required', 'string']]);
+
+        if ($data['confirm'] !== 'DELETE') {
+            return $this->respondError($request, 'Type DELETE exactly to confirm account closure.');
+        }
+
+        if ($user->hasRole(AccountType::SYSTEM_ADMIN) || $user->hasRole(AccountType::ADMINISTRATOR)) {
+            return $this->respondError($request, 'Administrator accounts are closed through the platform admin process, not self-service.');
+        }
+
+        // Hosts with live events cannot vanish: attendees hold tickets and pending orders.
+        $organizerIds = OrganizerUser::where('user_id', $user->id)->where('is_active', true)->pluck('organizer_id');
+        $hasLiveEvents = $organizerIds->isNotEmpty() && Event::withoutGlobalScopes()
+            ->whereIn('organizer_id', $organizerIds)
+            ->where('status', 'published')
+            ->where(function ($q) {
+                $q->whereNull('ends_at')->orWhere('ends_at', '>=', now());
+            })->exists();
+        if ($hasLiveEvents) {
+            return $this->respondError($request, 'You still have published events with attendees. Cancel or complete them before closing your account.');
+        }
+
+        $user->status = 'deactivated';
+        $user->save();
+
+        AuditLogService::log(
+            action: 'account_deactivated',
+            targetEntity: 'users',
+            targetId: (string) $user->id,
+            details: "User {$user->email} deactivated their own account.",
+            actor: $user
+        );
+
+        if (function_exists('auth') && auth()->guard()) {
+            auth()->logout();
+        }
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login')->with('status', 'Your account has been closed. You can contact support to reactivate it.');
+    }
+
+    /**
+     * Upload a profile photo. The image is verified by content (not the browser's
+     * claimed type), downscaled to at most 512px, and stored on the public disk
+     * under avatars/. External avatar URLs remain supported via the profile form.
+     */
+    public function uploadAvatar(Request $request): JsonResponse|RedirectResponse
+    {
+        $request->validate(['avatar' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:2048']]);
+        $file = $request->file('avatar');
+        $user = $request->user();
+
+        $info = @getimagesize($file->getRealPath());
+        $formats = [IMAGETYPE_JPEG => ['mime' => 'image/jpeg', 'ext' => 'jpg'], IMAGETYPE_PNG => ['mime' => 'image/png', 'ext' => 'png'], IMAGETYPE_WEBP => ['mime' => 'image/webp', 'ext' => 'webp']];
+        if ($info === false || ! isset($formats[$info[2]])) {
+            return $this->respondError($request, 'Upload a JPEG, PNG or WebP image.');
+        }
+
+        $source = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
+        if ($source === false) {
+            return $this->respondError($request, 'The image could not be read.');
+        }
+
+        // Downscale so avatars stay small; never upscale.
+        $max = 512;
+        $scale = min(1, $max / max(imagesx($source), imagesy($source)));
+        $w = max(1, (int) round(imagesx($source) * $scale));
+        $h = max(1, (int) round(imagesy($source) * $scale));
+        $resized = imagecreatetruecolor($w, $h);
+        if ($info[2] === IMAGETYPE_PNG || $info[2] === IMAGETYPE_WEBP) {
+            imagealphablending($resized, false);
+            imagesavealpha($resized, true);
+        }
+        imagecopyresampled($resized, $source, 0, 0, 0, 0, $w, $h, imagesx($source), imagesy($source));
+
+        $ext = $formats[$info[2]]['ext'];
+        ob_start();
+        match ($info[2]) {
+            IMAGETYPE_JPEG => imagejpeg($resized, null, 85),
+            IMAGETYPE_PNG => imagepng($resized, null, 6),
+            default => imagewebp($resized, null, 85),
+        };
+        $bytes = (string) ob_get_clean();
+        imagedestroy($source);
+        imagedestroy($resized);
+
+        $path = "avatars/{$user->id}/".Str::uuid().".{$ext}";
+        Storage::disk('public')->put($path, $bytes);
+
+        self::deleteManagedAvatar($user);
+        $user->avatar_url = Storage::disk('public')->url($path);
+        $user->save();
+
+        AuditLogService::log(
+            action: 'avatar_updated',
+            targetEntity: 'users',
+            targetId: (string) $user->id,
+            details: 'User uploaded a new profile photo.',
+            actor: $user
+        );
+
+        return $this->respond($request, 'Your photo was updated.', ['avatar_url' => $user->avatar_url], '#profile');
+    }
+
+    /** Remove an uploaded photo (external avatar URLs are cleared via the profile form). */
+    public function removeAvatar(Request $request): JsonResponse|RedirectResponse
+    {
+        $user = $request->user();
+        self::deleteManagedAvatar($user);
+        if ($user->avatar_url !== null) {
+            $user->avatar_url = null;
+            $user->save();
+        }
+
+        AuditLogService::log(
+            action: 'avatar_removed',
+            targetEntity: 'users',
+            targetId: (string) $user->id,
+            details: 'User removed their profile photo.',
+            actor: $user
+        );
+
+        return $this->respond($request, 'Your photo was removed.', ['avatar_url' => null], '#profile');
+    }
+
+    /** Delete the stored file only when avatar_url points at our managed avatars/ path. */
+    private static function deleteManagedAvatar(User $user): void
+    {
+        $url = (string) $user->avatar_url;
+        $marker = '/storage/avatars/';
+        $pos = strpos($url, $marker);
+        if ($pos === false) {
+            return;
+        }
+        $path = 'avatars/'.substr($url, $pos + strlen($marker));
+        Storage::disk('public')->delete($path);
+    }
+
+    /**
+     * Submit a general support request. Stored for the admin console inbox;
+     * the requester sees status and the admin's reply in Settings.
+     */
+    public function submitSupportRequest(Request $request): JsonResponse|RedirectResponse
+    {
+        $data = $request->validate([
+            'category' => ['required', Rule::in(['general', 'billing', 'account', 'event', 'privacy', 'other'])],
+            'subject' => ['required', 'string', 'min:4', 'max:160'],
+            'message' => ['required', 'string', 'min:10', 'max:4000'],
+        ]);
+
+        $ticket = SupportRequest::create($data + ['user_id' => $request->user()->id]);
+
+        AuditLogService::log(
+            action: 'support_request_submitted',
+            targetEntity: 'support_requests',
+            targetId: (string) $ticket->id,
+            details: "User submitted support request '{$ticket->subject}' ({$ticket->category}).",
+            actor: $request->user()
+        );
+
+        return $this->respond($request, 'Your request was sent. You can follow its status below.', [], '#support');
+    }
+
+    /**
+     * GDPR self-service export: a JSON download of everything this account owns —
+     * profile, orders, settings and support history. Audited before streaming.
+     */
+    public function exportAccountData(Request $request): StreamedResponse|JsonResponse|RedirectResponse
+    {
+        $user = $request->user();
+
+        AuditLogService::log(
+            action: 'account_data_exported',
+            targetEntity: 'users',
+            targetId: (string) $user->id,
+            details: 'User downloaded a copy of their account data.',
+            actor: $user
+        );
+
+        if ($request->wantsJson()) {
+            return response()->json(self::buildExportPayload($user));
+        }
+
+        $payload = json_encode(self::buildExportPayload($user), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        $filename = 'eventbite-account-export-'.now()->format('Ymd-His').'.json';
+
+        return response()->streamDownload(function () use ($payload) {
+            echo $payload;
+        }, $filename, ['Content-Type' => 'application/json']);
+    }
+
+    /** The export document. Only the user's own records; sensitive settings are excluded. */
+    private static function buildExportPayload(User $user): array
+    {
+        return [
+            'exported_at' => now()->toIso8601String(),
+            'format' => 'eventbite-account-export/v1',
+            'account' => [
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'avatar_url' => $user->avatar_url,
+                'preferred_display_currency' => $user->preferred_display_currency,
+                'status' => $user->status,
+                'email_verified_at' => $user->email_verified_at?->toIso8601String(),
+                'created_at' => $user->created_at?->toIso8601String(),
+            ],
+            'orders' => Order::allTenants()->where('user_id', $user->id)
+                ->with(['event' => fn ($q) => $q->allTenants()->select('id', 'title')])
+                ->latest('created_at')->get()
+                ->map(fn ($o) => [
+                    'order_number' => $o->order_number,
+                    'ticket_code' => $o->ticket_code,
+                    'event' => $o->event?->title,
+                    'customer_name' => $o->customer_name,
+                    'email' => $o->email,
+                    'method' => $o->method,
+                    'status' => $o->status,
+                    'fulfillment_status' => $o->fulfillment_status,
+                    'currency' => $o->currency,
+                    'subtotal_minor' => $o->subtotal_minor,
+                    'discount_minor' => $o->discount_minor,
+                    'fees_minor' => $o->fees_minor,
+                    'tax_minor' => $o->tax_minor,
+                    'total_minor' => $o->total_minor,
+                    'amount_paid_minor' => $o->amount_paid_minor,
+                    'refunded_minor' => $o->refunded_minor,
+                    'created_at' => $o->created_at?->toIso8601String(),
+                ])->all(),
+            'settings' => AccountSetting::where('user_id', $user->id)
+                ->where('is_sensitive', false)->get(['category', 'setting_key', 'setting_value'])
+                ->map(fn ($s) => ['category' => $s->category, 'key' => $s->setting_key, 'value' => $s->setting_value])->all(),
+            'notification_preferences' => AccountSettingsService::notificationPreferences($user),
+            'support_requests' => SupportRequest::where('user_id', $user->id)
+                ->latest('created_at')->get(['category', 'subject', 'message', 'status', 'admin_response', 'created_at', 'responded_at'])
+                ->map(fn ($r) => $r->toArray())->all(),
+            'security_events' => SecurityAuditLog::where('user_id', $user->id)
+                ->latest('created_at')->limit(200)->get(['action', 'details', 'outcome', 'created_at'])
+                ->map(fn ($l) => $l->toArray())->all(),
+        ];
+    }
+
+    /** Delete every session row for the user except the current one. Returns rows removed. */
+    private static function revokeSessionsExceptCurrent(Request $request, User $user): int
+    {
+        try {
+            return DB::table('sessions')
+                ->where('user_id', $user->id)
+                ->where('id', '!=', $request->session()->getId())
+                ->delete();
+        } catch (\Throwable) {
+            return 0; // non-database session drivers have no rows to revoke
+        }
+    }
+
+    private function respondError(Request $request, string $message): JsonResponse|RedirectResponse
+    {
+        if ($request->wantsJson()) {
+            return response()->json(['success' => false, 'error' => $message], 422);
+        }
+
+        return redirect(route('settings.show').'#privacy')->withErrors(['account' => $message]);
+    }
+
+    /**
      * Update System Administrator platform settings.
      */
     public function updatePlatformSettings(UpdatePlatformSettingsRequest $request): JsonResponse
@@ -218,7 +589,7 @@ class AccountSettingsController extends Controller
             action: 'platform_settings_updated',
             targetEntity: 'system_platform_settings',
             targetId: (string) $sys->id,
-            details: "System Administrator updated platform configuration.",
+            details: 'System Administrator updated platform configuration.',
             actor: $request->user()
         );
 
@@ -228,10 +599,11 @@ class AccountSettingsController extends Controller
             'platform_settings' => $sys,
         ]);
     }
+
     /**
      * JSON for API clients; for the settings page, back to the section that was saved with a message.
      *
-     * @param array<string, mixed> $payload
+     * @param  array<string, mixed>  $payload
      */
     private function respond(Request $request, string $message, array $payload = [], string $anchor = ''): JsonResponse|RedirectResponse
     {
@@ -239,11 +611,11 @@ class AccountSettingsController extends Controller
             return response()->json(['success' => true, 'message' => $message] + $payload);
         }
 
-        return redirect(route('settings.show') . $anchor)->with('status', $message);
+        return redirect(route('settings.show').$anchor)->with('status', $message);
     }
 
     /** The organizer this host owns: the active tenant if they own it, otherwise their only owned organizer. */
-    private static function ownedOrganizerId(\App\Models\User $user): ?string
+    private static function ownedOrganizerId(User $user): ?string
     {
         $owned = OrganizerUser::where('user_id', $user->id)->where('is_active', true)
             ->where('role', TenantRole::EVENT_OWNER->value)->pluck('organizer_id');

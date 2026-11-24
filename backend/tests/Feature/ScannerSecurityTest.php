@@ -9,8 +9,10 @@ use App\Models\OrderItem;
 use App\Models\Organizer;
 use App\Models\SecurityAuditLog;
 use App\Models\User;
+use App\Services\EventWorkerService;
 use App\Services\OrderOperationsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -23,11 +25,14 @@ class ScannerSecurityTest extends TestCase
     use RefreshDatabase;
 
     private Event $event;
+
     private Organizer $organizer;
+
     private User $checker;
 
     /** @var array<string, string> order id => raw token used at creation */
     private array $tokens = [];
+
     private int $tokenSeq = 0;
 
     protected function setUp(): void
@@ -99,7 +104,7 @@ class ScannerSecurityTest extends TestCase
 
     private function scan(string $code, ?User $as = null, ?Event $event = null, array $extra = [])
     {
-        return $this->actingAs($as ?? $this->checker)->postJson('/worker/events/' . ($event ?? $this->event)->id . '/scan', array_merge([
+        return $this->actingAs($as ?? $this->checker)->postJson('/worker/events/'.($event ?? $this->event)->id.'/scan', array_merge([
             'ticket_code' => $code,
         ], $extra));
     }
@@ -131,7 +136,7 @@ class ScannerSecurityTest extends TestCase
         $raw = $this->tokenFor($order);
 
         $this->assertSame($order->id, Order::withoutGlobalScopes()->whereTicketToken($raw)->value('id'));
-        $this->assertNull(Order::withoutGlobalScopes()->whereTicketToken('tok_' . str_repeat('b', 64))->first());
+        $this->assertNull(Order::withoutGlobalScopes()->whereTicketToken('tok_'.str_repeat('b', 64))->first());
         $this->assertNull(Order::withoutGlobalScopes()->whereTicketToken('garbage')->first());
         // The stored column never holds the raw token — only its hash.
         $this->assertStringStartsWith('sha256:', (string) $order->fresh()->getRawOriginal('secure_ticket_token'));
@@ -194,7 +199,7 @@ class ScannerSecurityTest extends TestCase
         // Service-level: an org-wide worker authorized for this organizer but gating the wrong
         // event is refused with wrong_event — the event id is never taken from the client.
         $orgWide = $this->worker('sec-orgwide@example.test', 'ticket_checker', ['event_id' => null]);
-        $result = \App\Services\EventWorkerService::scanAndValidateTicket(
+        $result = EventWorkerService::scanAndValidateTicket(
             $orgWide, $foreign->fresh(), (string) $this->event->id);
         $this->assertFalse($result['success']);
         $this->assertSame('wrong_event', $result['reason_code']);
@@ -224,12 +229,12 @@ class ScannerSecurityTest extends TestCase
     {
         $order = $this->order('paid', 'SEC-GUEST');
 
-        $this->postJson('/worker/events/' . $this->event->id . '/scan', ['ticket_code' => $this->tokenFor($order)])
+        $this->postJson('/worker/events/'.$this->event->id.'/scan', ['ticket_code' => $this->tokenFor($order)])
             ->assertUnauthorized();
 
         // An attendee with no assignment cannot reach the scan endpoint.
         $attendee = User::create(['name' => 'Guest', 'email' => 'guest@example.test', 'password' => bcrypt('password'), 'status' => 'active']);
-        $this->actingAs($attendee)->postJson('/worker/events/' . $this->event->id . '/scan', ['ticket_code' => 'tok_x'])
+        $this->actingAs($attendee)->postJson('/worker/events/'.$this->event->id.'/scan', ['ticket_code' => 'tok_x'])
             ->assertForbidden();
         $this->assertNull($order->fresh()->checked_in_at);
     }
@@ -332,9 +337,10 @@ class ScannerSecurityTest extends TestCase
 
     public function test_scan_endpoint_is_rate_limited(): void
     {
-        // throttle:30,1 — the 31st request inside a minute must be refused before reaching the controller.
-        for ($i = 0; $i < 30; $i++) {
-            $this->scan('tok_probe_' . $i)->assertNotFound();
+        // throttle:120,1 — gate throughput needs headroom for real entry rushes; the
+        // 121st request inside a minute must still be refused before reaching the controller.
+        for ($i = 0; $i < 120; $i++) {
+            $this->scan('tok_probe_'.$i)->assertNotFound();
         }
         $this->scan('tok_probe_final')->assertStatus(429);
     }
@@ -367,12 +373,12 @@ class ScannerSecurityTest extends TestCase
 
     public function test_scanner_session_header_is_correlated_into_audit_without_token_leak(): void
     {
-        $sessionId = (string) \Illuminate\Support\Str::uuid();
+        $sessionId = (string) Str::uuid();
         $order = $this->order('paid', 'SEC-SESS');
 
         $this->actingAs($this->checker)
             ->withHeader('X-EventBite-Scanner-Session', $sessionId)
-            ->postJson('/worker/events/' . $this->event->id . '/scan', ['ticket_code' => $this->tokenFor($order)])
+            ->postJson('/worker/events/'.$this->event->id.'/scan', ['ticket_code' => $this->tokenFor($order)])
             ->assertOk()->assertJson(['success' => true]);
 
         $log = SecurityAuditLog::where('action', 'ticket_redemption_verified')->where('target_id', $order->id)->latest()->first();

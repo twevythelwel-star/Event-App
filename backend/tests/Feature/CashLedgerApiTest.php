@@ -5,13 +5,14 @@ namespace Tests\Feature;
 use App\Models\CashPayment;
 use App\Models\Event;
 use App\Models\Order;
-use App\Models\Payment;
 use App\Models\OrganizerUser;
+use App\Models\Payment;
 use App\Models\User;
 use Database\Seeders\DemoAccountsSeeder;
 use Database\Seeders\DemoOrdersSeeder;
 use Database\Seeders\FishFryEventsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class CashLedgerApiTest extends TestCase
@@ -157,7 +158,7 @@ class CashLedgerApiTest extends TestCase
 
         // Only the remaining 600 can still be reversed, and a reversal cannot be reversed
         $this->actingAs($host)->postJson("/api/v1/operations/cash/{$receiptId}/reverse", ['amount' => 2, 'reason' => 'Again'])->assertStatus(422);
-        $this->actingAs($host)->postJson('/api/v1/operations/cash/' . $reversal->json('reversal.id') . '/reverse', ['amount' => 100, 'reason' => 'Undo'])
+        $this->actingAs($host)->postJson('/api/v1/operations/cash/'.$reversal->json('reversal.id').'/reverse', ['amount' => 100, 'reason' => 'Undo'])
             ->assertStatus(422);
 
         $this->actingAs($host)->postJson("/api/v1/operations/cash/{$receiptId}/reverse", ['amount' => 1, 'reason' => 'Customer took cash back'])
@@ -223,7 +224,7 @@ class CashLedgerApiTest extends TestCase
         Payment::create([
             'order_id' => $order->id, 'organizer_id' => $order->organizer_id, 'provider' => 'stripe', 'method' => 'card',
             'status' => Payment::SUCCEEDED, 'amount_minor' => $order->total_minor, 'amount_received_minor' => $order->total_minor,
-            'currency' => $order->currency, 'idempotency_key' => (string) \Illuminate\Support\Str::uuid(),
+            'currency' => $order->currency, 'idempotency_key' => (string) Str::uuid(),
             'provider_reference' => 'pi_test_refund_guard',
         ]);
 

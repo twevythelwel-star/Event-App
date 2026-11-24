@@ -29,8 +29,9 @@ quality clause (natural people and hands, no text, logos, brand names or recogni
 | Food and cultural events | Jamaican fish fry · Caribbean food festival · International food festival · Cultural celebration · Outdoor cookout · Street food market · Food vendor gathering |
 | Community and family events | Family festival · Community gathering · Outdoor picnic · Cultural heritage event · Community fundraising event · Family entertainment day · **Sports and outdoor activities** (`sports_outdoor`) |
 | Private and premium events | Wedding · Birthday celebration · Formal dinner · Private party · VIP entertainment experience · Corporate event |
+| Venues and settings | Beach or waterfront (`venue_beach`) · Rooftop or terrace (`venue_rooftop`) · Ballroom or banquet hall (`venue_ballroom`) · Park or garden (`venue_park`) · Nightclub or dance hall (`venue_nightclub`) · Street or boardwalk (`venue_street`) · Backyard or home (`venue_backyard`) · Community hall or church (`venue_community_hall`) · Festival grounds or field (`venue_festival_grounds`) · Harbor or marina (`venue_harbor`) · Indoor venue or convention centre (`venue_indoor_hall`) · Resort or poolside (`venue_resort`) |
 
-**Bold** kinds were added for this brief. That is 29 kinds, so 87 photos for full coverage. Start with the kinds your
+**Bold** kinds were added for this brief. That is 41 kinds, so about 123 photos for full coverage. Start with the kinds your
 events use: the homepage's "Browse by kind of event" cards and event covers appear as soon as one photo of a kind is
 approved.
 
@@ -41,7 +42,7 @@ food stalls) belong inside these event-kind photos: describe them in the scene r
 
 1. Sign in as a system administrator (or an administrator with the *moderate content* permission) and open
    **Admin console → Photo Library**.
-2. Upload each photo with its kind, a title, and alt text describing what is actually in the picture.
+2. Upload each photo with its kind, a title, and alt text describing what is actually in the picture — or bulk-import a folder of generated images with `php artisan photos:import storage/app/photo-import` (name files `<subject-key>-01.jpg`, or add a `manifest.json` beside them for titles and alt text; see `ImportLibraryPhotos`).
 3. Source: **Generated**. Source detail: the tool and model you used (e.g. "Made with <tool> <model>, prompt from the
    library brief"). Licence: the commercial terms you hold for that tool. Identifiable people: tick if faces are clear
    (no model release is needed for generated people).

@@ -1,0 +1,125 @@
+/* ==========================================================================
+   EVENTBITE THEME TOGGLE
+   Segmented control (System / Light / Dark) and compact icon button.
+   Uses only design tokens so it adapts to both themes automatically.
+   ========================================================================== */
+
+.eb-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1, 0.25rem);
+  padding: 3px;
+  border-radius: var(--radius-md, 12px);
+  background-color: var(--color-surface-recessed);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-3d-inset);
+}
+
+.eb-theme-toggle-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2, 0.5rem);
+  min-height: 36px;
+  padding: 0 var(--space-3, 0.75rem);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm, 8px);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--text-label-size, 0.8125rem);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast, 140ms) var(--ease-standard, ease),
+    color var(--duration-fast, 140ms) var(--ease-standard, ease),
+    box-shadow var(--duration-fast, 140ms) var(--ease-standard, ease);
+}
+
+.eb-theme-toggle-option .eb-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.eb-theme-toggle-option:hover {
+  color: var(--color-text-primary);
+}
+
+.eb-theme-toggle-option[aria-checked="true"],
+.eb-theme-toggle-option.is-active {
+  background-color: var(--color-surface);
+  background-image: var(--gradient-surface-3d);
+  color: var(--color-text-primary);
+  border-color: var(--color-border);
+  box-shadow: var(--shadow-subtle);
+}
+
+.eb-theme-toggle-option:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+/* Compact icon-only variant for the app header */
+.eb-theme-toggle-icon {
+  position: relative;
+}
+
+.eb-theme-toggle-icon .eb-theme-toggle-option {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: var(--radius-md, 12px);
+  background-color: var(--color-surface);
+  background-image: var(--gradient-secondary-btn-3d);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border-strong);
+  box-shadow: var(--shadow-btn-secondary);
+}
+
+.eb-theme-toggle-icon .eb-theme-toggle-option:hover {
+  color: var(--color-text-primary);
+  transform: translateY(-1px);
+}
+
+.eb-theme-toggle-icon .eb-theme-toggle-option .eb-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* The icon shown reflects the resolved theme; hidden via data attributes. */
+.eb-theme-icon-sun,
+.eb-theme-icon-moon,
+.eb-theme-icon-system {
+  display: none;
+}
+
+html[data-theme="light"] .eb-theme-icon-sun,
+html[data-theme="dark"] .eb-theme-icon-moon {
+  display: inline-flex;
+}
+
+html[data-theme="light"] .eb-theme-toggle-icon .eb-theme-toggle-option,
+html[data-theme="dark"] .eb-theme-toggle-icon .eb-theme-toggle-option {
+  /* resolved theme gets the accent-tinted active affordance */
+}
+
+/* Smooth theme transitions: colour-only properties animate, layout never does */
+html.theme-transitioning,
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition:
+    background-color var(--duration-normal, 200ms) var(--ease-standard, ease),
+    border-color var(--duration-normal, 200ms) var(--ease-standard, ease),
+    color var(--duration-normal, 200ms) var(--ease-standard, ease),
+    box-shadow var(--duration-normal, 200ms) var(--ease-standard, ease) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.theme-transitioning,
+  html.theme-transitioning *,
+  html.theme-transitioning *::before,
+  html.theme-transitioning *::after {
+    transition: none !important;
+  }
+}

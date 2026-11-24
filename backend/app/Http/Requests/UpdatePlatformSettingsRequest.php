@@ -3,7 +3,9 @@
 namespace App\Http\Requests;
 
 use App\Enums\AccountType;
+use App\Support\Currency;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdatePlatformSettingsRequest extends FormRequest
 {
@@ -17,9 +19,8 @@ class UpdatePlatformSettingsRequest extends FormRequest
         return [
             'platform_name' => ['required', 'string', 'min:3', 'max:120'],
             'logo_url' => ['nullable', 'string', 'max:255'],
-            'brand_theme' => ['nullable', 'string', 'max:64'],
             'supported_currencies' => ['required', 'array', 'min:1'],
-            'supported_currencies.*' => ['string', \Illuminate\Validation\Rule::in(\App\Support\Currency::supportedCodes())],
+            'supported_currencies.*' => ['string', Rule::in(Currency::supportedCodes())],
             'supported_payment_methods' => ['required', 'array', 'min:1'],
             'supported_payment_methods.*' => ['string', 'in:cash,bank,zelle,cashapp,card'],
             'mandatory_2fa_for_admins' => ['nullable', 'boolean'],

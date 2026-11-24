@@ -92,7 +92,7 @@ class PaymentConfigurationController extends Controller
                 action: $approved ? 'payment_processor_approved' : 'payment_processor_withdrawn',
                 targetEntity: 'system_platform_settings',
                 targetId: (string) $settings->id,
-                details: PaymentMethods::APPROVALS[$processor] . ($approved ? ' approved' : ' withdrawn') . " by {$request->user()->email}.",
+                details: PaymentMethods::APPROVALS[$processor].($approved ? ' approved' : ' withdrawn')." by {$request->user()->email}.",
                 actor: $request->user(),
             );
         }

@@ -3,8 +3,13 @@
 namespace App\Services\Notifications;
 
 use App\Jobs\SendNotificationJob;
+use App\Models\Event;
 use App\Models\NotificationLog;
 use App\Models\Order;
+use App\Services\AccountSettingsService;
+use App\Services\ReceiptService;
+use App\Support\Money;
+use App\Support\PaymentStatusPresenter;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -18,6 +23,7 @@ class NotificationService
 {
     public const TRIGGERS = [
         'order_received',
+        'guest_order_confirmation', // Guest checkout: order received + private tracking link
         'payment_awaiting_verification',
         'payment_verified',      // "Payment confirmed"
         'payment_rejected',      // "Payment failed": a manual payment could not be verified
@@ -31,13 +37,15 @@ class NotificationService
         'order_collection_completed',
         'ticket_reissued',       // "Your ticket QR was replaced"
         'ticket_revoked',        // "Your ticket QR was deactivated"
+        'order_status_update',   // "Your order is confirmed / being prepared / picked up"
+        'host_announcement',     // Host-published event update (feed post) pushed to buyers
     ];
 
     /** Messages that say money was received. They are only ever sent for an order whose payment is settled. */
     public const REQUIRES_SETTLED_PAYMENT = ['payment_verified', 'ticket_issued'];
 
     /** Emails for these moments carry the full itemized receipt. */
-    public const RECEIPT_TRIGGERS = ['order_received', 'payment_verified', 'ticket_issued', 'cash_receipt_recorded', 'refund_completed'];
+    public const RECEIPT_TRIGGERS = ['order_received', 'guest_order_confirmation', 'payment_verified', 'ticket_issued', 'cash_receipt_recorded', 'refund_completed'];
 
     /** Order states that still hold a valid ticket, so the customer should hear about event changes. */
     private const LIVE_ORDER_STATUSES = ['awaiting_payment', 'payment_submitted', 'under_verification', 'partially_paid', 'paid', 'partially_refunded'];
@@ -58,9 +66,9 @@ class NotificationService
     /**
      * Compare an event's when-and-where before and after a save, and message ticket holders if it changed.
      *
-     * @param array<string, mixed> $before $event->only(EVENT_NOTICE_FIELDS) taken before the save
+     * @param  array<string, mixed>  $before  $event->only(EVENT_NOTICE_FIELDS) taken before the save
      */
-    public static function afterEventSaved(\App\Models\Event $event, array $before): int
+    public static function afterEventSaved(Event $event, array $before): int
     {
         $changes = [];
         foreach (self::EVENT_NOTICE_FIELDS as $field) {
@@ -83,9 +91,9 @@ class NotificationService
     /**
      * Tell everyone holding a live order for this event that its date, time or place changed.
      *
-     * @param array<string, array{0: mixed, 1: mixed}> $changes field => [before, after]
+     * @param  array<string, array{0: mixed, 1: mixed}>  $changes  field => [before, after]
      */
-    public static function eventUpdated(\App\Models\Event $event, array $changes): int
+    public static function eventUpdated(Event $event, array $changes): int
     {
         if ($changes === [] || $event->status !== 'published') {
             return 0;
@@ -105,7 +113,7 @@ class NotificationService
     /**
      * Safe entry point for business services: never throws.
      *
-     * @param array<string, mixed> $context Extra details for the message (e.g. cash amount, receipt number)
+     * @param  array<string, mixed>  $context  Extra details for the message (e.g. cash amount, receipt number)
      */
     public static function notifyOrder(Order $order, string $trigger, array $context = [], ?string $uniqueSuffix = null): void
     {
@@ -123,11 +131,17 @@ class NotificationService
      */
     public function queueForOrder(Order $order, string $trigger, array $context = [], ?string $uniqueSuffix = null): array
     {
-        if (!in_array($trigger, self::TRIGGERS, true)) {
+        if (! in_array($trigger, self::TRIGGERS, true)) {
             throw new \InvalidArgumentException("Unknown notification trigger '{$trigger}'.");
         }
         // Payment-confirmed messaging only when the payment really is verified, whatever the caller thought.
-        if (in_array($trigger, self::REQUIRES_SETTLED_PAYMENT, true) && !in_array($order->status, ['paid', 'partially_refunded'], true)) {
+        if (in_array($trigger, self::REQUIRES_SETTLED_PAYMENT, true) && ! in_array($order->status, ['paid', 'partially_refunded'], true)) {
+            return [];
+        }
+        // Optional categories honor the account's notification preferences (Settings → Notifications).
+        // Guest orders have no account preferences, so they always receive service messages.
+        if ($trigger === 'event_reminders' && $order->user_id
+            && ! AccountSettingsService::wantsNotification($order->user, 'event_reminders')) {
             return [];
         }
 
@@ -144,7 +158,7 @@ class NotificationService
 
         $created = [];
         foreach ($targets as $channel => $recipient) {
-            $key = "order:{$order->id}:{$trigger}:{$channel}" . ($uniqueSuffix ? ":{$uniqueSuffix}" : '');
+            $key = "order:{$order->id}:{$trigger}:{$channel}".($uniqueSuffix ? ":{$uniqueSuffix}" : '');
 
             $log = NotificationLog::withoutGlobalScopes()->firstOrCreate(['idempotency_key' => $key], [
                 'organizer_id' => $order->organizer_id,
@@ -159,7 +173,7 @@ class NotificationService
                 'message' => $text,
                 'email_subject' => $channel === 'email' ? "EventBite: {$title}" : null,
                 'status' => 'queued',
-                'provider' => $channel === 'sms' ? 'Twilio SMS' : 'Email (' . config('mail.default') . ')',
+                'provider' => $channel === 'sms' ? 'Twilio SMS' : 'Email ('.config('mail.default').')',
                 'retry_count' => 0,
                 'queued_at' => now(),
                 'attempts_history' => [['timestamp' => now()->toIso8601String(), 'status' => 'queued', 'note' => 'Queued for delivery.']],
@@ -219,75 +233,83 @@ class NotificationService
     {
         $eventModel = $order->event;
         $event = $eventModel?->title ?? 'your event';
-        $money = fn (int $minor) => \App\Support\Money::formatMinor($minor, $order->currency);
+        $money = fn (int $minor) => Money::formatMinor($minor, $order->currency);
         $total = $money((int) $order->total_minor);
         $code = $order->ticket_code;
         $number = $order->order_number;
         // U.S. formatting in the event's own time zone, e.g. "Saturday, November 21, 2026, 6:00 PM – 11:00 PM EST"
-        $when = trim(implode(', ', array_filter([\App\Services\ReceiptService::eventDate($eventModel), \App\Services\ReceiptService::eventTime($eventModel)])));
-        $where = \App\Services\ReceiptService::venue($eventModel);
-        $method = \App\Support\PaymentStatusPresenter::methodLabel($order->method);
+        $when = trim(implode(', ', array_filter([ReceiptService::eventDate($eventModel), ReceiptService::eventTime($eventModel)])));
+        $where = ReceiptService::venue($eventModel);
+        $method = PaymentStatusPresenter::methodLabel($order->method);
 
         return match ($trigger) {
             'order_received' => [
                 'Order received',
                 "EventBite: we received order {$number} for {$event} ({$total}). "
-                    . (in_array($order->status, ['paid', 'partially_refunded'], true)
+                    .(in_array($order->status, ['paid', 'partially_refunded'], true)
                         ? "Payment is confirmed; your ticket is {$code}."
                         : "Payment by {$method} is not confirmed yet. Your ticket {$code} becomes valid once it is."),
+            ],
+            'guest_order_confirmation' => [
+                'Order received — track it here',
+                "EventBite: we received your guest order {$number} for {$event} ({$total}). "
+                    .'No account needed — track your order and tickets here: '.($context['tracking_url'] ?? 'your EventBite order page').'.'
+                    .(in_array($order->status, ['paid', 'partially_refunded'], true)
+                        ? " Payment is confirmed; your ticket is {$code}."
+                        : " Payment by {$method} is not confirmed yet. Your ticket {$code} becomes valid once it is."),
             ],
             'payment_awaiting_verification' => [
                 'Payment awaiting verification',
                 "EventBite: thanks, we have your {$method} reference for order {$number}. The organizer will check it; "
-                    . "your ticket {$code} is not valid until they confirm the payment.",
+                    ."your ticket {$code} is not valid until they confirm the payment.",
             ],
             'payment_verified' => [
                 'Payment confirmed',
-                'EventBite: payment of ' . $money((int) $order->amount_paid_minor) . " ({$method}) for order {$number} is confirmed.",
+                'EventBite: payment of '.$money((int) $order->amount_paid_minor)." ({$method}) for order {$number} is confirmed.",
             ],
             'payment_rejected' => [
                 'Payment failed',
                 "EventBite: the payment for order {$number} could not be verified"
-                    . ($order->rejection_reason ? " ({$order->rejection_reason})" : '')
-                    . '. Your ticket is not valid. Please contact the organizer or pay again.',
+                    .($order->rejection_reason ? " ({$order->rejection_reason})" : '')
+                    .'. Your ticket is not valid. Please contact the organizer or pay again.',
             ],
             'cash_receipt_recorded' => [
                 'Cash payment received',
-                'EventBite: cash payment of ' . \App\Support\Money::format($context['amount'] ?? 0, $order->currency)
-                    . " recorded for order {$number}" . (isset($context['receipt']) ? " (receipt {$context['receipt']})" : '')
-                    . ($order->balanceMinor() > 0 ? '. Balance due: ' . $money($order->balanceMinor()) . '.' : '. Paid in full.'),
+                'EventBite: cash payment of '.Money::format($context['amount'] ?? 0, $order->currency)
+                    ." recorded for order {$number}".(isset($context['receipt']) ? " (receipt {$context['receipt']})" : '')
+                    .($order->balanceMinor() > 0 ? '. Balance due: '.$money($order->balanceMinor()).'.' : '. Paid in full.'),
             ],
             'ticket_issued' => [
                 'Your ticket is ready',
-                "EventBite: your ticket {$code} for {$event} is ready" . ($when !== '' ? " ({$when})" : '')
-                    . '. Open it from My tickets to show the QR code at the entrance.',
+                "EventBite: your ticket {$code} for {$event} is ready".($when !== '' ? " ({$when})" : '')
+                    .'. Open it from My tickets to show the QR code at the entrance.',
             ],
             'event_updated' => [
                 'Event details changed',
-                "EventBite: {$event} has changed. It is now" . ($when !== '' ? " on {$when}" : '')
-                    . ($where ? " at {$where}" : '') . ". Your order {$number} and ticket {$code} still apply.",
+                "EventBite: {$event} has changed. It is now".($when !== '' ? " on {$when}" : '')
+                    .($where ? " at {$where}" : '').". Your order {$number} and ticket {$code} still apply.",
             ],
             'event_reminders' => [
                 'Event reminder',
-                "EventBite: reminder, {$event} is " . ($when !== '' ? "on {$when}" : 'coming up')
-                    . ($where ? " at {$where}" : '') . ". Your ticket: {$code}.",
+                "EventBite: reminder, {$event} is ".($when !== '' ? "on {$when}" : 'coming up')
+                    .($where ? " at {$where}" : '').". Your ticket: {$code}.",
             ],
             'refund_requested' => [
                 'Refund request received',
                 "EventBite: we received your refund request for order {$number}"
-                    . (isset($context['reference']) ? " (case {$context['reference']})" : '')
-                    . '. The organizer will review it; no money has been returned yet.',
+                    .(isset($context['reference']) ? " (case {$context['reference']})" : '')
+                    .'. The organizer will review it; no money has been returned yet.',
             ],
             'refund_completed' => [
                 'Refund issued',
-                'EventBite: a refund of ' . \App\Support\Money::format($context['amount'] ?? 0, $order->currency)
-                    . " on order {$number} has been recorded" . ($order->status === 'refunded' ? ' and the ticket cancelled' : '')
-                    . '. How long it takes to reach you depends on how you paid.',
+                'EventBite: a refund of '.Money::format($context['amount'] ?? 0, $order->currency)
+                    ." on order {$number} has been recorded".($order->status === 'refunded' ? ' and the ticket cancelled' : '')
+                    .'. How long it takes to reach you depends on how you paid.',
             ],
             'pickup_instructions' => [
                 'Food ready for pickup',
                 "EventBite: your food for order {$number} is ready! Show ticket {$code} at {$event}."
-                    . ($eventModel?->pickup_instructions ? ' ' . $eventModel->pickup_instructions : ''),
+                    .($eventModel?->pickup_instructions ? ' '.$eventModel->pickup_instructions : ''),
             ],
             'order_collection_completed' => [
                 'Order collected',
@@ -296,15 +318,36 @@ class NotificationService
             'ticket_reissued' => [
                 'Ticket QR replaced',
                 "EventBite: the QR code for ticket {$code} ({$event}) was replaced for security. "
-                    . "Any old screenshots or copies no longer work. Open My tickets for the new QR.",
+                    .'Any old screenshots or copies no longer work. Open My tickets for the new QR.',
+            ],
+            'order_status_update' => [
+                match ((string) ($context['stage'] ?? '')) {
+                    'confirmed' => 'Order confirmed',
+                    'preparing' => 'Order being prepared',
+                    'ready' => 'Order ready',
+                    'picked_up' => 'Order picked up',
+                    default => 'Order update',
+                },
+                "EventBite: order {$number} for {$event} is ".match ((string) ($context['stage'] ?? '')) {
+                    'confirmed' => 'confirmed and being prepared for pickup',
+                    'preparing' => 'being prepared now',
+                    'ready' => 'ready for pickup',
+                    'picked_up' => 'picked up — enjoy the event!',
+                    default => 'updated',
+                }.'. Show ticket '.$code.' at pickup.',
+            ],
+            'host_announcement' => [
+                'Update from the organizer',
+                "EventBite: {$event} — ".($context['title'] ?? 'Update from the organizer')
+                    .(filled($context['body'] ?? null) ? ' — '.mb_strimwidth((string) $context['body'], 0, 300, '…') : '')
+                    .'.',
             ],
             'ticket_revoked' => [
                 'Ticket QR deactivated',
                 "EventBite: ticket {$code} for {$event} has been deactivated"
-                    . (isset($context['reason']) && $context['reason'] !== '' ? " ({$context['reason']})" : '')
-                    . '. If you believe this is a mistake, contact the event organizer.',
+                    .(isset($context['reason']) && $context['reason'] !== '' ? " ({$context['reason']})" : '')
+                    .'. If you believe this is a mistake, contact the event organizer.',
             ],
         };
     }
-
 }

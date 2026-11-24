@@ -16,9 +16,12 @@ class TicketTransferController extends Controller
 
     public function start(Request $request, Order $order): RedirectResponse
     {
-        $data = $request->validate(['email' => ['required', 'email', 'max:190']]);
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:190'],
+            'message' => ['nullable', 'string', 'max:500'],
+        ]);
         try {
-            $result = $this->transfers->start($request->user(), $order, $data['email']);
+            $result = $this->transfers->start($request->user(), $order, $data['email'], $data['message'] ?? null);
         } catch (OrderPlacementException $e) {
             return back()->withErrors(['transfer' => $e->getMessage()]);
         }

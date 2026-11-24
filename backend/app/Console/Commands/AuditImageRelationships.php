@@ -26,7 +26,7 @@ class AuditImageRelationships extends Command
         $disk = Storage::disk(MediaStorageService::diskName());
         $rows = [];
         $add = function (string $kind, string $subject, string $image, string $verdict, bool $problem) use (&$rows) {
-            if ($problem || !$this->option('only-problems')) {
+            if ($problem || ! $this->option('only-problems')) {
                 $rows[] = [$kind, mb_strimwidth($subject, 0, 44, '…'), mb_strimwidth($image, 0, 48, '…'), $verdict];
             }
         };
@@ -34,9 +34,9 @@ class AuditImageRelationships extends Command
         foreach (Event::allTenants()->whereNotNull('flyer_path')->get() as $event) {
             $path = (string) $event->flyer_path;
             match (true) {
-                MediaStorageService::isStoredPath($path) && !$disk->exists($path) => $add('Flyer', $event->title, $path, 'Upload missing: generated artwork shows', true),
+                MediaStorageService::isStoredPath($path) && ! $disk->exists($path) => $add('Flyer', $event->title, $path, 'Upload missing: generated artwork shows', true),
                 MediaStorageService::isStoredPath($path) && $event->flyerIsHidden() => $add('Flyer', $event->title, $path, 'Hidden by an administrator', true),
-                MediaStorageService::isStoredPath($path) => $add('Flyer', $event->title, $path, "Host's upload shown" . ($event->flyer_variants ? '' : ' (no variants yet)'), false),
+                MediaStorageService::isStoredPath($path) => $add('Flyer', $event->title, $path, "Host's upload shown".($event->flyer_variants ? '' : ' (no variants yet)'), false),
                 ImageSubjects::isBundled($path) => $add('Flyer', $event->title, $path, 'Stock photo blocked: generated artwork shows', true),
                 default => $add('Flyer', $event->title, $path, "Host's linked artwork shown", false),
             };
@@ -45,20 +45,20 @@ class AuditImageRelationships extends Command
         foreach (EventMedia::all() as $media) {
             $exists = $disk->exists((string) $media->original_path);
             $add('Gallery', (string) $media->alt_text, (string) $media->original_path,
-                !$exists ? 'Upload missing' : ($media->isHidden() ? 'Hidden by an administrator' : "Host's upload shown"), !$exists || $media->isHidden());
+                ! $exists ? 'Upload missing' : ($media->isHidden() ? 'Hidden by an administrator' : "Host's upload shown"), ! $exists || $media->isHidden());
         }
 
         foreach (MenuItem::withoutGlobalScopes()->whereNull('deleted_at')->where(fn ($q) => $q->whereNotNull('image_url')->orWhereNotNull('image_path'))->get() as $item) {
             $url = (string) ($item->image_path ?: $item->image_url);
             if (MediaStorageService::isStoredPath($item->image_path)) {
-                $missing = !$disk->exists((string) $item->image_path);
+                $missing = ! $disk->exists((string) $item->image_path);
                 $add('Menu', $item->name, (string) $item->image_path,
                     $missing ? 'Upload missing: fallback shows' : ($item->imageIsHidden() ? 'Hidden by an administrator' : "Host's upload shown"), $missing || $item->imageIsHidden());
             } elseif (ImageSubjects::isBundled($url)) {
                 $sample = ImageSubjects::sample($url);
                 match (true) {
                     $sample === null => $add('Menu', $item->name, $url, 'Not catalogued: fallback shows', true),
-                    !is_file(public_path($sample['file'])) => $add('Menu', $item->name, $url, 'File missing: fallback shows', true),
+                    ! is_file(public_path($sample['file'])) => $add('Menu', $item->name, $url, 'File missing: fallback shows', true),
                     ImageSubjects::sampleFitsMenuItem($url, $item) => $add('Menu', $item->name, $url, 'Matching sample shown (illustrative)', false),
                     default => $add('Menu', $item->name, $url, "Shows {$sample['dish']}, not this dish: fallback shows", true),
                 };
@@ -68,7 +68,7 @@ class AuditImageRelationships extends Command
         }
 
         $this->table(['Kind', 'Attached to', 'Image', 'What guests see'], $rows);
-        $this->info(count($rows) . ' reference(s) listed.');
+        $this->info(count($rows).' reference(s) listed.');
 
         return self::SUCCESS;
     }

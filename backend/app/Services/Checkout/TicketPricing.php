@@ -108,12 +108,12 @@ final class TicketPricing
                     break;
                 }
                 $isLast = $i === array_key_last($steps);
-                if (!$isLast && $position >= $step['up_to']) {
+                if (! $isLast && $position >= $step['up_to']) {
                     continue;
                 }
                 $take = $isLast ? $left : min($left, $step['up_to'] - $position);
                 if ($take > 0) {
-                    $lines[] = ['quantity' => $take, 'unit_price_minor' => $step['price_minor'], 'label' => count($steps) > 1 ? 'Price step ' . ($i + 1) : null];
+                    $lines[] = ['quantity' => $take, 'unit_price_minor' => $step['price_minor'], 'label' => count($steps) > 1 ? 'Price step '.($i + 1) : null];
                     $left -= $take;
                     $position += $take;
                 }
@@ -127,7 +127,7 @@ final class TicketPricing
         if ($group > 0) {
             foreach ($lines as &$line) {
                 $line['unit_price_minor'] = (int) round($line['unit_price_minor'] * (100 - $group) / 100);
-                $line['label'] = trim(($line['label'] ? $line['label'] . ', ' : '') . "group price ({$group}% off)");
+                $line['label'] = trim(($line['label'] ? $line['label'].', ' : '')."group price ({$group}% off)");
             }
             unset($line);
         }
@@ -224,7 +224,7 @@ final class TicketPricing
     private static function tierEarlyBird(array $tier, string $currency, int $now): ?int
     {
         $ends = $tier['early_bird_ends_iso'] ?? null;
-        if (!$ends || ($ts = strtotime((string) $ends)) === false || $now >= $ts) {
+        if (! $ends || ($ts = strtotime((string) $ends)) === false || $now >= $ts) {
             return null;
         }
 

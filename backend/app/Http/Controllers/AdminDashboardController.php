@@ -7,10 +7,9 @@ namespace App\Http\Controllers;
 use App\Enums\AccountType;
 use App\Models\Event;
 use App\Models\Order;
-use App\Models\SecurityAuditLog;
 use App\Services\AuditLogService;
-use App\Services\CredentialMaskingService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -19,23 +18,24 @@ class AdminDashboardController extends Controller
     /**
      * Delegated Administrator Dashboard Overview.
      */
-    public function index(Request $request): JsonResponse|View|\Illuminate\Http\RedirectResponse
+    public function index(Request $request): JsonResponse|View|RedirectResponse
     {
         $user = $request->user();
 
         // Enforce role authorization: must be Administrator or System Admin
-        if (!$user->hasRole(AccountType::ADMINISTRATOR) && !$user->hasRole(AccountType::SYSTEM_ADMIN)) {
+        if (! $user->hasRole(AccountType::ADMINISTRATOR) && ! $user->hasRole(AccountType::SYSTEM_ADMIN)) {
             if ($request->wantsJson()) {
                 return response()->json([
                     'error' => 'Forbidden',
                     'message' => 'Unauthorized: Administrator privileges required to access this operations desk.',
                 ], 403);
             }
+
             return redirect()->route('attendee.dashboard')->with('error', 'Unauthorized access: Administrator privileges required.');
         }
 
         // People use the administration console; this endpoint stays for API clients only.
-        if (!$request->wantsJson()) {
+        if (! $request->wantsJson()) {
             return redirect()->route('admin.console.overview');
         }
 

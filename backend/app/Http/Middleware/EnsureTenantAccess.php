@@ -15,17 +15,17 @@ class EnsureTenantAccess
     /**
      * Handle an incoming request and enforce tenant isolation.
      *
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
-     * @param  string|null  $requiredRole Optional minimum role required for this endpoint
+     * @param  Closure(Request): (Response)  $next
+     * @param  string|null  $requiredRole  Optional minimum role required for this endpoint
      */
     public function handle(Request $request, Closure $next, ?string $requiredRole = null): Response
     {
         // 1. Resolve Tenant from Header, Route Parameter, or Subdomain
-        $tenantIdentifier = $request->header('X-Organizer-ID') 
-            ?? $request->route('organizer') 
+        $tenantIdentifier = $request->header('X-Organizer-ID')
+            ?? $request->route('organizer')
             ?? $this->resolveFromSubdomain($request);
 
-        if (!$tenantIdentifier) {
+        if (! $tenantIdentifier) {
             return response()->json([
                 'error' => 'tenant_unresolved',
                 'message' => 'Missing required X-Organizer-ID header or tenant route context.',
@@ -37,7 +37,7 @@ class EnsureTenantAccess
             ->orWhere('slug', $tenantIdentifier)
             ->first();
 
-        if (!$organizer) {
+        if (! $organizer) {
             return response()->json([
                 'error' => 'tenant_not_found',
                 'message' => 'The specified organizer tenant does not exist or has been removed.',
@@ -64,7 +64,7 @@ class EnsureTenantAccess
                 ->where('is_active', true)
                 ->first();
 
-            if (!$membership && !$isPlatformAdmin) {
+            if (! $membership && ! $isPlatformAdmin) {
                 // Strict isolation boundary: prevent IDOR cross-tenant access
                 return response()->json([
                     'error' => 'tenant_forbidden',
@@ -75,9 +75,9 @@ class EnsureTenantAccess
             }
 
             // Verify role requirements if specified
-            if ($requiredRole && !$isPlatformAdmin) {
+            if ($requiredRole && ! $isPlatformAdmin) {
                 $userRole = $membership?->role;
-                if (!$this->satisfiesRoleRequirement($userRole, $requiredRole)) {
+                if (! $this->satisfiesRoleRequirement($userRole, $requiredRole)) {
                     return response()->json([
                         'error' => 'insufficient_tenant_role',
                         'message' => "This action requires [{$requiredRole}] authority on this organizer.",
@@ -98,6 +98,7 @@ class EnsureTenantAccess
             $response = $next($request);
             // Append tenant verification header in non-production for observability
             $response->headers->set('X-Active-Tenant', $organizer->slug);
+
             return $response;
         } finally {
             // Guarantee context cleanup
@@ -114,7 +115,7 @@ class EnsureTenantAccess
         $parts = explode('.', $host);
 
         // e.g. "kingstonyouth.events.app" -> "kingstonyouth"
-        if (count($parts) >= 3 && !in_array($parts[0], ['www', 'api', 'app', 'localhost'])) {
+        if (count($parts) >= 3 && ! in_array($parts[0], ['www', 'api', 'app', 'localhost'])) {
             return $parts[0];
         }
 
@@ -126,7 +127,9 @@ class EnsureTenantAccess
      */
     protected function satisfiesRoleRequirement(?TenantRole $userRole, string $requiredRole): bool
     {
-        if (!$userRole) return false;
+        if (! $userRole) {
+            return false;
+        }
 
         $hierarchy = [
             TenantRole::FOOD_COLLECTOR->value => 1,

@@ -17,7 +17,7 @@ class MenuController extends Controller
     {
         // Public: only a published event's menu, and only the fields a customer sees.
         $event = Event::where('slug', $eventSlug)->where('status', 'published')->first();
-        if (!$event) {
+        if (! $event) {
             return response()->json(['error' => 'Event not found.'], 404);
         }
 
@@ -50,7 +50,7 @@ class MenuController extends Controller
     public function store(StoreMenuItemRequest $request, string $eventSlug): JsonResponse
     {
         $event = Event::where('slug', $eventSlug)->first();
-        if (!$event) {
+        if (! $event) {
             return response()->json(['error' => 'Event not found.'], 404);
         }
 
@@ -91,7 +91,7 @@ class MenuController extends Controller
     {
         $event = Event::where('slug', $eventSlug)->firstOrFail();
 
-        if (!StoreMenuItemRequest::canManageMenu($request->user(), $event)) {
+        if (! StoreMenuItemRequest::canManageMenu($request->user(), $event)) {
             return response()->json(['error' => 'You are not authorized to manage this menu.'], 403);
         }
 

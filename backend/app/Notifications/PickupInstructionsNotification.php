@@ -12,24 +12,26 @@ class PickupInstructionsNotification extends Notification implements ShouldQueue
     use Queueable;
 
     public array $pickupData;
+
     public string $idempotencyKey;
 
     public function __construct(array $pickupData)
     {
         $this->pickupData = $pickupData;
-        $this->idempotencyKey = 'idemp_pickup_instr_' . ($pickupData['orderNumber'] ?? uniqid());
+        $this->idempotencyKey = 'idemp_pickup_instr_'.($pickupData['orderNumber'] ?? uniqid());
         $this->onQueue(config('queue.names.notifications'));
     }
 
     public function via(object $notifiable): array
     {
         $channels = [];
-        if (!empty($notifiable->email ?? $this->pickupData['customerEmail'] ?? null)) {
+        if (! empty($notifiable->email ?? $this->pickupData['customerEmail'] ?? null)) {
             $channels[] = 'mail';
         }
-        if (!empty($notifiable->phone ?? $this->pickupData['customerPhone'] ?? null)) {
+        if (! empty($notifiable->phone ?? $this->pickupData['customerPhone'] ?? null)) {
             $channels[] = 'sms';
         }
+
         return $channels ?: ['mail'];
     }
 
@@ -40,7 +42,7 @@ class PickupInstructionsNotification extends Notification implements ShouldQueue
         $stationName = $this->pickupData['stationName'] ?? 'Station A - Hot Fish & Sides';
         $pickupCode = $this->pickupData['ticketCode'] ?? 'TCK-SAMPLE';
         $instructions = $this->pickupData['instructions'] ?? 'Proceed to the designated station and show your QR code.';
-        $ticketUrl = $this->pickupData['ticketUrl'] ?? url('/tickets/' . $pickupCode);
+        $ticketUrl = $this->pickupData['ticketUrl'] ?? url('/tickets/'.$pickupCode);
 
         return (new MailMessage)
             ->subject("Pickup Ready: Order #{$orderNumber} is Ready for Collection!")
@@ -49,7 +51,7 @@ class PickupInstructionsNotification extends Notification implements ShouldQueue
             ->line("**Assigned Collection Counter:** `{$stationName}`")
             ->line("**Ticket Reference:** `{$pickupCode}`")
             ->line("**Special Instructions:** {$instructions}")
-            ->line("To prevent food delays, please proceed directly to your assigned counter with your ticket displayed on your smartphone.")
+            ->line('To prevent food delays, please proceed directly to your assigned counter with your ticket displayed on your smartphone.')
             ->action('Open Food Pickup QR Code', $ticketUrl)
             ->line('Our staff will scan your QR code and hand over your items portion-by-portion.')
             ->salutation('Warm regards, Kitchen Operations');
@@ -59,7 +61,7 @@ class PickupInstructionsNotification extends Notification implements ShouldQueue
     {
         $orderNumber = $this->pickupData['orderNumber'] ?? 'N/A';
         $stationName = $this->pickupData['stationName'] ?? 'Station A';
-        $ticketUrl = $this->pickupData['ticketUrl'] ?? url('/orders/' . $orderNumber);
+        $ticketUrl = $this->pickupData['ticketUrl'] ?? url('/orders/'.$orderNumber);
 
         return [
             'to' => $notifiable->phone ?? $this->pickupData['customerPhone'],

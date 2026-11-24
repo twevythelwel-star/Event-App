@@ -7,13 +7,22 @@ namespace App\Http\Controllers;
 use App\Models\Event;
 use App\Models\MenuItem;
 use App\Models\Order;
+use App\Models\WaitlistEntry;
+use App\Payments\PaymentMethods;
 use App\Services\Checkout\CheckoutCart;
 use App\Services\Checkout\CustomerPaymentService;
+use App\Services\Checkout\DiscountService;
 use App\Services\Checkout\OrderQuoteService;
 use App\Services\Checkout\PaymentOptions;
+use App\Services\Checkout\TicketInventory;
 use App\Services\Checkout\TicketTierCatalog;
+use App\Services\Checkout\WaitlistService;
+use App\Services\Events\SeatingService;
+use App\Services\OrderOperationsService;
 use App\Services\OrderPlacementException;
 use App\Services\OrderPlacementService;
+use App\Services\Payments\StripeConnectService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -29,8 +38,7 @@ class CheckoutController extends Controller
     public function __construct(
         private readonly OrderQuoteService $quotes,
         private readonly OrderPlacementService $orders,
-    ) {
-    }
+    ) {}
 
     public function tickets(Request $request, Event $event): View|RedirectResponse
     {
@@ -42,11 +50,11 @@ class CheckoutController extends Controller
             return redirect()->route('checkout.food', $event);
         }
         // Tickets held for this buyer (while checking out, or offered from the waitlist) and their waitlist places.
-        $holds = \App\Services\Checkout\TicketInventory::holdsOf($event, $request->user()->id);
-        $waitlist = \App\Models\WaitlistEntry::where('event_id', $event->id)->where('user_id', $request->user()->id)
+        $holds = TicketInventory::holdsOf($event, $request->user()->id);
+        $waitlist = WaitlistEntry::where('event_id', $event->id)->where('user_id', $request->user()->id)
             ->whereIn('status', ['waiting', 'offered'])->get()->keyBy('ticket_tier_id');
 
-        $seating = app(\App\Services\Events\SeatingService::class);
+        $seating = app(SeatingService::class);
         $seatSelection = $seating->seatSelectionOpen($event);
 
         return view('checkout.tickets', [
@@ -61,7 +69,7 @@ class CheckoutController extends Controller
             'steps' => $this->steps($event),
             'holds' => $holds,
             'waitlist' => $waitlist,
-            'holdMinutes' => \App\Services\Checkout\TicketInventory::holdMinutes(),
+            'holdMinutes' => TicketInventory::holdMinutes(),
         ]);
     }
 
@@ -70,7 +78,7 @@ class CheckoutController extends Controller
     {
         $data = $request->validate(['tier_id' => ['required', 'string', 'max:64'], 'quantity' => ['required', 'integer', 'min:1', 'max:20']]);
         try {
-            app(\App\Services\Checkout\WaitlistService::class)->join($request->user(), $event, $data['tier_id'], (int) $data['quantity']);
+            app(WaitlistService::class)->join($request->user(), $event, $data['tier_id'], (int) $data['quantity']);
         } catch (OrderPlacementException $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -80,7 +88,7 @@ class CheckoutController extends Controller
 
     public function leaveWaitlist(Request $request, Event $event, string $entryId): RedirectResponse
     {
-        app(\App\Services\Checkout\WaitlistService::class)->leave($request->user(), $entryId);
+        app(WaitlistService::class)->leave($request->user(), $entryId);
 
         return back()->with('status', 'You left the waitlist.');
     }
@@ -105,7 +113,7 @@ class CheckoutController extends Controller
             }
         }
         // Seated ticket types need one free seat per ticket; checked now, and again under a lock when the order is placed.
-        $seating = app(\App\Services\Events\SeatingService::class);
+        $seating = app(SeatingService::class);
         $seats = [];
         if ($seating->seatSelectionOpen($event)) {
             try {
@@ -116,7 +124,7 @@ class CheckoutController extends Controller
         }
         // Hold the chosen tickets for a few minutes so they are not sold to someone else while the buyer finishes.
         try {
-            \App\Services\Checkout\TicketInventory::hold($event, $request->user()->id, $chosen);
+            TicketInventory::hold($event, $request->user()->id, $chosen);
         } catch (OrderPlacementException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }
@@ -131,11 +139,13 @@ class CheckoutController extends Controller
         if ($blocked = $this->blocked($event)) {
             return $blocked;
         }
-        if (!$this->hasFood($event)) {
+        if (! $this->hasFood($event)) {
             return redirect()->route('checkout.review', $event);
         }
 
         $menu = $this->menu($event);
+        // Food-only events have no tickets step: "Back" must return to the event page, not loop.
+        $hasTickets = TicketTierCatalog::sellable($event) !== [];
 
         return view('checkout.food', [
             'event' => $event,
@@ -146,6 +156,7 @@ class CheckoutController extends Controller
             'cart' => $this->cart($request)->get($event),
             'currency' => $event->currency ?: 'USD',
             'steps' => $this->steps($event),
+            'backRoute' => $hasTickets ? 'checkout.tickets' : 'events.show',
         ]);
     }
 
@@ -162,6 +173,8 @@ class CheckoutController extends Controller
             'items.*.amount' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
             'items.*.choices.*.*' => ['integer', 'min:0'],
             'items.*.instructions' => ['nullable', 'string', 'max:300'],
+            'items.*.removals' => ['nullable', 'array', 'max:30'],
+            'items.*.removals.*' => ['string', 'max:60'],
             'packages' => ['nullable', 'array', 'max:30'],
             'packages.*.menu_item_id' => ['required', 'string', 'max:64'],
             'packages.*.quantity' => ['nullable', 'integer', 'min:0', 'max:20'],
@@ -176,18 +189,24 @@ class CheckoutController extends Controller
             'food.method' => ['nullable', 'in:pickup,delivery'],
             'food.pickup_window' => ['nullable', 'string', 'max:11'],
             'food.delivery_location' => ['nullable', 'string', 'max:160'],
+            'food.dietary' => ['nullable', 'array', 'max:20'],
+            'food.dietary.*' => ['string', 'max:40'],
         ]);
 
         $menu = $this->menu($event)->keyBy('id');
         $chosen = [];
         foreach ($data['items'] ?? [] as $itemId => $entry) {
-            if ((int) ($entry['quantity'] ?? 0) > 0 && $menu->has((string) $itemId) && !$menu->get((string) $itemId)->isPackage()) {
+            if ((int) ($entry['quantity'] ?? 0) > 0 && $menu->has((string) $itemId) && ! $menu->get((string) $itemId)->isPackage()) {
                 $chosen[(string) $itemId] = array_filter([
                     'quantity' => (int) $entry['quantity'],
                     'choices' => $entry['choices'] ?? null,
                     'instructions' => trim((string) ($entry['instructions'] ?? '')) ?: null,
                     // Kept as the text the customer typed; parsed exactly (never as a float) when priced.
                     'amount' => isset($entry['amount']) && $entry['amount'] !== '' ? trim((string) $entry['amount']) : null,
+                    // Ingredients to leave out; validated against the dish's ingredient list at pricing time.
+                    'removals' => array_values(array_unique(array_filter(array_map(
+                        fn ($v) => trim((string) $v), (array) ($entry['removals'] ?? [])
+                    )))),
                 ], fn ($v) => $v !== null);
             }
         }
@@ -196,7 +215,7 @@ class CheckoutController extends Controller
         $packages = [];
         foreach ($data['packages'] ?? [] as $entry) {
             $package = $menu->get((string) $entry['menu_item_id']);
-            if (!$package || !$package->isPackage() || (int) ($entry['quantity'] ?? 0) <= 0) {
+            if (! $package || ! $package->isPackage() || (int) ($entry['quantity'] ?? 0) <= 0) {
                 continue;
             }
             $packages[] = [
@@ -215,7 +234,10 @@ class CheckoutController extends Controller
             'method' => $data['food']['method'] ?? 'pickup',
             'pickup_window' => $data['food']['pickup_window'] ?? null,
             'delivery_location' => trim((string) ($data['food']['delivery_location'] ?? '')) ?: null,
-        ], fn ($v) => $v !== null));
+            'dietary' => array_values(array_unique(array_filter(array_map(
+                fn ($v) => strtolower(trim((string) $v)), (array) ($data['food']['dietary'] ?? [])
+            )))),
+        ], fn ($v) => $v !== null && $v !== []));
 
         return redirect()->route('checkout.review', $event);
     }
@@ -226,7 +248,7 @@ class CheckoutController extends Controller
             return $blocked;
         }
         $cart = $this->cart($request);
-        if (!$cart->exists($event)) {
+        if (! $cart->exists($event)) {
             return redirect()->route('checkout.tickets', $event)
                 ->with('error', 'Your order is empty. It may have expired; choose your tickets or food again.');
         }
@@ -234,7 +256,7 @@ class CheckoutController extends Controller
         return view('checkout.review', [
             'event' => $event,
             'quote' => $this->quotes->quote($event, $cart->get($event), $request->user()->id),
-            'holds' => \App\Services\Checkout\TicketInventory::holdsOf($event, $request->user()->id),
+            'holds' => TicketInventory::holdsOf($event, $request->user()->id),
             'methods' => PaymentOptions::forEvent($event),
             'steps' => $this->steps($event),
             'backRoute' => $this->hasFood($event) ? 'checkout.food' : 'checkout.tickets',
@@ -249,13 +271,13 @@ class CheckoutController extends Controller
         $contents = $cart->get($event);
         $lines = $this->quotes->quote($event, array_diff_key($contents, ['discount_code' => true]), $request->user()->id)['lines'];
         try {
-            $discount = \App\Services\Checkout\DiscountService::find($event, $data['discount_code'], $lines, $request->user()->id);
+            $discount = DiscountService::find($event, $data['discount_code'], $lines, $request->user()->id);
         } catch (OrderPlacementException $e) {
             return back()->withErrors(['discount_code' => $e->getMessage()]);
         }
         $cart->setDiscountCode($event, $discount->code);
 
-        return back()->with('status', "Code {$discount->code} applied: " . $discount->summary($event->currency ?: 'USD') . '.');
+        return back()->with('status', "Code {$discount->code} applied: ".$discount->summary($event->currency ?: 'USD').'.');
     }
 
     public function removeCode(Request $request, Event $event): RedirectResponse
@@ -284,7 +306,7 @@ class CheckoutController extends Controller
         ]);
 
         $cart = $this->cart($request);
-        if (!$cart->exists($event)) {
+        if (! $cart->exists($event)) {
             return redirect()->route('checkout.tickets', $event)
                 ->with('error', 'Your order expired before it was placed. Choose your tickets or food again.');
         }
@@ -299,15 +321,20 @@ class CheckoutController extends Controller
             return back()->withInput()->with('error', 'Prices changed since you opened this page. Check the new total and place the order again.');
         }
 
+        // Transfer details only mean something for manual methods; a reference on a card
+        // order would wrongly mark it payment_submitted instead of awaiting the processor.
+        $manual = PaymentMethods::kind((string) $data['method']) === PaymentMethods::MANUAL;
+
         $result = $this->orders->placeOrder($event, [
             'customer_name' => trim((string) ($data['customer_name'] ?? '')) ?: $request->user()->name,
             'customer_phone' => $data['customer_phone'],
             'email' => $request->user()->email,
             'method' => $data['method'],
-            'payment_reference' => $data['payment_reference'] ?? null,
-            'sender_name' => $data['sender_name'] ?? null,
+            'payment_reference' => $manual ? ($data['payment_reference'] ?? null) : null,
+            'sender_name' => $manual ? ($data['sender_name'] ?? null) : null,
             'items' => $this->quotes->toOrderItems($contents),
             'food' => (array) ($contents['food'] ?? []),
+            'dietary_requirements' => (array) ($contents['food']['dietary'] ?? []),
             'idempotency_key' => $contents['key'],
             'seats' => (array) ($contents['seats'] ?? []),
             'discount_code' => $contents['discount_code'] ?? null,
@@ -315,14 +342,79 @@ class CheckoutController extends Controller
             'affiliate_id' => $request->session()->get("affiliate.{$event->id}"),
         ], $request->user());
 
-        if (!$result['success']) {
+        if (! $result['success']) {
             return back()->withInput()->with('error', $result['error']);
         }
 
         $cart->clear($event);
 
+        // Processor methods (card / wallets through Stripe) continue to a secure card page;
+        // the payment itself is confirmed by Stripe and our signed webhook, never by this form.
+        if (PaymentMethods::isProcessor((string) $data['method'])) {
+            try {
+                app(StripeConnectService::class)->createPaymentIntent($result['order'], (string) $data['method']);
+
+                return redirect()->route('tickets.pay-card', $result['order']);
+            } catch (\Throwable $e) {
+                report($e);
+
+                return redirect()->route('tickets.show', $result['order'])
+                    ->with('error', 'Your order was placed but card payment could not be started. Open the order and try Pay now again.');
+            }
+        }
+
         return redirect()->route('tickets.show', $result['order'])
             ->with('success', "Order {$result['order']->order_number} placed.");
+    }
+
+    /**
+     * Secure card-payment page for a processor order: creates (or reuses) the Stripe
+     * PaymentIntent and hands Stripe.js everything it needs. No card data touches us.
+     */
+    public function payCard(Request $request, Order $order): View|RedirectResponse
+    {
+        abort_unless($this->orders->isUserAuthorizedForOrder($order, $request->user()), 404);
+
+        if (in_array($order->status, ['paid', 'partially_refunded'], true)) {
+            return redirect()->route('tickets.show', $order);
+        }
+        if (! PaymentMethods::isProcessor((string) $order->method)) {
+            return redirect()->route('tickets.show', $order);
+        }
+
+        try {
+            $intent = app(StripeConnectService::class)
+                ->createPaymentIntent($order, (string) $order->method);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return redirect()->route('tickets.show', $order)
+                ->with('error', 'Card payment is not available right now. You can still pay another way or contact the organizer.');
+        }
+
+        return view('checkout.card-pay', [
+            'order' => $order,
+            'event' => $order->event()->withoutGlobalScopes()->first(),
+            'clientSecret' => $intent['client_secret'],
+            'publishableKey' => app(StripeConnectService::class)->publishableKey(),
+            'statusUrl' => route('tickets.payment-status', $order),
+            'returnUrl' => route('tickets.show', $order),
+        ]);
+    }
+
+    /** Lightweight JSON poll target for the card-pay page: has the webhook settled the order? */
+    public function paymentStatus(Request $request, Order $order): JsonResponse
+    {
+        abort_unless($this->orders->isUserAuthorizedForOrder($order, $request->user()), 404);
+        $order->refresh();
+
+        return response()->json([
+            'status' => $order->status,
+            'paid' => in_array($order->status, ['paid', 'partially_refunded'], true),
+            'amount_paid_minor' => (int) $order->amount_paid_minor,
+            'total_minor' => (int) $order->total_minor,
+            'currency' => $order->currency,
+        ]);
     }
 
     public function ticket(Request $request, Order $order): View
@@ -336,6 +428,11 @@ class CheckoutController extends Controller
             'order' => $order,
             'event' => $order->event,
             'instructions' => $order->event ? PaymentOptions::instructionsFor($order->event, (string) $order->method) : null,
+            'payUrl' => PaymentMethods::isProcessor((string) $order->method)
+                ? route('tickets.pay-card', $order) : null,
+            'statusUrl' => PaymentMethods::isProcessor((string) $order->method)
+                ? route('tickets.payment-status', $order) : null,
+            'googleWalletUrl' => route('tickets.wallet.google', $order),
         ]);
     }
 
@@ -362,7 +459,7 @@ class CheckoutController extends Controller
     public function reissueTicket(Request $request, Order $order): RedirectResponse
     {
         $user = $request->user();
-        $canManage = app(\App\Services\OrderOperationsService::class)->capabilities($user, $order)['verify'] ?? false;
+        $canManage = app(OrderOperationsService::class)->capabilities($user, $order)['verify'] ?? false;
         abort_unless($this->orders->isUserAuthorizedForOrder($order, $user) || $canManage, 404);
 
         $data = $request->validate([
@@ -384,7 +481,7 @@ class CheckoutController extends Controller
     public function revokeTicket(Request $request, Order $order): RedirectResponse
     {
         $user = $request->user();
-        $canManage = app(\App\Services\OrderOperationsService::class)->capabilities($user, $order)['verify'] ?? false;
+        $canManage = app(OrderOperationsService::class)->capabilities($user, $order)['verify'] ?? false;
         abort_unless($canManage, 403);
 
         $data = $request->validate([
@@ -402,16 +499,16 @@ class CheckoutController extends Controller
         if ($event->status !== 'published') {
             abort(404);
         }
-        if (!$event->is_ordering_open) {
+        if (! $event->is_ordering_open) {
             return redirect()->route('events.show', $event->id)->with('error', 'The organizer has paused ordering for this event.');
         }
         // Food closing (its preorder deadline or service hours) leaves tickets on sale, and the other way round.
-        if (TicketTierCatalog::sellable($event) !== [] && !$this->hasFood($event)
-            && !collect(TicketTierCatalog::sellable($event))->contains(fn ($tier) => $tier['on_sale'])
+        if (TicketTierCatalog::sellable($event) !== [] && ! $this->hasFood($event)
+            && ! collect(TicketTierCatalog::sellable($event))->contains(fn ($tier) => $tier['on_sale'])
             && $this->menu($event)->isNotEmpty()) {
             return redirect()->route('events.show', $event->id)->with('error', $event->foodOrderingState()['reason'] ?? 'Nothing can be ordered for this event right now.');
         }
-        if (TicketTierCatalog::sellable($event) === [] && !$this->hasFood($event)) {
+        if (TicketTierCatalog::sellable($event) === [] && ! $this->hasFood($event)) {
             return redirect()->route('events.show', $event->id)->with('error', 'Nothing is on sale for this event yet.');
         }
 

@@ -9,9 +9,13 @@
     $isAdmin = $user->hasRole(\App\Enums\AccountType::ADMINISTRATOR);
     $sections = array_filter([
         'profile' => 'Profile',
-        'security' => 'Password',
+        'appearance' => 'Appearance',
+        'security' => 'Security',
+        'notifications' => 'Notifications',
+        'payments' => $hostOrganizer ? 'Event payments & refunds' : 'Payment methods',
+        'activity' => 'Activity',
+        'privacy' => 'Privacy & support',
         'host' => $hostOrganizer ? 'Event defaults' : null,
-        'payments' => $hostOrganizer ? 'Payments & refunds' : null,
         'access' => ($isAdmin || $isSystemAdmin) ? 'Administration access' : null,
     ]);
     $timezones = ['America/New_York' => 'Eastern', 'America/Chicago' => 'Central', 'America/Denver' => 'Mountain',
@@ -33,8 +37,19 @@
     </nav>
 
     <section id="profile">
-        <x-settings-form title="Profile" description="Your name, sign-in email and mobile number." :action="route('settings.profile')">
+        <x-settings-form title="Profile" description="Your name, photo, sign-in email and mobile number." :action="route('settings.profile')">
+            <div class="eb-cluster" style="gap: var(--space-4); margin-bottom: var(--space-4);">
+                <span id="profile-avatar-preview" class="eb-avatar" style="width:64px;height:64px;font-size:1.25rem;">
+                    @if($user->avatar_url)<img id="profile-avatar-img" src="{{ $user->avatar_url }}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;">@else<span id="profile-avatar-initial">{{ strtoupper(mb_substr($user->name, 0, 1)) }}</span>@endif
+                </span>
+                <div class="eb-stack" style="gap:2px;">
+                    <strong>Your photo</strong>
+                    <span class="eb-help-text eb-m-0">Shown next to your name on orders and reviews.</span>
+                </div>
+            </div>
             <div class="eb-grid-2">
+                <x-form-field name="avatar_url" type="url" label="Photo URL" :value="old('avatar_url', $user->avatar_url)" placeholder="https://…"
+                              help="Paste a link to a photo. Leave empty to use your initials." />
                 <x-form-field name="name" label="Full name" :value="old('name', $user->name)" :required="true" />
                 <x-form-field name="email" type="email" label="Email address" :value="old('email', $user->email)" :required="true"
                               help="You sign in with this address and receipts are sent to it." />
@@ -46,22 +61,233 @@
                               help="Only changes how amounts are shown. You are always charged in the event's currency." />
             </div>
         </x-settings-form>
+
+        <div class="eb-panel card settings-card" style="margin-bottom: var(--space-6);">
+            <div class="eb-card-header card-header">
+                <div>
+                    <h2 class="eb-card-title card-title">Upload a photo</h2>
+                    <p class="eb-card-subtitle card-subtitle">JPEG, PNG or WebP up to 2 MB. Images are resized automatically. This replaces the photo URL above.</p>
+                </div>
+            </div>
+            <form action="{{ route('settings.avatar.upload') }}" method="POST" enctype="multipart/form-data" class="eb-cluster" style="gap:var(--space-3);flex-wrap:wrap;align-items:flex-end;">
+                @csrf
+                <label class="eb-form-field" style="flex:1;min-width:220px;">Photo file
+                    <input type="file" name="avatar" class="eb-input" accept="image/jpeg,image/png,image/webp" required>
+                </label>
+                <button type="submit" class="eb-btn eb-btn-primary" data-prevent-double-submit="true">Upload photo</button>
+                @if($user->avatar_url)
+                    <button type="submit" form="avatar-remove-form" class="eb-btn eb-btn-secondary">Remove photo</button>
+                @endif
+            </form>
+            @if($user->avatar_url)
+                <form id="avatar-remove-form" action="{{ route('settings.avatar.remove') }}" method="POST">
+                    @csrf @method('DELETE')
+                </form>
+            @endif
+        </div>
+    </section>
+
+    <section id="appearance">
+        <div class="eb-panel card settings-card" style="margin-bottom: var(--space-6);">
+            <div class="eb-card-header card-header">
+                <div>
+                    <h2 class="eb-card-title card-title">Appearance</h2>
+                    <p class="eb-card-subtitle card-subtitle">Choose how EventBite looks on this device. "System" follows your operating system's light or dark setting.</p>
+                </div>
+            </div>
+            <x-theme-toggle variant="segmented" label="Color theme" />
+            <p class="eb-help-text" style="margin-top: var(--space-3); margin-bottom: 0;">Your choice is saved in this browser only and applies instantly — no reload needed.</p>
+        </div>
     </section>
 
     <section id="security">
-        <x-settings-form title="Password" description="Use at least 10 characters. Changing it does not sign you out on this device." :action="route('settings.password')">
+        <x-settings-form title="Password" description="Use at least 10 characters. Changing it signs you out on every other device." :action="route('settings.password')">
             <div class="eb-grid-3">
                 <x-form-field name="current_password" type="password" label="Current password" :required="true" />
                 <x-form-field name="new_password" type="password" label="New password" :required="true" :min="10" />
                 <x-form-field name="new_password_confirmation" type="password" label="Confirm new password" :required="true" />
             </div>
         </x-settings-form>
+
+        <div class="eb-panel card settings-card" style="margin-bottom: var(--space-6);">
+            <div class="eb-card-header card-header">
+                <div>
+                    <h2 class="eb-card-title card-title">Signed-in devices</h2>
+                    <p class="eb-card-subtitle card-subtitle">End every session except this one — useful if you lost a device or suspect someone else has access.</p>
+                </div>
+            </div>
+            <form action="{{ route('settings.sessions.revoke-others') }}" method="POST">
+                @csrf
+                <button type="submit" class="eb-btn eb-btn-secondary" data-prevent-double-submit="true">Sign out other devices</button>
+            </form>
+        </div>
+
+        @php $tfaEnrolled = $user->two_factor_secret !== null && $user->two_factor_confirmed_at !== null; @endphp
+        <div class="eb-panel card settings-card" style="margin-bottom: var(--space-6);">
+            <div class="eb-card-header card-header">
+                <div>
+                    <h2 class="eb-card-title card-title">Two-factor sign-in</h2>
+                    <p class="eb-card-subtitle card-subtitle">
+                        {{ $tfaEnrolled ? 'On � a 6-digit code from your authenticator app is required at every sign-in.' : 'Add a second step at sign-in with an authenticator app. Recommended for hosts and administrators.' }}
+                    </p>
+                </div>
+                <span class="eb-badge {{ $tfaEnrolled ? 'eb-badge-success' : 'eb-badge-secondary' }}">{{ $tfaEnrolled ? 'On' : 'Off' }}</span>
+            </div>
+            <a href="{{ route('two-factor.setup') }}" class="eb-btn eb-btn-secondary">{{ $tfaEnrolled ? 'Manage two-factor sign-in' : 'Set up two-factor sign-in' }}</a>
+        </div>
+    </section>
+
+    <section id="notifications">
+        <x-settings-form title="Notifications" description="Choose which messages EventBite sends you. Order updates are always on — they confirm your purchases." :action="route('settings.notifications')">
+            @foreach($notificationMeta as $key => $meta)
+                @php $prefName = 'notifications[' . $key . ']'; @endphp
+                @if($meta['locked'])
+                    <div class="eb-form-group">
+                        <label class="eb-choice-label">
+                            <input type="checkbox" class="eb-checkbox" checked disabled>
+                            <span>{{ $meta['label'] }}</span>
+                            <span class="eb-badge eb-badge-secondary">Always on</span>
+                        </label>
+                        @if(!empty($meta['help']))<p class="eb-help-text">{{ $meta['help'] }}</p>@endif
+                    </div>
+                @else
+                    {!! $toggle($prefName, $meta['label'], (bool) old($prefName, $notificationPrefs[$key] ?? false), $meta['help']) !!}
+                @endif
+            @endforeach
+        </x-settings-form>
+    </section>
+
+    @if(!$hostOrganizer)
+        <section id="payments">
+            <div class="eb-panel card settings-card" style="margin-bottom: var(--space-6);">
+                <div class="eb-card-header card-header">
+                    <div>
+                        <h2 class="eb-card-title card-title">Payment methods</h2>
+                        <p class="eb-card-subtitle card-subtitle">How you have paid for orders on this account.</p>
+                    </div>
+                </div>
+                @if($paymentMethodsUsed->isEmpty())
+                    <p class="eb-help-text eb-m-0">No payments yet. Your payment details are never stored — you choose a method each time you check out.</p>
+                @else
+                    <ul class="eb-cluster" style="list-style:none;padding:0;margin:0;gap:var(--space-2);">
+                        @foreach($paymentMethodsUsed as $method)
+                            <li class="eb-badge eb-badge-secondary">{{ \Illuminate\Support\Str::headline(str_replace('_', ' ', $method)) }}</li>
+                        @endforeach
+                    </ul>
+                    <p class="eb-help-text" style="margin-top:var(--space-3);margin-bottom:0;">EventBite does not store card or wallet details — payment credentials stay with the payment provider.</p>
+                @endif
+            </div>
+        </section>
+    @endif
+
+    <section id="activity">
+        <div class="eb-panel card settings-card" style="margin-bottom: var(--space-6);">
+            <div class="eb-card-header card-header">
+                <div>
+                    <h2 class="eb-card-title card-title">Activity history</h2>
+                    <p class="eb-card-subtitle card-subtitle">Security and account events recorded for your sign-in — password changes, session revocations and profile edits.</p>
+                </div>
+            </div>
+            @if($activity->isEmpty())
+                <p class="eb-help-text eb-m-0">No recorded activity yet.</p>
+            @else
+                <ul style="list-style:none;padding:0;margin:0;">
+                    @foreach($activity as $entry)
+                        <li class="eb-cluster" style="justify-content:space-between;padding:var(--space-2) 0;border-bottom:1px solid var(--border-color, rgba(128,128,128,.15));">
+                            <span>{{ \Illuminate\Support\Str::headline(str_replace('_', ' ', $entry->action)) }}</span>
+                            <span class="eb-help-text eb-m-0">{{ $entry->created_at?->diffForHumans() }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </div>
+    </section>
+
+    <section id="privacy">
+        <div class="eb-panel card settings-card" style="margin-bottom: var(--space-6);">
+            <div class="eb-card-header card-header">
+                <div>
+                    <h2 class="eb-card-title card-title">Privacy &amp; support</h2>
+                    <p class="eb-card-subtitle card-subtitle">Your data rights and how to reach us.</p>
+                </div>
+            </div>
+            <div class="eb-stack">
+                <div class="eb-cluster" style="gap:var(--space-4);flex-wrap:wrap;">
+                    <a class="eb-btn eb-btn-secondary eb-btn-sm" href="{{ route('legal.show', 'privacy') }}">Privacy policy</a>
+                    <a class="eb-btn eb-btn-secondary eb-btn-sm" href="{{ route('legal.show', 'terms') }}">Terms of service</a>
+                    <a class="eb-btn eb-btn-secondary eb-btn-sm" href="{{ route('legal.show', 'cancellations-refunds') }}">Cancellations &amp; refunds</a>
+                    <a class="eb-btn eb-btn-secondary eb-btn-sm" href="{{ route('settings.export') }}">Download my data (JSON)</a>
+                </div>
+                <p class="eb-help-text eb-m-0">The export contains your profile, orders, settings and support history. For order or ticket problems, use the support form below or contact the event organizer who handled your order.</p>
+            </div>
+        </div>
+
+        <div class="eb-panel card settings-card" style="margin-bottom: var(--space-6);">
+            <div class="eb-card-header card-header">
+                <div>
+                    <h2 class="eb-card-title card-title">Contact support</h2>
+                    <p class="eb-card-subtitle card-subtitle">Questions about your account, billing or the platform. Order-specific issues (refunds, wrong tickets) go through the event's order page or its organizer.</p>
+                </div>
+            </div>
+            <form action="{{ route('settings.support') }}" method="POST" class="eb-stack" style="gap:var(--space-3);">
+                @csrf
+                <div class="eb-grid-2">
+                    <label class="eb-form-field">Category
+                        <select name="category" class="eb-input">
+                            @foreach(['general' => 'General question', 'billing' => 'Billing & payments', 'account' => 'Account problem', 'event' => 'Event issue', 'privacy' => 'Privacy request', 'other' => 'Something else'] as $value => $label)
+                                <option value="{{ $value }}" @selected(old('category', 'general') === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <x-form-field name="subject" label="Subject" :value="old('subject')" :required="true" placeholder="Short summary" />
+                </div>
+                <x-form-field name="message" type="textarea" label="Message" :rows="4" :required="true" :value="old('message')"
+                              placeholder="Tell us what happened and what you expected." />
+                <div><button type="submit" class="eb-btn eb-btn-primary" data-prevent-double-submit="true">Send request</button></div>
+            </form>
+
+            @if($supportRequests->isNotEmpty())
+                <div style="margin-top:var(--space-5);">
+                    <h3 class="eb-card-title card-title" style="font-size:1rem;">Your requests</h3>
+                    <ul style="list-style:none;padding:0;margin:var(--space-3) 0 0;">
+                        @foreach($supportRequests as $req)
+                            <li style="padding:var(--space-3) 0;border-top:1px solid var(--border-color, rgba(128,128,128,.15));">
+                                <div class="eb-cluster" style="justify-content:space-between;flex-wrap:wrap;">
+                                    <strong>{{ $req->subject }}</strong>
+                                    <span class="eb-badge eb-badge-secondary">{{ ucfirst(str_replace('_', ' ', $req->status)) }}</span>
+                                </div>
+                                <p class="eb-help-text" style="margin:2px 0 0;">{{ ucfirst($req->category) }} · {{ $req->created_at?->diffForHumans() }}</p>
+                                @if($req->admin_response)
+                                    <p style="margin:var(--space-2) 0 0;"><strong>Reply:</strong> {{ $req->admin_response }}</p>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+        </div>
+
+        @if(!$isAdmin && !$isSystemAdmin)
+            <div class="eb-panel card settings-card" style="margin-bottom: var(--space-6);border-color:var(--danger, #b91c1c);">
+                <div class="eb-card-header card-header">
+                    <div>
+                        <h2 class="eb-card-title card-title">Close account</h2>
+                        <p class="eb-card-subtitle card-subtitle">Permanently sign out and deactivate this account. Your order and ticket records are kept for the event's records, but you can no longer sign in.</p>
+                    </div>
+                </div>
+                <form action="{{ route('settings.deactivate') }}" method="POST" class="eb-stack" style="gap:var(--space-3);" data-confirm="Close your account? You will be signed out immediately and cannot undo this yourself." data-confirm-title="Close account" data-confirm-text="Close my account" data-confirm-destructive>
+                    @csrf
+                    <x-form-field name="confirm" label="Type DELETE to confirm" placeholder="DELETE" :required="true" />
+                    <div><button type="submit" class="eb-btn eb-btn-destructive">Close my account</button></div>
+                </form>
+            </div>
+        @endif
     </section>
 
     @if($hostOrganizer)
         <form action="{{ route('settings.host') }}" method="POST" class="eb-stack" style="gap: var(--layout-section-gap);">
             @csrf
-            <section id="host" class="eb-panel card" style="margin: 0;">
+            <section id="host" class="eb-panel card eb-m-0">
                 <div class="eb-card-header card-header">
                     <div>
                         <h2 class="eb-card-title card-title">Event defaults</h2>
@@ -78,25 +304,48 @@
                                   :value="old('food_prep_buffer_percent', $hostRule->food_prep_buffer_percent ?? 10)"
                                   help="Added on top of paid portions in Food to prepare." />
                 </div>
+                <div class="eb-grid-3">
+                    <x-form-field name="max_event_capacity" type="number" label="Max event capacity" :min="1"
+                                  :value="old('max_event_capacity', $hostRule->max_event_capacity)"
+                                  help="Used by live-event alerts when attendance approaches capacity." />
+                    <x-form-field name="max_per_item_portions" type="number" label="Max portions per menu item" :min="1"
+                                  :value="old('max_per_item_portions', $hostRule->max_per_item_portions)"
+                                  help="Per-item ceiling for food orders." />
+                    <x-form-field name="stations" label="Service stations" placeholder="Gate A, Gate B, Food pickup"
+                                  :value="old('stations', is_array($hostRule->stations ?? null) ? implode(', ', array_filter($hostRule->stations)) : $hostRule->stations)"
+                                  help="Comma-separated names counted for staffing-coverage alerts." />
+                </div>
+                <div class="eb-grid-2">
+                    {!! $toggle('enforce_anti_duplicate_redemption', 'Prevent duplicate food redemption', (bool) old('enforce_anti_duplicate_redemption', $hostRule->enforce_anti_duplicate_redemption ?? true), 'Blocks handing over the same food portion twice.') !!}
+                    {!! $toggle('allow_partial_collection', 'Allow partial food collection', (bool) old('allow_partial_collection', $hostRule->allow_partial_collection ?? false), 'Let staff hand over a food order in parts.') !!}
+                </div>
                 <x-form-field name="default_pickup_instructions" type="textarea" label="Pickup instructions" :rows="3"
                               :value="old('default_pickup_instructions', $hostDefaults->default_pickup_instructions)"
                               help="Shown to customers on the event page and their ticket." />
             </section>
 
-            <section id="payments" class="eb-panel card" style="margin: 0;">
+            <section id="payments" class="eb-panel card eb-m-0">
                 <div class="eb-card-header card-header">
                     <div>
                         <h2 class="eb-card-title card-title">Payments &amp; refunds</h2>
-                        <p class="eb-card-subtitle card-subtitle">What customers see when they choose a manual payment. Leave instructions empty to not offer that method. Card payments are not available yet.</p>
+                        <p class="eb-card-subtitle card-subtitle">What customers see when they choose a manual payment. Add a $Cashtag or Zelle email/phone so buyers know where to send money; leave a method's fields empty to not offer it. Card payments are not available yet.</p>
                     </div>
                 </div>
                 <div class="eb-stack">
                     {!! $toggle('enable_cash', 'Accept cash at the event', (bool) old('enable_cash', $hostPolicy->enable_cash ?? true)) !!}
+                    <div class="eb-grid-2">
+                        <x-form-field name="cashapp_handle" label="Cash App $Cashtag" placeholder="$YourCashtag"
+                                      :value="old('cashapp_handle', $hostPolicy->cashapp_handle)"
+                                      help="Where buyers send Cash App payments. Shown on checkout and their ticket." />
+                        <x-form-field name="zelle_handle" label="Zelle email or phone" placeholder="payments@yourorg.example"
+                                      :value="old('zelle_handle', $hostPolicy->zelle_handle)"
+                                      help="The email or U.S. phone number registered with Zelle." />
+                    </div>
                     <div class="eb-grid-3">
-                        <x-form-field name="zelle_instructions" type="textarea" label="Zelle instructions" :rows="3"
-                                      :value="old('zelle_instructions', $hostPolicy->zelle_instructions)" placeholder="Send to payments@yourorg.example and put your order number in the memo." />
-                        <x-form-field name="cash_app_instructions" type="textarea" label="Cash App instructions" :rows="3"
-                                      :value="old('cash_app_instructions', $hostPolicy->cash_app_instructions)" placeholder="Send to $YourCashtag with your order number." />
+                        <x-form-field name="zelle_instructions" type="textarea" label="Zelle instructions (optional)" :rows="3"
+                                      :value="old('zelle_instructions', $hostPolicy->zelle_instructions)" placeholder="e.g. Put your order number in the memo." />
+                        <x-form-field name="cash_app_instructions" type="textarea" label="Cash App instructions (optional)" :rows="3"
+                                      :value="old('cash_app_instructions', $hostPolicy->cash_app_instructions)" placeholder="e.g. Put your order number in the message." />
                         <x-form-field name="bank_transfer_instructions" type="textarea" label="Bank transfer instructions" :rows="3"
                                       :value="old('bank_transfer_instructions', $hostPolicy->bank_transfer_instructions)" />
                     </div>
@@ -155,7 +404,7 @@
     @endif
 
     @if($isAdmin || $isSystemAdmin)
-        <section id="access" class="eb-panel card" style="margin: 0;">
+        <section id="access" class="eb-panel card eb-m-0">
             <div class="eb-card-header card-header">
                 <div>
                     <h2 class="eb-card-title card-title">Administration access</h2>
@@ -178,3 +427,37 @@
     @endif
 </div>
 @endsection
+
+@push('scripts')
+<script nonce="{{ $cspNonce ?? '' }}">
+document.addEventListener('DOMContentLoaded', function () {
+    var input = document.querySelector('input[name="avatar_url"]');
+    var preview = document.getElementById('profile-avatar-preview');
+    if (!input || !preview) return;
+    input.addEventListener('input', function () {
+        var url = input.value.trim();
+        var img = document.getElementById('profile-avatar-img');
+        if (url) {
+            if (!img) {
+                img = document.createElement('img');
+                img.id = 'profile-avatar-img';
+                img.alt = '';
+                img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;';
+                preview.innerHTML = '';
+                preview.appendChild(img);
+            }
+            img.src = url;
+        } else {
+            var initial = document.getElementById('profile-avatar-initial');
+            if (!initial) {
+                initial = document.createElement('span');
+                initial.id = 'profile-avatar-initial';
+                initial.textContent = '{{ strtoupper(mb_substr($user->name, 0, 1)) }}';
+            }
+            preview.innerHTML = '';
+            preview.appendChild(initial);
+        }
+    });
+});
+</script>
+@endpush

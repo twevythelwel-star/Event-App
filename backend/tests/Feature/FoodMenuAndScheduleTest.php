@@ -2,18 +2,22 @@
 
 namespace Tests\Feature;
 
+use App\Models\Country;
 use App\Models\Event;
 use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Organizer;
+use App\Models\OrganizerUser;
 use App\Models\User;
+use App\Models\UserRole;
 use App\Services\Checkout\OrderQuoteService;
 use App\Services\Events\EventDetails;
 use App\Services\Events\EventSchedule;
 use App\Services\Events\MapLocationService;
 use App\Services\OrderOperationsService;
 use App\Services\OrderPlacementService;
+use Database\Seeders\CulturalCatalogSeeder;
 use Database\Seeders\DemoAccountsSeeder;
 use Database\Seeders\FishFryEventsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -35,7 +39,9 @@ class FoodMenuAndScheduleTest extends TestCase
     private const TZ = 'America/New_York';
 
     private Event $event;
+
     private User $buyer;
+
     /** @var array<string, MenuItem> */
     private array $items = [];
 
@@ -136,7 +142,7 @@ class FoodMenuAndScheduleTest extends TestCase
                 EventSchedule::resolve($input, self::TZ);
                 $this->fail("Expected a schedule error on {$field}.");
             } catch (ValidationException $e) {
-                $this->assertArrayHasKey($field, $e->errors(), "Wrong field for {$field}: " . json_encode($e->errors()));
+                $this->assertArrayHasKey($field, $e->errors(), "Wrong field for {$field}: ".json_encode($e->errors()));
             }
         }
     }
@@ -253,7 +259,11 @@ class FoodMenuAndScheduleTest extends TestCase
         $this->assertTrue($this->place([['menu_item_id' => 'tier-ga', 'quantity' => 1]])['success'], 'Tickets stay on sale after food preorders close.');
 
         $now = Carbon::now(self::TZ);
-        $this->event->update(['food_ordering_mode' => 'event_day', 'event_date_iso' => $now->toDateString(),
+        // Span yesterday→tomorrow so a service window of "now ± 1h" always contains the current
+        // time, whatever time of day (or night) the suite runs — a same-day window wraps past
+        // midnight and would wrongly report closed.
+        $this->event->update(['food_ordering_mode' => 'event_day',
+            'event_date_iso' => $now->copy()->subDay()->toDateString(), 'end_date_iso' => $now->copy()->addDay()->toDateString(),
             'food_service_start_time' => $now->copy()->subHour()->format('H:i'), 'food_service_end_time' => $now->copy()->addHour()->format('H:i')]);
         $this->assertTrue($this->place([['menu_item_id' => $this->items['rice']->id, 'quantity' => 1]])['success'], 'Open during food service.');
 
@@ -306,8 +316,8 @@ class FoodMenuAndScheduleTest extends TestCase
         $order = $this->place([['menu_item_id' => $package->id, 'quantity' => 1]])['order'];
         $order->update(['status' => 'paid', 'amount_paid_minor' => $order->total_minor]);
         $host = User::create(['name' => 'Host', 'email' => 'h@example.test', 'password' => bcrypt('x'), 'status' => 'active']);
-        \App\Models\UserRole::create(['user_id' => $host->id, 'role' => 'event_host', 'is_active' => true, 'assigned_at' => now()]);
-        \App\Models\OrganizerUser::create(['organizer_id' => $order->organizer_id, 'user_id' => $host->id, 'role' => 'event_owner', 'is_active' => true]);
+        UserRole::create(['user_id' => $host->id, 'role' => 'event_host', 'is_active' => true, 'assigned_at' => now()]);
+        OrganizerUser::create(['organizer_id' => $order->organizer_id, 'user_id' => $host->id, 'role' => 'event_owner', 'is_active' => true]);
         $ops = app(OrderOperationsService::class);
         $header = $order->items->firstWhere('line_type', OrderItem::PACKAGE);
 
@@ -445,14 +455,14 @@ class FoodMenuAndScheduleTest extends TestCase
         $this->assertSame([$reversed[1], $reversed[0]], array_slice($order(), 0, 2));
 
         $this->actingAs($host)->get(route('events.menu-studio', $eventId))->assertOk()
-            ->assertSee('data-sortable', false)->assertSee('Move ' . MenuItem::allTenants()->find($reversed[1])->name . ' down', false);
+            ->assertSee('data-sortable', false)->assertSee('Move '.MenuItem::allTenants()->find($reversed[1])->name.' down', false);
         $stranger = User::create(['name' => 'S', 'email' => 'sx@example.test', 'password' => bcrypt('x'), 'status' => 'active']);
         $this->actingAs($stranger)->postJson(route('events.menu-studio.order', $eventId), ['ids' => $before])->assertNotFound();
     }
 
     public function test_the_event_form_has_country_cards_and_a_live_ticket_designer_and_saves_countries(): void
     {
-        $this->seed([\Database\Seeders\CulturalCatalogSeeder::class, FishFryEventsSeeder::class, DemoAccountsSeeder::class]);
+        $this->seed([CulturalCatalogSeeder::class, FishFryEventsSeeder::class, DemoAccountsSeeder::class]);
         $host = User::where('email', 'host@islandevents.example')->firstOrFail();
         $eventId = 'evt-kingston-harbour-fry';
 
@@ -462,7 +472,7 @@ class FoodMenuAndScheduleTest extends TestCase
             ->assertDontSee('placeholder-flyer.jpg');
 
         $event = Event::allTenants()->findOrFail($eventId);
-        $countries = \App\Models\Country::whereIn('id', ['JM', 'HT'])->pluck('id')->all();
+        $countries = Country::whereIn('id', ['JM', 'HT'])->pluck('id')->all();
         $this->assertCount(2, $countries, 'The catalog seeder provides Jamaica and Haiti.');
         $form = [
             'title' => $event->title, 'venue_name' => $event->venue_name, 'organizer_name' => $event->organizer_name,

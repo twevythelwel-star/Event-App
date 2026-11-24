@@ -14,6 +14,7 @@ class ReportPolicy
         if ($user->is_platform_admin ?? false) {
             return true;
         }
+
         return null;
     }
 
@@ -25,9 +26,12 @@ class ReportPolicy
     public function viewFinancialReports(User $user, ?string $organizerId = null): bool
     {
         $tenantId = $organizerId ?? TenantContext::id();
-        if (!$tenantId) return false;
+        if (! $tenantId) {
+            return false;
+        }
 
         $role = $this->getUserRoleOnTenant($user, $tenantId);
+
         return $role === TenantRole::EVENT_OWNER;
     }
 
@@ -38,9 +42,12 @@ class ReportPolicy
     public function viewKitchenReports(User $user, ?string $organizerId = null): bool
     {
         $tenantId = $organizerId ?? TenantContext::id();
-        if (!$tenantId) return false;
+        if (! $tenantId) {
+            return false;
+        }
 
         $role = $this->getUserRoleOnTenant($user, $tenantId);
+
         return in_array($role, [
             TenantRole::EVENT_OWNER,
             TenantRole::PAYMENT_VERIFIER,

@@ -4,12 +4,20 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\AdminPermission;
+use App\Models\HostIdentityVerification;
 use App\Models\PolicyAcceptance;
 use App\Models\User;
+use App\Models\UserRole;
+use App\Services\Compliance\EventPublicationGates;
+use App\Services\HostIdentityVerificationService;
 use App\Services\LegalComplianceService;
 use Database\Seeders\DemoAccountsSeeder;
 use Database\Seeders\FishFryEventsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class LegalComplianceAndPolicyAcceptanceTest extends TestCase
@@ -159,7 +167,7 @@ class LegalComplianceAndPolicyAcceptanceTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.status', 'approved')
             ->assertJsonPath('data.identityVerificationStatus', 'pending_verification');
-        $this->assertFalse(\App\Services\Compliance\EventPublicationGates::identityVerified($attendee->fresh()));
+        $this->assertFalse(EventPublicationGates::identityVerified($attendee->fresh()));
     }
 
     public function test_event_creation_editing_publishing_and_admin_oversight_enforce_food_and_alcohol_compliance(): void
@@ -281,18 +289,18 @@ class LegalComplianceAndPolicyAcceptanceTest extends TestCase
 
     public function test_government_id_verification_workflow_encryption_malware_scan_signed_access_and_retention(): void
     {
-        \Illuminate\Support\Facades\Storage::fake('local');
-        \Illuminate\Support\Facades\Storage::fake('public');
+        Storage::fake('local');
+        Storage::fake('public');
 
         $host = User::where('email', 'host@islandevents.example')->firstOrFail();
         $attendee = User::where('email', 'attendee@islandevents.example')->firstOrFail();
         $admin = User::where('email', 'admin@islandevents.example')->firstOrFail();
         // This workflow starts from a host with no identity verification (the demo seed gives the demo host one).
-        \App\Models\HostIdentityVerification::where('user_id', $host->id)->delete();
+        HostIdentityVerification::where('user_id', $host->id)->delete();
 
         // 1. Malware / script payload in disguised image is blocked and audited
-        $maliciousBytes = "\x89PNG\r\n\x1a\n" . '<?php system($_GET["cmd"]); ?>';
-        $maliciousFile = \Illuminate\Http\UploadedFile::fake()->createWithContent('disguised_id.png', $maliciousBytes);
+        $maliciousBytes = "\x89PNG\r\n\x1a\n".'<?php system($_GET["cmd"]); ?>';
+        $maliciousFile = UploadedFile::fake()->createWithContent('disguised_id.png', $maliciousBytes);
 
         $this->actingAs($host)
             ->postJson('/api/v1/host-verifications', [
@@ -312,7 +320,7 @@ class LegalComplianceAndPolicyAcceptanceTest extends TestCase
 
         // 2. Valid PNG government-issued ID upload is encrypted at rest on private 'local' disk and enters 'pending_review' (never auto-approved)
         $validPngBytes = "\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\nIDATx\x9cc\x00\x01\x00\x00\x05\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82";
-        $validIdFile = \Illuminate\Http\UploadedFile::fake()->createWithContent('florida_drivers_licence.png', $validPngBytes);
+        $validIdFile = UploadedFile::fake()->createWithContent('florida_drivers_licence.png', $validPngBytes);
 
         $uploadResponse = $this->actingAs($host)
             ->postJson('/api/v1/host-verifications', [
@@ -332,18 +340,18 @@ class LegalComplianceAndPolicyAcceptanceTest extends TestCase
             ->assertJsonMissingPath('data.encrypted_storage_path')
             ->assertJsonMissingPath('data.document_sha256');
 
-        $verification = \App\Models\HostIdentityVerification::where('user_id', $host->id)->firstOrFail();
+        $verification = HostIdentityVerification::where('user_id', $host->id)->firstOrFail();
         $firstStoragePath = $verification->encrypted_storage_path;
 
         $this->assertNotNull($firstStoragePath);
         $this->assertSame('local', $verification->private_storage_disk);
-        \Illuminate\Support\Facades\Storage::disk('local')->assertExists($firstStoragePath);
-        $this->assertEmpty(\Illuminate\Support\Facades\Storage::disk('public')->allFiles());
+        Storage::disk('local')->assertExists($firstStoragePath);
+        $this->assertEmpty(Storage::disk('public')->allFiles());
 
         // Raw bytes on disk must be encrypted ciphertext, never raw PNG bytes
-        $storedCiphertext = \Illuminate\Support\Facades\Storage::disk('local')->get($firstStoragePath);
+        $storedCiphertext = Storage::disk('local')->get($firstStoragePath);
         $this->assertNotSame($validPngBytes, $storedCiphertext);
-        $this->assertSame($validPngBytes, \Illuminate\Support\Facades\Crypt::decrypt($storedCiphertext));
+        $this->assertSame($validPngBytes, Crypt::decrypt($storedCiphertext));
 
         // Consent PolicyAcceptance record created
         $this->assertDatabaseHas('policy_acceptances', [
@@ -402,7 +410,7 @@ class LegalComplianceAndPolicyAcceptanceTest extends TestCase
         $this->actingAs($admin)
             ->postJson("/api/v1/admin/host-verifications/{$verification->id}/status", ['status' => 'under_review'])
             ->assertForbidden();
-        \App\Models\AdminPermission::where('user_id', $admin->id)->update(['can_access_identity_documents' => true]);
+        AdminPermission::where('user_id', $admin->id)->update(['can_access_identity_documents' => true]);
         $admin = $admin->fresh();
         $this->actingAs($admin)
             ->postJson("/api/v1/admin/host-verifications/{$verification->id}/status", [
@@ -427,7 +435,7 @@ class LegalComplianceAndPolicyAcceptanceTest extends TestCase
 
         // 5. Host securely replaces document with a Passport PDF; old encrypted blob is overwritten and deleted
         $validPdfBytes = "%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF";
-        $replacementPdf = \Illuminate\Http\UploadedFile::fake()->createWithContent('us_passport.pdf', $validPdfBytes);
+        $replacementPdf = UploadedFile::fake()->createWithContent('us_passport.pdf', $validPdfBytes);
 
         $this->actingAs($host)
             ->postJson('/api/v1/host-verifications', [
@@ -442,10 +450,10 @@ class LegalComplianceAndPolicyAcceptanceTest extends TestCase
             ->assertJsonPath('data.status', 'pending_review')
             ->assertJsonPath('data.documentType', 'passport');
 
-        \Illuminate\Support\Facades\Storage::disk('local')->assertMissing($firstStoragePath);
+        Storage::disk('local')->assertMissing($firstStoragePath);
         $verification->refresh();
         $secondStoragePath = $verification->encrypted_storage_path;
-        \Illuminate\Support\Facades\Storage::disk('local')->assertExists($secondStoragePath);
+        Storage::disk('local')->assertExists($secondStoragePath);
 
         // 6. Administrator generates temporary signed URL and streams decrypted document; non-admin is rejected
         $signedLinkResponse = $this->actingAs($admin)
@@ -497,7 +505,7 @@ class LegalComplianceAndPolicyAcceptanceTest extends TestCase
             'retention_expires_at_utc' => now()->subDay(),
         ])->save();
 
-        $retentionStats = \App\Services\HostIdentityVerificationService::enforceRetentionAndExpirationPolicy();
+        $retentionStats = HostIdentityVerificationService::enforceRetentionAndExpirationPolicy();
         $this->assertGreaterThanOrEqual(1, $retentionStats['purged_files']);
 
         $verification->refresh();
@@ -505,14 +513,14 @@ class LegalComplianceAndPolicyAcceptanceTest extends TestCase
         $this->assertNotNull($verification->document_purged_at_utc);
         $this->assertSame('approved', $verification->status);
         $this->assertSame('7740', $verification->document_last4);
-        \Illuminate\Support\Facades\Storage::disk('local')->assertMissing($secondStoragePath);
+        Storage::disk('local')->assertMissing($secondStoragePath);
 
         // 9. Emergency breach response lockdown transitions targeted record to reverification_required.
         // It needs a system administrator who also holds identity document access; a delegated administrator is refused.
         $this->actingAs($admin)->postJson('/api/v1/admin/host-verifications/breach-lockdown', ['incident_reference' => 'INC-2027-0901-TEST'])->assertForbidden();
         $root = User::create(['name' => 'Root', 'email' => 'root-lockdown@example.test', 'password' => bcrypt('password'), 'status' => 'active', 'is_system_admin' => true]);
-        \App\Models\UserRole::create(['user_id' => $root->id, 'role' => 'system_admin', 'is_active' => true, 'assigned_at' => now()]);
-        \App\Models\AdminPermission::create(['user_id' => $root->id, 'scope' => 'all', 'assigned_organizer_ids' => [], 'can_access_identity_documents' => true]);
+        UserRole::create(['user_id' => $root->id, 'role' => 'system_admin', 'is_active' => true, 'assigned_at' => now()]);
+        AdminPermission::create(['user_id' => $root->id, 'scope' => 'all', 'assigned_organizer_ids' => [], 'can_access_identity_documents' => true]);
         $lockdownResponse = $this->actingAs($root->fresh())
             ->postJson('/api/v1/admin/host-verifications/breach-lockdown', [
                 'incident_reference' => 'INC-2027-0901-TEST',
@@ -525,4 +533,3 @@ class LegalComplianceAndPolicyAcceptanceTest extends TestCase
         $this->assertSame('reverification_required', $verification->status);
     }
 }
-

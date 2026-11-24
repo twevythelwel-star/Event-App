@@ -26,8 +26,9 @@ class NotificationWebhookController extends Controller
 
         $log = NotificationLog::where('provider_message_id', $messageSid)->first();
 
-        if (!$log) {
+        if (! $log) {
             Log::warning("[TwilioWebhook] No NotificationLog matching SID: {$messageSid}");
+
             return response()->json(['status' => 'not_found'], 404);
         }
 
@@ -36,7 +37,7 @@ class NotificationWebhookController extends Controller
                 // Verified handset delivery callback from mobile network (Digicel / Flow / T-Mobile / AT&T)
                 $log->status = 'delivered';
                 $log->delivered_at = now();
-                $log->logAttempt('delivered', "Carrier handset delivery confirmed via Twilio webhook callback.");
+                $log->logAttempt('delivered', 'Carrier handset delivery confirmed via Twilio webhook callback.');
                 break;
 
             case 'undelivered':
@@ -49,7 +50,7 @@ class NotificationWebhookController extends Controller
             case 'sent':
                 // Intermediate status: Gateway sent to downstream mobile network, but handset not yet acknowledged
                 $log->status = 'sent';
-                $log->logAttempt('sent', "Carrier network received message; awaiting handset acknowledgment.");
+                $log->logAttempt('sent', 'Carrier network received message; awaiting handset acknowledgment.');
                 break;
 
             case 'queued':
@@ -80,18 +81,18 @@ class NotificationWebhookController extends Controller
             ->orWhere('idempotency_key', $request->header('X-Idempotency-Key'))
             ->first();
 
-        if (!$log) {
+        if (! $log) {
             return response()->json(['status' => 'not_found'], 404);
         }
 
         if (in_array($event, ['delivery', 'delivered'])) {
             $log->status = 'delivered';
             $log->delivered_at = now();
-            $log->logAttempt('delivered', "Recipient mail server accepted and delivered message.");
+            $log->logAttempt('delivered', 'Recipient mail server accepted and delivered message.');
         } elseif (in_array($event, ['bounce', 'hard_bounce', 'failed'])) {
             $log->status = 'failed';
             $log->failure_reason = $request->input('Description', 'Email bounced by receiving mail server');
-            $log->logAttempt('failed', "Email bounce recorded: " . $log->failure_reason);
+            $log->logAttempt('failed', 'Email bounce recorded: '.$log->failure_reason);
         }
 
         $log->save();

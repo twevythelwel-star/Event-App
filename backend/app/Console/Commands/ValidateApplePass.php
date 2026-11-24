@@ -18,16 +18,16 @@ class ValidateApplePass extends Command
     public function handle(AppleWalletPackageValidator $validator, AppleWalletConfig $config): int
     {
         $file = (string) $this->argument('file');
-        if (!is_file($file)) {
+        if (! is_file($file)) {
             $this->error("No such file: {$file}");
 
             return self::FAILURE;
         }
         $result = $validator->validate((string) file_get_contents($file), (string) ($this->option('wwdr') ?: $config->wwdrCertificatePath()));
         if ($result['pass'] !== null) {
-            $this->line('Pass: ' . ($result['pass']['description'] ?? '') . ' · serial ' . ($result['pass']['serialNumber'] ?? '?'));
+            $this->line('Pass: '.($result['pass']['description'] ?? '').' · serial '.($result['pass']['serialNumber'] ?? '?'));
         }
-        if (!$result['valid']) {
+        if (! $result['valid']) {
             foreach ($result['problems'] as $problem) {
                 $this->error($problem);
             }

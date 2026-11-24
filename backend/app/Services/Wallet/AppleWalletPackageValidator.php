@@ -29,7 +29,7 @@ final class AppleWalletPackageValidator
         $problems = [];
         $tmp = tempnam(sys_get_temp_dir(), 'pkv');
         file_put_contents($tmp, $pkpass);
-        $zip = new \ZipArchive();
+        $zip = new \ZipArchive;
         if ($zip->open($tmp) !== true) {
             @unlink($tmp);
 
@@ -50,14 +50,14 @@ final class AppleWalletPackageValidator
         @unlink($tmp);
 
         foreach (['pass.json', 'manifest.json', 'signature'] as $required) {
-            if (!isset($files[$required])) {
+            if (! isset($files[$required])) {
                 $problems[] = "Missing {$required}.";
             }
         }
 
         // Manifest: every file but the manifest and signature, each with its SHA-1.
         $manifest = isset($files['manifest.json']) ? json_decode($files['manifest.json'], true) : null;
-        if (!is_array($manifest)) {
+        if (! is_array($manifest)) {
             $problems[] = 'manifest.json is not valid JSON.';
             $manifest = [];
         }
@@ -65,14 +65,14 @@ final class AppleWalletPackageValidator
             if (in_array($name, ['manifest.json', 'signature'], true)) {
                 continue;
             }
-            if (!isset($manifest[$name])) {
+            if (! isset($manifest[$name])) {
                 $problems[] = "{$name} is not listed in the manifest.";
-            } elseif (!hash_equals((string) $manifest[$name], sha1($bytes))) {
+            } elseif (! hash_equals((string) $manifest[$name], sha1($bytes))) {
                 $problems[] = "{$name} does not match its manifest hash.";
             }
         }
         foreach (array_keys($manifest) as $listed) {
-            if (!isset($files[$listed])) {
+            if (! isset($files[$listed])) {
                 $problems[] = "The manifest lists {$listed}, which is not in the package.";
             }
         }
@@ -82,7 +82,7 @@ final class AppleWalletPackageValidator
             : null;
 
         $pass = isset($files['pass.json']) ? json_decode($files['pass.json'], true) : null;
-        if (!is_array($pass)) {
+        if (! is_array($pass)) {
             $problems[] = 'pass.json is not valid JSON.';
             $pass = null;
         } else {
@@ -143,7 +143,7 @@ final class AppleWalletPackageValidator
     private function checkPass(array $pass, ?array $signer, array &$problems): void
     {
         foreach (self::REQUIRED_KEYS as $key) {
-            if (!isset($pass[$key]) || $pass[$key] === '') {
+            if (! isset($pass[$key]) || $pass[$key] === '') {
                 $problems[] = "pass.json is missing {$key}.";
             }
         }
@@ -163,7 +163,7 @@ final class AppleWalletPackageValidator
             }
         }
         if (isset($pass['webServiceURL'])) {
-            if (!str_starts_with((string) $pass['webServiceURL'], 'https://')) {
+            if (! str_starts_with((string) $pass['webServiceURL'], 'https://')) {
                 $problems[] = 'webServiceURL must use HTTPS.';
             }
             if (strlen((string) ($pass['authenticationToken'] ?? '')) < 16) {
@@ -171,22 +171,22 @@ final class AppleWalletPackageValidator
             }
         }
         foreach ((array) ($pass['barcodes'] ?? []) as $barcode) {
-            if (!in_array($barcode['format'] ?? null, self::BARCODE_FORMATS, true) || ($barcode['message'] ?? '') === '' || empty($barcode['messageEncoding'])) {
+            if (! in_array($barcode['format'] ?? null, self::BARCODE_FORMATS, true) || ($barcode['message'] ?? '') === '' || empty($barcode['messageEncoding'])) {
                 $problems[] = 'A barcode needs a supported format, a message and a messageEncoding.';
             }
         }
         foreach (['foregroundColor', 'backgroundColor', 'labelColor'] as $color) {
-            if (isset($pass[$color]) && !preg_match('/^rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)$/', (string) $pass[$color])) {
+            if (isset($pass[$color]) && ! preg_match('/^rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)$/', (string) $pass[$color])) {
                 $problems[] = "{$color} must be rgb(r, g, b).";
             }
         }
         $keys = [];
         foreach ($styles !== [] ? (array) $pass[$styles[0]] : [] as $fields) {
             foreach (is_array($fields) ? $fields : [] as $field) {
-                if (!is_array($field)) {
+                if (! is_array($field)) {
                     continue;
                 }
-                if (!isset($field['key'], $field['value'])) {
+                if (! isset($field['key'], $field['value'])) {
                     $problems[] = 'Every field needs a key and a value.';
                 } elseif (isset($keys[$field['key']])) {
                     $problems[] = "Field key {$field['key']} is used twice.";
@@ -199,11 +199,11 @@ final class AppleWalletPackageValidator
     /** @param array<string, string> $files @param list<string> $problems */
     private function checkImages(array $files, array &$problems): void
     {
-        if (!isset($files['icon.png'])) {
+        if (! isset($files['icon.png'])) {
             $problems[] = 'icon.png is required.';
         }
         foreach ($files as $name => $bytes) {
-            if (!preg_match('/^(icon|logo|strip|thumbnail|background|footer)(@([23])x)?\.png$/', $name, $m) || !isset(self::IMAGE_LIMITS[$m[1]])) {
+            if (! preg_match('/^(icon|logo|strip|thumbnail|background|footer)(@([23])x)?\.png$/', $name, $m) || ! isset(self::IMAGE_LIMITS[$m[1]])) {
                 continue;
             }
             $size = @getimagesizefromstring($bytes);
@@ -215,7 +215,7 @@ final class AppleWalletPackageValidator
             $scale = isset($m[3]) && $m[3] !== '' ? (int) $m[3] : 1;
             [$maxW, $maxH] = self::IMAGE_LIMITS[$m[1]];
             if ($size[0] > $maxW * $scale || $size[1] > $maxH * $scale) {
-                $problems[] = "{$name} is {$size[0]}x{$size[1]}, larger than " . ($maxW * $scale) . 'x' . ($maxH * $scale) . '.';
+                $problems[] = "{$name} is {$size[0]}x{$size[1]}, larger than ".($maxW * $scale).'x'.($maxH * $scale).'.';
             }
         }
     }

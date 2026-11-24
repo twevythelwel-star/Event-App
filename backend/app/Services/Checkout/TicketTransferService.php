@@ -10,6 +10,7 @@ use App\Models\TicketTransfer;
 use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\OrderPlacementException;
+use App\Support\TicketLifecycle;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -26,10 +27,10 @@ final class TicketTransferService
     public const HOURS = 72;
 
     /** @return array{transfer: TicketTransfer, link: string} the transfer and the link to give the recipient */
-    public function start(User $owner, Order $order, string $email): array
+    public function start(User $owner, Order $order, string $email, ?string $message = null): array
     {
         $email = mb_strtolower(trim($email));
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
             throw new OrderPlacementException('Enter the email address of the person receiving the tickets.');
         }
         if ((int) $order->user_id !== (int) $owner->id) {
@@ -46,6 +47,7 @@ final class TicketTransferService
         $token = Str::random(48);
         $transfer = TicketTransfer::create([
             'order_id' => $order->id, 'from_user_id' => $owner->id, 'to_email' => $email,
+            'message' => filled($message) ? mb_substr(trim($message), 0, 500) : null,
             'token_hash' => hash('sha256', $token), 'status' => 'pending', 'expires_at' => now()->addHours(self::HOURS),
         ]);
         $this->audit($owner, $order, 'ticket_transfer_started', "Transfer of {$order->ticket_code} offered to {$email}.");
@@ -68,7 +70,7 @@ final class TicketTransferService
     {
         return DB::transaction(function () use ($recipient, $token) {
             $transfer = TicketTransfer::where('token_hash', hash('sha256', $token))->lockForUpdate()->first();
-            if (!$transfer || !$transfer->isOpen()) {
+            if (! $transfer || ! $transfer->isOpen()) {
                 throw new OrderPlacementException('This transfer link has expired, was cancelled or was already used.');
             }
             if (mb_strtolower((string) $recipient->email) !== $transfer->to_email) {
@@ -103,13 +105,13 @@ final class TicketTransferService
     public function assertTransferable(Order $order): void
     {
         $event = Event::withoutGlobalScopes()->find($order->event_id);
-        if (!$event || !$event->allow_ticket_transfers) {
+        if (! $event || ! $event->allow_ticket_transfers) {
             throw new OrderPlacementException('The host does not allow ticket transfers for this event.');
         }
-        if (\App\Support\TicketLifecycle::eventIsOver($event)) {
+        if (TicketLifecycle::eventIsOver($event)) {
             throw new OrderPlacementException('This event is over; its tickets are keepsakes now and can’t be transferred.');
         }
-        if (!in_array($order->status, ['paid', 'partially_refunded'], true)) {
+        if (! in_array($order->status, ['paid', 'partially_refunded'], true)) {
             throw new OrderPlacementException('Only paid tickets can be transferred.');
         }
         if ($order->checked_in_at) {

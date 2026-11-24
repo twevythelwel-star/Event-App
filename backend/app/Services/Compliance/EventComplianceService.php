@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Compliance;
 
+use App\Events\Compliance\ComplianceActionRecorded;
 use App\Models\Event;
 use App\Models\EventComplianceAcknowledgement;
 use App\Models\PolicyAcceptance;
@@ -54,7 +55,7 @@ final class EventComplianceService
     public function submitted(array $data): bool
     {
         foreach (self::fieldNames() as $field) {
-            if (!empty($data[$field])) {
+            if (! empty($data[$field])) {
                 return true;
             }
         }
@@ -119,7 +120,7 @@ final class EventComplianceService
             return ['state' => 'missing', 'acknowledgement' => null];
         }
         $current = LegalComplianceService::computeArrangementFingerprint(LegalComplianceService::extractComplianceState($event));
-        if (!hash_equals($ack->arrangement_fingerprint, $current)) {
+        if (! hash_equals($ack->arrangement_fingerprint, $current)) {
             return ['state' => 'outdated', 'acknowledgement' => $ack];
         }
         // A material change to the declarations themselves, in force after this acknowledgement, needs it again.
@@ -205,7 +206,7 @@ final class EventComplianceService
                     'superseded_at_utc' => $now,
                     'superseded_reason' => $changed === []
                         ? 'Acknowledged again by the host.'
-                        : 'Replaced after a change to the ' . self::describe($changed) . '.',
+                        : 'Replaced after a change to the '.self::describe($changed).'.',
                 ]);
             }
 
@@ -263,7 +264,7 @@ final class EventComplianceService
                 ]);
             }
             // Audited as well as recorded (written after the transaction commits).
-            \App\Events\Compliance\ComplianceActionRecorded::dispatch('event_compliance_acknowledged', 'events', (string) $event->id,
+            ComplianceActionRecorded::dispatch('event_compliance_acknowledged', 'events', (string) $event->id,
                 "{$user->email} confirmed the Event Compliance declarations for {$event->title} ({$context}) for {$ack->jurisdictionLabel()}.",
                 $user, (string) $event->organizer_id, (string) $event->id);
 
@@ -279,7 +280,7 @@ final class EventComplianceService
             return $labels[0] ?? 'arrangements';
         }
 
-        return implode(', ', array_slice($labels, 0, -1)) . ' and ' . end($labels);
+        return implode(', ', array_slice($labels, 0, -1)).' and '.end($labels);
     }
 
     /** The arrangements an acknowledgement was given for, in extractComplianceState's shape. */

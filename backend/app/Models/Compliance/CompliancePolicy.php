@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Models\Compliance;
 
+use App\Models\PolicyAcceptance;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 /**
  * A policy: its unique identifier (policy_name) and category. Its text lives in its versions
@@ -20,8 +22,8 @@ class CompliancePolicy extends Model
         return $this->hasMany(CompliancePolicyVersion::class, 'policy_id')->orderBy('id');
     }
 
-    public function acknowledgements(): \Illuminate\Database\Eloquent\Relations\HasManyThrough
+    public function acknowledgements(): HasManyThrough
     {
-        return $this->hasManyThrough(\App\Models\PolicyAcceptance::class, CompliancePolicyVersion::class, 'policy_id', 'policy_version_id');
+        return $this->hasManyThrough(PolicyAcceptance::class, CompliancePolicyVersion::class, 'policy_id', 'policy_version_id');
     }
 }

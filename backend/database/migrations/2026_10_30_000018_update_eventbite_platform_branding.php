@@ -8,11 +8,12 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     private const LOGO_URL = '/images/brand/eventbite-wordmark.webp';
+
     private const LEGACY_LOGO_URL = '/assets/island-events-logo.svg';
 
     public function up(): void
     {
-        if (!Schema::hasTable('system_platform_settings')) {
+        if (! Schema::hasTable('system_platform_settings')) {
             return;
         }
 
@@ -37,7 +38,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        if (!Schema::hasTable('system_platform_settings')) {
+        if (! Schema::hasTable('system_platform_settings')) {
             return;
         }
 

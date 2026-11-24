@@ -14,6 +14,7 @@ class TicketPolicy
         if ($user->is_platform_admin ?? false) {
             return true;
         }
+
         return null;
     }
 
@@ -29,6 +30,7 @@ class TicketPolicy
         }
 
         $role = $this->getUserRoleOnTenant($user, $ticketOrganizerId);
+
         return in_array($role, [
             TenantRole::EVENT_OWNER,
             TenantRole::PAYMENT_VERIFIER,
@@ -47,6 +49,7 @@ class TicketPolicy
         }
 
         $role = $this->getUserRoleOnTenant($user, $ticketOrganizerId);
+
         return $role === TenantRole::EVENT_OWNER;
     }
 

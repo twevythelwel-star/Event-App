@@ -47,11 +47,10 @@ class USComplianceAndPrivacyService
      * Not used by checkout and not legal or tax advice; see App\Services\Pricing\ChargeCalculator for real charges.
      * Accounts for 501(c)(3) non-profit tax exemption status.
      *
-     * @param int $subtotalMinor Subtotal in cents
-     * @param string $stateCode 2-letter US state code
-     * @param bool $is501c3TaxExempt True if organizer has verified 501(c)(3) status
-     * @param string|null $ein Employer Identification Number if claiming exemption
-     * @return array
+     * @param  int  $subtotalMinor  Subtotal in cents
+     * @param  string  $stateCode  2-letter US state code
+     * @param  bool  $is501c3TaxExempt  True if organizer has verified 501(c)(3) status
+     * @param  string|null  $ein  Employer Identification Number if claiming exemption
      */
     public static function calculateUSTax(
         int $subtotalMinor,
@@ -62,9 +61,10 @@ class USComplianceAndPrivacyService
         $state = strtoupper(trim($stateCode));
 
         if ($is501c3TaxExempt) {
-            if (!$ein || !preg_match('/^\d{2}-\d{7}$/', trim($ein))) {
-                throw new InvalidArgumentException("Valid 9-digit US EIN (XX-XXXXXXX) is required for 501(c)(3) tax exemption claim.");
+            if (! $ein || ! preg_match('/^\d{2}-\d{7}$/', trim($ein))) {
+                throw new InvalidArgumentException('Valid 9-digit US EIN (XX-XXXXXXX) is required for 501(c)(3) tax exemption claim.');
             }
+
             return [
                 'state' => $state,
                 'rate' => 0.0,
@@ -138,7 +138,8 @@ class USComplianceAndPrivacyService
             'security' => [
                 'email_verified' => $user->hasVerifiedEmail(),
                 'phone_verified' => $user->hasVerifiedPhone(),
-                'two_factor_enabled' => (bool) $user->two_factor_enabled,
+                // users.two_factor_enabled does not exist; the real columns are the secret and its confirmation.
+                'two_factor_enabled' => $user->two_factor_secret !== null && $user->two_factor_confirmed_at !== null,
             ],
             'disclaimer' => 'Exported in compliance with US Consumer Privacy standards.',
         ];
@@ -154,7 +155,7 @@ class USComplianceAndPrivacyService
         $violations = [];
 
         foreach ($forbiddenCardKeys as $key) {
-            if (isset($orderPayload[$key]) && !empty($orderPayload[$key])) {
+            if (isset($orderPayload[$key]) && ! empty($orderPayload[$key])) {
                 $violations[] = "PCI-DSS Violation: Plaintext {$key} detected in payload. Card data must be tokenized.";
             }
         }

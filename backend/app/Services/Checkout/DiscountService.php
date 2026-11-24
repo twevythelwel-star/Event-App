@@ -26,18 +26,18 @@ final class DiscountService
     /**
      * The code if it can be used for this cart, else an exception saying why.
      *
-     * @param list<array{kind: string, id?: string, quantity: int, line_total_minor: int}> $lines quote/order lines
+     * @param  list<array{kind: string, id?: string, quantity: int, line_total_minor: int}>  $lines  quote/order lines
      */
     public static function find(Event $event, string $code, array $lines, ?int $userId, bool $lock = false): DiscountCode
     {
         $code = self::normalize($code);
         $query = DiscountCode::where('event_id', $event->id)->where('code', $code);
         $discount = ($lock ? $query->lockForUpdate() : $query)->first();
-        if (!$discount || !$discount->is_active) {
+        if (! $discount || ! $discount->is_active) {
             throw new OrderPlacementException("The code {$code} is not valid for this event.");
         }
         if ($discount->starts_at && $discount->starts_at->isFuture()) {
-            throw new OrderPlacementException("The code {$code} can be used from " . $discount->starts_at->copy()->setTimezone($event->timezone ?: config('app.timezone'))->format('M j, g:i A') . '.');
+            throw new OrderPlacementException("The code {$code} can be used from ".$discount->starts_at->copy()->setTimezone($event->timezone ?: config('app.timezone'))->format('M j, g:i A').'.');
         }
         if ($discount->ends_at && $discount->ends_at->isPast()) {
             throw new OrderPlacementException("The code {$code} has expired.");

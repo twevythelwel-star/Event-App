@@ -11,18 +11,26 @@
     'href' => null,
     'headingLevel' => 3,
     'price' => null,
+    // Pass the viewer's saved state when the page already knows it (avoids a query per card).
+    'saved' => null,
+    'showSave' => true,
+    // Precomputed sold/held ticket counts for this event (ListingStock::forEvents) so a listing
+    // of many cards doesn't run availability queries per card.
+    'stock' => null,
 ])
 
 @php
     $link = $href ?? route('events.show', $event->id);
     $tag = 'h' . max(2, min(4, (int) $headingLevel));
-    $availability = \App\Support\EventListing::availability($event);
-    $priceText = $price ?? \App\Support\EventListing::fromPriceText($event);
+    $availability = \App\Support\EventListing::availability($event, $stock);
+    $priceText = $price ?? \App\Support\EventListing::fromPriceText($event, $stock);
     $location = \App\Support\EventListing::location($event);
     $venueLine = implode(' · ', array_filter([$event->venue_name, $location]));
     $badge = ['success' => 'eb-badge-success', 'danger' => 'eb-badge-error', 'warning' => 'eb-badge-warning'][$availability['tone']] ?? 'eb-badge-info';
     $traditions = array_slice($event->traditionLabels(), 0, 2);
     $hasMenu = $event->supports_food_ordering && $event->relationLoaded('menuItems') && $event->menuItems->where('is_active', true)->isNotEmpty();
+    $canSave = $showSave && auth()->check();
+    $isSaved = $canSave ? ($saved ?? \App\Models\SavedEvent::where('user_id', auth()->id())->where('event_id', $event->id)->exists()) : false;
 @endphp
 
 <article {{ $attributes->merge(['class' => 'eb-event-card']) }}>
@@ -69,4 +77,15 @@
             </div>
         </div>
     </a>
+    @if($canSave)
+        {{-- Save toggle sits beside the card link (never inside it) so the whole card stays one link. --}}
+        <form method="POST" action="{{ route('events.save.toggle', $event->id) }}" class="eb-event-card-save">
+            @csrf
+            <button type="submit" class="eb-save-toggle{{ $isSaved ? ' is-saved' : '' }}"
+                    aria-pressed="{{ $isSaved ? 'true' : 'false' }}"
+                    aria-label="{{ $isSaved ? 'Remove ' . $event->title . ' from saved events' : 'Save ' . $event->title }}">
+                <x-icon name="heart" size="sm" />
+            </button>
+        </form>
+    @endif
 </article>

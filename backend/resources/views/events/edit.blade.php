@@ -23,7 +23,7 @@
                     <button type="submit" class="eb-btn eb-btn-secondary eb-btn-sm">{{ $event->is_ordering_open ? 'Close ordering' : 'Open ordering' }}</button>
                 </form>
                 <form action="{{ route('events.unpublish', $event->id) }}" method="POST" style="display: inline;"
-                      onsubmit="return confirm('Unpublish this event? It disappears from discovery and nobody can buy tickets until you publish it again.');">
+                      data-confirm="Unpublish this event? It disappears from discovery and nobody can buy tickets until you publish it again.">
                     @csrf
                     <button type="submit" class="eb-btn eb-btn-destructive eb-btn-sm">Unpublish</button>
                 </form>
@@ -66,8 +66,7 @@
         <div class="eb-cluster" style="justify-content: space-between;">
             <div>
                 @if($event->flyer_path)
-                    <button type="button" class="eb-btn eb-btn-ghost eb-btn-sm"
-                            onclick="if (confirm('Remove the flyer? The event shows its default artwork until you upload another.')) document.getElementById('delete-flyer-form').submit();">Remove flyer</button>
+                    <button type="submit" form="delete-flyer-form" class="eb-btn eb-btn-ghost eb-btn-sm">Remove flyer</button>
                 @endif
             </div>
             <div class="eb-cluster">
@@ -80,45 +79,45 @@
     @include('events.partials.photo-gallery-manager', ['event' => $event])
 
     @php $scheduleCount = $event->activities()->count(); $lineupCount = $event->performers()->count(); @endphp
-    <section class="eb-panel card" style="margin: 0;" id="event-schedule" aria-labelledby="event-schedule-heading">
+    <section class="eb-panel card eb-m-0" id="event-schedule" aria-labelledby="event-schedule-heading">
         <div class="eb-card-header card-header"><div>
             <h2 id="event-schedule-heading" class="eb-card-title card-title">Schedule & line-up</h2>
             <p class="eb-card-subtitle card-subtitle">{{ $scheduleCount }} {{ \Illuminate\Support\Str::plural('activity', $scheduleCount) }} · {{ $lineupCount }} on the line-up. Plan performances, DJ sets, speakers, food service and stages; attendees see the public schedule on the event page.</p>
         </div></div>
-        <p style="margin: 0;"><a class="eb-btn eb-btn-secondary eb-btn-sm" href="{{ route('events.schedule-studio', $event->id) }}">Open schedule studio</a></p>
+        <p class="eb-m-0"><a class="eb-btn eb-btn-secondary eb-btn-sm" href="{{ route('events.schedule-studio', $event->id) }}">Open schedule studio</a></p>
     </section>
 
     @php $seating = app(\App\Services\Events\SeatingService::class); $planAreas = $seating->areas($event)->count(); @endphp
-    <section class="eb-panel card" style="margin: 0;" id="event-venue" aria-labelledby="event-venue-heading">
+    <section class="eb-panel card eb-m-0" id="event-venue" aria-labelledby="event-venue-heading">
         <div class="eb-card-header card-header"><div>
             <h2 id="event-venue-heading" class="eb-card-title card-title">Venue & seating</h2>
             <p class="eb-card-subtitle card-subtitle">{{ $planAreas }} {{ \Illuminate\Support\Str::plural('area', $planAreas) }} on the plan · seat selection {{ $seating->seatSelectionOpen($event) ? 'on' : 'off' }}. Lay out admission areas, VIP sections, tables, seats, food stations, vendor booths and restricted areas.</p>
         </div></div>
-        <p style="margin: 0;"><a class="eb-btn eb-btn-secondary eb-btn-sm" href="{{ route('events.venue-designer', $event->id) }}">Open venue designer</a></p>
+        <p class="eb-m-0"><a class="eb-btn eb-btn-secondary eb-btn-sm" href="{{ route('events.venue-designer', $event->id) }}">Open venue designer</a></p>
     </section>
 
     @php
         $codeCount = \App\Models\DiscountCode::where('event_id', $event->id)->count();
         $waiting = \App\Models\WaitlistEntry::where('event_id', $event->id)->where('status', 'waiting')->count();
     @endphp
-    <section class="eb-panel card" style="margin: 0;" id="event-ticketing" aria-labelledby="event-ticketing-heading">
+    <section class="eb-panel card eb-m-0" id="event-ticketing" aria-labelledby="event-ticketing-heading">
         <div class="eb-card-header card-header"><div>
             <h2 id="event-ticketing-heading" class="eb-card-title card-title">Smarter ticketing</h2>
             <p class="eb-card-subtitle card-subtitle">{{ $codeCount }} discount {{ \Illuminate\Support\Str::plural('code', $codeCount) }} · {{ $waiting }} on the waitlist. Price steps, early-bird and group prices, limited releases, bundles, codes, promoters, complimentary tickets, transfers and waitlists.</p>
         </div></div>
-        <p style="margin: 0;"><a class="eb-btn eb-btn-secondary eb-btn-sm" href="{{ route('events.ticketing', $event->id) }}">Open ticketing</a></p>
+        <p class="eb-m-0"><a class="eb-btn eb-btn-secondary eb-btn-sm" href="{{ route('events.ticketing', $event->id) }}">Open ticketing</a></p>
     </section>
 
     @php $pendingApps = \App\Models\VendorApplication::where('event_id', $event->id)->where('status', 'pending')->count(); $sponsorCount = \App\Models\EventSponsor::where('event_id', $event->id)->count(); @endphp
-    <section class="eb-panel card" style="margin: 0;" id="event-partners" aria-labelledby="event-partners-heading">
+    <section class="eb-panel card eb-m-0" id="event-partners" aria-labelledby="event-partners-heading">
         <div class="eb-card-header card-header"><div>
             <h2 id="event-partners-heading" class="eb-card-title card-title">Vendors & sponsors</h2>
             <p class="eb-card-subtitle card-subtitle">Applications {{ $event->vendor_applications_open ? 'open' : 'closed' }} · {{ $pendingApps }} waiting for a decision · {{ $sponsorCount }} {{ \Illuminate\Support\Str::plural('sponsor', $sponsorCount) }}. Invite vendors and exhibitors, sell booths, and credit sponsors.</p>
         </div></div>
-        <p style="margin: 0;"><a class="eb-btn eb-btn-secondary eb-btn-sm" href="{{ route('events.partners', $event->id) }}">Open vendors & sponsors</a></p>
+        <p class="eb-m-0"><a class="eb-btn eb-btn-secondary eb-btn-sm" href="{{ route('events.partners', $event->id) }}">Open vendors & sponsors</a></p>
     </section>
 
-    <section class="eb-panel card" style="margin: 0;" id="menu">
+    <section class="eb-panel card eb-m-0" id="menu">
         <div class="eb-card-header card-header"><div>
             <h2 class="eb-card-title card-title">Menu ({{ $menu->count() }} items)</h2>
             <p class="eb-card-subtitle card-subtitle">Items customers can order with their tickets. Adding and editing menu items is not available on this page yet.</p>
@@ -129,7 +128,7 @@
                 <tr>
                     <td><div class="eb-cluster" style="flex-wrap: nowrap; align-items: flex-start;">
                         @if($photo = $item->responsiveImage())<x-responsive-image :image="$photo" alt="" sizes="40px" class="eb-option-thumb" width="40" height="40" />@endif
-                        <div><div style="font-weight: 600;">{{ $item->name }}</div>@if($item->description)<div class="eb-help-text">{{ \Illuminate\Support\Str::limit($item->description, 90) }}</div>@endif</div>
+                        <div><div class="eb-fw-6">{{ $item->name }}</div>@if($item->description)<div class="eb-help-text">{{ \Illuminate\Support\Str::limit($item->description, 90) }}</div>@endif</div>
                     </div></td>
                     <td>{{ ucfirst((string) $item->category) }}</td>
                     <td class="eb-table-num">{{ $item->price_usd !== null ? '$' . number_format((float) $item->price_usd, 2) : '—' }}</td>
@@ -144,18 +143,18 @@
     @endif
 
     @if($event->status !== 'cancelled')
-        <section class="eb-card card" aria-labelledby="cancel-event-heading" style="border-color: var(--color-danger, #DC2626);">
+        <section class="eb-card card" aria-labelledby="cancel-event-heading" style="border-color: var(--color-danger, var(--color-error));">
             <div class="eb-card-header card-header"><div>
                 <h2 id="cancel-event-heading" class="eb-card-title card-title">Cancel this event</h2>
                 <p class="eb-card-subtitle card-subtitle">Cancelling takes the event out of discovery and stops all ticket and food sales. It cannot be undone: to run it again, create a new event. Existing orders and tickets are kept so you can refund them.</p>
             </div></div>
             <form action="{{ route('events.cancel', $event->id) }}" method="POST"
-                  onsubmit="return confirm('Cancel {{ addslashes($event->title) }}? This cannot be undone.');">
+                  data-confirm="Cancel {{ $event->title }}? This cannot be undone." data-confirm-destructive>
                 @csrf
                 <div class="eb-form-group">
                     <label class="eb-label" for="cancel-reason">Reason (kept in the audit log)</label>
                     <textarea id="cancel-reason" name="reason" class="eb-input" rows="2" minlength="5" maxlength="500" required>{{ old('reason') }}</textarea>
-                    @error('reason')<p class="eb-help-text" style="color: var(--color-danger, #DC2626);">{{ $message }}</p>@enderror
+                    @error('reason')<p class="eb-help-text" style="color: var(--color-danger, var(--color-error));">{{ $message }}</p>@enderror
                 </div>
                 <button type="submit" class="eb-btn eb-btn-destructive eb-btn-sm">Cancel event</button>
             </form>
@@ -163,7 +162,8 @@
     @endif
 
     @if($event->flyer_path)
-        <form id="delete-flyer-form" action="{{ route('events.flyer.remove', $event->id) }}" method="POST" hidden>
+        <form id="delete-flyer-form" action="{{ route('events.flyer.remove', $event->id) }}" method="POST" hidden
+              data-confirm="Remove the flyer? The event shows its default artwork until you upload another.">
             @csrf
             @method('DELETE')
         </form>

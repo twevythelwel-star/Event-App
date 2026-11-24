@@ -12,8 +12,8 @@
     $byArea = $seatMap->groupBy(fn ($row) => $row['area']->id);
 @endphp
 <section aria-labelledby="seats-heading" class="eb-stack eb-seat-picker" style="gap: var(--space-3);" data-seat-picker>
-    <h2 id="seats-heading" class="eb-text-section-title" style="margin: 0;">Choose your seats</h2>
-    <p class="eb-text-supporting" style="margin: 0;">Pick one seat for each ticket of
+    <h2 id="seats-heading" class="eb-text-section-title eb-m-0">Choose your seats</h2>
+    <p class="eb-text-supporting eb-m-0">Pick one seat for each ticket of
         {{ collect($seatedTiers)->map(fn ($id) => $tierNames[$id] ?? null)->filter()->join(', ', ' and ') }}.
         Seats are held for you when you place the order.</p>
     <p class="eb-seat-counts" role="status" aria-live="polite" data-seat-counts></p>
@@ -49,11 +49,11 @@
         <li><span class="eb-seat-swatch is-accessible"></span> Accessible</li>
     </ul>
     {{-- The same seats as lists, for anyone who prefers them to the plan. Both control the same checkboxes. --}}
-    <details class="eb-panel" style="margin: 0;">
+    <details class="eb-panel eb-m-0">
         <summary class="eb-text-label">Choose from a list instead</summary>
         @foreach($byArea as $rows)
             @php $area = $rows->first()['area']; @endphp
-            <fieldset class="eb-fieldset" style="margin-top: var(--space-3);">
+            <fieldset class="eb-fieldset eb-mt-3">
                 <legend class="eb-text-label">{{ $area->label }} · {{ $tierNames[(string) $area->ticket_tier_id] ?? $area->kindLabel() }}</legend>
                 <div class="eb-cluster">
                     @foreach($rows as $row)
@@ -65,7 +65,7 @@
         @endforeach
     </details>
 </section>
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     document.addEventListener('DOMContentLoaded', function () {
         const picker = document.querySelector('[data-seat-picker]');
         if (!picker) return;

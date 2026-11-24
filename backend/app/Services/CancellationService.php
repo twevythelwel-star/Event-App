@@ -7,9 +7,14 @@ use App\Models\CancellationRequest;
 use App\Models\Event;
 use App\Models\HostPaymentPolicy;
 use App\Models\Order;
+use App\Models\Payment;
 use App\Models\SecurityAuditLog;
 use App\Models\User;
+use App\Services\Checkout\StockReturnService;
+use App\Support\AdminAuthorization;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
 class CancellationService
@@ -19,13 +24,15 @@ class CancellationService
         $event = Event::withoutGlobalScopes()->find($order->event_id);
         $policy = HostPaymentPolicy::where('organizer_id', $order->organizer_id)->first();
         $start = $event?->event_date_iso ?: $event?->date_str;
-        if ($start && $event?->start_time) $start .= ' '.$event->start_time;
+        if ($start && $event?->start_time) {
+            $start .= ' '.$event->start_time;
+        }
         $hours = $event?->refund_policy_deadline_hours ?? $policy?->refund_policy_deadline_hours ?? 48;
         $notes = $event?->refund_policy_notes ?: $policy?->refund_policy_notes;
         $deadline = null;
         if ($start) {
             try {
-                $deadline = \Illuminate\Support\Carbon::parse($start, $event?->timezone ?: config('app.timezone'))->subHours((int) $hours);
+                $deadline = Carbon::parse($start, $event?->timezone ?: config('app.timezone'))->subHours((int) $hours);
             } catch (\Throwable) {
                 // If an event date cannot be interpreted, fail closed and don't promise cancellation eligibility.
             }
@@ -34,8 +41,10 @@ class CancellationService
         $hasFood = $order->items()->whereNotNull('menu_item_id')->exists();
         if ($hasFood && $start && $foodHours !== null) {
             try {
-                $foodDeadline = \Illuminate\Support\Carbon::parse($start, $event?->timezone ?: config('app.timezone'))->subHours((int) $foodHours);
-                if ($deadline === null || $foodDeadline->lessThan($deadline)) $deadline = $foodDeadline;
+                $foodDeadline = Carbon::parse($start, $event?->timezone ?: config('app.timezone'))->subHours((int) $foodHours);
+                if ($deadline === null || $foodDeadline->lessThan($deadline)) {
+                    $deadline = $foodDeadline;
+                }
             } catch (\Throwable) {
                 // Keep the existing event-wide cutoff if food deadline data is malformed.
             }
@@ -43,12 +52,12 @@ class CancellationService
         $latest = CancellationRequest::where('order_id', $order->id)->latest('requested_at')->first();
         $pending = CancellationRequest::where('order_id', $order->id)->whereIn('status', ['pending', 'approved'])->exists();
         $outstandingPaid = max(0, (int) $order->amount_paid_minor - (int) $order->refunded_minor);
-        $providerPaid = $outstandingPaid > 0 && \App\Models\Payment::where('order_id', $order->id)->where('status', \App\Models\Payment::SUCCEEDED)->exists();
+        $providerPaid = $outstandingPaid > 0 && Payment::where('order_id', $order->id)->where('status', Payment::SUCCEEDED)->exists();
         $refundMode = $event?->refund_policy_mode ?? $policy?->refund_policy_mode ?? 'manual_full_and_partial';
         $nonRefundableCategory = $event ? self::nonRefundableTicketCategory($event, $order) : null;
         $refundBlocked = $outstandingPaid > 0 && ($providerPaid || $refundMode === 'non_refundable' || $nonRefundableCategory !== null);
-        $eligible = $deadline !== null && !$pending && !$refundBlocked && !in_array($order->status, ['cancelled', 'refunded', 'rejected', 'expired'], true)
-            && (!$deadline || now()->lt($deadline));
+        $eligible = $deadline !== null && ! $pending && ! $refundBlocked && ! in_array($order->status, ['cancelled', 'refunded', 'rejected', 'expired'], true)
+            && (! $deadline || now()->lt($deadline));
 
         return [
             'eligible' => $eligible,
@@ -77,14 +86,19 @@ class CancellationService
     public static function nonRefundableTicketCategory(Event $event, Order $order): ?string
     {
         $excluded = array_values(array_filter((array) ($event->non_refundable_ticket_categories ?? []), 'is_string'));
-        if ($excluded === []) return null;
+        if ($excluded === []) {
+            return null;
+        }
         $tiers = collect((array) ($event->ticket_tiers ?? []))->keyBy(fn ($tier) => (string) ($tier['id'] ?? ''));
         $items = $order->relationLoaded('items') ? $order->items : $order->items()->get();
         foreach ($items->whereNotNull('ticket_tier_id') as $item) {
             $tier = $tiers->get((string) $item->ticket_tier_id);
             $category = is_array($tier) ? (string) ($tier['category'] ?? '') : '';
-            if ($category !== '' && in_array($category, $excluded, true)) return $category;
+            if ($category !== '' && in_array($category, $excluded, true)) {
+                return $category;
+            }
         }
+
         return null;
     }
 
@@ -92,12 +106,16 @@ class CancellationService
     {
         abort_unless((string) $order->user_id === (string) $user->id, 404);
         $status = $this->statusFor($order);
-        if (!$status['eligible']) throw new \InvalidArgumentException('This order is outside its cancellation policy or already has an open request.');
+        if (! $status['eligible']) {
+            throw new \InvalidArgumentException('This order is outside its cancellation policy or already has an open request.');
+        }
 
         return DB::transaction(function () use ($user, $order, $reason) {
             $locked = Order::withoutGlobalScopes()->lockForUpdate()->findOrFail($order->id);
             $state = $this->statusFor($locked);
-            if (!$state['eligible']) throw new \InvalidArgumentException('This order is outside its cancellation policy or already has an open request.');
+            if (! $state['eligible']) {
+                throw new \InvalidArgumentException('This order is outside its cancellation policy or already has an open request.');
+            }
             $request = CancellationRequest::create([
                 'order_id' => $locked->id, 'organizer_id' => $locked->organizer_id, 'requested_by' => $user->id,
                 'status' => 'pending', 'customer_reason' => $reason, 'requested_at' => now(),
@@ -106,28 +124,35 @@ class CancellationService
                 'actor_role' => $user->getActiveRole()->value, 'action' => 'cancellation_requested',
                 'target_entity' => 'orders', 'target_id' => $locked->id, 'ip_address' => request()->ip() ?? '127.0.0.1',
                 'user_agent' => request()->userAgent() ?? 'api', 'details' => 'Cancellation request '.$request->id.' submitted.']);
+
             return $request;
         });
     }
 
     public function review(User $actor, CancellationRequest $cancellation, string $decision, string $reason): CancellationRequest
     {
-        if (!in_array($decision, ['approved', 'rejected'], true)) throw new \InvalidArgumentException('Invalid cancellation decision.');
+        if (! in_array($decision, ['approved', 'rejected'], true)) {
+            throw new \InvalidArgumentException('Invalid cancellation decision.');
+        }
         $order = Order::withoutGlobalScopes()->findOrFail($cancellation->order_id);
         $operations = app(OrderOperationsService::class);
         $canReview = $operations->capabilities($actor, $order)['refund']
             || ($actor->hasRole(AccountType::ADMINISTRATOR)
-                && \App\Support\AdminAuthorization::organizerInScope($actor, $order->organizer_id)
-                && \Illuminate\Support\Facades\Gate::forUser($actor)->allows(\App\Support\AdminAuthorization::PAYMENTS_VIEW));
+                && AdminAuthorization::organizerInScope($actor, $order->organizer_id)
+                && Gate::forUser($actor)->allows(AdminAuthorization::PAYMENTS_VIEW));
         abort_unless($canReview, 403);
 
         return DB::transaction(function () use ($actor, $cancellation, $decision, $reason, $order) {
             $lockedOrder = Order::withoutGlobalScopes()->lockForUpdate()->findOrFail($order->id);
             $locked = CancellationRequest::lockForUpdate()->findOrFail($cancellation->id);
-            if ($locked->status !== 'pending') throw new \InvalidArgumentException('This cancellation request has already been reviewed.');
+            if ($locked->status !== 'pending') {
+                throw new \InvalidArgumentException('This cancellation request has already been reviewed.');
+            }
             if ($decision === 'approved' && $lockedOrder->status === 'paid') {
-                $payment = \App\Models\Payment::where('order_id', $lockedOrder->id)->where('status', \App\Models\Payment::SUCCEEDED)->exists();
-                if ($payment) throw new \InvalidArgumentException('Provider-backed refunds are unavailable until a verified provider refund integration is configured.');
+                $payment = Payment::where('order_id', $lockedOrder->id)->where('status', Payment::SUCCEEDED)->exists();
+                if ($payment) {
+                    throw new \InvalidArgumentException('Provider-backed refunds are unavailable until a verified provider refund integration is configured.');
+                }
             }
             $locked->status = $decision;
             $locked->reviewed_by = $actor->id;
@@ -138,14 +163,15 @@ class CancellationService
             if ($decision === 'approved' && (int) $lockedOrder->amount_paid_minor === 0) {
                 $lockedOrder->status = 'cancelled';
                 $lockedOrder->closed_at = now();
-                $returned = app(\App\Services\Checkout\StockReturnService::class)->returnForRefund($lockedOrder);
+                $returned = app(StockReturnService::class)->returnForRefund($lockedOrder);
                 $stockDetail = " Returned {$returned['tickets']} ticket(s) and {$returned['portions']} portion(s) to stock.";
                 $lockedOrder->save();
             }
             SecurityAuditLog::create(['id' => (string) Str::uuid(), 'user_id' => $actor->id,
                 'actor_role' => $actor->getActiveRole()->value, 'action' => 'cancellation_'.$decision,
                 'target_entity' => 'orders', 'target_id' => $lockedOrder->id, 'ip_address' => request()->ip() ?? '127.0.0.1',
-                'user_agent' => request()->userAgent() ?? 'api', 'details' => "Cancellation request {$locked->id} {$decision}: {$reason}.{$stockDetail}"]); 
+                'user_agent' => request()->userAgent() ?? 'api', 'details' => "Cancellation request {$locked->id} {$decision}: {$reason}.{$stockDetail}"]);
+
             return $locked->fresh();
         });
     }

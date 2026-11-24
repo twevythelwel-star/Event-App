@@ -8,10 +8,12 @@ use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\OrganizerUser;
 use App\Models\User;
+use App\Services\Checkout\TicketTierCatalog;
 use Database\Seeders\DemoAccountsSeeder;
 use Database\Seeders\DemoOrdersSeeder;
 use Database\Seeders\FishFryEventsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -58,7 +60,7 @@ class HostEventsApiTest extends TestCase
 
     public function test_host_edits_event_details(): void
     {
-        $this->actingAs($this->user('host'))->patchJson('/api/v1/host/events/' . self::KINGSTON, [
+        $this->actingAs($this->user('host'))->patchJson('/api/v1/host/events/'.self::KINGSTON, [
             'title' => 'South Florida Jamaican Fish Fry (Extended)',
             'pickup_instructions' => 'Station B, next to the pier steps.',
             'packaging_fee_jmd' => 150,
@@ -95,7 +97,7 @@ class HostEventsApiTest extends TestCase
         ]);
 
         $this->actingAs($this->user('host'))
-            ->patchJson('/api/v1/host/events/' . self::KINGSTON, ['ticket_tiers' => [$tier]])
+            ->patchJson('/api/v1/host/events/'.self::KINGSTON, ['ticket_tiers' => [$tier]])
             ->assertOk()
             ->assertJsonPath('data.ticketTiers.0.category', 'Premium VIP')
             ->assertJsonPath('data.ticketTiers.0.minPerOrder', 2)
@@ -135,7 +137,7 @@ class HostEventsApiTest extends TestCase
     public function test_host_schedule_round_trips_overnight_and_multi_day_times_in_event_timezone(): void
     {
         $host = $this->user('host');
-        $url = '/api/v1/host/events/' . self::KINGSTON;
+        $url = '/api/v1/host/events/'.self::KINGSTON;
         $schedule = [
             'event_date_iso' => '2027-01-15',
             'start_time' => '22:30',
@@ -163,17 +165,17 @@ class HostEventsApiTest extends TestCase
         $this->assertSame('2027-01-16 03:30:00', $event->starts_at->utc()->format('Y-m-d H:i:s'));
         $this->assertSame('2027-01-16 07:00:00', $event->ends_at->utc()->format('Y-m-d H:i:s'));
         $this->assertSame('2027-01-11 14:00:00', $event->early_bird_starts_at->utc()->format('Y-m-d H:i:s'));
-        $this->assertFalse(\App\Services\Checkout\TicketTierCatalog::isEarlyBird(
+        $this->assertFalse(TicketTierCatalog::isEarlyBird(
             $event,
-            \Illuminate\Support\Carbon::parse('2027-01-11 13:59:00', 'UTC')->timestamp
+            Carbon::parse('2027-01-11 13:59:00', 'UTC')->timestamp
         ));
-        $this->assertTrue(\App\Services\Checkout\TicketTierCatalog::isEarlyBird(
+        $this->assertTrue(TicketTierCatalog::isEarlyBird(
             $event,
-            \Illuminate\Support\Carbon::parse('2027-01-11 14:00:00', 'UTC')->timestamp
+            Carbon::parse('2027-01-11 14:00:00', 'UTC')->timestamp
         ));
-        $this->assertFalse(\App\Services\Checkout\TicketTierCatalog::isEarlyBird(
+        $this->assertFalse(TicketTierCatalog::isEarlyBird(
             $event,
-            \Illuminate\Support\Carbon::parse('2027-01-12 23:00:00', 'UTC')->timestamp
+            Carbon::parse('2027-01-12 23:00:00', 'UTC')->timestamp
         ));
 
         $this->actingAs($host)->patchJson($url, ['end_date_iso' => '2027-01-18'])
@@ -189,7 +191,7 @@ class HostEventsApiTest extends TestCase
     public function test_host_schedule_rejects_an_invalid_ticket_and_early_bird_window(): void
     {
         $this->actingAs($this->user('host'))
-            ->patchJson('/api/v1/host/events/' . self::KINGSTON, [
+            ->patchJson('/api/v1/host/events/'.self::KINGSTON, [
                 'event_date_iso' => '2027-01-15',
                 'start_time' => '18:00',
                 'end_time' => '22:00',
@@ -225,14 +227,14 @@ class HostEventsApiTest extends TestCase
         $token = $lookup->json('results.0.token');
         $this->assertNotEmpty($token);
 
-        $url = '/api/v1/host/events/' . self::KINGSTON;
+        $url = '/api/v1/host/events/'.self::KINGSTON;
         $this->actingAs($host)->patchJson($url, ['location_token' => $token])
             ->assertOk()
             ->assertJsonPath('data.locationVerified', true)
             ->assertJsonPath('data.latitude', 25.987654)
             ->assertJsonPath('data.longitude', -80.123456);
 
-        $this->actingAs($host)->patchJson($url, ['location_token' => $token . 'tampered'])->assertStatus(422);
+        $this->actingAs($host)->patchJson($url, ['location_token' => $token.'tampered'])->assertStatus(422);
         $this->actingAs($host)->patchJson($url, ['clear_location_pin' => true])
             ->assertOk()
             ->assertJsonPath('data.locationVerified', false)
@@ -244,7 +246,7 @@ class HostEventsApiTest extends TestCase
     {
         config(['events.market.allowed_countries' => ['US', 'CA']]);
 
-        $this->actingAs($this->user('host'))->patchJson('/api/v1/host/events/' . self::KINGSTON, [
+        $this->actingAs($this->user('host'))->patchJson('/api/v1/host/events/'.self::KINGSTON, [
             'country_code' => 'CA',
             'street_address' => '10 King Street',
             'city' => 'Toronto',
@@ -258,8 +260,8 @@ class HostEventsApiTest extends TestCase
         $verifier = User::create(['name' => 'Treasurer', 'email' => 'treasurer@example.test', 'password' => bcrypt('x'), 'status' => 'active']);
         OrganizerUser::create(['organizer_id' => 'org-kingston-youth', 'user_id' => $verifier->id, 'role' => 'payment_verifier']);
 
-        $this->actingAs($verifier)->patchJson('/api/v1/host/events/' . self::KINGSTON, ['title' => 'Hijacked'])->assertNotFound();
-        $this->actingAs($this->user('staff'))->postJson('/api/v1/host/events/' . self::KINGSTON . '/menu', $this->newItem())->assertNotFound();
+        $this->actingAs($verifier)->patchJson('/api/v1/host/events/'.self::KINGSTON, ['title' => 'Hijacked'])->assertNotFound();
+        $this->actingAs($this->user('staff'))->postJson('/api/v1/host/events/'.self::KINGSTON.'/menu', $this->newItem())->assertNotFound();
 
         $otherEvent = Event::withoutGlobalScopes()->where('organizer_id', 'org-hellshire-fishers')->firstOrFail();
         $this->actingAs($this->user('host'))->patchJson("/api/v1/host/events/{$otherEvent->id}", ['title' => 'Hijacked'])->assertNotFound();
@@ -271,7 +273,7 @@ class HostEventsApiTest extends TestCase
     public function test_publish_lifecycle_and_rules(): void
     {
         $host = $this->user('host');
-        $url = '/api/v1/host/events/' . self::KINGSTON . '/status';
+        $url = '/api/v1/host/events/'.self::KINGSTON.'/status';
 
         $this->actingAs($host)->postJson($url, ['status' => 'unpublished'])
             ->assertOk()
@@ -282,11 +284,11 @@ class HostEventsApiTest extends TestCase
         $this->assertFalse(collect($this->getJson('/api/v1/events')->json('data'))->contains('id', self::KINGSTON));
         $this->actingAs($host)->getJson('/api/v1/host/events')->assertJsonPath('data.0.status', 'unpublished');
 
-        $this->actingAs($host)->patchJson('/api/v1/host/events/' . self::KINGSTON, ['is_ordering_open' => true])->assertStatus(422);
+        $this->actingAs($host)->patchJson('/api/v1/host/events/'.self::KINGSTON, ['is_ordering_open' => true])->assertStatus(422);
 
         // Publishing again needs this event's own Event Compliance acknowledgement (the seeded event has none).
         $this->actingAs($host)->postJson($url, ['status' => 'published'])->assertStatus(422);
-        $this->actingAs($host)->patchJson('/api/v1/host/events/' . self::KINGSTON, $this->eventComplianceFields() + $this->eventArrangementFields(true))->assertOk();
+        $this->actingAs($host)->patchJson('/api/v1/host/events/'.self::KINGSTON, $this->eventComplianceFields() + $this->eventArrangementFields(true))->assertOk();
 
         $this->actingAs($host)->postJson($url, ['status' => 'published'])
             ->assertOk()
@@ -303,14 +305,14 @@ class HostEventsApiTest extends TestCase
         // Nothing to sell at all: no menu and no ticket tiers.
         Event::withoutGlobalScopes()->whereKey(self::KINGSTON)->update(['status' => 'draft', 'ticket_tiers' => null]);
 
-        $this->actingAs($host)->postJson('/api/v1/host/events/' . self::KINGSTON . '/status', ['status' => 'published'])
+        $this->actingAs($host)->postJson('/api/v1/host/events/'.self::KINGSTON.'/status', ['status' => 'published'])
             ->assertStatus(422);
     }
 
     public function test_host_manages_menu_items_and_prices(): void
     {
         $host = $this->user('host');
-        $base = '/api/v1/host/events/' . self::KINGSTON . '/menu';
+        $base = '/api/v1/host/events/'.self::KINGSTON.'/menu';
         $before = MenuItem::withoutGlobalScopes()->where('event_id', self::KINGSTON)->count();
 
         $menu = $this->actingAs($host)->postJson($base, $this->newItem())->assertCreated()->json('data.menu');
@@ -331,7 +333,7 @@ class HostEventsApiTest extends TestCase
     public function test_menu_validation_rules(): void
     {
         $host = $this->user('host');
-        $base = '/api/v1/host/events/' . self::KINGSTON . '/menu';
+        $base = '/api/v1/host/events/'.self::KINGSTON.'/menu';
 
         $this->actingAs($host)->postJson($base, $this->newItem(['price_jmd' => -5]))->assertStatus(422);
         $this->actingAs($host)->postJson($base, $this->newItem(['pricing_type' => 'customizable']))->assertStatus(422);
@@ -352,7 +354,7 @@ class HostEventsApiTest extends TestCase
 
     public function test_food_service_configuration_is_saved_and_returned_for_attendees(): void
     {
-        $response = $this->actingAs($this->user('host'))->patchJson('/api/v1/host/events/' . self::KINGSTON, [
+        $response = $this->actingAs($this->user('host'))->patchJson('/api/v1/host/events/'.self::KINGSTON, [
             'food_ordering_mode' => 'event_day',
             'food_fulfillment' => 'pickup_and_delivery',
             'food_delivery_instructions' => 'Delivery to tables in the main pavilion.',
@@ -382,7 +384,7 @@ class HostEventsApiTest extends TestCase
     public function test_host_can_create_a_package_from_existing_items_and_menu_metadata_persists(): void
     {
         $host = $this->user('host');
-        $base = '/api/v1/host/events/' . self::KINGSTON . '/menu';
+        $base = '/api/v1/host/events/'.self::KINGSTON.'/menu';
         $included = MenuItem::withoutGlobalScopes()
             ->where('event_id', self::KINGSTON)
             ->where('item_type', 'item')
@@ -438,7 +440,7 @@ class HostEventsApiTest extends TestCase
     public function test_menu_availability_datetimes_are_stored_in_utc_from_the_event_timezone(): void
     {
         $this->actingAs($this->user('host'))
-            ->postJson('/api/v1/host/events/' . self::KINGSTON . '/menu', $this->newItem([
+            ->postJson('/api/v1/host/events/'.self::KINGSTON.'/menu', $this->newItem([
                 'available_from' => '2026-11-20T12:30',
                 'available_until' => '2026-11-20T14:00',
             ]))
@@ -459,7 +461,7 @@ class HostEventsApiTest extends TestCase
         $order = Order::withoutGlobalScopes()->where('event_id', self::KINGSTON)->with('items')->firstOrFail();
         $item = $order->items->first();
 
-        $this->actingAs($host)->deleteJson('/api/v1/host/events/' . self::KINGSTON . "/menu/{$item->menu_item_id}")->assertOk();
+        $this->actingAs($host)->deleteJson('/api/v1/host/events/'.self::KINGSTON."/menu/{$item->menu_item_id}")->assertOk();
 
         $this->assertSame($item->name, $order->fresh('items')->items->first()->name);
     }

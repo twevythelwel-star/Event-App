@@ -58,12 +58,12 @@ final class TicketLifecycle
         if ($event->starts_at) {
             return $event->starts_at->copy()->addHours(self::ASSUMED_LENGTH_HOURS + self::GRACE_AFTER_END_HOURS)->addSecond();
         }
-        $date = substr((string) ($event->event_date_iso ?? ""), 0, 10);
-        if ($date === "") {
+        $date = substr((string) ($event->event_date_iso ?? ''), 0, 10);
+        if ($date === '') {
             return null;
         }
 
-        return Carbon::parse($date, $event->timezone ?: "America/New_York")->addDay()->setTime(6, 0);
+        return Carbon::parse($date, $event->timezone ?: 'America/New_York')->addDay()->setTime(6, 0);
     }
 
     public static function stateOf(Order $order): string

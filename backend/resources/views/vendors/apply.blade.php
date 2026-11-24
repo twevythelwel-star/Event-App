@@ -7,9 +7,9 @@
 @php $fmt = fn (int $minor) => \App\Support\Money::formatMinor($minor, $currency); @endphp
 <div class="eb-stack" style="gap: var(--space-5); max-width: 760px;">
     <div>
-        <p class="eb-text-supporting" style="margin: 0;"><a href="{{ route('events.show', $event->id) }}">← {{ $event->title }}</a></p>
-        <h1 class="eb-text-page-title" style="margin: 0;">Take part as a vendor, exhibitor or sponsor</h1>
-        <p class="eb-text-supporting" style="margin: 0;">Apply to {{ $event->organizer_name ?: 'the host' }}. They review every application and reply here, under <a href="{{ route('vendors.mine') }}">My vendor applications</a>.</p>
+        <p class="eb-text-supporting eb-m-0"><a href="{{ route('events.show', $event->id) }}">← {{ $event->title }}</a></p>
+        <h1 class="eb-text-page-title eb-m-0">Take part as a vendor, exhibitor or sponsor</h1>
+        <p class="eb-text-supporting eb-m-0">Apply to {{ $event->organizer_name ?: 'the host' }}. They review every application and reply here, under <a href="{{ route('vendors.mine') }}">My vendor applications</a>.</p>
     </div>
 
     @if($existing)
@@ -18,7 +18,7 @@
         <x-alert type="warning" title="Not taking applications">{{ $state['reason'] }}</x-alert>
     @else
         @if($offers->isNotEmpty())
-            <section class="eb-panel" style="margin: 0;" aria-labelledby="booths-heading">
+            <section class="eb-panel eb-m-0" aria-labelledby="booths-heading">
                 <h2 id="booths-heading" class="eb-text-card-title" style="margin: 0 0 var(--space-2);">Booths</h2>
                 <ul class="eb-stack" style="gap: var(--space-2); margin: 0; padding-left: 1.1rem;">
                     @foreach($offers as $offer)
@@ -50,7 +50,7 @@
             <x-form-field name="needs" id="v-needs" type="textarea" label="What you need (optional)" :value="old('needs')" placeholder="e.g. power, water, a table, space for a grill" />
             <label class="eb-choice-label"><input type="checkbox" class="eb-checkbox" name="show_publicly" value="1" @checked(old('show_publicly', true))><span>If approved, list my business on the event page</span></label>
             @if($event->vendor_terms)
-                <details class="eb-panel" style="margin: 0;"><summary class="eb-text-label">Vendor terms</summary><p style="white-space: pre-line; margin: var(--space-2) 0 0;">{{ $event->vendor_terms }}</p></details>
+                <details class="eb-panel eb-m-0"><summary class="eb-text-label">Vendor terms</summary><p style="white-space: pre-line; margin: var(--space-2) 0 0;">{{ $event->vendor_terms }}</p></details>
                 <label class="eb-choice-label"><input type="checkbox" class="eb-checkbox" name="agree" value="1" required><span>I agree to the vendor terms</span></label>
                 @error('agree')<div class="eb-field-error" role="alert"><span>{{ $message }}</span></div>@enderror
             @endif

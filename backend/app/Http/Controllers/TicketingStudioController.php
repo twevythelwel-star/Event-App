@@ -74,7 +74,7 @@ class TicketingStudioController extends Controller
             'min_tickets' => ['nullable', 'integer', 'min:1'], 'max_uses' => ['nullable', 'integer', 'min:1'], 'max_uses_per_customer' => ['nullable', 'integer', 'min:1'],
             'starts_at' => ['nullable', 'date'], 'ends_at' => ['nullable', 'date'], 'affiliate_id' => ['nullable', 'string', 'max:64'],
         ]);
-        $data['is_active'] = !$request->has('is_active_submitted') || $request->boolean('is_active');
+        $data['is_active'] = ! $request->has('is_active_submitted') || $request->boolean('is_active');
 
         return $this->run($id, 'codes', fn () => $this->ticketing->saveCode($request->user(), $id, $codeId, $data), $codeId ? 'Code saved.' : 'Code created.');
     }
@@ -88,7 +88,7 @@ class TicketingStudioController extends Controller
     {
         $data = $request->validate(['name' => ['required', 'string', 'max:120'], 'code' => ['required', 'string', 'max:40'],
             'email' => ['nullable', 'email', 'max:190'], 'commission_percent' => ['nullable', 'numeric', 'min:0', 'max:50']]);
-        $data['is_active'] = !$request->has('is_active_submitted') || $request->boolean('is_active');
+        $data['is_active'] = ! $request->has('is_active_submitted') || $request->boolean('is_active');
 
         return $this->run($id, 'promoters', fn () => $this->ticketing->saveAffiliate($request->user(), $id, $affiliateId, $data), 'Promoter saved.');
     }
@@ -108,7 +108,7 @@ class TicketingStudioController extends Controller
         $offers = $waitlists->offerFreedTickets($event);
 
         return redirect()->route('events.ticketing', ['id' => $id, 'tab' => 'waitlist'])
-            ->with('status', $offers > 0 ? "{$offers} waitlist " . ($offers === 1 ? 'offer' : 'offers') . ' made.' : 'No tickets are free to offer right now.');
+            ->with('status', $offers > 0 ? "{$offers} waitlist ".($offers === 1 ? 'offer' : 'offers').' made.' : 'No tickets are free to offer right now.');
     }
 
     public function saveSettings(Request $request, string $id): RedirectResponse

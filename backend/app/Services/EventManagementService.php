@@ -5,18 +5,33 @@ namespace App\Services;
 use App\Enums\AccountType;
 use App\Enums\TenantRole;
 use App\Exceptions\SecurityException;
+use App\Models\Country;
+use App\Models\Dish;
 use App\Models\Event;
+use App\Models\EventDish;
+use App\Models\HostEventSetting;
+use App\Models\HostPaymentPolicy;
 use App\Models\MenuItem;
+use App\Models\OrganizerFollow;
 use App\Models\OrganizerUser;
 use App\Models\SecurityAuditLog;
 use App\Models\User;
+use App\Notifications\OrganizerEventPublishedNotification;
+use App\Services\Checkout\TicketTierCatalog;
 use App\Services\Compliance\EventComplianceService;
-use App\Services\LocationAddressNormalizer;
+use App\Services\Compliance\EventPublicationGates;
+use App\Services\EventQr\EventQrService;
+use App\Services\Events\EventDetails;
+use App\Services\Events\EventSchedule;
+use App\Services\Events\MapLocationService;
+use App\Services\Menu\MealPackage;
+use App\Services\Notifications\NotificationService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -32,8 +47,7 @@ class EventManagementService
 
     public function __construct(
         protected MediaStorageService $media
-    ) {
-    }
+    ) {}
 
     /**
      * Organizer ids whose events this user may edit, or null for every organizer (System Administrators).
@@ -59,7 +73,7 @@ class EventManagementService
     public function eventsQuery(User $user): Builder
     {
         $query = Event::withoutGlobalScopes()
-            ->with(['menuItems' => fn($q) => $q->withoutGlobalScopes()->whereNull('deleted_at')->orderBy('sort_order')])
+            ->with(['menuItems' => fn ($q) => $q->withoutGlobalScopes()->whereNull('deleted_at')->orderBy('sort_order')])
             ->orderBy('advance_order_deadline');
 
         $organizers = $this->manageableOrganizerIds($user);
@@ -70,7 +84,7 @@ class EventManagementService
     public function findEvent(User $user, string $eventId): Event
     {
         $event = $this->eventsQuery($user)->whereKey($eventId)->first();
-        if (!$event) {
+        if (! $event) {
             throw (new ModelNotFoundException('Event not found.'))->setModel(Event::class);
         }
 
@@ -80,7 +94,7 @@ class EventManagementService
     /**
      * Create a new event (defaults to draft status unless explicitly published after passing readiness checks).
      *
-     * @param array<string, mixed> $data Validated event fields (snake_case)
+     * @param  array<string, mixed>  $data  Validated event fields (snake_case)
      */
     public function createEvent(User $user, array $data): Event
     {
@@ -91,7 +105,7 @@ class EventManagementService
 
         $requestedOrgId = $data['organizer_id'] ?? null;
         if ($organizers !== null) {
-            if ($requestedOrgId !== null && !$organizers->contains($requestedOrgId)) {
+            if ($requestedOrgId !== null && ! $organizers->contains($requestedOrgId)) {
                 throw new SecurityException('You may only create events for organizers you manage.');
             }
             $organizerId = $requestedOrgId ?: (string) $organizers->first();
@@ -101,7 +115,7 @@ class EventManagementService
 
         // Every new event starts as a draft, which may leave the address unfinished; publishing checks it.
         $data = app(LocationAddressNormalizer::class)->normalize($data + ['event_status' => 'draft']);
-        $data = \App\Services\Events\EventDetails::prepare($data);
+        $data = EventDetails::prepare($data);
         $data['organizer_id'] = $organizerId;
         $this->assertCulturalSelectionValid(null, $data);
         // The Event Compliance declarations: checked here when given, recorded once the event exists. A draft
@@ -111,7 +125,10 @@ class EventManagementService
             app(EventComplianceService::class)->assertComplete($data);
         }
 
-        $timezone = $data['timezone'] ?? config('events.market.default_timezone', 'America/New_York');
+        // Saved host defaults (Settings → Event defaults) pre-fill anything the wizard/form left blank.
+        $defaults = HostEventSetting::where('organizer_id', $organizerId)->first();
+
+        $timezone = $data['timezone'] ?? $defaults?->default_timezone ?? config('events.market.default_timezone', 'America/New_York');
         $this->assertValidTimezone($timezone);
 
         if (isset($data['ticket_tiers']) && is_array($data['ticket_tiers'])) {
@@ -121,23 +138,26 @@ class EventManagementService
         $menuItems = is_array($data['menu_items'] ?? null) ? $data['menu_items'] : [];
         unset($data['menu_items']);
 
-        $deadlineRaw = $data['advance_order_deadline'] ?? now($timezone)->addDays(14)->toIso8601String();
+        $deadlineRaw = $data['advance_order_deadline']
+            ?? (isset($defaults?->default_order_deadline_hours)
+                ? now($timezone)->addHours((int) $defaults->default_order_deadline_hours)->toIso8601String()
+                : now($timezone)->addDays(14)->toIso8601String());
         $deadlineUtc = Carbon::parse($deadlineRaw, $timezone)->utc();
-        $organizerPolicy = \App\Models\HostPaymentPolicy::where('organizer_id', $organizerId)->first();
+        $organizerPolicy = HostPaymentPolicy::where('organizer_id', $organizerId)->first();
 
         $title = trim((string) ($data['title'] ?? 'Untitled Community Event'));
-        $slug = !empty($data['slug'])
+        $slug = ! empty($data['slug'])
             ? $data['slug']
-            : Str::slug($title) . '-' . strtolower(Str::random(6));
+            : Str::slug($title).'-'.strtolower(Str::random(6));
 
         $event = Event::withoutGlobalScopes()->create([
-            'id' => 'evt-' . strtolower(Str::random(10)),
+            'id' => 'evt-'.strtolower(Str::random(10)),
             'organizer_id' => $organizerId,
             'slug' => $slug,
             'title' => $title,
             'tagline' => $data['tagline'] ?? '',
             'category' => $data['category'] ?? 'Community',
-            'photo_subject' => \App\Services\PhotoLibrary::isSubject($data['photo_subject'] ?? null) ? $data['photo_subject'] : null,
+            'photo_subject' => PhotoLibrary::isSubject($data['photo_subject'] ?? null) ? $data['photo_subject'] : null,
             'summary' => $data['summary'] ?? null,
             'event_types' => $data['event_types'] ?? [],
             'event_format' => $data['event_format'] ?? 'in_person',
@@ -149,14 +169,14 @@ class EventManagementService
             'visibility' => $data['visibility'] ?? 'public',
             'virtual_url' => $data['virtual_url'] ?? null,
             'virtual_access_instructions' => $data['virtual_access_instructions'] ?? null,
-            'is_featured' => $user->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN) && (bool) ($data['is_featured'] ?? false),
+            'is_featured' => $user->hasRole(AccountType::SYSTEM_ADMIN) && (bool) ($data['is_featured'] ?? false),
             'date_str' => $data['date_str'] ?? '',
             'event_date_iso' => $data['event_date_iso'] ?? null,
             'time_str' => $data['time_str'] ?? '',
             'start_time' => $data['start_time'] ?? null,
             'end_time' => $data['end_time'] ?? null,
             'timezone' => $timezone,
-            'venue_name' => $data['venue_name'] ?? '',
+            'venue_name' => $data['venue_name'] ?? $defaults?->default_location ?? '',
             'venue_building_name' => $data['venue_building_name'] ?? null,
             'street_address' => $data['street_address'] ?? null,
             'city' => $data['city'] ?? null,
@@ -170,7 +190,7 @@ class EventManagementService
             'coordinates' => $data['coordinates'] ?? '',
             'description' => $data['description'] ?? '',
             'traditions' => $data['traditions'] ?? null,
-            'currency' => $data['currency'] ?? config('events.market.default_currency', 'USD'),
+            'currency' => $data['currency'] ?? $defaults?->default_currency ?? config('events.market.default_currency', 'USD'),
             'organizer_name' => $data['organizer_name'] ?? $user->name,
             'organizer_phone' => $data['organizer_phone'] ?? ($user->phone ?? '+1 (305) 555-0100'),
             'organizer_whatsapp' => $data['organizer_whatsapp'] ?? '',
@@ -178,7 +198,7 @@ class EventManagementService
             'advance_order_deadline' => $deadlineUtc,
             'is_ordering_open' => false,
             'status' => 'draft',
-            'pickup_instructions' => $data['pickup_instructions'] ?? '',
+            'pickup_instructions' => $data['pickup_instructions'] ?? $defaults?->default_pickup_instructions ?? '',
             'packaging_fee_usd' => $data['packaging_fee_usd'] ?? 0,
             'packaging_fee_jmd' => $data['packaging_fee_jmd'] ?? 0,
             'supports_food_ordering' => $data['supports_food_ordering'] ?? true,
@@ -192,7 +212,7 @@ class EventManagementService
             'food_order_modification_deadline_hours' => $data['food_order_modification_deadline_hours'] ?? $organizerPolicy?->food_order_modification_deadline_hours ?? 24,
             'non_refundable_ticket_categories' => $data['non_refundable_ticket_categories'] ?? $organizerPolicy?->non_refundable_ticket_categories ?? [],
             'ticket_tiers' => $data['ticket_tiers'] ?? [],
-            'flyer_alt_text' => $data['flyer_alt_text'] ?? ($title . ' event flyer'),
+            'flyer_alt_text' => $data['flyer_alt_text'] ?? ($title.' event flyer'),
             'flyer_position_x' => $data['flyer_position_x'] ?? 50,
             'flyer_position_y' => $data['flyer_position_y'] ?? 50,
             'is_flyer_public' => false,
@@ -202,23 +222,24 @@ class EventManagementService
             'alcohol_age_verification_required' => (bool) ($data['alcohol_age_verification_required'] ?? false),
             'food_permit_status' => $data['food_permit_status'] ?? null,
             'food_permit_number' => $data['food_permit_number'] ?? null,
-            'alcohol_permit_status' => $data['alcohol_permit_status'] ?? ((!empty($data['serves_alcohol'])) ? null : 'no_alcohol'),
+            'alcohol_permit_status' => $data['alcohol_permit_status'] ?? ((! empty($data['serves_alcohol'])) ? null : 'no_alcohol'),
             'alcohol_permit_number' => $data['alcohol_permit_number'] ?? null,
             // How food and alcohol are provided, and where (the requirements checklist).
-            ...\Illuminate\Support\Arr::only($data, ['food_service_mode', 'alcohol_service_mode', 'uses_licensed_caterer', 'uses_licensed_alcohol_vendor',
+            ...Arr::only($data, ['food_service_mode', 'alcohol_service_mode', 'uses_licensed_caterer', 'uses_licensed_alcohol_vendor',
                 'food_prep_state_code', 'food_prep_county', 'food_prep_city', 'alcohol_service_state_code', 'alcohol_service_county', 'alcohol_service_city']),
             'food_prepared_elsewhere' => (bool) ($data['food_prepared_elsewhere'] ?? false),
             'alcohol_served_elsewhere' => (bool) ($data['alcohol_served_elsewhere'] ?? false),
             'allergen_disclosure_confirmed' => (bool) ($data['allergen_disclosure_confirmed'] ?? false),
             'temperature_and_sanitation_confirmed' => (bool) ($data['temperature_and_sanitation_confirmed'] ?? false),
-            'compliance_verified_at' => (!empty($data['allergen_disclosure_confirmed']) && !empty($data['temperature_and_sanitation_confirmed'])) ? now() : null,
+            'compliance_verified_at' => (! empty($data['allergen_disclosure_confirmed']) && ! empty($data['temperature_and_sanitation_confirmed'])) ? now() : null,
             'compliance_jurisdiction_county' => $data['compliance_jurisdiction_county'] ?? null,
             'compliance_jurisdiction_municipality' => $data['compliance_jurisdiction_municipality'] ?? ($data['city'] ?? null),
             // Timetable, venue details, verified map pin and food plan (prepared by EventDetails).
-            ...\Illuminate\Support\Arr::only($data, ['end_date_iso', 'starts_at', 'ends_at', 'doors_open_time', 'setup_time',
+            ...Arr::only($data, ['end_date_iso', 'starts_at', 'ends_at', 'doors_open_time', 'setup_time',
                 'food_service_start_time', 'food_service_end_time', 'ticket_sales_start_at', 'ticket_sales_end_at', 'early_bird_starts_at', 'early_bird_ends_at',
                 'venue_type', 'venue_instructions', 'parking_information', 'location_source', 'location_place_id', 'location_verified_at',
-                'food_ordering_mode', 'food_fulfillment', 'food_delivery_instructions', 'food_service_fee_minor', 'food_pickup_windows', 'food_max_orders']),
+                'food_ordering_mode', 'food_fulfillment', 'food_delivery_instructions', 'food_service_fee_minor', 'food_pickup_windows', 'food_max_orders',
+                'fundraising_goal_minor', 'fundraising_label']),
         ]);
         $this->syncCulturalCatalog($event, $data);
         if ($acknowledges) {
@@ -228,7 +249,9 @@ class EventManagementService
         // Event creation via the dashboard also supports starter menu items in the same request.
         if ($menuItems !== []) {
             foreach ($menuItems as $index => $item) {
-                if (!is_array($item) || !filled($item['name'] ?? null)) continue;
+                if (! is_array($item) || ! filled($item['name'] ?? null)) {
+                    continue;
+                }
                 $this->createMenuItem($user, $event->id, array_merge($item, [
                     'sort_order' => $item['sort_order'] ?? (int) $index,
                     'pricing_type' => $item['pricing_type'] ?? 'fixed',
@@ -239,13 +262,140 @@ class EventManagementService
         $this->audit($user, 'event_created', 'events', $event->id, "Draft event '{$event->title}' created via Event Wizard.");
 
         // The event's promotional QR identity and artwork; artwork failure never fails event creation.
-        app(\App\Services\EventQr\EventQrService::class)->ensureFor($event);
+        app(EventQrService::class)->ensureFor($event);
 
         return $this->findEvent($user, $event->id);
     }
 
     /**
-     * @param array<string, mixed> $data Validated event fields (snake_case)
+     * Duplicate a managed event into a new draft: same content, ticket inventory,
+     * menu, schedule, performers, stages and gallery. Orders, sales, check-ins and
+     * payout history are never copied — the draft starts clean and unpublished.
+     */
+    public function duplicateEvent(User $user, string $eventId): Event
+    {
+        $source = $this->findEvent($user, $eventId);
+
+        $data = [
+            'organizer_id' => $source->organizer_id,
+            'title' => mb_substr($source->title.' (Copy)', 0, 255),
+            'tagline' => $source->tagline,
+            'category' => $source->category,
+            'photo_subject' => $source->photo_subject,
+            'summary' => $source->summary,
+            'event_types' => $source->event_types,
+            'event_format' => $source->event_format,
+            'expected_attendance' => $source->expected_attendance,
+            'age_restriction' => $source->age_restriction,
+            'dress_code' => $source->dress_code,
+            'accessibility_information' => $source->accessibility_information,
+            'languages' => $source->languages,
+            'visibility' => $source->visibility,
+            'virtual_url' => $source->virtual_url,
+            'virtual_access_instructions' => $source->virtual_access_instructions,
+            'date_str' => $source->date_str,
+            'event_date_iso' => $source->event_date_iso,
+            'time_str' => $source->time_str,
+            'start_time' => $source->start_time,
+            'end_time' => $source->end_time,
+            'timezone' => $source->timezone,
+            'venue_name' => $source->venue_name,
+            'venue_building_name' => $source->venue_building_name,
+            'street_address' => $source->street_address,
+            'city' => $source->city,
+            'state_code' => $source->state_code,
+            'target_market_id' => $source->target_market_id,
+            'zip_code' => $source->zip_code,
+            'country_code' => $source->country_code,
+            'latitude' => $source->latitude,
+            'longitude' => $source->longitude,
+            'venue_address' => $source->venue_address,
+            'coordinates' => $source->coordinates,
+            'description' => $source->description,
+            'currency' => $source->currency,
+            'payment_methods' => $source->payment_methods,
+            'organizer_name' => $source->organizer_name,
+            'organizer_phone' => $source->organizer_phone,
+            'organizer_whatsapp' => $source->organizer_whatsapp,
+            'organizer_email' => $source->organizer_email,
+            'advance_order_deadline' => $source->advance_order_deadline?->toIso8601String(),
+            'pickup_instructions' => $source->pickup_instructions,
+            'packaging_fee_usd' => $source->packaging_fee_usd,
+            'packaging_fee_jmd' => $source->packaging_fee_jmd,
+            'supports_food_ordering' => $source->supports_food_ordering,
+            'ticket_tiers' => $source->ticket_tiers ?? [],
+            'traditions' => $source->traditions,
+            'refund_policy_deadline_hours' => $source->refund_policy_deadline_hours,
+            'refund_policy_notes' => $source->refund_policy_notes,
+            'refund_policy_mode' => $source->refund_policy_mode,
+            'host_cancellation_policy' => $source->host_cancellation_policy,
+            'postponement_policy' => $source->postponement_policy,
+            'weather_cancellation_policy' => $source->weather_cancellation_policy,
+            'food_order_cancellation_deadline_hours' => $source->food_order_cancellation_deadline_hours,
+            'food_order_modification_deadline_hours' => $source->food_order_modification_deadline_hours,
+            'non_refundable_ticket_categories' => $source->non_refundable_ticket_categories,
+            'serves_alcohol' => $source->serves_alcohol,
+            'alcohol_age_verification_required' => $source->alcohol_age_verification_required,
+            'food_permit_status' => $source->food_permit_status,
+            'food_permit_number' => $source->food_permit_number,
+            'alcohol_permit_status' => $source->alcohol_permit_status,
+            'alcohol_permit_number' => $source->alcohol_permit_number,
+            'food_prepared_elsewhere' => $source->food_prepared_elsewhere,
+            'alcohol_served_elsewhere' => $source->alcohol_served_elsewhere,
+            'allergen_disclosure_confirmed' => $source->allergen_disclosure_confirmed,
+            'temperature_and_sanitation_confirmed' => $source->temperature_and_sanitation_confirmed,
+            'compliance_jurisdiction_county' => $source->compliance_jurisdiction_county,
+            'compliance_jurisdiction_municipality' => $source->compliance_jurisdiction_municipality,
+        ];
+
+        // Timetable, venue details, verified map pin and food-plan fields — the same keys
+        // createEvent reads through EventDetails::prepare. Read via the model so JSON casts apply.
+        foreach ([
+            'end_date_iso', 'starts_at', 'ends_at', 'doors_open_time', 'setup_time',
+            'food_service_start_time', 'food_service_end_time', 'ticket_sales_start_at', 'ticket_sales_end_at',
+            'early_bird_starts_at', 'early_bird_ends_at', 'venue_type', 'venue_instructions',
+            'parking_information', 'location_source', 'location_place_id', 'location_verified_at',
+            'food_ordering_mode', 'food_fulfillment', 'food_delivery_instructions', 'food_service_fee_minor',
+            'food_pickup_windows', 'food_max_orders', 'food_service_mode', 'alcohol_service_mode',
+            'fundraising_goal_minor', 'fundraising_label',
+            'uses_licensed_caterer', 'uses_licensed_alcohol_vendor', 'food_prep_state_code',
+            'food_prep_county', 'food_prep_city', 'alcohol_service_state_code', 'alcohol_service_county',
+            'alcohol_service_city',
+        ] as $key) {
+            $data[$key] = $source->{$key};
+        }
+
+        $copy = $this->createEvent($user, $data);
+
+        // Flyer artwork points at the same stored files; keep the source's moderation state.
+        if ($source->flyer_path) {
+            $copy->forceFill([
+                'flyer_path' => $source->flyer_path,
+                'flyer_thumbnail_path' => $source->flyer_thumbnail_path,
+                'flyer_variants' => $source->flyer_variants,
+                'flyer_mime_type' => $source->flyer_mime_type,
+                'flyer_size_bytes' => $source->flyer_size_bytes,
+                'flyer_width' => $source->flyer_width,
+                'flyer_height' => $source->flyer_height,
+                'flyer_moderation_status' => $source->flyer_moderation_status,
+            ])->save();
+        }
+
+        // Child collections that define the event's offering — never orders or tickets.
+        foreach (['menuItems', 'activities', 'stages', 'performers', 'mediaItems'] as $relation) {
+            foreach ($source->{$relation} as $child) {
+                $copy->{$relation}()->save($child->replicate());
+            }
+        }
+
+        $this->audit($user, 'event_duplicated', 'events', $copy->id,
+            "Event '{$source->title}' duplicated as draft '{$copy->title}'.");
+
+        return $this->findEvent($user, $copy->id);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data  Validated event fields (snake_case)
      */
     public function updateEvent(User $user, string $eventId, array $data): Event
     {
@@ -282,7 +432,9 @@ class EventManagementService
 
         if ($menuItems !== []) {
             foreach ($menuItems as $index => $item) {
-                if (!is_array($item) || !filled($item['name'] ?? null)) continue;
+                if (! is_array($item) || ! filled($item['name'] ?? null)) {
+                    continue;
+                }
                 $this->createMenuItem($user, $eventId, array_merge($item, ['sort_order' => $item['sort_order'] ?? (int) $index, 'pricing_type' => $item['pricing_type'] ?? 'fixed']));
             }
         }
@@ -298,15 +450,15 @@ class EventManagementService
         }
 
         // The timetable, map pin and food plan, checked together with what the event already has.
-        $data = \App\Services\Events\EventDetails::prepare($data, $event);
+        $data = EventDetails::prepare($data, $event);
 
-        $before = $event->only(\App\Services\Notifications\NotificationService::EVENT_NOTICE_FIELDS);
+        $before = $event->only(NotificationService::EVENT_NOTICE_FIELDS);
         // A material change to the jurisdiction, food or alcohol arrangements needs the declarations again.
         $compliance = app(EventComplianceService::class);
         $reacknowledges = $compliance->checkUpdate($event, $data);
         $ackContext = $compliance->materialChanges($event, $data) !== [] ? 'event_material_change_reacknowledgement' : 'event_editing';
         $event->fill($data);
-        if ($event->allergen_disclosure_confirmed && $event->temperature_and_sanitation_confirmed && !$event->compliance_verified_at) {
+        if ($event->allergen_disclosure_confirmed && $event->temperature_and_sanitation_confirmed && ! $event->compliance_verified_at) {
             $event->compliance_verified_at = now();
         }
         $event->save();
@@ -314,8 +466,8 @@ class EventManagementService
         if ($reacknowledges) {
             $compliance->record($user, $event, $data, $ackContext);
         }
-        \App\Services\Notifications\NotificationService::afterEventSaved($event, $before);
-        $this->audit($user, 'event_updated', 'events', $event->id, "Event '{$event->title}' updated: " . implode(', ', array_keys($data)) . '.');
+        NotificationService::afterEventSaved($event, $before);
+        $this->audit($user, 'event_updated', 'events', $event->id, "Event '{$event->title}' updated: ".implode(', ', array_keys($data)).'.');
 
         return $this->findEvent($user, $eventId);
     }
@@ -330,12 +482,12 @@ class EventManagementService
         }
         if (array_key_exists('dish_ids', $data)) {
             $selectedDishIds = $data['dish_ids'] ?? [];
-            \App\Models\EventDish::where('event_id', $event->id)
+            EventDish::where('event_id', $event->id)
                 ->whereNotNull('dish_id')
                 ->whereNotIn('dish_id', $selectedDishIds ?: [''])
                 ->delete();
             foreach ($selectedDishIds as $dishId) {
-                \App\Models\EventDish::updateOrCreate(
+                EventDish::updateOrCreate(
                     ['event_id' => $event->id, 'dish_id' => $dishId],
                     ['custom_name' => null, 'alternative_spellings' => [], 'is_fusion' => false, 'dietary_type' => 'any']
                 );
@@ -361,7 +513,7 @@ class EventManagementService
         $countryIds = array_values($data['country_ids'] ?? $event?->countries()->pluck('countries.id')->all() ?? []);
         $categoryIds = array_values($data['cultural_category_ids'] ?? $event?->culturalCategories()->pluck('cultural_categories.id')->all() ?? []);
         if ($countryIds !== [] && $categoryIds !== []) {
-            $matchingCountries = \App\Models\Country::query()
+            $matchingCountries = Country::query()
                 ->whereIn('countries.id', $countryIds)
                 ->join('cultural_region_countries', 'cultural_region_countries.country_id', '=', 'countries.id')
                 ->join('cultural_regions', 'cultural_regions.id', '=', 'cultural_region_countries.cultural_region_id')
@@ -373,12 +525,12 @@ class EventManagementService
             }
         }
         foreach ($data['custom_dishes'] ?? [] as $dish) {
-            if (!in_array($dish['country_id'], $countryIds, true)) {
+            if (! in_array($dish['country_id'], $countryIds, true)) {
                 throw new \InvalidArgumentException('Custom dishes must belong to a country selected for this event.');
             }
         }
         if (array_key_exists('dish_ids', $data)) {
-            $dishCountries = \App\Models\Dish::query()
+            $dishCountries = Dish::query()
                 ->whereIn('dishes.id', $data['dish_ids'] ?? [])
                 ->join('cuisines', 'cuisines.id', '=', 'dishes.cuisine_id')
                 ->pluck('cuisines.country_id');
@@ -392,7 +544,7 @@ class EventManagementService
     {
         $event = $this->findEvent($user, $eventId);
 
-        if (!in_array($status, self::STATUSES, true)) {
+        if (! in_array($status, self::STATUSES, true)) {
             throw new \InvalidArgumentException("Unsupported event status '{$status}'.");
         }
         if ($event->status === 'cancelled' && $status !== 'cancelled') {
@@ -403,9 +555,9 @@ class EventManagementService
             // The full readiness check: nothing goes on sale while something critical is missing.
             $blocking = array_values(array_filter($this->publicationReadiness($event, $user), fn ($check) => $check['critical']));
             if ($blocking !== []) {
-                throw new \InvalidArgumentException('Cannot publish yet: ' . implode(' ', array_column($blocking, 'message')));
+                throw new \InvalidArgumentException('Cannot publish yet: '.implode(' ', array_column($blocking, 'message')));
             }
-            if (is_array($event->ticket_tiers) && !empty($event->ticket_tiers)) {
+            if (is_array($event->ticket_tiers) && ! empty($event->ticket_tiers)) {
                 $this->assertTicketTiersValid($event->ticket_tiers, (string) ($event->currency ?: config('events.market.default_currency', 'USD')));
             }
         }
@@ -418,7 +570,30 @@ class EventManagementService
 
         $this->audit($user, 'event_status_changed', 'events', $event->id, "Event '{$event->title}' status {$previous} -> {$status}.");
 
+        // Tell followers a new event is on sale. Queued + preference-gated; never blocks publishing.
+        if ($status === 'published' && $previous !== 'published') {
+            $this->notifyFollowersOfPublish($event);
+        }
+
         return $this->findEvent($user, $eventId);
+    }
+
+    /** Email organizer followers that a new event is live. Chunked; each user's marketing preference applies. */
+    private function notifyFollowersOfPublish(Event $event): void
+    {
+        try {
+            OrganizerFollow::where('organizer_id', $event->organizer_id)
+                ->with('user:id,email,name')
+                ->chunkById(100, function ($follows) use ($event) {
+                    foreach ($follows as $follow) {
+                        if ($follow->user) {
+                            $follow->user->notify(new OrganizerEventPublishedNotification($event));
+                        }
+                    }
+                });
+        } catch (\Throwable) {
+            // Notification delivery must never fail a status change.
+        }
     }
 
     /** The event form's sections, for linking a readiness problem to where it is fixed. */
@@ -457,7 +632,7 @@ class EventManagementService
         } elseif (substr((string) $event->event_date_iso, 0, 10) < now($event->timezone ?: 'UTC')->toDateString() && $blank($event->end_date_iso)) {
             $add('location', 'The event date has passed. Choose a future date.');
         }
-        if (!preg_match(\App\Services\Events\EventSchedule::TIME, (string) $event->start_time) && $blank($event->time_str)) {
+        if (! preg_match(EventSchedule::TIME, (string) $event->start_time) && $blank($event->time_str)) {
             $add('location', 'Set the start time.');
         }
         if ($blank($event->end_time)) {
@@ -475,9 +650,9 @@ class EventManagementService
             }
             $usAddress = strtoupper((string) ($event->country_code ?: 'US')) === 'US';
             if ($blank($event->street_address) || $blank($event->city) || $blank($event->zip_code) || ($usAddress && $blank($event->state_code))) {
-                $add('location', 'Complete the venue address: street, city, ' . ($usAddress ? 'state and ZIP code.' : 'and postal code.'));
+                $add('location', 'Complete the venue address: street, city, '.($usAddress ? 'state and ZIP code.' : 'and postal code.'));
             }
-            if (!$event->location_verified_at && app(\App\Services\Events\MapLocationService::class)->enabled()) {
+            if (! $event->location_verified_at && app(MapLocationService::class)->enabled()) {
                 $add('location', 'Look the address up on the map so guests get a pin and directions.', false);
             }
         }
@@ -499,22 +674,22 @@ class EventManagementService
             fn ($tier) => is_array($tier) && ($tier['is_active'] ?? $tier['isActive'] ?? true) !== false));
         $hasFood = $event->supports_food_ordering !== false
             && MenuItem::withoutGlobalScopes()->where('event_id', $event->id)->where('is_active', true)->whereNull('deleted_at')->exists();
-        if ($tiers === [] && !$hasFood) {
+        if ($tiers === [] && ! $hasFood) {
             $add('tickets', 'Add at least one ticket type (free events need one at $0), or a food menu to sell.');
         }
         foreach ($tiers as $tier) {
             $name = (string) ($tier['name'] ?? 'A ticket type');
-            if (\App\Services\Checkout\TicketTierCatalog::priceMinorFor($tier, $currency) === null) {
+            if (TicketTierCatalog::priceMinorFor($tier, $currency) === null) {
                 $add('tickets', "{$name} has no price.");
             }
-            $available = \App\Services\Checkout\TicketTierCatalog::available($tier);
+            $available = TicketTierCatalog::available($tier);
             if ($available === null) {
                 $add('tickets', "{$name} has no ticket quantity. Set how many are available.");
             } elseif ($available <= 0) {
                 $add('tickets', "{$name} has no tickets left to sell.", false);
             }
         }
-        if ($tiers !== [] && collect($tiers)->every(fn ($tier) => (\App\Services\Checkout\TicketTierCatalog::available($tier) ?? 1) <= 0)) {
+        if ($tiers !== [] && collect($tiers)->every(fn ($tier) => (TicketTierCatalog::available($tier) ?? 1) <= 0)) {
             $add('tickets', 'Every ticket type is sold out or has no tickets. Add tickets before publishing.');
         }
 
@@ -531,7 +706,7 @@ class EventManagementService
             foreach ($active->filter(fn (MenuItem $item) => $item->isPackage()) as $package) {
                 $ids = collect((array) ($package->package_config['components'] ?? []))->pluck('menu_item_id')
                     ->merge(collect((array) ($package->package_config['choice_groups'] ?? []))->flatMap(fn ($g) => array_column((array) ($g['options'] ?? []), 'menu_item_id')));
-                if ($ids->contains(fn ($id) => !$active->contains('id', $id))) {
+                if ($ids->contains(fn ($id) => ! $active->contains('id', $id))) {
                     $add('menu', "The '{$package->name}' package includes an item that is hidden or removed, so it cannot be ordered.");
                 }
             }
@@ -541,14 +716,14 @@ class EventManagementService
         }
 
         // Images
-        if (!$event->flyer_path) {
+        if (! $event->flyer_path) {
             $add('branding', 'Upload a flyer or cover image. Until then the event uses a generated title card.', false);
         }
 
         // Refunds: the event's own policy or the organizer's
         if ($event->refund_policy_deadline_hours === null && $blank($event->refund_policy_notes)) {
-            $policy = \App\Models\HostPaymentPolicy::where('organizer_id', $event->organizer_id)->first();
-            if (!$policy || ($policy->refund_policy_deadline_hours === null && $blank($policy->refund_policy_notes))) {
+            $policy = HostPaymentPolicy::where('organizer_id', $event->organizer_id)->first();
+            if (! $policy || ($policy->refund_policy_deadline_hours === null && $blank($policy->refund_policy_notes))) {
                 $add('policy', 'Set a refund policy: when guests can ask for a refund, and on what terms.');
             }
         }
@@ -557,17 +732,17 @@ class EventManagementService
         // acknowledgements, the event's own acknowledgement, its food and alcohol declarations, and every
         // requirement an administrator's rule makes mandatory for its jurisdiction. A compliance administrator's
         // override of a requirement item shows as a note and no longer blocks.
-        foreach (app(\App\Services\Compliance\EventPublicationGates::class)->check($event, $user) as $gate) {
+        foreach (app(EventPublicationGates::class)->check($event, $user) as $gate) {
             if ($gate['override']) {
-                $add($gate['section'], 'Overridden by ' . ($gate['override']->grantor?->name ?? 'a compliance administrator') . ' until '
-                    . $gate['override']->review_by->format('j M Y') . " ({$gate['override']->reason}): {$gate['message']}", false);
+                $add($gate['section'], 'Overridden by '.($gate['override']->grantor?->name ?? 'a compliance administrator').' until '
+                    .$gate['override']->review_by->format('j M Y')." ({$gate['override']->reason}): {$gate['message']}", false);
             } else {
                 $add($gate['section'], $gate['message']);
             }
         }
 
         // Permission to publish
-        if ($user && !$user->hasRole(AccountType::EVENT_HOST) && !$user->hasRole(AccountType::SYSTEM_ADMIN)) {
+        if ($user && ! $user->hasRole(AccountType::EVENT_HOST) && ! $user->hasRole(AccountType::SYSTEM_ADMIN)) {
             $add('publishing', 'Only an approved event host can publish events.');
         }
         if ($event->status === 'cancelled') {
@@ -578,7 +753,7 @@ class EventManagementService
     }
 
     /**
-     * @param array<string, mixed> $data Validated menu item fields (snake_case)
+     * @param  array<string, mixed>  $data  Validated menu item fields (snake_case)
      */
     public function createMenuItem(User $user, string $eventId, array $data): Event
     {
@@ -594,7 +769,7 @@ class EventManagementService
             'is_active' => $data['is_active'] ?? true,
             'sort_order' => $data['sort_order'] ?? ((int) $event->menuItems->max('sort_order') + 1),
         ]));
-        if (isset($data['id']) && \Illuminate\Support\Str::isUuid((string) $data['id'])) {
+        if (isset($data['id']) && Str::isUuid((string) $data['id'])) {
             $item->id = (string) $data['id'];
         }
         $item->save();
@@ -605,7 +780,7 @@ class EventManagementService
     }
 
     /**
-     * @param array<string, mixed> $data Validated menu item fields (snake_case)
+     * @param  array<string, mixed>  $data  Validated menu item fields (snake_case)
      */
     public function updateMenuItem(User $user, string $eventId, string $itemId, array $data): Event
     {
@@ -634,7 +809,7 @@ class EventManagementService
     /**
      * The host editor submits datetime-local values in the event's timezone; store them canonically in UTC.
      *
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
     private function normalizeMenuAvailability(array $data, ?string $timezone): array
@@ -661,206 +836,13 @@ class EventManagementService
         }
         // A package is built from the event's items; removing one it uses would leave the package unorderable.
         $usedBy = MenuItem::withoutGlobalScopes()->where('event_id', $event->id)->where('item_type', 'package')->whereNull('deleted_at')
-            ->get()->first(fn (MenuItem $package) => str_contains((string) json_encode($package->package_config), '"' . $item->id . '"'));
+            ->get()->first(fn (MenuItem $package) => str_contains((string) json_encode($package->package_config), '"'.$item->id.'"'));
         if ($usedBy && $usedBy->id !== $item->id) {
             throw new \InvalidArgumentException("'{$item->name}' is part of the '{$usedBy->name}' package. Remove it from the package first.");
         }
 
         $item->delete();
         $this->audit($user, 'menu_item_deleted', 'menu_items', $item->id, "Menu item '{$item->name}' removed from '{$event->title}'.");
-
-        return $this->findEvent($user, $eventId);
-    }
-
-    public function uploadFlyer(User $user, string $eventId, UploadedFile $file, ?string $altText = null, int $positionX = 50, int $positionY = 50, ?array $crop = null): Event
-    {
-        $event = $this->findEvent($user, $eventId);
-        $stored = $this->media->storeImage($file, $event->organizer_id, 'flyers');
-        try {
-            // Small, medium and large, in WebP (and AVIF where supported); the original is kept untouched.
-            $variants = $this->media->createVariants($stored['path'], $event->organizer_id, 'flyers', $crop);
-        } catch (\Throwable $e) {
-            $this->media->delete($stored['path']);
-            throw $e;
-        }
-
-        $previous = $event->flyer_path;
-        $previousThumbnail = $event->flyer_thumbnail_path;
-        $previousVariants = $event->flyer_variants;
-
-        $event->fill([
-            'flyer_path' => $stored['path'],
-            'flyer_thumbnail_path' => $variants['medium']['webp'],
-            'flyer_variants' => $variants,
-            // A new upload is reviewed afresh; an administrator who hid the old one does not hide this one.
-            'flyer_moderation_status' => 'approved',
-            'flyer_mime_type' => $stored['mime'],
-            'flyer_size_bytes' => $stored['size'],
-            'flyer_width' => $stored['width'],
-            'flyer_height' => $stored['height'],
-            'flyer_alt_text' => $altText ?: ($event->title . ' event flyer'),
-            'flyer_position_x' => max(0, min(100, $positionX)),
-            'flyer_position_y' => max(0, min(100, $positionY)),
-            'is_flyer_public' => $event->status === 'published',
-        ])->save();
-
-        // Clean up previous files
-        $this->media->delete($previous);
-        $this->media->delete($previousThumbnail);
-        $this->media->deleteVariants($previousVariants);
-
-        $this->audit($user, 'event_flyer_uploaded', 'events', $event->id, "Flyer uploaded for '{$event->title}' ({$stored['width']}x{$stored['height']}, {$stored['size']} bytes).");
-
-        return $this->findEvent($user, $eventId);
-    }
-
-    public function removeFlyer(User $user, string $eventId): Event
-    {
-        $event = $this->findEvent($user, $eventId);
-        $previous = $event->flyer_path;
-        $previousThumbnail = $event->flyer_thumbnail_path;
-        $previousVariants = $event->flyer_variants;
-
-        $event->fill([
-            'flyer_path' => null,
-            'flyer_thumbnail_path' => null,
-            'flyer_variants' => null,
-            'flyer_mime_type' => null,
-            'flyer_size_bytes' => null,
-            'flyer_width' => null,
-            'flyer_height' => null,
-            'is_flyer_public' => false,
-        ])->save();
-        $this->media->delete($previous);
-        $this->media->delete($previousThumbnail);
-        $this->media->deleteVariants($previousVariants);
-
-        $this->audit($user, 'event_flyer_removed', 'events', $event->id, "Flyer removed from '{$event->title}'.");
-
-        return $this->findEvent($user, $eventId);
-    }
-
-    public function uploadEventMedia(
-        User $user,
-        string $eventId,
-        UploadedFile $file,
-        string $mediaType,
-        string $altText,
-        int $positionX = 50,
-        int $positionY = 50,
-        ?array $crop = null
-    ): Event {
-        $event = $this->findEvent($user, $eventId);
-        if (!in_array($mediaType, \App\Models\EventMedia::TYPES, true)) {
-            throw new \InvalidArgumentException('Unsupported event media type.');
-        }
-        if ($event->mediaItems()->where('media_type', $mediaType)->count() >= ($mediaType === 'gallery' ? 12 : 8)) {
-            throw new \InvalidArgumentException('This event has reached its image limit for that category.');
-        }
-        $altText = trim($altText);
-        if (mb_strlen($altText) < 2) {
-            throw new \InvalidArgumentException('Describe the photo for people who cannot see it (alt text).');
-        }
-        $stored = $this->media->storeImage($file, $event->organizer_id, 'event-media');
-        try {
-            $variants = $this->media->createVariants($stored['path'], $event->organizer_id, 'event-media', $crop);
-        } catch (\Throwable $e) {
-            $this->media->delete($stored['path']);
-            throw $e;
-        }
-
-        $media = $event->mediaItems()->create([
-            'media_type' => $mediaType,
-            'original_path' => $stored['path'],
-            // The older single-path columns point at the WebP variants; `variants` holds every size and format.
-            'thumbnail_path' => $variants['medium']['webp'],
-            'small_thumbnail_path' => $variants['small']['webp'],
-            'medium_thumbnail_path' => $variants['medium']['webp'],
-            'large_thumbnail_path' => $variants['large']['webp'],
-            'variants' => $variants,
-            'uploaded_by' => $user->id,
-            'mime_type' => $stored['mime'],
-            'size_bytes' => $stored['size'],
-            'width' => $stored['width'],
-            'height' => $stored['height'],
-            'alt_text' => $altText,
-            'position_x' => max(0, min(100, $positionX)),
-            'position_y' => max(0, min(100, $positionY)),
-            'sort_order' => (int) $event->mediaItems()->where('media_type', $mediaType)->max('sort_order') + 1,
-            'crop_x' => $crop['x'] ?? null,
-            'crop_y' => $crop['y'] ?? null,
-            'crop_width' => $crop['width'] ?? null,
-            'crop_height' => $crop['height'] ?? null,
-        ]);
-        $this->audit($user, 'event_media_uploaded', 'event_media', $media->id, "{$mediaType} image uploaded for '{$event->title}' ({$stored['width']}x{$stored['height']}).");
-
-        return $this->findEvent($user, $eventId);
-    }
-
-    /** Changes a photo's alt text and focal point; the stored files are untouched. */
-    public function updateEventMedia(User $user, string $eventId, string $mediaId, string $altText, int $positionX, int $positionY): Event
-    {
-        $event = $this->findEvent($user, $eventId);
-        $media = $event->mediaItems()->whereKey($mediaId)->firstOrFail();
-        $altText = trim($altText);
-        if (mb_strlen($altText) < 2) {
-            throw new \InvalidArgumentException('Describe the photo for people who cannot see it (alt text).');
-        }
-        $media->fill([
-            'alt_text' => mb_substr($altText, 0, 250),
-            'position_x' => max(0, min(100, $positionX)),
-            'position_y' => max(0, min(100, $positionY)),
-        ])->save();
-        $this->audit($user, 'event_media_updated', 'event_media', $media->id, "Photo details changed on '{$event->title}'.");
-
-        return $this->findEvent($user, $eventId);
-    }
-
-    public function removeEventMedia(User $user, string $eventId, string $mediaId): Event
-    {
-        $event = $this->findEvent($user, $eventId);
-        $media = $event->mediaItems()->whereKey($mediaId)->firstOrFail();
-        $this->media->delete($media->original_path);
-        $this->media->delete($media->thumbnail_path);
-        $this->media->delete($media->small_thumbnail_path);
-        $this->media->delete($media->medium_thumbnail_path);
-        $this->media->delete($media->large_thumbnail_path);
-        $this->media->deleteVariants($media->variants);
-        $media->delete();
-        $this->audit($user, 'event_media_removed', 'event_media', $mediaId, "{$media->media_type} image removed from '{$event->title}'.");
-
-        return $this->findEvent($user, $eventId);
-    }
-
-    public function uploadMenuPhoto(User $user, string $eventId, string $itemId, UploadedFile $file, ?string $altText = null): Event
-    {
-        $event = $this->findEvent($user, $eventId);
-        $item = $this->findMenuItem($event, $itemId);
-        $stored = $this->media->storeImage($file, $event->organizer_id, 'menu');
-        try {
-            $variants = $this->media->createVariants($stored['path'], $event->organizer_id, 'menu');
-        } catch (\Throwable $e) {
-            $this->media->delete($stored['path']);
-            throw $e;
-        }
-        $previous = $item->image_path;
-        $previousVariants = $item->image_variants;
-
-        $item->image_path = $stored['path'];
-        // Version the URL so browsers fetch the new photo instead of a cached one
-        $item->image_url = "/api/v1/media/menu/{$item->id}/photo?v=" . substr(sha1($stored['path']), 0, 10);
-        $item->image_variants = $variants;
-        $item->image_width = min(65535, $stored['width']);
-        $item->image_height = min(65535, $stored['height']);
-        $item->image_moderation_status = 'approved';
-        if ($altText !== null && trim($altText) !== '') {
-            $item->image_alt_text = mb_substr(trim($altText), 0, 250);
-        }
-        $item->save();
-        $this->media->delete($previous);
-        $this->media->deleteVariants($previousVariants);
-
-        $this->audit($user, 'menu_photo_uploaded', 'menu_items', $item->id, "Photo uploaded for '{$item->name}' on '{$event->title}'.");
 
         return $this->findEvent($user, $eventId);
     }
@@ -877,7 +859,7 @@ class EventManagementService
         $ordered = collect($orderedIds)->map(fn ($id) => (string) $id)->filter(fn ($id) => $items->has($id))->unique()->values();
         $ordered = $ordered->merge($items->keys()->diff($ordered))->values();
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($ordered, $items) {
+        DB::transaction(function () use ($ordered, $items) {
             foreach ($ordered as $position => $id) {
                 if ((int) $items[$id]->sort_order !== $position) {
                     $items[$id]->forceFill(['sort_order' => $position])->save();
@@ -885,22 +867,6 @@ class EventManagementService
             }
         });
         $this->audit($user, 'menu_reordered', 'events', $event->id, "Menu order changed on '{$event->title}'.");
-
-        return $this->findEvent($user, $eventId);
-    }
-
-    /** Removes an item's uploaded photo (and the stored file); the card then shows no photo. */
-    public function removeMenuPhoto(User $user, string $eventId, string $itemId): Event
-    {
-        $event = $this->findEvent($user, $eventId);
-        $item = $this->findMenuItem($event, $itemId);
-        $previous = $item->image_path;
-        $previousVariants = $item->image_variants;
-        $item->fill(['image_path' => null, 'image_url' => null, 'image_variants' => null, 'image_width' => null, 'image_height' => null,
-            'image_is_illustrative' => false, 'image_position' => null])->save();
-        $this->media->delete($previous);
-        $this->media->deleteVariants($previousVariants);
-        $this->audit($user, 'menu_photo_removed', 'menu_items', $item->id, "Photo removed from '{$item->name}' on '{$event->title}'.");
 
         return $this->findEvent($user, $eventId);
     }
@@ -916,8 +882,8 @@ class EventManagementService
 
             return $data;
         }
-        $config = \App\Services\Menu\MealPackage::normalizeConfig((array) ($data['package_config'] ?? []), $event);
-        if ($selfId !== null && str_contains((string) json_encode($config), '"' . $selfId . '"')) {
+        $config = MealPackage::normalizeConfig((array) ($data['package_config'] ?? []), $event);
+        if ($selfId !== null && str_contains((string) json_encode($config), '"'.$selfId.'"')) {
             throw new \InvalidArgumentException('A package cannot contain itself.');
         }
         $data['package_config'] = $config;
@@ -930,7 +896,7 @@ class EventManagementService
     private function findMenuItem(Event $event, string $itemId): MenuItem
     {
         $item = MenuItem::withoutGlobalScopes()->where('event_id', $event->id)->whereKey($itemId)->first();
-        if (!$item) {
+        if (! $item) {
             throw (new ModelNotFoundException('Menu item not found.'))->setModel(MenuItem::class);
         }
 
@@ -939,7 +905,7 @@ class EventManagementService
 
     private function assertValidTimezone(string $timezone): void
     {
-        if (!in_array($timezone, timezone_identifiers_list(), true)) {
+        if (! in_array($timezone, timezone_identifiers_list(), true)) {
             throw new \InvalidArgumentException("Invalid IANA timezone '{$timezone}'.");
         }
     }
@@ -947,12 +913,12 @@ class EventManagementService
     /**
      * Validates ticket tiers pricing, stock availability, and sale windows on the server.
      *
-     * @param array<int, array<string, mixed>> $tiers
+     * @param  array<int, array<string, mixed>>  $tiers
      */
     private function assertTicketTiersValid(array $tiers, string $eventCurrency): void
     {
         foreach ($tiers as $idx => $tier) {
-            if (!is_array($tier)) {
+            if (! is_array($tier)) {
                 throw new \InvalidArgumentException("Ticket tier #{$idx} must be an object.");
             }
             $name = trim((string) ($tier['name'] ?? ''));
@@ -980,27 +946,27 @@ class EventManagementService
             if ($admissionCount < 1 || $admissionCount > 100) {
                 throw new \InvalidArgumentException("Ticket tier '{$name}' admissions per ticket must be between 1 and 100.");
             }
-            if (isset($tier['category']) && (!is_string($tier['category']) || strlen($tier['category']) > 40)) {
+            if (isset($tier['category']) && (! is_string($tier['category']) || strlen($tier['category']) > 40)) {
                 throw new \InvalidArgumentException("Ticket tier '{$name}' has an invalid category.");
             }
-            if (isset($tier['visibility']) && !in_array($tier['visibility'], ['public', 'hidden'], true)) {
+            if (isset($tier['visibility']) && ! in_array($tier['visibility'], ['public', 'hidden'], true)) {
                 throw new \InvalidArgumentException("Ticket tier '{$name}' visibility must be public or hidden.");
             }
-            if (isset($tier['designStyle']) && !in_array($tier['designStyle'], ['premium_minimal', 'vip_dark', 'festival_color', 'modern_digital', 'elegant_gold', 'concert_pass'], true)) {
+            if (isset($tier['designStyle']) && ! in_array($tier['designStyle'], ['premium_minimal', 'vip_dark', 'festival_color', 'modern_digital', 'elegant_gold', 'concert_pass'], true)) {
                 throw new \InvalidArgumentException("Ticket tier '{$name}' has an unsupported design style.");
             }
-            if (isset($tier['accentColor']) && !in_array($tier['accentColor'], ['indigo', 'emerald', 'coral', 'cyan', 'violet', 'gold'], true)) {
+            if (isset($tier['accentColor']) && ! in_array($tier['accentColor'], ['indigo', 'emerald', 'coral', 'cyan', 'violet', 'gold'], true)) {
                 throw new \InvalidArgumentException("Ticket tier '{$name}' has an unsupported accent color.");
             }
-            if (isset($tier['backgroundStyle']) && !in_array($tier['backgroundStyle'], ['solid', 'gradient', 'glow'], true)) {
+            if (isset($tier['backgroundStyle']) && ! in_array($tier['backgroundStyle'], ['solid', 'gradient', 'glow'], true)) {
                 throw new \InvalidArgumentException("Ticket tier '{$name}' has an unsupported background style.");
             }
-            if (isset($tier['benefits']) && (!is_array($tier['benefits']) || count($tier['benefits']) > 20)) {
+            if (isset($tier['benefits']) && (! is_array($tier['benefits']) || count($tier['benefits']) > 20)) {
                 throw new \InvalidArgumentException("Ticket tier '{$name}' may have at most 20 benefits.");
             }
             $saleStart = $tier['saleStartIso'] ?? $tier['sale_start_iso'] ?? null;
             $saleEnd = $tier['saleEndIso'] ?? $tier['sale_end_iso'] ?? null;
-            if (!empty($saleStart) && !empty($saleEnd)) {
+            if (! empty($saleStart) && ! empty($saleEnd)) {
                 $startTs = strtotime((string) $saleStart);
                 $endTs = strtotime((string) $saleEnd);
                 if ($startTs === false || $endTs === false || $startTs > $endTs) {
@@ -1013,7 +979,7 @@ class EventManagementService
     /**
      * The checkout has one authoritative currency per event; persist that currency on each tier for display.
      *
-     * @param array<int, mixed> $tiers
+     * @param  array<int, mixed>  $tiers
      * @return array<int, mixed>
      */
     private function setTicketCurrency(array $tiers, string $currency): array
@@ -1031,7 +997,7 @@ class EventManagementService
     /**
      * Customizable items need at least one option group; custom-amount items need a sane min/max range.
      *
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      */
     private function assertMenuItemConsistent(array $data): void
     {
@@ -1043,7 +1009,7 @@ class EventManagementService
 
         if ($type === 'custom_amount') {
             $config = $data['custom_amount_config'] ?? null;
-            if (!is_array($config)) {
+            if (! is_array($config)) {
                 throw new \InvalidArgumentException('Custom-amount items need minimum and maximum amounts.');
             }
             foreach (['USD', 'JMD'] as $currency) {

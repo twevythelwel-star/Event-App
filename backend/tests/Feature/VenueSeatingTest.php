@@ -11,9 +11,9 @@ use App\Models\UserRole;
 use App\Models\VenueArea;
 use App\Models\VenueSeat;
 use App\Services\Events\SeatingService;
-use App\Services\OrderPlacementException;
 use App\Services\OrderPlacementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**
@@ -25,7 +25,9 @@ class VenueSeatingTest extends TestCase
     use RefreshDatabase;
 
     private Event $event;
+
     private User $host;
+
     private User $buyer;
 
     protected function setUp(): void
@@ -62,7 +64,7 @@ class VenueSeatingTest extends TestCase
         ], $extra);
     }
 
-    private function save(array $areas, bool $seats = true): \Illuminate\Testing\TestResponse
+    private function save(array $areas, bool $seats = true): TestResponse
     {
         return $this->actingAs($this->host)->post(route('events.venue-designer.save', $this->event->id), ['areas' => $areas, 'seat_selection_enabled' => $seats ? '1' : '0']);
     }

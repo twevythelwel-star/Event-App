@@ -20,7 +20,7 @@ class LocationAddressNormalizer
     /**
      * Normalize submitted postal fields and compose the display address from validated components.
      *
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
     public function normalize(array $data): array
@@ -28,11 +28,11 @@ class LocationAddressNormalizer
         $data['country_code'] = strtoupper(trim((string) ($data['country_code'] ?? config('events.market.default_country', 'US'))));
         // The market's countries come from configuration. U.S. regions use the curated catalog; other enabled
         // countries can use free-form region and postal values without constraining future location catalogs.
-        if (!in_array($data['country_code'], (array) config('events.market.allowed_countries', ['US']), true)) {
+        if (! in_array($data['country_code'], (array) config('events.market.allowed_countries', ['US']), true)) {
             throw ValidationException::withMessages(['country_code' => 'Choose a country enabled for event locations.']);
         }
         $usesStateCatalog = $data['country_code'] === 'US';
-        if (!empty($data['timezone']) && !in_array($data['timezone'], self::supportedTimezones(), true)) {
+        if (! empty($data['timezone']) && ! in_array($data['timezone'], self::supportedTimezones(), true)) {
             throw ValidationException::withMessages(['timezone' => 'Choose a valid event time zone.']);
         }
 
@@ -45,6 +45,7 @@ class LocationAddressNormalizer
             $data['state_code'] = null;
             $data['zip_code'] = null;
             $data['target_market_id'] = null;
+
             return $data;
         }
 
@@ -60,7 +61,7 @@ class LocationAddressNormalizer
         $stateCode = strtoupper(trim((string) ($data['state_code'] ?? '')));
         if ($usesStateCatalog && $stateCode !== '') {
             $state = UsState::where('code', $stateCode)->where('is_enabled', true)->first();
-            if (!$state) {
+            if (! $state) {
                 throw ValidationException::withMessages(['state_code' => 'Choose an enabled U.S. state or territory.']);
             }
             $data['state_code'] = $stateCode;
@@ -69,12 +70,12 @@ class LocationAddressNormalizer
             if ($stateCode !== '') {
                 $data['state_code'] = trim((string) $data['state_code']);
             }
-            if ($usesStateCatalog && !empty($data['zip_code']) && !preg_match('/^\d{5}(?:-\d{4})?$/', (string) $data['zip_code'])) {
+            if ($usesStateCatalog && ! empty($data['zip_code']) && ! preg_match('/^\d{5}(?:-\d{4})?$/', (string) $data['zip_code'])) {
                 throw ValidationException::withMessages(['zip_code' => 'Enter a valid U.S. ZIP code.']);
             }
         }
 
-        if (empty($data['street_address']) || empty($data['city']) || ($usesStateCatalog && (!$state || empty($data['zip_code'])))) {
+        if (empty($data['street_address']) || empty($data['city']) || ($usesStateCatalog && (! $state || empty($data['zip_code'])))) {
             if (($data['event_status'] ?? null) === 'draft') {
                 return $data;
             }
@@ -88,7 +89,7 @@ class LocationAddressNormalizer
             throw ValidationException::withMessages(['latitude' => 'Provide both coordinates or leave both blank.']);
         }
 
-        if (!empty($data['city']) && $state) {
+        if (! empty($data['city']) && $state) {
             $market = TargetMarket::where('state_code', $stateCode)
                 ->whereRaw('LOWER(city) = ?', [mb_strtolower($data['city'])])
                 ->where('is_enabled', true)
@@ -102,7 +103,7 @@ class LocationAddressNormalizer
             $data['target_market_id'] = null;
         }
 
-        if (!empty($data['street_address']) && !empty($data['city']) && ($state || !$usesStateCatalog)) {
+        if (! empty($data['street_address']) && ! empty($data['city']) && ($state || ! $usesStateCatalog)) {
             $parts = array_filter([
                 $data['street_address'],
                 $data['venue_building_name'] ?? null,

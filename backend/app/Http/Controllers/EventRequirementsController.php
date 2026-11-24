@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\AccountType;
+use App\Events\Compliance\ComplianceActionRecorded;
+use App\Http\Requests\Compliance\SubmitComplianceEvidenceRequest;
 use App\Models\Compliance\ComplianceEventRule;
 use App\Models\Event;
 use App\Models\EventComplianceEvidence;
 use App\Services\Compliance\EventRequirementChecklist;
 use App\Services\EventManagementService;
-use App\Support\AdminAuthorization as Admin;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -28,9 +31,7 @@ class EventRequirementsController extends Controller
 {
     public const DOCUMENT_DISK = 'local';
 
-    public function __construct(private readonly EventRequirementChecklist $checklist, private readonly EventManagementService $events)
-    {
-    }
+    public function __construct(private readonly EventRequirementChecklist $checklist, private readonly EventManagementService $events) {}
 
     /** The checklist for what the form says right now (create and edit pages). */
     public function preview(Request $request): View
@@ -59,7 +60,7 @@ class EventRequirementsController extends Controller
             'alcohol_service_city' => ['nullable', 'string', 'max:120'],
         ]);
         $event = null;
-        if (!empty($input['event_id'])) {
+        if (! empty($input['event_id'])) {
             try {
                 $event = $this->events->findEvent($request->user(), $input['event_id']);
             } catch (\Throwable) {
@@ -84,14 +85,14 @@ class EventRequirementsController extends Controller
         ]);
     }
 
-    public function submit(\App\Http\Requests\Compliance\SubmitComplianceEvidenceRequest $request, string $id): RedirectResponse
+    public function submit(SubmitComplianceEvidenceRequest $request, string $id): RedirectResponse
     {
         $event = $this->events->findEvent($request->user(), $id);
         $data = $request->validated();
         // Only an item on this event's checklist that can take evidence.
         $item = collect($this->checklist->build(EventRequirementChecklist::factsFromEvent($event), $event)['sections'])
             ->pluck('items')->flatten(1)->firstWhere('key', $data['item_key']);
-        if (!$item || !$item['can_submit']) {
+        if (! $item || ! $item['can_submit']) {
             return back()->withErrors(['item_key' => 'That requirement is not on this event\'s checklist.']);
         }
         if ($item['evidence'] && $item['evidence']->status === 'pending_verification') {
@@ -100,34 +101,34 @@ class EventRequirementsController extends Controller
 
         // The file goes to private storage first; if recording the submission fails, the file is removed again.
         $document = $request->file('document');
-        $path = $document?->storeAs('compliance-evidence/' . $event->id, Str::uuid() . '.' . $document->guessExtension(), self::DOCUMENT_DISK);
+        $path = $document?->storeAs('compliance-evidence/'.$event->id, Str::uuid().'.'.$document->guessExtension(), self::DOCUMENT_DISK);
 
         try {
-            $evidence = \Illuminate\Support\Facades\DB::transaction(fn () => EventComplianceEvidence::create([
-            'event_id' => $event->id,
-            'item_key' => $item['key'],
-            'item_title' => $item['title'] . ' · ' . $item['level']['name'],
-            'status' => 'submitted',
-            'reference_number' => $data['reference_number'],
-            'issuing_authority' => $data['issuing_authority'],
-            'expires_on' => $data['expires_on'] ?? null,
-            'note' => $data['note'] ?? null,
-            'document_path' => $path ?: null,
-            'document_name' => $document ? mb_substr($document->getClientOriginalName(), 0, 255) : null,
-            'document_mime' => $document?->getMimeType(),
-            'submitted_by' => $request->user()->id,
-            'submitted_at' => now(),
-        ]));
+            $evidence = DB::transaction(fn () => EventComplianceEvidence::create([
+                'event_id' => $event->id,
+                'item_key' => $item['key'],
+                'item_title' => $item['title'].' · '.$item['level']['name'],
+                'status' => 'submitted',
+                'reference_number' => $data['reference_number'],
+                'issuing_authority' => $data['issuing_authority'],
+                'expires_on' => $data['expires_on'] ?? null,
+                'note' => $data['note'] ?? null,
+                'document_path' => $path ?: null,
+                'document_name' => $document ? mb_substr($document->getClientOriginalName(), 0, 255) : null,
+                'document_mime' => $document?->getMimeType(),
+                'submitted_by' => $request->user()->id,
+                'submitted_at' => now(),
+            ]));
         } catch (\Throwable $e) {
             if ($path) {
                 Storage::disk(self::DOCUMENT_DISK)->delete($path);
             }
             throw $e;
         }
-        \App\Events\Compliance\ComplianceActionRecorded::dispatch('compliance_evidence_submitted', 'event_compliance_evidence', (string) $evidence->id,
-            "{$evidence->item_title} submitted for event {$event->id}" . ($path ? ' with a document' : ''), $request->user(), (string) $event->organizer_id, (string) $event->id);
+        ComplianceActionRecorded::dispatch('compliance_evidence_submitted', 'event_compliance_evidence', (string) $evidence->id,
+            "{$evidence->item_title} submitted for event {$event->id}".($path ? ' with a document' : ''), $request->user(), (string) $event->organizer_id, (string) $event->id);
 
-        return redirect()->to(route('events.requirements', $event->id) . '#item-' . md5($item['key']))
+        return redirect()->to(route('events.requirements', $event->id).'#item-'.md5($item['key']))
             ->with('status', 'Submitted. An EventBite administrator will verify it; until then it shows as Submitted.');
     }
 
@@ -141,7 +142,7 @@ class EventRequirementsController extends Controller
         abort_unless($user && $evidence->document_path, 404);
         abort_unless(Gate::forUser($user)->allows('viewDocument', $evidence), 404);
         abort_unless(Storage::disk(self::DOCUMENT_DISK)->exists($evidence->document_path), 404);
-        \App\Events\Compliance\ComplianceActionRecorded::dispatch('compliance_document_downloaded', 'event_compliance_evidence', (string) $evidence->id,
+        ComplianceActionRecorded::dispatch('compliance_document_downloaded', 'event_compliance_evidence', (string) $evidence->id,
             "Downloaded the document for {$evidence->item_title} (event {$evidence->event_id}).", $user, $evidence->event?->organizer_id, (string) $evidence->event_id);
 
         return Storage::disk(self::DOCUMENT_DISK)->download($evidence->document_path, $evidence->document_name ?: 'document', [
@@ -155,8 +156,8 @@ class EventRequirementsController extends Controller
     public function withdraw(Request $request, EventComplianceEvidence $evidence): RedirectResponse
     {
         Gate::authorize('withdraw', $evidence);
-        \Illuminate\Support\Facades\DB::transaction(fn () => $evidence->delete());
-        \App\Events\Compliance\ComplianceActionRecorded::dispatch('compliance_evidence_withdrawn', 'event_compliance_evidence', (string) $evidence->id,
+        DB::transaction(fn () => $evidence->delete());
+        ComplianceActionRecorded::dispatch('compliance_evidence_withdrawn', 'event_compliance_evidence', (string) $evidence->id,
             "{$evidence->item_title} withdrawn by the host before review.", $request->user(), $evidence->event?->organizer_id, (string) $evidence->event_id);
 
         return redirect()->route('events.requirements', $evidence->event_id)->with('status', 'Submission withdrawn. You can submit it again.');
@@ -165,6 +166,6 @@ class EventRequirementsController extends Controller
     private function assertHost(Request $request): void
     {
         $user = $request->user();
-        abort_unless($user && ($user->hasRole(\App\Enums\AccountType::EVENT_HOST) || $user->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN)), 403);
+        abort_unless($user && ($user->hasRole(AccountType::EVENT_HOST) || $user->hasRole(AccountType::SYSTEM_ADMIN)), 403);
     }
 }

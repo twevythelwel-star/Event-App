@@ -13,11 +13,13 @@ use App\Models\User;
 use App\Models\UserRole;
 use App\Services\CashLedgerService;
 use App\Services\Checkout\OrderQuoteService;
+use App\Services\Events\EventSchedule;
 use App\Services\OrderPlacementService;
 use App\Services\Pricing\RevenueSummary;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -29,9 +31,13 @@ class ChargesAndTotalsTest extends TestCase
     use RefreshDatabase;
 
     private Organizer $organizer;
+
     private Event $event;
+
     private MenuItem $dish;
+
     private User $host;
+
     private User $buyer;
 
     protected function setUp(): void
@@ -289,7 +295,7 @@ class ChargesAndTotalsTest extends TestCase
     {
         $existingOrder = $this->place();
         $window = ['start' => '12:00', 'end' => '13:00', 'max_orders' => 1];
-        $windowKey = \App\Services\Events\EventSchedule::windowKey($window);
+        $windowKey = EventSchedule::windowKey($window);
         $existingOrder->forceFill(['pickup_window' => $windowKey])->save();
         $this->event->forceFill([
             'food_max_orders' => 1,
@@ -334,7 +340,7 @@ class ChargesAndTotalsTest extends TestCase
 
     public function test_existing_decimal_rows_are_converted_exactly_by_the_migration(): void
     {
-        $orderId = (string) \Illuminate\Support\Str::uuid();
+        $orderId = (string) Str::uuid();
         DB::table('orders')->insert([
             'id' => $orderId, 'organizer_id' => $this->organizer->id, 'event_id' => $this->event->id,
             'ticket_code' => 'SFF-LEGACY', 'order_number' => 'ORD-LEGACY-1', 'customer_name' => 'Legacy', 'customer_phone' => '1',
@@ -355,7 +361,7 @@ class ChargesAndTotalsTest extends TestCase
 
     public function test_migration_rejects_unknown_historical_currency_before_schema_changes(): void
     {
-        $orderId = (string) \Illuminate\Support\Str::uuid();
+        $orderId = (string) Str::uuid();
         DB::table('orders')->insert([
             'id' => $orderId, 'organizer_id' => $this->organizer->id, 'event_id' => $this->event->id,
             'ticket_code' => 'SFF-UNKNOWN-CURRENCY', 'order_number' => 'ORD-UNKNOWN-CURRENCY', 'customer_name' => 'Legacy', 'customer_phone' => '1',

@@ -38,7 +38,7 @@ class EventPerformer extends Model
     /** The profile photo the host uploaded, or null (pages then show the performer's initials, not a stock photo). */
     public function photo(): ?ResponsiveImage
     {
-        if (!MediaStorageService::isStoredPath($this->photo_path)) {
+        if (! MediaStorageService::isStoredPath($this->photo_path)) {
             return null;
         }
 

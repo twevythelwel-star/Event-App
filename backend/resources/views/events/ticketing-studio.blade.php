@@ -13,9 +13,9 @@
 @endphp
 <div class="eb-stack" style="gap: var(--space-5);">
     <div>
-        <p class="eb-text-supporting" style="margin: 0;"><a href="{{ route('events.edit', $event->id) }}">← {{ $event->title }}</a></p>
-        <h1 class="eb-text-page-title" style="margin: 0;">Smarter ticketing</h1>
-        <p class="eb-text-supporting" style="margin: 0;">Prices that change by date or by sales, limited releases, group prices, bundles, codes, promoters, free tickets, transfers and waitlists. Times are in the event's time zone ({{ $tz }}).</p>
+        <p class="eb-text-supporting eb-m-0"><a href="{{ route('events.edit', $event->id) }}">← {{ $event->title }}</a></p>
+        <h1 class="eb-text-page-title eb-m-0">Smarter ticketing</h1>
+        <p class="eb-text-supporting eb-m-0">Prices that change by date or by sales, limited releases, group prices, bundles, codes, promoters, free tickets, transfers and waitlists. Times are in the event's time zone ({{ $tz }}).</p>
     </div>
     @if($errors->any())
         <x-alert type="error" title="Not saved"><ul style="margin: 4px 0 0; padding-left: 1.1rem;">@foreach($errors->all() as $m)<li>{{ $m }}</li>@endforeach</ul></x-alert>
@@ -38,7 +38,7 @@
                 $bundle = array_pad((array) ($tier['bundle_items'] ?? []), 3, []);
                 $stock = \App\Services\Checkout\TicketTierCatalog::available($tier);
             @endphp
-            <details class="eb-panel" style="margin: 0;" @if($loop->first) open @endif>
+            <details class="eb-panel eb-m-0" @if($loop->first) open @endif>
                 <summary class="eb-schedule-studio-row"><strong>{{ $tier['name'] ?? 'Ticket' }}</strong>
                     <span class="eb-help-text">{{ $sold[$tid] ?? 0 }} sold · {{ $stock === null ? 'no stock limit' : $stock . ' left' }} · {{ (int) ($held[$tid] ?? 0) }} held now</span></summary>
                 <form method="POST" action="{{ route('events.ticketing.pricing', [$event->id, $tid]) }}" class="eb-stack" style="gap: var(--space-4); margin-top: var(--space-3);">
@@ -87,7 +87,7 @@
                                 <x-form-field :name="'bundle_items[' . $i . '][quantity]'" :id="'bd-' . $tid . '-' . $i . '-q'" type="number" label="How many per ticket" :value="$item['quantity'] ?? 1" />
                             </div>
                         @endforeach
-                        <p class="eb-help-text" style="margin: 0;">Included food is reserved from the menu's stock when the ticket is bought and collected with the ticket's QR code. Describe other VIP benefits in the ticket type itself.</p>
+                        <p class="eb-help-text eb-m-0">Included food is reserved from the menu's stock when the ticket is bought and collected with the ticket's QR code. Describe other VIP benefits in the ticket type itself.</p>
                     </fieldset>
                     <div><button type="submit" class="eb-btn eb-btn-primary">Save pricing for {{ $tier['name'] ?? 'this ticket' }}</button></div>
                 </form>
@@ -103,7 +103,7 @@
             @php $k = $code?->id ?? 'new'; $restrict = (array) ($code?->ticket_tier_ids ?? []); @endphp
             <form method="POST" action="{{ $code ? route('events.ticketing.codes.update', [$event->id, $code->id]) : route('events.ticketing.codes.store', $event->id) }}" class="eb-panel eb-stack" style="gap: var(--space-3); margin: 0;">
                 @csrf @if($code) @method('PUT') @endif
-                <h2 class="eb-text-card-title" style="margin: 0;">{{ $code ? $code->code : '＋ New discount code' }}
+                <h2 class="eb-text-card-title eb-m-0">{{ $code ? $code->code : '＋ New discount code' }}
                     @if($code)<span class="eb-help-text">{{ $code->summary($currency) }} · used {{ $code->liveUses() }}{{ $code->max_uses ? ' of ' . $code->max_uses : '' }} times</span>@endif</h2>
                 <div class="eb-grid-2">
                     <x-form-field name="code" :id="'cd-' . $k . '-c'" label="Code" :value="$code?->code" :required="true" placeholder="e.g. SUMMER10" />
@@ -131,7 +131,7 @@
                     @if($code)<button class="eb-btn eb-btn-ghost eb-btn-sm" type="submit" form="code-del-{{ $code->id }}">Remove</button>@endif
                 </div>
             </form>
-            @if($code)<form id="code-del-{{ $code->id }}" method="POST" action="{{ route('events.ticketing.codes.destroy', [$event->id, $code->id]) }}" onsubmit="return confirm('Remove this code?');" hidden>@csrf @method('DELETE')</form>@endif
+            @if($code)<form id="code-del-{{ $code->id }}" method="POST" action="{{ route('events.ticketing.codes.destroy', [$event->id, $code->id]) }}" data-confirm="Remove this code?" hidden>@csrf @method('DELETE')</form>@endif
         @endforeach
     </section>
 
@@ -155,7 +155,7 @@
             @php $k = $affiliate?->id ?? 'new'; @endphp
             <form method="POST" action="{{ $affiliate ? route('events.ticketing.promoters.update', [$event->id, $affiliate->id]) : route('events.ticketing.promoters.store', $event->id) }}" class="eb-panel eb-stack" style="gap: var(--space-3); margin: 0;">
                 @csrf @if($affiliate) @method('PUT') @endif
-                <h2 class="eb-text-card-title" style="margin: 0;">{{ $affiliate ? $affiliate->name : '＋ Add a promoter' }}</h2>
+                <h2 class="eb-text-card-title eb-m-0">{{ $affiliate ? $affiliate->name : '＋ Add a promoter' }}</h2>
                 <div class="eb-grid-2">
                     <x-form-field name="name" :id="'af-' . $k . '-n'" label="Name" :value="$affiliate?->name" :required="true" />
                     <x-form-field name="code" :id="'af-' . $k . '-c'" label="Link code" :value="$affiliate?->code" :required="true" help="Their link is the event page with ?ref= and this code." />
@@ -172,8 +172,8 @@
     <section role="tabpanel" id="panel-complimentary" aria-labelledby="tab-complimentary" class="eb-stack" style="gap: var(--space-4);" @if($tab !== 'complimentary') hidden @endif>
         <form method="POST" action="{{ route('events.ticketing.complimentary', $event->id) }}" class="eb-panel eb-stack" style="gap: var(--space-3); margin: 0;">
             @csrf
-            <h2 class="eb-text-card-title" style="margin: 0;">Issue complimentary tickets</h2>
-            <p class="eb-help-text" style="margin: 0;">Free tickets for guests, press or crew. They come from the same stock as sales, go straight to the guest's EventBite wallet, and are recorded with your name and reason.</p>
+            <h2 class="eb-text-card-title eb-m-0">Issue complimentary tickets</h2>
+            <p class="eb-help-text eb-m-0">Free tickets for guests, press or crew. They come from the same stock as sales, go straight to the guest's EventBite wallet, and are recorded with your name and reason.</p>
             <div class="eb-grid-2">
                 <x-form-field name="tier_id" id="comp-tier" type="select" label="Ticket type" :options="$tierName->all()" :required="true" />
                 <x-form-field name="quantity" id="comp-qty" type="number" label="How many" value="1" :required="true" />
@@ -196,7 +196,7 @@
 
     {{-- Waitlist --}}
     <section role="tabpanel" id="panel-waitlist" aria-labelledby="tab-waitlist" class="eb-stack" style="gap: var(--space-4);" @if($tab !== 'waitlist') hidden @endif>
-        <div class="eb-panel" style="margin: 0;">
+        <div class="eb-panel eb-m-0">
             <p style="margin: 0 0 var(--space-2);">When tickets come free, people waiting are offered them in the order they joined: the tickets are held for them for {{ \App\Services\Checkout\WaitlistService::offerMinutes() }} minutes and they get a notice. This runs by itself every few minutes; you can also run it now, for example after adding stock.</p>
             <form method="POST" action="{{ route('events.ticketing.waitlist.offer', $event->id) }}">@csrf<button class="eb-btn eb-btn-secondary eb-btn-sm" type="submit">Offer free tickets now</button></form>
         </div>
@@ -217,7 +217,7 @@
                 <span><strong>Ticket transfers.</strong> Holders of paid tickets can pass them to another EventBite account before the event; the old QR code stops working.</span></label>
             <label class="eb-choice-label"><input type="checkbox" class="eb-checkbox" name="waitlist_enabled" value="1" @checked($event->waitlist_enabled)>
                 <span><strong>Waitlist.</strong> When a ticket type is sold out, buyers can join a waitlist and are offered tickets that come free.</span></label>
-            <p class="eb-help-text" style="margin: 0;">Tickets a buyer chooses are held for {{ \App\Services\Checkout\TicketInventory::holdMinutes() }} minutes while they check out, then for the payment window once they order.</p>
+            <p class="eb-help-text eb-m-0">Tickets a buyer chooses are held for {{ \App\Services\Checkout\TicketInventory::holdMinutes() }} minutes while they check out, then for the payment window once they order.</p>
             <div><button class="eb-btn eb-btn-primary" type="submit">Save settings</button></div>
         </form>
     </section>

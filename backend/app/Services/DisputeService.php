@@ -8,6 +8,8 @@ use App\Models\Order;
 use App\Models\SecurityAuditLog;
 use App\Models\TicketDispute;
 use App\Models\User;
+use App\Services\Notifications\NotificationService;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Str;
@@ -23,12 +25,12 @@ use Illuminate\Support\Str;
 class DisputeService
 {
     /**
-     * @param array{order_id: string, dispute_type?: string|null, reason: string, amount?: float|int|string|null} $data
+     * @param  array{order_id: string, dispute_type?: string|null, reason: string, amount?: float|int|string|null}  $data
      */
     public function submit(User $user, array $data): TicketDispute
     {
         $order = Order::withoutGlobalScopes()->with('event')->whereKey($data['order_id'])->where('user_id', $user->id)->first();
-        if (!$order) {
+        if (! $order) {
             throw (new ModelNotFoundException('Order not found.'))->setModel(Order::class);
         }
 
@@ -38,12 +40,12 @@ class DisputeService
         }
 
         $type = $data['dispute_type'] ?? 'ticket_refund';
-        if (!in_array($type, TicketDispute::TYPES, true)) {
+        if (! in_array($type, TicketDispute::TYPES, true)) {
             throw new \InvalidArgumentException("Unsupported dispute type '{$type}'.");
         }
 
         try {
-            $amount = \App\Support\Money::parse($data['amount'] ?? 0, $order->currency);
+            $amount = Money::parse($data['amount'] ?? 0, $order->currency);
         } catch (\InvalidArgumentException) {
             throw new \InvalidArgumentException('Enter the disputed amount as a number, e.g. 25.00.');
         }
@@ -71,7 +73,7 @@ class DisputeService
 
         $this->audit($user, 'dispute_submitted', $dispute, "Dispute {$dispute->dispute_number} filed on order {$order->order_number}.");
         if ($type === 'ticket_refund') {
-            \App\Services\Notifications\NotificationService::notifyOrder($order, 'refund_requested', ['reference' => $dispute->dispute_number], (string) $dispute->id);
+            NotificationService::notifyOrder($order, 'refund_requested', ['reference' => $dispute->dispute_number], (string) $dispute->id);
         }
 
         return $dispute->fresh(['order', 'organizer', 'event']);
@@ -92,7 +94,7 @@ class DisputeService
         if ($admin->hasRole(AccountType::SYSTEM_ADMIN)) {
             return $query;
         }
-        if (!$admin->hasRole(AccountType::ADMINISTRATOR)) {
+        if (! $admin->hasRole(AccountType::ADMINISTRATOR)) {
             return $query->whereRaw('1 = 0');
         }
 
@@ -108,22 +110,22 @@ class DisputeService
     }
 
     /**
-     * @param 'under_review'|'resolved'|'rejected' $status
+     * @param  'under_review'|'resolved'|'rejected'  $status
      */
     public function updateStatus(User $admin, string $disputeId, string $status, ?string $notes): TicketDispute
     {
-        if (!$admin->hasRole(AccountType::ADMINISTRATOR) && !$admin->hasRole(AccountType::SYSTEM_ADMIN)) {
+        if (! $admin->hasRole(AccountType::ADMINISTRATOR) && ! $admin->hasRole(AccountType::SYSTEM_ADMIN)) {
             throw new SecurityException('Unauthorized: only administrators can work on disputes.');
         }
 
         $dispute = $this->adminQuery($admin)->whereKey($disputeId)->first();
-        if (!$dispute) {
+        if (! $dispute) {
             throw (new ModelNotFoundException('Dispute not found.'))->setModel(TicketDispute::class);
         }
-        if (!$dispute->isOpen()) {
+        if (! $dispute->isOpen()) {
             throw new \InvalidArgumentException("This dispute is already {$dispute->status}.");
         }
-        if (!in_array($status, ['under_review', 'resolved', 'rejected'], true)) {
+        if (! in_array($status, ['under_review', 'resolved', 'rejected'], true)) {
             throw new \InvalidArgumentException("Unsupported dispute status '{$status}'.");
         }
 
@@ -143,7 +145,7 @@ class DisputeService
         }
         $dispute->save();
 
-        $this->audit($admin, "dispute_{$status}", $dispute, "Dispute {$dispute->dispute_number} marked {$status}" . ($notes !== '' ? ": {$notes}" : '.'));
+        $this->audit($admin, "dispute_{$status}", $dispute, "Dispute {$dispute->dispute_number} marked {$status}".($notes !== '' ? ": {$notes}" : '.'));
 
         return $dispute->fresh(['order', 'organizer', 'event']);
     }
@@ -181,7 +183,7 @@ class DisputeService
     {
         $year = date('Y');
         do {
-            $number = "DSP-{$year}-" . random_int(100000, 999999);
+            $number = "DSP-{$year}-".random_int(100000, 999999);
         } while (TicketDispute::where('dispute_number', $number)->exists());
 
         return $number;

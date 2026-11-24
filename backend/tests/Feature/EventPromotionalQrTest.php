@@ -4,11 +4,13 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\EventQrCode;
-use App\Models\OrganizerUser;
 use App\Models\User;
+use App\Services\EventQr\EventQrService;
 use Database\Seeders\DemoAccountsSeeder;
 use Database\Seeders\FishFryEventsSeeder;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class EventPromotionalQrTest extends TestCase
@@ -106,13 +108,13 @@ class EventPromotionalQrTest extends TestCase
 
     public function test_promotional_qr_public_artwork_for_published_event(): void
     {
-        \Illuminate\Support\Facades\Storage::fake('local');
+        Storage::fake('local');
         $event = Event::find(self::KINGSTON);
         $event->status = 'published';
         $event->save();
 
         // A ready QR code is one with its artwork stored, made the way the app makes it.
-        $qr = app(\App\Services\EventQr\EventQrService::class)->ensureFor($event);
+        $qr = app(EventQrService::class)->ensureFor($event);
 
         $response = $this->get(route('event-qr.public', $qr->public_code))
             ->assertOk();
@@ -237,7 +239,7 @@ class EventPromotionalQrTest extends TestCase
         ]);
 
         // Attempting to create a second QR for the same event should fail
-        $this->expectException(\Illuminate\Database\QueryException::class);
+        $this->expectException(QueryException::class);
 
         EventQrCode::create([
             'event_id' => $event->id,
@@ -258,7 +260,7 @@ class EventPromotionalQrTest extends TestCase
         ]);
 
         // Attempting to create a QR with the same public code should fail
-        $this->expectException(\Illuminate\Database\QueryException::class);
+        $this->expectException(QueryException::class);
 
         EventQrCode::create([
             'event_id' => $event2->id,

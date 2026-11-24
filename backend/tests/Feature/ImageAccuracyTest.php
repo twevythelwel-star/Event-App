@@ -4,11 +4,13 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\MenuItem;
-use App\Support\ImageSubjects;
 use App\Support\GeneratedFlyer;
+use App\Support\ImageSubjects;
 use Database\Seeders\DemoAccountsSeeder;
 use Database\Seeders\FishFryEventsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\HtmlString;
+use Illuminate\View\ComponentAttributeBag;
 use Tests\TestCase;
 
 /**
@@ -37,7 +39,7 @@ class ImageAccuracyTest extends TestCase
     private function card(MenuItem $item): string
     {
         return view('components.food-card', ['item' => $item, 'currency' => 'USD', 'layout' => 'card',
-            'slot' => new \Illuminate\Support\HtmlString(''), 'attributes' => new \Illuminate\View\ComponentAttributeBag()])->render();
+            'slot' => new HtmlString(''), 'attributes' => new ComponentAttributeBag])->render();
     }
 
     public function test_a_sample_dish_photo_appears_only_on_the_dish_it_shows(): void
@@ -105,7 +107,7 @@ class ImageAccuracyTest extends TestCase
         $event->forceFill(['flyer_path' => 'tenants/org-kingston-youth/flyers/own.jpg', 'flyer_moderation_status' => 'approved']);
 
         $this->assertTrue($event->hasFlyer());
-        $this->assertStringContainsString('/api/v1/media/events/' . self::EVENT . '/flyer', $event->display_image_url);
+        $this->assertStringContainsString('/api/v1/media/events/'.self::EVENT.'/flyer', $event->display_image_url);
         $this->assertFalse($event->coverImage()->generated);
 
         // A host's own linked artwork is theirs too.
@@ -123,7 +125,7 @@ class ImageAccuracyTest extends TestCase
         // No flyer: labelled artwork from the event's own details, served under /api so every client can reach it.
         $cover = $json()['coverImage'];
         $this->assertSame('artwork', $cover['kind']);
-        $this->assertSame('/api/v1/media/events/' . self::EVENT . '/artwork.svg', $cover['url']);
+        $this->assertSame('/api/v1/media/events/'.self::EVENT.'/artwork.svg', $cover['url']);
         $this->assertSame('Event artwork · no flyer uploaded yet', $cover['label']);
         $this->assertStringContainsString('has not uploaded a flyer', $cover['alt']);
         $svg = $this->get($cover['url'])->assertOk()->assertHeader('Content-Type', 'image/svg+xml')->getContent();
@@ -149,7 +151,7 @@ class ImageAccuracyTest extends TestCase
             foreach ($photos as $photo) {
                 $this->assertFileExists(public_path($photo['file']));
                 $this->assertNotEmpty($photo['matches'], "{$photo['file']} lists the dishes it shows");
-                $this->assertSame($photo['file'], ImageSubjects::sample('/' . $photo['file'])['file']);
+                $this->assertSame($photo['file'], ImageSubjects::sample('/'.$photo['file'])['file']);
             }
         }
         $this->assertNull(ImageSubjects::sample('/images/not-catalogued.jpg'));

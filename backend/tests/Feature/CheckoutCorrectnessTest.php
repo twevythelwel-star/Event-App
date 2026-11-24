@@ -20,7 +20,9 @@ class CheckoutCorrectnessTest extends TestCase
     use RefreshDatabase;
 
     private Event $event;
+
     private MenuItem $dish;
+
     private User $buyer;
 
     protected function setUp(): void
@@ -194,7 +196,7 @@ class CheckoutCorrectnessTest extends TestCase
         // lists the host's priced ticket types and links into that flow.
         $this->buyer->forceFill(['phone' => null])->save();
 
-        $this->actingAs($this->buyer)->get('/events/' . $this->event->id)->assertOk()
+        $this->actingAs($this->buyer)->get('/events/'.$this->event->id)->assertOk()
             ->assertSee('General Admission')
             ->assertSee('J$2,000.00')
             ->assertDontSee('Unpriced Pass')
@@ -204,7 +206,7 @@ class CheckoutCorrectnessTest extends TestCase
 
     public function test_browser_order_redirects_to_tickets_with_confirmation(): void
     {
-        $response = $this->actingAs($this->buyer)->post('/events/' . $this->event->slug . '/order', [
+        $response = $this->actingAs($this->buyer)->post('/events/'.$this->event->slug.'/order', [
             'customer_name' => 'Buyer One',
             'customer_phone' => '+1 876 555 0123',
             'method' => 'bank',
@@ -224,7 +226,7 @@ class CheckoutCorrectnessTest extends TestCase
 
     public function test_browser_order_failure_returns_to_the_form_with_the_reason(): void
     {
-        $response = $this->actingAs($this->buyer)->from('/events/' . $this->event->slug)->post('/events/' . $this->event->slug . '/order', [
+        $response = $this->actingAs($this->buyer)->from('/events/'.$this->event->slug)->post('/events/'.$this->event->slug.'/order', [
             'customer_name' => 'Buyer One',
             'customer_phone' => '+1 876 555 0123',
             'method' => 'bank',
@@ -232,14 +234,14 @@ class CheckoutCorrectnessTest extends TestCase
             'items' => [['menu_item_id' => $this->dish->id, 'quantity' => 9]],
         ]);
 
-        $response->assertRedirect('/events/' . $this->event->slug)->assertSessionHas('error');
+        $response->assertRedirect('/events/'.$this->event->slug)->assertSessionHas('error');
         $this->assertStringContainsString('Insufficient stock', session('error'));
         $this->assertSame(0, Order::allTenants()->count());
     }
 
     public function test_api_order_still_returns_json(): void
     {
-        $this->actingAs($this->buyer)->postJson('/events/' . $this->event->slug . '/order', [
+        $this->actingAs($this->buyer)->postJson('/events/'.$this->event->slug.'/order', [
             'customer_name' => 'Buyer One',
             'customer_phone' => '+1 876 555 0123',
             'method' => 'cash',

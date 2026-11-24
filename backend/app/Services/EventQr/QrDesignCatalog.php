@@ -23,9 +23,13 @@ final class QrDesignCatalog
     public const VERSION = 1;
 
     public const MODULE_SHAPES = ['square', 'rounded', 'dot'];
+
     public const FINDER_SHAPES = ['square', 'rounded', 'circle'];
+
     public const BORDERS = ['none', 'line', 'double', 'dashed', 'corners', 'zigzag'];
+
     public const LOGOS = ['none', 'bite'];
+
     public const ECC_LEVELS = ['M', 'Q', 'H'];
 
     /** Hosts may choose these; "random" picks among all of them. Labels are shown in the host screen. */
@@ -44,9 +48,13 @@ final class QrDesignCatalog
 
     // Brand palette (EventBite tokens and logo concepts): navy canvas, electric lime, cyan and coral accents.
     private const NAVY = '#07111F';
+
     private const INK = '#0B0F14';
+
     private const LIME = '#C7FF45';
+
     private const CYAN = '#7FF0F7';
+
     private const CORAL = '#FF6B5A';
 
     /**
@@ -128,12 +136,12 @@ final class QrDesignCatalog
      * A new design for the preset ("random" picks a preset first). For custom_theme, $flyerPalette is the
      * list of colours sampled from the event's flyer; without a usable palette a random preset is used.
      *
-     * @param list<string>|null $flyerPalette
+     * @param  list<string>|null  $flyerPalette
      * @return array<string, mixed>
      */
     public static function generate(string $preset = 'random', ?array $flyerPalette = null): array
     {
-        if ($preset === 'random' || !isset(self::PRESETS[$preset])) {
+        if ($preset === 'random' || ! isset(self::PRESETS[$preset])) {
             $choices = ['geometric', 'circular', 'neon', 'minimal', 'festival', 'editorial', 'random_mix'];
             $preset = $choices[random_int(0, count($choices) - 1)];
         }
@@ -151,7 +159,7 @@ final class QrDesignCatalog
      * Returns the design unchanged when it passes every rule, or the conventional fallback design
      * (marked with fallback_reason) when it does not.
      *
-     * @param array<string, mixed> $design
+     * @param  array<string, mixed>  $design
      * @return array<string, mixed>
      */
     public static function safe(array $design): array
@@ -168,18 +176,18 @@ final class QrDesignCatalog
     public static function problemWith(array $design): ?string
     {
         foreach (['module' => self::MODULE_SHAPES, 'finder' => self::FINDER_SHAPES, 'border' => self::BORDERS, 'logo' => self::LOGOS, 'ecc' => self::ECC_LEVELS] as $key => $allowed) {
-            if (!in_array($design[$key] ?? null, $allowed, true)) {
+            if (! in_array($design[$key] ?? null, $allowed, true)) {
                 return "unsupported {$key}";
             }
         }
 
         foreach (['fg', 'plate', 'frame', 'border_color'] as $key) {
-            if (!self::isHex($design[$key] ?? null)) {
+            if (! self::isHex($design[$key] ?? null)) {
                 return "invalid colour for {$key}";
             }
         }
         $accent = $design['finder_accent'] ?? null;
-        if ($accent !== null && !self::isHex($accent)) {
+        if ($accent !== null && ! self::isHex($accent)) {
             return 'invalid colour for finder_accent';
         }
 
@@ -235,7 +243,7 @@ final class QrDesignCatalog
     }
 
     /**
-     * @param array<string, list<mixed>> $options
+     * @param  array<string, list<mixed>>  $options
      * @return array<string, mixed>
      */
     private static function fromOptions(string $preset, array $options): array
@@ -301,7 +309,7 @@ final class QrDesignCatalog
      * white plate becomes the module colour; the most saturated sampled colour becomes the frame.
      * The flyer's artwork itself is never placed near the code.
      *
-     * @param list<string> $palette
+     * @param  list<string>  $palette
      * @return array<string, mixed>
      */
     private static function customTheme(array $palette): array
@@ -347,7 +355,8 @@ final class QrDesignCatalog
 
     /**
      * @template T
-     * @param list<T> $items
+     *
+     * @param  list<T>  $items
      * @return T
      */
     private static function pick(array $items): mixed

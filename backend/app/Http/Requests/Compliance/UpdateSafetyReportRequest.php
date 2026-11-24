@@ -38,7 +38,7 @@ class UpdateSafetyReportRequest extends FormRequest
     {
         return [function (Validator $validator) {
             $assignee = $this->filled('assigned_to') ? User::find($this->input('assigned_to')) : null;
-            if ($assignee && !Admin::isComplianceManager($assignee)) {
+            if ($assignee && ! Admin::isComplianceManager($assignee)) {
                 $validator->errors()->add('assigned_to', 'Assign it to a compliance administrator.');
             }
         }];

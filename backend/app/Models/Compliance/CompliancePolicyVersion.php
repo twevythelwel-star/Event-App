@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Models\Compliance;
 
+use App\Models\PolicyAcceptance;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * One version of a policy, identified by policy_name (the policy's unique identifier) and version.
@@ -67,7 +69,7 @@ class CompliancePolicyVersion extends Model
             }
             $changed = array_diff(array_keys($version->getDirty()), ['status', 'updated_at']);
             $retiring = $version->getOriginal('status') === 'published' && $version->status === 'retired';
-            if ($changed !== [] || ($version->isDirty('status') && !$retiring)) {
+            if ($changed !== [] || ($version->isDirty('status') && ! $retiring)) {
                 throw new \LogicException('A published policy version cannot be changed. Draft a new version instead.');
             }
         });
@@ -83,9 +85,9 @@ class CompliancePolicyVersion extends Model
         return $this->belongsTo(CompliancePolicy::class, 'policy_id');
     }
 
-    public function acknowledgements(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function acknowledgements(): HasMany
     {
-        return $this->hasMany(\App\Models\PolicyAcceptance::class, 'policy_version_id');
+        return $this->hasMany(PolicyAcceptance::class, 'policy_version_id');
     }
 
     public function drafter(): BelongsTo

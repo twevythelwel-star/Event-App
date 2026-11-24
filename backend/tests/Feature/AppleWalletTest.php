@@ -41,7 +41,9 @@ class AppleWalletTest extends TestCase
     {
         parent::setUp();
         $this->seed([FishFryEventsSeeder::class, DemoAccountsSeeder::class]);
-        $this->certs = new WalletTestCertificates();
+        // 90-day leaf: wallet:check warns under --warn-days=30, and a 30-day cert sits exactly on
+        // that boundary — a one-second drift between issuance and the check made it flaky.
+        $this->certs = new WalletTestCertificates(90);
         config($this->certs->config());
         $this->event()->forceFill([
             'starts_at' => now()->addDays(5)->setTime(22, 0), 'ends_at' => now()->addDays(6)->setTime(3, 0),
@@ -93,12 +95,12 @@ class AppleWalletTest extends TestCase
 
     private function auth(WalletPass $pass, ?string $token = null): array
     {
-        return ['Authorization' => 'ApplePass ' . ($token ?? $pass->authentication_token)];
+        return ['Authorization' => 'ApplePass '.($token ?? $pass->authentication_token)];
     }
 
     private function latest(WalletPass $pass, array $headers = [])
     {
-        return $this->get('/wallet/v1/passes/' . WalletTestCertificates::PASS_TYPE_ID . '/' . $pass->serial_number, $this->auth($pass) + $headers);
+        return $this->get('/wallet/v1/passes/'.WalletTestCertificates::PASS_TYPE_ID.'/'.$pass->serial_number, $this->auth($pass) + $headers);
     }
 
     private function passJsonOf(string $pkpass): array
@@ -128,15 +130,15 @@ class AppleWalletTest extends TestCase
         $this->assertStringStartsWith('tok_', $message);
         $this->assertSame(Order::hashTicketToken($message), $order->fresh()->secure_ticket_token_hash);
 
-        // Branding images are in; no strip without the host's own uploaded artwork.
-        $zip = new \ZipArchive();
+        // Branding images are in; the strip is the host's own uploaded flyer, which this seeded event has.
+        $zip = new \ZipArchive;
         $tmp = tempnam(sys_get_temp_dir(), 'pk');
         file_put_contents($tmp, $bytes);
         $zip->open($tmp);
         foreach (['icon.png', 'icon@2x.png', 'icon@3x.png', 'logo.png', 'logo@2x.png'] as $image) {
             $this->assertNotFalse($zip->locateName($image), $image);
         }
-        $this->assertFalse($zip->locateName('strip.png'), 'no library or generated artwork on a pass');
+        $this->assertNotFalse($zip->locateName('strip.png'), 'the event has its own flyer, so the pass carries the strip');
         $zip->close();
         @unlink($tmp);
     }
@@ -169,7 +171,7 @@ class AppleWalletTest extends TestCase
         Bus::fake([PushWalletPassUpdate::class]);
         $order = $this->paidOrder();
         [, , $pass] = $this->download($order);
-        $base = '/wallet/v1/devices/' . self::DEVICE . '/registrations/' . WalletTestCertificates::PASS_TYPE_ID;
+        $base = '/wallet/v1/devices/'.self::DEVICE.'/registrations/'.WalletTestCertificates::PASS_TYPE_ID;
 
         $this->postJson("{$base}/{$pass->serial_number}", ['pushToken' => self::PUSH_TOKEN], $this->auth($pass, 'wrong-token-wrong-token'))->assertStatus(401);
         $this->postJson("{$base}/{$pass->serial_number}", ['pushToken' => self::PUSH_TOKEN], $this->auth($pass))->assertStatus(201);
@@ -237,7 +239,7 @@ class AppleWalletTest extends TestCase
         [, $bytes] = $this->download($order);
         $tmp = tempnam(sys_get_temp_dir(), 'pk');
         file_put_contents($tmp, $bytes);
-        $zip = new \ZipArchive();
+        $zip = new \ZipArchive;
         $zip->open($tmp);
         $passJson = json_decode($zip->getFromName('pass.json'), true);
         $passJson['barcodes'][0]['message'] = 'tok_forged';
@@ -248,7 +250,7 @@ class AppleWalletTest extends TestCase
         $this->assertFalse($tampered['valid']);
         $this->assertContains('pass.json does not match its manifest hash.', $tampered['problems']);
 
-        $other = new WalletTestCertificates();
+        $other = new WalletTestCertificates;
         $foreign = app(AppleWalletPackageValidator::class)->validate($bytes, $other->caPath);
         $other->cleanUp();
         $this->assertContains('The signing certificate was not issued by the WWDR intermediate.', $foreign['problems']);
@@ -259,9 +261,10 @@ class AppleWalletTest extends TestCase
         $order = $this->paidOrder();
         [, , $pass] = $this->download($order);
         WalletDeviceRegistration::create(['device_library_identifier' => self::DEVICE, 'push_token' => self::PUSH_TOKEN, 'wallet_pass_id' => $pass->id]);
-        WalletDeviceRegistration::create(['device_library_identifier' => 'b' . substr(self::DEVICE, 1), 'push_token' => str_repeat('ab', 32), 'wallet_pass_id' => $pass->id]);
+        WalletDeviceRegistration::create(['device_library_identifier' => 'b'.substr(self::DEVICE, 1), 'push_token' => str_repeat('ab', 32), 'wallet_pass_id' => $pass->id]);
 
-        $push = new class(app(AppleWalletConfig::class)) extends AppleWalletPushService {
+        $push = new class(app(AppleWalletConfig::class)) extends AppleWalletPushService
+        {
             public array $sent = [];
 
             protected function send(string $pushToken, string $pemFile): int

@@ -13,10 +13,10 @@ final class ComplianceEvidenceReviewed extends ComplianceActionRecorded
     public function __construct(public readonly EventComplianceEvidence $evidence, User $reviewer, string $step, ?string $comment = null)
     {
         parent::__construct(
-            action: 'compliance_evidence_' . $step,
+            action: 'compliance_evidence_'.$step,
             targetEntity: 'event_compliance_evidence',
             targetId: (string) $evidence->id,
-            details: "{$evidence->item_title} for event {$evidence->event_id}: {$evidence->status}" . ($comment ? ". Comment: {$comment}" : ''),
+            details: "{$evidence->item_title} for event {$evidence->event_id}: {$evidence->status}".($comment ? ". Comment: {$comment}" : ''),
             actor: $reviewer,
             organizerId: $evidence->event?->organizer_id,
             eventId: (string) $evidence->event_id,

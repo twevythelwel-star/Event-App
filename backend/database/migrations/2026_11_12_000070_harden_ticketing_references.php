@@ -53,7 +53,7 @@ return new class extends Migration
 
         foreach (self::NEW_INDEXES as $table => $indexes) {
             foreach ($indexes as $name => $columns) {
-                if (!Schema::hasIndex($table, $name)) {
+                if (! Schema::hasIndex($table, $name)) {
                     Schema::table($table, fn (Blueprint $t) => $t->index($columns, $name));
                 }
             }
@@ -107,7 +107,7 @@ return new class extends Migration
         ];
         $problems = [];
         foreach ($references as [$table, $column, $parent]) {
-            if (!Schema::hasTable($table) || !Schema::hasColumn($table, $column) || !Schema::hasTable($parent)) {
+            if (! Schema::hasTable($table) || ! Schema::hasColumn($table, $column) || ! Schema::hasTable($parent)) {
                 continue;
             }
             $orphans = DB::table($table)->whereNotNull($column)
@@ -118,14 +118,14 @@ return new class extends Migration
             }
         }
         if ($problems !== []) {
-            throw new RuntimeException('Cannot add foreign keys until these references are reviewed (no data was changed): ' . implode('; ', $problems) . '.');
+            throw new RuntimeException('Cannot add foreign keys until these references are reviewed (no data was changed): '.implode('; ', $problems).'.');
         }
     }
 
     /** token_hash must be unique before the index can be created; collisions are never merged. */
     private function assertUniqueTransferTokens(): void
     {
-        if (!Schema::hasTable('ticket_transfers')) {
+        if (! Schema::hasTable('ticket_transfers')) {
             return;
         }
         $duplicates = DB::table('ticket_transfers')

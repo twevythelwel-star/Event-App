@@ -39,7 +39,7 @@ final class AppleWalletImages
         if ($flyer !== null) {
             foreach ([1, 2, 3] as $scale) {
                 $suffix = $scale === 1 ? '' : "@{$scale}x";
-                $key = 'strip-' . sha1($flyer['path'] . '|' . $flyer['focus']) . "-{$scale}";
+                $key = 'strip-'.sha1($flyer['path'].'|'.$flyer['focus'])."-{$scale}";
                 $strip = $this->cached($key, fn () => $this->strip($flyer['bytes'], $flyer['fx'], $flyer['fy'], $scale));
                 if ($strip !== null) {
                     $files["strip{$suffix}.png"] = $strip;
@@ -54,7 +54,7 @@ final class AppleWalletImages
     {
         $size = 29 * $scale;
         $mark = @imagecreatefrompng(public_path('images/brand/eventbite-mark-512.png'));
-        if (!$mark) {
+        if (! $mark) {
             return null;
         }
         $canvas = $this->canvas($size, $size, true);
@@ -66,7 +66,7 @@ final class AppleWalletImages
     private function logo(int $scale): ?string
     {
         $logo = @imagecreatefrompng(public_path('images/brand/eventbite-logo-600.png'));
-        if (!$logo) {
+        if (! $logo) {
             return null;
         }
         [$maxW, $maxH] = [160 * $scale, 50 * $scale];
@@ -82,7 +82,7 @@ final class AppleWalletImages
     private function strip(string $bytes, int $fx, int $fy, int $scale): ?string
     {
         $src = @imagecreatefromstring($bytes);
-        if (!$src) {
+        if (! $src) {
             return null;
         }
         [$w, $h] = [375 * $scale, 98 * $scale];
@@ -105,7 +105,7 @@ final class AppleWalletImages
     private function hostFlyer(?Event $event): ?array
     {
         $path = (string) ($event?->flyer_path ?? '');
-        if ($event === null || !MediaStorageService::isStoredPath($path) || $event->flyerIsHidden()) {
+        if ($event === null || ! MediaStorageService::isStoredPath($path) || $event->flyerIsHidden()) {
             return null;
         }
         try {
@@ -113,7 +113,7 @@ final class AppleWalletImages
         } catch (\Throwable) {
             return null;
         }
-        if (!is_string($bytes) || $bytes === '') {
+        if (! is_string($bytes) || $bytes === '') {
             return null;
         }
         $fx = (int) ($event->flyer_position_x ?? 50);
@@ -153,13 +153,13 @@ final class AppleWalletImages
     private function cached(string $key, callable $render): ?string
     {
         $dir = (string) config('wallet.apple.image_cache_path');
-        $file = $dir . DIRECTORY_SEPARATOR . $key . '.png';
+        $file = $dir.DIRECTORY_SEPARATOR.$key.'.png';
         if ($dir !== '' && is_file($file)) {
             return (string) file_get_contents($file);
         }
         $bytes = $render();
         if (is_string($bytes) && $bytes !== '' && $dir !== '') {
-            if (!is_dir($dir)) {
+            if (! is_dir($dir)) {
                 @mkdir($dir, 0755, true);
             }
             @file_put_contents($file, $bytes);

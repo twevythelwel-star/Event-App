@@ -33,7 +33,7 @@ class SavedEventsTest extends TestCase
     public function test_guest_is_redirected_from_saved_pages(): void
     {
         $this->get('/saved')->assertRedirect();
-        $this->post('/events/' . self::EVENT_ID . '/save')->assertRedirect();
+        $this->post('/events/'.self::EVENT_ID.'/save')->assertRedirect();
     }
 
     public function test_attendee_can_save_and_unsave_an_event(): void
@@ -41,7 +41,7 @@ class SavedEventsTest extends TestCase
         $attendee = $this->attendee();
 
         $this->actingAs($attendee)
-            ->post('/events/' . self::EVENT_ID . '/save')
+            ->post('/events/'.self::EVENT_ID.'/save')
             ->assertRedirect();
 
         $this->assertDatabaseHas('saved_events', [
@@ -53,7 +53,7 @@ class SavedEventsTest extends TestCase
         $response->assertOk()->assertSee('Saved events');
 
         $this->actingAs($attendee)
-            ->post('/events/' . self::EVENT_ID . '/save')
+            ->post('/events/'.self::EVENT_ID.'/save')
             ->assertRedirect();
 
         $this->assertDatabaseMissing('saved_events', [
@@ -67,7 +67,7 @@ class SavedEventsTest extends TestCase
         $attendee = $this->attendee();
         $other = User::where('email', '!=', 'attendee@islandevents.example')->firstOrFail();
 
-        $this->actingAs($attendee)->post('/events/' . self::EVENT_ID . '/save')->assertRedirect();
+        $this->actingAs($attendee)->post('/events/'.self::EVENT_ID.'/save')->assertRedirect();
         $this->assertSame(0, SavedEvent::where('user_id', $other->id)->count());
     }
 
@@ -75,11 +75,25 @@ class SavedEventsTest extends TestCase
     {
         $draft = Event::allTenants()->where('status', '!=', 'published')->first();
         if (! $draft) {
-            $this->markTestSkipped('Seeder has no unpublished event.');
+            $template = Event::allTenants()->findOrFail(self::EVENT_ID);
+            $draft = Event::allTenants()->create([
+                'organizer_id' => $template->organizer_id,
+                'slug' => 'draft-'.uniqid(),
+                'title' => 'Draft Event',
+                'date_str' => 'Saturday, January 9, 2027',
+                'time_str' => '6:00 PM - 11:00 PM',
+                'currency' => 'JMD',
+                'venue_name' => 'Draft Venue',
+                'venue_address' => 'Kingston',
+                'organizer_name' => 'Draft Org',
+                'organizer_phone' => '+18765550000',
+                'advance_order_deadline' => now()->addWeek(),
+                'status' => 'draft',
+            ]);
         }
 
         $this->actingAs($this->attendee())
-            ->post('/events/' . $draft->id . '/save')
+            ->post('/events/'.$draft->id.'/save')
             ->assertNotFound();
     }
 

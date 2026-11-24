@@ -6,6 +6,8 @@ use App\Models\Order;
 use App\Services\OrderPlacementService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * "Add to calendar" for a ticket: an iCalendar (.ics) file with the event's time and place, the ticket code and a
@@ -28,10 +30,10 @@ class TicketCalendarController extends Controller
         $ends = $event->ends_at?->copy();
         if ($starts) {
             $ends ??= $starts->copy()->addHours(3);
-            $when = ['DTSTART:' . $starts->utc()->format('Ymd\THis\Z'), 'DTEND:' . $ends->utc()->format('Ymd\THis\Z')];
+            $when = ['DTSTART:'.$starts->utc()->format('Ymd\THis\Z'), 'DTEND:'.$ends->utc()->format('Ymd\THis\Z')];
         } elseif ($event->event_date_iso) {
-            $day = \Illuminate\Support\Carbon::parse((string) $event->event_date_iso, $tz);
-            $when = ['DTSTART;VALUE=DATE:' . $day->format('Ymd'), 'DTEND;VALUE=DATE:' . $day->copy()->addDay()->format('Ymd')];
+            $day = Carbon::parse((string) $event->event_date_iso, $tz);
+            $when = ['DTSTART;VALUE=DATE:'.$day->format('Ymd'), 'DTEND;VALUE=DATE:'.$day->copy()->addDay()->format('Ymd')];
         } else {
             abort(404); // no date to put in a calendar yet
         }
@@ -44,23 +46,23 @@ class TicketCalendarController extends Controller
             'CALSCALE:GREGORIAN',
             'METHOD:PUBLISH',
             'BEGIN:VEVENT',
-            'UID:' . $order->id . '@eventbite',
-            'DTSTAMP:' . now()->utc()->format('Ymd\THis\Z'),
+            'UID:'.$order->id.'@eventbite',
+            'DTSTAMP:'.now()->utc()->format('Ymd\THis\Z'),
         ], $when, [
-            'SUMMARY:' . self::escape((string) $event->title),
-            'LOCATION:' . self::escape($place),
-            'DESCRIPTION:' . self::escape("Ticket {$order->ticket_code}. Show your ticket from EventBite at the entrance: " . route('tickets.show', $order)),
-            'URL:' . route('tickets.show', $order),
+            'SUMMARY:'.self::escape((string) $event->title),
+            'LOCATION:'.self::escape($place),
+            'DESCRIPTION:'.self::escape("Ticket {$order->ticket_code}. Show your ticket from EventBite at the entrance: ".route('tickets.show', $order)),
+            'URL:'.route('tickets.show', $order),
             'END:VEVENT',
             'END:VCALENDAR',
         ]);
 
-        $body = implode("\r\n", array_map([self::class, 'fold'], $lines)) . "\r\n";
-        $file = \Illuminate\Support\Str::slug((string) $event->title ?: 'event') . '.ics';
+        $body = implode("\r\n", array_map([self::class, 'fold'], $lines))."\r\n";
+        $file = Str::slug((string) $event->title ?: 'event').'.ics';
 
         return response($body, 200, [
             'Content-Type' => 'text/calendar; charset=utf-8',
-            'Content-Disposition' => 'attachment; filename="' . $file . '"',
+            'Content-Disposition' => 'attachment; filename="'.$file.'"',
             'Cache-Control' => 'private, no-store',
         ]);
     }
@@ -68,7 +70,7 @@ class TicketCalendarController extends Controller
     /** RFC 5545 text: backslash, semicolon, comma and newlines escaped. */
     private static function escape(string $text): string
     {
-        return str_replace(["\\", ';', ',', "\r\n", "\n"], ['\\\\', '\\;', '\\,', '\\n', '\\n'], $text);
+        return str_replace(['\\', ';', ',', "\r\n", "\n"], ['\\\\', '\\;', '\\,', '\\n', '\\n'], $text);
     }
 
     /** RFC 5545 lines are at most 75 octets; longer ones continue on lines starting with a space. */
@@ -80,10 +82,10 @@ class TicketCalendarController extends Controller
             while ($cut > 0 && (ord($line[$cut]) & 0xC0) === 0x80) {
                 $cut--; // never split a multi-byte character
             }
-            $out .= substr($line, 0, $cut) . "\r\n ";
+            $out .= substr($line, 0, $cut)."\r\n ";
             $line = substr($line, $cut);
         }
 
-        return $out . $line;
+        return $out.$line;
     }
 }

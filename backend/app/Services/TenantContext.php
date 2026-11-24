@@ -7,6 +7,7 @@ use App\Models\Organizer;
 class TenantContext
 {
     private static ?Organizer $activeTenant = null;
+
     private static bool $bypassScope = false;
 
     /**

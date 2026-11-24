@@ -18,14 +18,16 @@ use Illuminate\Http\Request;
  */
 class HostPaymentSettingsController extends Controller
 {
-    private const SWITCHES = ['enable_card', 'enable_cash_app_pay', 'enable_paypal', 'enable_zelle', 'enable_cashapp', 'enable_bank', 'enable_cash'];
+    // Only methods PaymentMethods::DEFINITIONS can actually offer belong here — PayPal and
+    // Stripe Cash App Pay have no checkout implementation yet, so toggling them would be a lie.
+    private const SWITCHES = ['enable_card', 'enable_zelle', 'enable_cashapp', 'enable_bank', 'enable_cash'];
 
     public function index(Request $request): JsonResponse
     {
         $policy = HostPaymentPolicy::firstOrNew(['organizer_id' => $this->ownedOrganizerId($request)]);
 
         return response()->json([
-            'settings' => $policy->only([...self::SWITCHES, 'zelle_instructions', 'cash_app_instructions', 'bank_transfer_instructions']),
+            'settings' => $policy->only([...self::SWITCHES, 'zelle_instructions', 'cash_app_instructions', 'zelle_handle', 'cashapp_handle', 'bank_transfer_instructions']),
             'platform_approvals' => PaymentMethods::approvals(),
         ]);
     }
@@ -36,6 +38,8 @@ class HostPaymentSettingsController extends Controller
         $validated = $request->validate(array_fill_keys(self::SWITCHES, ['sometimes', 'boolean']) + [
             'zelle_instructions' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'cash_app_instructions' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'zelle_handle' => ['sometimes', 'nullable', 'string', 'max:128', 'regex:/^([^\s@]+@[^\s@]+\.[^\s@]+|\+?[0-9][0-9\s().-]{6,})$/'],
+            'cashapp_handle' => ['sometimes', 'nullable', 'string', 'max:64', 'regex:/^\$?[A-Za-z0-9_]{1,20}$/'],
             'bank_transfer_instructions' => ['sometimes', 'nullable', 'string', 'max:2000'],
         ]);
 
@@ -46,7 +50,7 @@ class HostPaymentSettingsController extends Controller
             action: 'host_payment_policy_updated',
             targetEntity: 'host_payment_policies',
             targetId: (string) $policy->id,
-            details: 'Payment methods updated through the host API: ' . implode(', ', array_keys($validated)) . '.',
+            details: 'Payment methods updated through the host API: '.implode(', ', array_keys($validated)).'.',
             actor: $request->user(),
         );
 

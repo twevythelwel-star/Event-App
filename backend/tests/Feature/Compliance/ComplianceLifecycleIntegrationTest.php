@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Compliance;
 
+use App\Enums\AccountType;
 use App\Models\AdminPermission;
 use App\Models\Compliance\ComplianceEventRule;
 use App\Models\Compliance\ComplianceJurisdiction;
@@ -14,6 +15,7 @@ use App\Models\HostIdentityVerification;
 use App\Models\PolicyAcceptance;
 use App\Models\User;
 use App\Models\UserRole;
+use App\Services\Compliance\EventPublicationGates;
 use Database\Seeders\ComplianceDatabaseSeeder;
 use Database\Seeders\DemoAccountsSeeder;
 use Database\Seeders\FishFryEventsSeeder;
@@ -34,6 +36,7 @@ class ComplianceLifecycleIntegrationTest extends TestCase
     use RefreshDatabase;
 
     private const POLICIES = ['accept_platform_terms' => '1', 'accept_food_safety_disclaimer' => '1', 'accept_alcohol_policy' => '1'];
+
     private const HOST_ACKS = ['ack_independent_compliance' => '1', 'ack_food_safety_temperatures' => '1', 'ack_allergen_disclosure' => '1',
         'ack_permits_and_inspections' => '1', 'ack_alcohol_compliance' => '1', 'ack_identity_accountability' => '1'];
 
@@ -81,7 +84,7 @@ class ComplianceLifecycleIntegrationTest extends TestCase
         $this->actingAs($reviewer)->post(route('admin.host-verification.status', $verification->id), ['status' => 'approved'])->assertSessionHasNoErrors();
         $this->actingAs($root)->post(route('admin.host-applications.approve', $application->id))->assertRedirect();
         $maya = $maya->fresh();
-        $this->assertTrue($maya->hasRole(\App\Enums\AccountType::EVENT_HOST));
+        $this->assertTrue($maya->hasRole(AccountType::EVENT_HOST));
 
         // 4. Create an event in Miami-Dade that sells food; a verified rule requires a food permit there.
         ComplianceEventRule::create(['jurisdiction_id' => ComplianceJurisdiction::where('type', 'state')->where('code', 'FL')->value('id'),
@@ -100,16 +103,16 @@ class ComplianceLifecycleIntegrationTest extends TestCase
         // 5. Publishing is refused until the permit is verified.
         $this->actingAs($maya)->post(route('events.publish', $event->id));
         $this->assertNotSame('published', $event->fresh()->status);
-        $blocking = app(\App\Services\Compliance\EventPublicationGates::class)->blocking($event->fresh(), $maya);
+        $blocking = app(EventPublicationGates::class)->blocking($event->fresh(), $maya);
         $this->assertSame(['item:'], array_values(array_unique(array_map(fn ($g) => substr($g['code'], 0, 5), $blocking))), json_encode(array_column($blocking, 'message')));
         $item = $blocking[0]['code'];
-        $this->actingAs($maya)->post(route('events.requirements.evidence', $event->id), ['item_key' => substr($item, strlen(\App\Services\Compliance\EventPublicationGates::OVERRIDABLE_PREFIX)), 'reference_number' => 'TFE-2026-881',
+        $this->actingAs($maya)->post(route('events.requirements.evidence', $event->id), ['item_key' => substr($item, strlen(EventPublicationGates::OVERRIDABLE_PREFIX)), 'reference_number' => 'TFE-2026-881',
             'issuing_authority' => 'Florida DBPR Division of Hotels and Restaurants', 'expires_on' => now()->addYear()->toDateString(),
             'document' => UploadedFile::fake()->create('permit.pdf', 40, 'application/pdf')])->assertSessionHasNoErrors();
         $evidence = EventComplianceEvidence::where('event_id', $event->id)->firstOrFail();
         $this->actingAs($reviewer)->get(route('events.requirements.document', $evidence))->assertOk();
         $this->actingAs($reviewer)->post(route('admin.console.compliance.evidence.review', [$evidence, 'verify']), ['comment' => 'Checked on the DBPR licence portal.'])->assertRedirect();
-        $this->assertSame([], array_column(app(\App\Services\Compliance\EventPublicationGates::class)->blocking($event->fresh(), $maya), 'message'));
+        $this->assertSame([], array_column(app(EventPublicationGates::class)->blocking($event->fresh(), $maya), 'message'));
         $this->actingAs($maya)->post(route('events.publish', $event->id));
         $this->assertSame('published', $event->fresh()->status);
 
@@ -126,7 +129,7 @@ class ComplianceLifecycleIntegrationTest extends TestCase
 
         // 7. An administrator suspends the event on safety grounds, and a permits report is exported.
         $this->actingAs($root)->post(route('admin.console.compliance-centre.events.suspend', $event->id), ['reason' => 'Food poisoning reports under county investigation.', 'confirm' => '1'])->assertRedirect();
-        $this->assertContains('event_suspended', array_column(app(\App\Services\Compliance\EventPublicationGates::class)->blocking($event->fresh(), $maya), 'code'));
+        $this->assertContains('event_suspended', array_column(app(EventPublicationGates::class)->blocking($event->fresh(), $maya), 'code'));
         $this->actingAs($root)->get(route('admin.console.compliance-centre.export', 'permits'))->assertOk();
 
         // 20. Every sensitive document access and administrative decision above is in the audit log.

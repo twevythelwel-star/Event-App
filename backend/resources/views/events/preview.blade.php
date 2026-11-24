@@ -11,8 +11,8 @@
         top: 0;
         left: 0;
         right: 0;
-        background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
-        color: #FFFFFF;
+        background: linear-gradient(135deg, var(--color-warning) 0%, var(--color-warning) 100%);
+        color: var(--color-legacy-heading);
         padding: 12px 24px;
         display: flex;
         align-items: center;
@@ -50,7 +50,7 @@
     .preview-banner .preview-device-btn {
         background: transparent;
         border: none;
-        color: #FFFFFF;
+        color: var(--color-legacy-heading);
         padding: 6px 12px;
         border-radius: 6px;
         font-size: 12px;
@@ -60,8 +60,8 @@
     }
 
     .preview-banner .preview-device-btn.active {
-        background: #FFFFFF;
-        color: #D97706;
+        background: var(--color-legacy-heading);
+        color: var(--color-warning);
     }
 
     .preview-banner .preview-device-btn:hover:not(.active) {
@@ -71,7 +71,7 @@
     .preview-banner .preview-close-btn {
         background: rgba(255, 255, 255, 0.2);
         border: none;
-        color: #FFFFFF;
+        color: var(--color-legacy-heading);
         padding: 8px 16px;
         border-radius: 6px;
         font-size: 13px;
@@ -145,7 +145,7 @@
         top: 70px;
         right: 24px;
         background: rgba(245, 158, 11, 0.95);
-        color: #FFFFFF;
+        color: var(--color-legacy-heading);
         padding: 6px 14px;
         border-radius: 9999px;
         font-size: 11px;
@@ -172,13 +172,13 @@
     </div>
     <div class="preview-actions">
         <div class="preview-device-toggle">
-            <button type="button" class="preview-device-btn active" data-device="desktop" onclick="setPreviewDevice('desktop')">
+            <button type="button" class="preview-device-btn active" data-device="desktop" data-csp-click="setPreviewDevice" data-csp-args='["desktop"]'>
                 <span>🖥️</span> Desktop
             </button>
-            <button type="button" class="preview-device-btn" data-device="tablet" onclick="setPreviewDevice('tablet')">
+            <button type="button" class="preview-device-btn" data-device="tablet" data-csp-click="setPreviewDevice" data-csp-args='["tablet"]'>
                 <span>📱</span> Tablet
             </button>
-            <button type="button" class="preview-device-btn" data-device="mobile" onclick="setPreviewDevice('mobile')">
+            <button type="button" class="preview-device-btn" data-device="mobile" data-csp-click="setPreviewDevice" data-csp-args='["mobile"]'>
                 <span>📲</span> Mobile
             </button>
         </div>
@@ -197,7 +197,7 @@
     <div class="preview-badge">PREVIEW</div>
 
     <!-- Override the back button to return to edit -->
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         document.addEventListener('DOMContentLoaded', function() {
             const backBtn = document.getElementById('btn-back-to-discovery');
             if (backBtn) {
@@ -210,7 +210,7 @@
     @parent
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     function setPreviewDevice(device) {
         const container = document.getElementById('preview-container');
         const buttons = document.querySelectorAll('.preview-device-btn');
@@ -252,9 +252,11 @@
             });
         });
 
-        // Disable share button
-        const shareBtn = document.querySelector('[onclick="shareCurrentEvent()"]');
+        // Disable share button (data-csp-* is handled by delegated listeners, so remove
+        // the attribute before assigning onclick or both would fire).
+        const shareBtn = document.querySelector('[data-csp-click="shareCurrentEvent"]');
         if (shareBtn) {
+            shareBtn.removeAttribute('data-csp-click');
             shareBtn.onclick = function() {
                 alert('Share is disabled in preview mode.');
             };

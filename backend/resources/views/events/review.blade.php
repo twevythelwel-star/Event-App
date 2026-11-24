@@ -23,7 +23,7 @@
 
     <section class="eb-panel eb-review-status {{ $ready ? 'is-ready' : 'is-blocked' }}" aria-live="polite">
         <div>
-            <h2 class="eb-text-section-title" style="margin: 0;">
+            <h2 class="eb-text-section-title eb-m-0">
                 @if($event->status === 'published') This event is published.
                 @elseif($ready) Ready to publish.
                 @else {{ count($blocking) }} {{ \Illuminate\Support\Str::plural('thing', count($blocking)) }} to finish before publishing.
@@ -45,7 +45,7 @@
     @unless($ready)<p id="publish-blocked" class="eb-help-text" style="margin-top: calc(-1 * var(--space-4));">Publishing is available once the items marked as needed are done.</p>@endunless
 
     <div class="eb-review-grid">
-        <section class="eb-panel" aria-labelledby="checks-heading" style="margin: 0;">
+        <section class="eb-panel eb-m-0" aria-labelledby="checks-heading">
             <h2 id="checks-heading" class="eb-text-card-title" style="margin: 0 0 var(--space-3);">Checklist</h2>
             <ul class="eb-review-checks">
                 @foreach($sections as $key => $label)
@@ -69,7 +69,7 @@
             </ul>
         </section>
 
-        <section class="eb-panel" aria-labelledby="summary-heading" style="margin: 0;">
+        <section class="eb-panel eb-m-0" aria-labelledby="summary-heading">
             <h2 id="summary-heading" class="eb-text-card-title" style="margin: 0 0 var(--space-3);">What guests will see</h2>
             <x-responsive-image :image="$event->coverImage()" alt="" class="eb-review-cover" sizes="(min-width: 1024px) 420px, 100vw" />
             <dl class="eb-review-facts">

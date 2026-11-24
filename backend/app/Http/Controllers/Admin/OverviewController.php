@@ -38,8 +38,8 @@ class OverviewController extends Controller
             $metrics[] = [
                 'label' => 'Registered users',
                 'value' => number_format((clone $users)->count()),
-                'note' => number_format((clone $users)->where('created_at', '>=', $since)->count()) . ' joined in the last ' . self::PERIOD_DAYS . ' days',
-                'definition' => 'All user accounts that are not deleted' . (Admin::organizerScope($admin) === null ? '.' : ', limited to people linked to your organizers.'),
+                'note' => number_format((clone $users)->where('created_at', '>=', $since)->count()).' joined in the last '.self::PERIOD_DAYS.' days',
+                'definition' => 'All user accounts that are not deleted'.(Admin::organizerScope($admin) === null ? '.' : ', limited to people linked to your organizers.'),
                 'href' => route('admin.console.users.index'),
             ];
             $recentUsers = (clone $users)->latest('created_at')->take(5)->get();
@@ -51,7 +51,7 @@ class OverviewController extends Controller
             $metrics[] = [
                 'label' => 'Published events',
                 'value' => number_format((clone $events)->where('status', 'published')->count()),
-                'note' => number_format((clone $events)->where('status', 'published')->where('is_ordering_open', true)->count()) . ' taking orders now',
+                'note' => number_format((clone $events)->where('status', 'published')->where('is_ordering_open', true)->count()).' taking orders now',
                 'definition' => 'Events with status "published". "Taking orders" means ordering is switched on.',
                 'href' => route('admin.console.events.index'),
             ];
@@ -64,8 +64,8 @@ class OverviewController extends Controller
             $metrics[] = [
                 'label' => 'Verified orders',
                 'value' => number_format((clone $orders)->whereIn('status', ['paid', 'partially_paid'])->where('created_at', '>=', $since)->count()),
-                'note' => 'Last ' . self::PERIOD_DAYS . ' days',
-                'definition' => 'Orders placed in the last ' . self::PERIOD_DAYS . ' days whose payment is verified (paid or partially paid). Each order carries one ticket code.',
+                'note' => 'Last '.self::PERIOD_DAYS.' days',
+                'definition' => 'Orders placed in the last '.self::PERIOD_DAYS.' days whose payment is verified (paid or partially paid). Each order carries one ticket code.',
                 'href' => route('admin.console.orders.index'),
             ];
             $metrics[] = [

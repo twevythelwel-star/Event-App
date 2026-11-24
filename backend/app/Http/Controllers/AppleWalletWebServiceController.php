@@ -34,7 +34,7 @@ class AppleWalletWebServiceController extends Controller
             return response('', 401);
         }
         $pushToken = (string) $request->json('pushToken', '');
-        if (!preg_match('/^[A-Fa-f0-9]{16,200}$/', $pushToken)) {
+        if (! preg_match('/^[A-Fa-f0-9]{16,200}$/', $pushToken)) {
             return response('', 400);
         }
         $registration = WalletDeviceRegistration::where('device_library_identifier', $device)->where('wallet_pass_id', $pass->id)->first();
@@ -117,7 +117,7 @@ class AppleWalletWebServiceController extends Controller
     private function authorizedPass(Request $request, string $passTypeId, string $serial): ?WalletPass
     {
         $header = (string) $request->header('Authorization', '');
-        if (!str_starts_with($header, 'ApplePass ') || $passTypeId !== $this->config->passTypeId()) {
+        if (! str_starts_with($header, 'ApplePass ') || $passTypeId !== $this->config->passTypeId()) {
             return null;
         }
         $pass = WalletPass::where('pass_type_id', $passTypeId)->where('serial_number', $serial)->first();

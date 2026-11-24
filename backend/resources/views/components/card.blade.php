@@ -3,6 +3,8 @@
     'title' => null,
     'subtitle' => null,
     'elevated' => false,
+    'padding' => 'md',
+    'hoverable' => false,
 ])
 
 @php
@@ -12,12 +14,25 @@
         'ticket' => 'eb-ticket-card',
         'order' => 'eb-order-card',
         'payment' => 'eb-payment-card',
-        'metric' => 'eb-metric-card metric-card',
+        'metric' => 'eb-metric-card',
+        'featured' => 'eb-card-featured',
         default => 'eb-panel card' . ($elevated ? ' eb-panel-elevated' : ''),
     };
+
+    $paddingClass = match($padding) {
+        'sm' => 'eb-card-padding-sm',
+        'lg' => 'eb-card-padding-lg',
+        default => '',
+    };
+
+    $classes = trim(implode(' ', array_filter([
+        $variantClass,
+        $paddingClass,
+        $hoverable ? 'eb-card-hoverable' : '',
+    ])));
 @endphp
 
-<div {{ $attributes->merge(['class' => $variantClass]) }}>
+<div {{ $attributes->merge(['class' => $classes]) }}>
     @if($title || isset($headerActions))
         <div class="eb-card-header card-header">
             <div>
@@ -37,5 +52,8 @@
     @endif
 
     {{ $slot }}
-</div>
 
+    @if(isset($footer))
+        <div class="eb-card-footer">{{ $footer }}</div>
+    @endif
+</div>

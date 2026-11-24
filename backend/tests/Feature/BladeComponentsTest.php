@@ -24,7 +24,7 @@ class BladeComponentsTest extends TestCase
 
         return Event::allTenants()->create(array_merge([
             'organizer_id' => $organizer->id,
-            'slug' => 'comp-night-' . uniqid(),
+            'slug' => 'comp-night-'.uniqid(),
             'title' => 'Component Night',
             'category' => 'Food',
             'date_str' => 'Saturday, November 28, 2026',
@@ -70,7 +70,7 @@ class BladeComponentsTest extends TestCase
 
         $uploaded = $this->event(['flyer_path' => 'tenants/abc/flyers/x.jpg', 'is_ordering_open' => false]);
         $this->blade('<x-event-card :event="$event" />', ['event' => $uploaded])
-            ->assertSee('/api/v1/media/events/' . $uploaded->id . '/flyer', false)
+            ->assertSee('/api/v1/media/events/'.$uploaded->id.'/flyer', false)
             ->assertDontSee('tenants/abc/flyers/x.jpg', false)
             ->assertSee('Ordering closed');
     }
@@ -160,5 +160,49 @@ class BladeComponentsTest extends TestCase
 
         session()->flash('success', 'Order placed');
         $this->blade('<x-alert :flash="true" />')->assertSee('Order placed');
+    }
+
+    public function test_button_dialects_share_canonical_variants(): void
+    {
+        $css = file_get_contents(base_path('public/css/03-buttons-forms.css'));
+
+        $this->assertStringContainsString('.eb-btn-primary', $css);
+        $this->assertStringContainsString('.btn-gradient-purchase', $css);
+        $this->assertStringContainsString('.studio-button-primary', $css);
+        $this->assertStringContainsString('.studio-button-outline', $css);
+    }
+
+    public function test_icon_component_uses_svg_and_accessible_labels(): void
+    {
+        $this->blade('<x-icon name="search" />')
+            ->assertSee('<svg', false)
+            ->assertSee('aria-hidden="true"', false)
+            ->assertSee('focusable="false"', false);
+
+        $this->blade('<x-icon name="search" label="Search events" />')
+            ->assertSee('role="img"', false)
+            ->assertSee('aria-label="Search events"', false);
+
+        foreach (['message', 'mail', 'share', 'arrow-left', 'arrow-right', 'music', 'culture'] as $icon) {
+            $this->blade('<x-icon :name="$icon" />', ['icon' => $icon])->assertSee('<svg', false);
+        }
+
+        $iconComponent = file_get_contents(base_path('resources/views/components/icon.blade.php'));
+        foreach (['music', 'sports', 'culture', 'message', 'whatsapp', 'mail', 'share', 'arrow-left', 'arrow-right'] as $icon) {
+            $this->assertStringContainsString("@case('{$icon}')", $iconComponent);
+        }
+    }
+
+    public function test_page_specific_css_modules_are_bundled(): void
+    {
+        $script = file_get_contents(base_path('scripts/minify-css.mjs'));
+
+        $this->assertStringContainsString("'07-page-specific.css'", $script);
+        $this->assertStringContainsString("'08-button-variants.css'", $script);
+        $this->assertStringContainsString("'09-icon-system.css'", $script);
+
+        foreach (['07-page-specific.css', '08-button-variants.css', '09-icon-system.css'] as $file) {
+            $this->assertFileExists(base_path('public/css/'.$file));
+        }
     }
 }

@@ -39,7 +39,7 @@ final class ComplianceReviewWorkflow
         $type = $record::RECORD_TYPE;
         DB::transaction(function () use ($record, $data, $user, $type) {
             $record->fill(collect($data)->only([...self::CONTENT_FIELDS[$type], ...self::SOURCE_FIELDS])->all());
-            if (!$record->isDirty()) {
+            if (! $record->isDirty()) {
                 return;
             }
             $from = $record->status;
@@ -51,14 +51,14 @@ final class ComplianceReviewWorkflow
             }
             $changed = array_keys($record->getDirty());
             $record->save();
-            $this->log($record, 'edited', $from, $record->status, $user, 'Changed: ' . implode(', ', array_diff($changed, ['status', 'approved_by', 'approved_at', 'updated_at'])) . '.');
+            $this->log($record, 'edited', $from, $record->status, $user, 'Changed: '.implode(', ', array_diff($changed, ['status', 'approved_by', 'approved_at', 'updated_at'])).'.');
         });
     }
 
     /** @throws \InvalidArgumentException when the record is not ready for review */
     public function submit(ComplianceAuthority|ComplianceRequirement $record, User $user, ?string $comment = null): void
     {
-        if (!in_array($record->status, ['draft', 'changes_requested', 'review_due', 'verification_required'], true)) {
+        if (! in_array($record->status, ['draft', 'changes_requested', 'review_due', 'verification_required'], true)) {
             throw new \InvalidArgumentException('Only a draft, a record sent back for changes or one due for review can be submitted.');
         }
         $missing = [];
@@ -75,10 +75,10 @@ final class ComplianceReviewWorkflow
             $missing[] = 'the date the source was checked';
         }
         if ($missing !== []) {
-            throw new \InvalidArgumentException('Add ' . implode(', ', $missing) . ' before submitting for review.');
+            throw new \InvalidArgumentException('Add '.implode(', ', $missing).' before submitting for review.');
         }
         foreach (array_filter([$record->source_url, $record->website_url ?? null, $record->legislation_url ?? null]) as $url) {
-            if (!self::isOfficialUrl($url) && !$record->source_confirmed_official) {
+            if (! self::isOfficialUrl($url) && ! $record->source_confirmed_official) {
                 throw new \InvalidArgumentException("{$url} is not on a .gov, .mil or .us site. Use the agency's own official source, or confirm that this is the agency's official site.");
             }
         }

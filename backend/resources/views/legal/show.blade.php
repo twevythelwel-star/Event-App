@@ -3,27 +3,43 @@
 @section('title', $page['title'] . ' — EventBite')
 @section('page-title', $page['title'])
 
+@section('meta-description')
+    {{ \App\Services\Seo\MetaDescriptionService::forLegal($page) }}
+@endsection
+
+@push('canonical')
+    <x-canonical :url="route('legal.show', $slug)" />
+@endpush
+
 @push('head')
 <style>
-    .eb-legal a:not([class]) { color: var(--color-accent); text-decoration: underline; text-underline-offset: 2px; }
-    .eb-legal-body h2 { font-size: 1.05rem; margin: 1.25rem 0 0.4rem; }
-    .eb-legal-body p, .eb-legal-body li { line-height: 1.6; margin: 0 0 0.6rem; }
-</style>
+        .eb-legal a:not([class]) { color: var(--color-accent); text-decoration: underline; text-underline-offset: 2px; }
+        .eb-legal-body h2 { font-size: 1.05rem; margin: 1.25rem 0 0.4rem; }
+        .eb-legal-body p, .eb-legal-body li { line-height: 1.6; margin: 0 0 0.6rem; }
+    </style>
+@endpush
+
+@push('breadcrumbs')
+    <x-breadcrumbs :items="[
+        ['name' => 'Home', 'url' => route('home')],
+        ['name' => 'Legal', 'url' => route('legal.index')],
+        ['name' => $page['title'], 'url' => route('legal.show', $slug)],
+    ]" />
 @endpush
 
 @section('content')
 <div class="eb-stack eb-legal" style="gap: var(--layout-section-gap); max-width: 900px;">
     <x-page-header :title="$page['title']" :description="$page['summary']" />
-    <p style="margin: 0;"><a href="{{ route('legal.index') }}">All policies</a></p>
+    <p class="eb-m-0"><a href="{{ route('legal.index') }}">All policies</a></p>
 
     @include('legal._notice')
 
     <dl class="eb-grid-3 eb-card" style="padding: 1rem 1.25rem; margin: 0;">
-        <div><dt class="eb-help-text">Version</dt><dd style="margin: 0;" data-policy-version="{{ $version->version }}">{{ $version->version }}{{ $isCurrent ? ' (in force)' : '' }}</dd></div>
-        <div><dt class="eb-help-text">Effective</dt><dd style="margin: 0;">{{ ($version->effective_at ?? $version->published_at)?->format('j F Y') }}</dd></div>
-        <div><dt class="eb-help-text">Published</dt><dd style="margin: 0;">{{ $version->published_at?->format('j F Y') }}</dd></div>
-        <div><dt class="eb-help-text">Applies to</dt><dd style="margin: 0;">{{ $page['audience'] }}</dd></div>
-        <div><dt class="eb-help-text">Policy identifier</dt><dd style="margin: 0;">{{ $version->policy_name }}</dd></div>
+        <div><dt class="eb-help-text">Version</dt><dd class="eb-m-0" data-policy-version="{{ $version->version }}">{{ $version->version }}{{ $isCurrent ? ' (in force)' : '' }}</dd></div>
+        <div><dt class="eb-help-text">Effective</dt><dd class="eb-m-0">{{ ($version->effective_at ?? $version->published_at)?->format('j F Y') }}</dd></div>
+        <div><dt class="eb-help-text">Published</dt><dd class="eb-m-0">{{ $version->published_at?->format('j F Y') }}</dd></div>
+        <div><dt class="eb-help-text">Applies to</dt><dd class="eb-m-0">{{ $page['audience'] }}</dd></div>
+        <div><dt class="eb-help-text">Policy identifier</dt><dd class="eb-m-0">{{ $version->policy_name }}</dd></div>
     </dl>
 
     @unless($isCurrent)

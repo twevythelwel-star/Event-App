@@ -5,7 +5,7 @@
     $id = fn (string $key) => "area-{$i}-{$key}";
     $sold = (int) ($counts['sold'] ?? 0);
 @endphp
-<li class="eb-panel eb-venue-row" style="margin: 0;" data-venue-row>
+<li class="eb-panel eb-venue-row eb-m-0" data-venue-row>
     <input type="hidden" name="{{ $name('id') }}" value="{{ $v('id') }}">
     <div class="eb-venue-row-grid">
         <div class="eb-form-group"><label class="eb-label" for="{{ $id('kind') }}">Type</label>
@@ -19,7 +19,7 @@
                 <option value="">No ticket type</option>
                 @foreach($tiers as $tier)<option value="{{ $tier['id'] }}" @selected((string) $v('ticket_tier_id') === $tier['id'])>{{ $tier['name'] }}</option>@endforeach
             </select></div>
-        <div class="eb-form-group" data-for="general_admission vip"><label class="eb-label" for="{{ $id('capacity') }}">Capacity</label>
+        <div class="eb-form-group" data-for="general_admission vip parking"><label class="eb-label" for="{{ $id('capacity') }}">Capacity</label>
             <input class="eb-input" type="number" min="1" max="65000" id="{{ $id('capacity') }}" name="{{ $name('capacity') }}" value="{{ $v('capacity') }}"></div>
         <div class="eb-form-group" data-for="seat_rows"><label class="eb-label" for="{{ $id('rows') }}">Rows</label>
             <input class="eb-input" type="number" min="1" max="26" id="{{ $id('rows') }}" name="{{ $name('rows') }}" value="{{ $v('rows', 4) }}"></div>
@@ -27,7 +27,11 @@
             <input class="eb-input" type="number" min="1" max="60" id="{{ $id('spr') }}" name="{{ $name('seats_per_row') }}" value="{{ $v('seats_per_row', 10) }}"></div>
         <div class="eb-form-group" data-for="table"><label class="eb-label" for="{{ $id('spt') }}">Seats at the table</label>
             <input class="eb-input" type="number" min="1" max="20" id="{{ $id('spt') }}" name="{{ $name('seats_per_table') }}" value="{{ $v('seats_per_table', 8) }}"></div>
+        <div class="eb-form-group" data-for="parking"><label class="eb-label" for="{{ $id('fee') }}">Parking fee (cents, 0 = free)</label>
+            <input class="eb-input" type="number" min="0" max="100000000" id="{{ $id('fee') }}" name="{{ $name('fee_minor') }}" value="{{ $v('fee_minor') }}" placeholder="e.g. 500 = $5.00"></div>
     </div>
+    <div class="eb-form-group"><label class="eb-label" for="{{ $id('notes') }}">Notes (optional)</label>
+        <input class="eb-input" id="{{ $id('notes') }}" name="{{ $name('notes') }}" value="{{ $v('notes') }}" maxlength="200" placeholder="e.g. EV charging, 6'6&quot; clearance, oversize vehicles"></div>
     <fieldset class="eb-venue-row-grid eb-venue-geometry">
         <legend class="eb-text-label">Position and size (plan units)</legend>
         @foreach(['x' => 'Left', 'y' => 'Top', 'width' => 'Width', 'height' => 'Height'] as $key => $label)

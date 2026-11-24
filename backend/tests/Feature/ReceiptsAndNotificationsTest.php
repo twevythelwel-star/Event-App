@@ -12,6 +12,8 @@ use Database\Seeders\DemoAccountsSeeder;
 use Database\Seeders\DemoOrdersSeeder;
 use Database\Seeders\FishFryEventsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -48,13 +50,16 @@ class ReceiptsAndNotificationsTest extends TestCase
             'customer_phone' => '305 555 0123',
             'method' => $method,
             'currency' => 'USD',
+            // The demo host's policy requires transfer proof for manual methods.
+            'payment_reference' => in_array($method, ['bank', 'zelle', 'cashapp', 'bank_transfer'], true) ? 'DEMO-REF-1' : null,
+            'sender_name' => in_array($method, ['bank', 'zelle', 'cashapp', 'bank_transfer'], true) ? 'Receipt Guest' : null,
             'items' => [['menu_item_id' => 'kgn-fried-chicken', 'quantity' => 2]],
         ])->assertCreated()->json('data.id');
 
         return Order::withoutGlobalScopes()->findOrFail($id);
     }
 
-    /** @return \Illuminate\Support\Collection<int, NotificationLog> */
+    /** @return Collection<int, NotificationLog> */
     private function sms(Order $order)
     {
         return NotificationLog::withoutGlobalScopes()->where('order_id', $order->id)->where('channel', 'sms')->get();
@@ -156,14 +161,14 @@ class ReceiptsAndNotificationsTest extends TestCase
         $event = Event::allTenants()->findOrFail(self::EVENT);
         $host = $this->user('host');
 
-        $this->actingAs($host)->patchJson('/api/v1/host/events/' . self::EVENT, ['time_str' => '7:00 PM - 11:00 PM'])->assertOk();
-        $this->actingAs($host)->patchJson('/api/v1/host/events/' . self::EVENT, ['time_str' => '7:00 PM - 11:00 PM'])->assertOk();
-        $this->actingAs($host)->patchJson('/api/v1/host/events/' . self::EVENT, ['tagline' => 'A new tagline only'])->assertOk();
+        $this->actingAs($host)->patchJson('/api/v1/host/events/'.self::EVENT, ['time_str' => '7:00 PM - 11:00 PM'])->assertOk();
+        $this->actingAs($host)->patchJson('/api/v1/host/events/'.self::EVENT, ['time_str' => '7:00 PM - 11:00 PM'])->assertOk();
+        $this->actingAs($host)->patchJson('/api/v1/host/events/'.self::EVENT, ['tagline' => 'A new tagline only'])->assertOk();
 
         $updates = $this->sms($order)->where('trigger', 'event_updated');
         $this->assertCount(1, $updates);
         $this->assertStringContainsString('7:00 PM - 11:00 PM', $updates->first()->message);
-        $this->assertStringContainsString($event->city . ', ' . $event->state_code, $updates->first()->message);
+        $this->assertStringContainsString($event->city.', '.$event->state_code, $updates->first()->message);
     }
 
     public function test_receipt_carries_every_required_detail_in_us_format(): void
@@ -176,8 +181,8 @@ class ReceiptsAndNotificationsTest extends TestCase
 
         foreach ([
             $event->title,                                     // event name
-            \Illuminate\Support\Carbon::parse($event->event_date_iso)->format('l, F j, Y'), // U.S. date
-            $event->city . ', ' . $event->state_code,          // venue location
+            Carbon::parse($event->event_date_iso)->format('l, F j, Y'), // U.S. date
+            $event->city.', '.$event->state_code,          // venue location
             $order->order_number,                              // order reference
             $order->ticket_code,                               // ticket details
             $order->items->first()->name,                      // itemized food

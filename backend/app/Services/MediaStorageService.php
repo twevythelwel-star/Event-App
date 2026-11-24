@@ -44,14 +44,14 @@ class MediaStorageService
     ];
 
     /**
-    * @param 'flyers'|'menu'|'event-media' $kind
+     * @param  'flyers'|'menu'|'event-media'  $kind
      * @return array{path: string, mime: string, size: int, width: int, height: int}
      */
     public function storeImage(UploadedFile $file, string $organizerId, string $kind): array
     {
-        if (!$file->isValid()) {
+        if (! $file->isValid()) {
             // Typically PHP's upload_max_filesize / post_max_size rejecting the file before Laravel sees it
-            throw new \InvalidArgumentException('The upload failed: ' . $file->getErrorMessage());
+            throw new \InvalidArgumentException('The upload failed: '.$file->getErrorMessage());
         }
         if ($file->getSize() > self::MAX_BYTES) {
             throw new \InvalidArgumentException('Images must be 5 MB or smaller.');
@@ -59,7 +59,7 @@ class MediaStorageService
 
         // Trust the file's actual contents, not its name or the browser-reported type
         $info = @getimagesize($file->getRealPath());
-        if ($info === false || !isset(self::FORMATS[$info[2]])) {
+        if ($info === false || ! isset(self::FORMATS[$info[2]])) {
             throw new \InvalidArgumentException('Upload a JPEG, PNG or WebP image.');
         }
 
@@ -76,7 +76,7 @@ class MediaStorageService
         $format = self::FORMATS[$info[2]];
         $bytes = $this->reencode($file->getRealPath(), $info[2]);
 
-        $path = "tenants/{$organizerId}/{$kind}/" . Str::uuid() . '.' . $format['ext'];
+        $path = "tenants/{$organizerId}/{$kind}/".Str::uuid().'.'.$format['ext'];
         Storage::disk(self::diskName())->put($path, $bytes);
 
         return ['path' => $path, 'mime' => $format['mime'], 'size' => strlen($bytes), 'width' => $width, 'height' => $height];
@@ -107,13 +107,13 @@ class MediaStorageService
      * first. The sanitized original is never modified. Variants are stored next to each other under
      * "{kind}-derivatives/", and the returned map is what the database keeps (storage references only).
      *
-     * @param array{x: int, y: int, width: int, height: int}|null $crop the area to keep, in percent of the image
+     * @param  array{x: int, y: int, width: int, height: int}|null  $crop  the area to keep, in percent of the image
      * @return array<string, array{width: int, height: int, webp: string, avif?: string}>
      */
     public function createVariants(string $originalPath, string $organizerId, string $kind, ?array $crop = null): array
     {
         $disk = Storage::disk(self::diskName());
-        if (!$disk->exists($originalPath)) {
+        if (! $disk->exists($originalPath)) {
             throw new \InvalidArgumentException('The original image is no longer available.');
         }
         $previousLimit = ini_get('memory_limit');
@@ -128,7 +128,7 @@ class MediaStorageService
             $source = $this->cropByPercent($source, $crop);
             $sourceWidth = imagesx($source);
             $sourceHeight = imagesy($source);
-            $base = "tenants/{$organizerId}/{$kind}-derivatives/" . Str::uuid();
+            $base = "tenants/{$organizerId}/{$kind}-derivatives/".Str::uuid();
 
             $variants = [];
             foreach (self::SIZES as $size => $maxEdge) {
@@ -190,7 +190,7 @@ class MediaStorageService
     /** Keeps the given area of the image; the crop is in percent of the width and height, clamped to the image. */
     private function cropByPercent(\GdImage $source, ?array $crop): \GdImage
     {
-        if (!$crop || !isset($crop['x'], $crop['y'], $crop['width'], $crop['height'])) {
+        if (! $crop || ! isset($crop['x'], $crop['y'], $crop['width'], $crop['height'])) {
             return $source;
         }
         $w = imagesx($source);

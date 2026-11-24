@@ -22,7 +22,7 @@ class TenantScope implements Scope
         $tenantId = TenantContext::id();
 
         if ($tenantId) {
-            $builder->where($model->getTable() . '.organizer_id', '=', $tenantId);
+            $builder->where($model->getTable().'.organizer_id', '=', $tenantId);
         }
     }
 }

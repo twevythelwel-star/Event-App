@@ -7,6 +7,7 @@ namespace App\Payments;
 use App\Models\Event;
 use App\Models\HostPaymentPolicy;
 use App\Models\SystemPlatformSetting;
+use App\Support\Currency;
 
 /**
  * Every payment method EventBite knows, and whether it can be offered for one event and amount.
@@ -23,35 +24,37 @@ use App\Models\SystemPlatformSetting;
 final class PaymentMethods
 {
     public const PROCESSOR = 'processor';
+
     public const MANUAL = 'manual';
+
     public const CASH = 'cash';
 
-    /** @var array<string, array{kind: string, provider: ?string, label: string, description: string, icon: string, currencies: ?list<string>, host_flag: string, instructions: ?string}> */
+    /** @var array<string, array{kind: string, provider: ?string, label: string, description: string, icon: string, currencies: ?list<string>, host_flag: string, instructions: ?string, handle: ?string}> */
     private const DEFINITIONS = [
         'card' => [
             'kind' => self::PROCESSOR, 'provider' => 'stripe', 'label' => 'Card',
             'description' => 'Pay by debit or credit card.',
-            'icon' => 'credit-card', 'currencies' => null, 'host_flag' => 'enable_card', 'instructions' => null,
+            'icon' => 'credit-card', 'currencies' => null, 'host_flag' => 'enable_card', 'instructions' => null, 'handle' => null,
         ],
         'zelle' => [
             'kind' => self::MANUAL, 'provider' => null, 'label' => 'Zelle',
             'description' => 'Send with Zelle from your bank app, then send us the confirmation number. The organizer checks it before your ticket is marked paid.',
-            'icon' => 'payment', 'currencies' => ['USD'], 'host_flag' => 'enable_zelle', 'instructions' => 'zelle_instructions',
+            'icon' => 'payment', 'currencies' => ['USD'], 'host_flag' => 'enable_zelle', 'instructions' => 'zelle_instructions', 'handle' => 'zelle_handle',
         ],
         'cashapp' => [
             'kind' => self::MANUAL, 'provider' => null, 'label' => 'Cash App transfer',
             'description' => 'Send to the organizer\'s $Cashtag, then send us the confirmation. The organizer checks it before your ticket is marked paid.',
-            'icon' => 'payment', 'currencies' => ['USD'], 'host_flag' => 'enable_cashapp', 'instructions' => 'cash_app_instructions',
+            'icon' => 'payment', 'currencies' => ['USD'], 'host_flag' => 'enable_cashapp', 'instructions' => 'cash_app_instructions', 'handle' => 'cashapp_handle',
         ],
         'bank' => [
             'kind' => self::MANUAL, 'provider' => null, 'label' => 'Bank transfer',
             'description' => 'Transfer to the organizer, then send us your reference. The organizer checks it before your ticket is marked paid.',
-            'icon' => 'payment', 'currencies' => null, 'host_flag' => 'enable_bank', 'instructions' => 'bank_transfer_instructions',
+            'icon' => 'payment', 'currencies' => null, 'host_flag' => 'enable_bank', 'instructions' => 'bank_transfer_instructions', 'handle' => null,
         ],
         'cash' => [
             'kind' => self::CASH, 'provider' => null, 'label' => 'Cash at pickup',
             'description' => 'Pay staff when you collect. Your order is held as awaiting payment.',
-            'icon' => 'credit-card', 'currencies' => null, 'host_flag' => 'enable_cash', 'instructions' => null,
+            'icon' => 'credit-card', 'currencies' => null, 'host_flag' => 'enable_cash', 'instructions' => null, 'handle' => null,
         ],
     ];
 
@@ -109,12 +112,29 @@ final class PaymentMethods
         return self::DEFINITIONS[$method]['instructions'] ?? null;
     }
 
+    /** The structured payout-destination column for methods that have one (zelle, cashapp). */
+    public static function handleField(string $method): ?string
+    {
+        return self::DEFINITIONS[$method]['handle'] ?? null;
+    }
+
     /** Whether a processor has all the credentials it needs. Never reveals the credentials themselves. */
     public static function processorConfigured(string $provider): bool
     {
-        // Configuration alone does not make a processor safe to offer. No provider has a
-        // production intent/capture/webhook implementation wired into checkout yet.
-        return false;
+        return match ($provider) {
+            'stripe' => self::stripeConfigured(),
+            'paypal' => filled(config('payments.paypal.client_id')) && filled(config('payments.paypal.client_secret')),
+            default => false,
+        };
+    }
+
+    private static function stripeConfigured(): bool
+    {
+        // Checkout needs the secret key server-side, the publishable key in the browser and the
+        // webhook secret to verify payment confirmations. All three must be present.
+        return filled(config('payments.stripe.secret_key'))
+            && filled(config('payments.stripe.publishable_key'))
+            && filled(config('payments.stripe.webhook_secret'));
     }
 
     /** @return array<string, bool> approval key => approved */
@@ -134,7 +154,7 @@ final class PaymentMethods
     /**
      * Every method with whether it can be offered and, if not, why (for the organizer's settings page).
      *
-     * @return array<string, array{method: string, kind: string, label: string, description: string, icon: string, instructions: ?string, available: bool, reason: ?string}>
+     * @return array<string, array{method: string, kind: string, label: string, description: string, icon: string, instructions: ?string, handle: ?string, available: bool, reason: ?string}>
      */
     public static function evaluate(Event $event, ?int $amountMinor = null, ?HostPaymentPolicy $policy = null, ?SystemPlatformSetting $settings = null): array
     {
@@ -142,12 +162,13 @@ final class PaymentMethods
         $settings ??= SystemPlatformSetting::first();
         $allowed = $settings?->supported_payment_methods;
         $approvals = self::approvals($settings);
-        $currency = strtoupper((string) ($event->currency ?: \App\Support\Currency::defaultCode()));
+        $currency = strtoupper((string) ($event->currency ?: Currency::defaultCode()));
 
         $result = [];
         foreach (self::DEFINITIONS as $method => $d) {
             $instructions = $d['instructions'] ? trim((string) ($policy?->{$d['instructions']} ?? '')) : null;
-            $reason = self::unavailableReason($method, $d, $policy, $allowed, $approvals, $currency, $amountMinor, $instructions);
+            $handle = $d['handle'] ? trim((string) ($policy?->{$d['handle']} ?? '')) : null;
+            $reason = self::unavailableReason($method, $d, $policy, $allowed, $approvals, $currency, $amountMinor, $instructions, $handle);
             $result[$method] = [
                 'method' => $method,
                 'kind' => $d['kind'],
@@ -155,6 +176,7 @@ final class PaymentMethods
                 'description' => $d['description'],
                 'icon' => $d['icon'],
                 'instructions' => $instructions !== '' ? $instructions : null,
+                'handle' => $handle !== '' ? $handle : null,
                 'available' => $reason === null,
                 'reason' => $reason,
             ];
@@ -166,14 +188,14 @@ final class PaymentMethods
     /**
      * The methods a customer may choose for this event (and amount, when known).
      *
-     * @return list<array{value: string, kind: string, label: string, description: string, icon: string, instructions: ?string}>
+     * @return list<array{value: string, kind: string, label: string, description: string, icon: string, instructions: ?string, handle: ?string}>
      */
     public static function availableFor(Event $event, ?int $amountMinor = null): array
     {
         $options = [];
         foreach (self::evaluate($event, $amountMinor) as $method => $m) {
             if ($m['available']) {
-                $options[] = ['value' => $method] + array_intersect_key($m, array_flip(['kind', 'label', 'description', 'icon', 'instructions']));
+                $options[] = ['value' => $method] + array_intersect_key($m, array_flip(['kind', 'label', 'description', 'icon', 'instructions', 'handle']));
             }
         }
 
@@ -182,17 +204,24 @@ final class PaymentMethods
 
     /** @param array<string, bool> $approvals */
     private static function unavailableReason(string $method, array $d, ?HostPaymentPolicy $policy, ?array $allowed, array $approvals,
-        string $currency, ?int $amountMinor, ?string $instructions): ?string
+        string $currency, ?int $amountMinor, ?string $instructions, ?string $handle = null): ?string
     {
-        if (is_array($allowed) && !in_array($method, $allowed, true)) {
+        if (is_array($allowed) && ! in_array($method, $allowed, true)) {
             return 'Not offered on this platform.';
         }
 
         if ($d['kind'] === self::PROCESSOR) {
-            return 'Online card processing is not available yet.';
+            $provider = (string) ($d['provider'] ?? '');
+            $approvalKey = $provider === 'stripe' ? 'stripe' : $provider;
+            if (empty($approvals[$approvalKey])) {
+                return 'Awaiting platform approval.';
+            }
+            if (! self::processorConfigured($provider)) {
+                return 'Online card processing is not available yet.';
+            }
         }
 
-        if ($d['currencies'] !== null && !in_array($currency, $d['currencies'], true)) {
+        if ($d['currencies'] !== null && ! in_array($currency, $d['currencies'], true)) {
             return "Not available for events priced in {$currency}.";
         }
 
@@ -200,11 +229,17 @@ final class PaymentMethods
         // reviewed implementation and an explicit opt-in after that work is complete.
         $flag = $d['host_flag'];
         $enabled = $policy !== null ? (bool) $policy->{$flag} : $flag === 'enable_cash';
-        if (!$enabled) {
+        if (! $enabled) {
             return 'Switched off by the organizer.';
         }
-        if ($d['kind'] === self::MANUAL && ($instructions === null || $instructions === '')) {
-            return 'The organizer has not added payment instructions.';
+        if ($d['kind'] === self::MANUAL) {
+            // A structured handle (Zelle email/phone, $Cashtag) is enough on its own;
+            // free-text instructions alone also qualify for backward compatibility.
+            $hasDestination = ($handle !== null && $handle !== '')
+                || ($instructions !== null && $instructions !== '');
+            if (! $hasDestination) {
+                return 'The organizer has not added payment instructions.';
+            }
         }
 
         return null;

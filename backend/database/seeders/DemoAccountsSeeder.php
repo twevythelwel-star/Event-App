@@ -2,11 +2,17 @@
 
 namespace Database\Seeders;
 
-use App\Models\OrganizerUser;
-use App\Models\User;
+use App\Enums\HostVerificationStatus;
 use App\Models\AdminPermission;
+use App\Models\Event;
+use App\Models\HostIdentityVerification;
 use App\Models\HostPaymentPolicy;
+use App\Models\Organizer;
+use App\Models\OrganizerUser;
+use App\Models\PolicyAcceptance;
+use App\Models\User;
 use App\Models\UserRole;
+use App\Services\LegalComplianceService;
 use Illuminate\Database\Seeder;
 
 /**
@@ -75,17 +81,17 @@ class DemoAccountsSeeder extends Seeder
             // a demo identity verification with no document, and the account policies and host acknowledgements, labelled as demo
             // data. Never run this seeder against a production database.
             if ($account['role'] === 'event_host') {
-                \App\Models\HostIdentityVerification::firstOrCreate(['user_id' => $user->id], [
-                    'status' => \App\Enums\HostVerificationStatus::APPROVED->value,
+                HostIdentityVerification::firstOrCreate(['user_id' => $user->id], [
+                    'status' => HostVerificationStatus::APPROVED->value,
                     'legal_full_name' => $account['name'],
                     'malware_scan_status' => 'not_applicable',
                     'submitted_at_utc' => now(),
                     'reviewed_at_utc' => now(),
                     'review_notes' => 'DEMO ACCOUNT: seeded for local development. No identity document exists.',
                 ]);
-                $policies = array_merge(\App\Services\LegalComplianceService::registrationPolicies(), \App\Services\LegalComplianceService::hostResponsibilityPolicies());
+                $policies = array_merge(LegalComplianceService::registrationPolicies(), LegalComplianceService::hostResponsibilityPolicies());
                 foreach ($policies as $spec) {
-                    \App\Models\PolicyAcceptance::firstOrCreate(
+                    PolicyAcceptance::firstOrCreate(
                         ['user_id' => $user->id, 'policy_name' => $spec['policy_name'], 'policy_version' => $spec['version']],
                         ['acceptance_status' => 'accepted', 'accepted_at_utc' => now(), 'context' => 'demo_seed',
                             'metadata' => ['note' => 'DEMO ACCOUNT: seeded for local development.']]
@@ -96,7 +102,7 @@ class DemoAccountsSeeder extends Seeder
 
         // The demo host takes bank transfers and cash, so both checkout paths can be tried.
         // Placeholder account details: never real banking information.
-        if (\App\Models\Organizer::whereKey('org-kingston-youth')->exists()) {
+        if (Organizer::whereKey('org-kingston-youth')->exists()) {
             HostPaymentPolicy::updateOrCreate(['organizer_id' => 'org-kingston-youth'], [
                 'enable_cash' => true,
                 'bank_transfer_instructions' => 'DEMO ONLY: configure a verified U.S. ACH recipient before accepting transfers.',
@@ -105,8 +111,8 @@ class DemoAccountsSeeder extends Seeder
             ]);
 
             // Sample ticket types for the demo US event, so the ticket step can be tried.
-            $usEvent = \App\Models\Event::withoutGlobalScopes()->find('evt-kingston-harbour-fry');
-            if ($usEvent && empty($usEvent->ticket_tiers) && !app()->environment('testing')) {
+            $usEvent = Event::withoutGlobalScopes()->find('evt-kingston-harbour-fry');
+            if ($usEvent && empty($usEvent->ticket_tiers) && ! app()->environment('testing')) {
                 $usEvent->ticket_tiers = [
                     ['id' => 'tier-ga', 'name' => 'General Admission', 'description' => 'Entry to the waterfront grounds and live stage.', 'priceJMD' => 0, 'priceUSD' => 15, 'availableStock' => 200, 'maxPerCustomer' => 6],
                     ['id' => 'tier-vip', 'name' => 'VIP Waterfront Lounge', 'description' => 'Express entry and reserved seating.', 'priceJMD' => 0, 'priceUSD' => 45, 'availableStock' => 45, 'maxPerCustomer' => 4],

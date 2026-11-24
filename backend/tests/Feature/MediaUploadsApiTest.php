@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\MenuItem;
 use App\Models\OrganizerUser;
 use App\Models\User;
+use App\Services\MediaStorageService;
 use Database\Seeders\DemoAccountsSeeder;
 use Database\Seeders\DemoOrdersSeeder;
 use Database\Seeders\FishFryEventsSeeder;
@@ -34,13 +35,13 @@ class MediaUploadsApiTest extends TestCase
 
     private function uploadFlyer(User $user, UploadedFile $file, array $metadata = [])
     {
-        return $this->actingAs($user)->post('/api/v1/host/events/' . self::KINGSTON . '/flyer', ['flyer' => $file, ...$metadata], ['Accept' => 'application/json']);
+        return $this->actingAs($user)->post('/api/v1/host/events/'.self::KINGSTON.'/flyer', ['flyer' => $file, ...$metadata], ['Accept' => 'application/json']);
     }
 
     /** Each upload writes small, medium and large variants in every format this server can encode (WebP, plus AVIF). */
     private function variantFileCount(): int
     {
-        return count(\App\Services\MediaStorageService::SIZES) * count(\App\Services\MediaStorageService::variantFormats());
+        return count(MediaStorageService::SIZES) * count(MediaStorageService::variantFormats());
     }
 
     private function storedFiles(string $kind): array
@@ -59,7 +60,7 @@ class MediaUploadsApiTest extends TestCase
         $files = $this->storedFiles('flyers');
         $this->assertCount(1, $files);
         $this->assertStringEndsWith('.png', $files[0]);
-        $this->assertStringStartsWith('/api/v1/media/events/' . self::KINGSTON . '/flyer?v=', $response->json('data.flyerUrl'));
+        $this->assertStringStartsWith('/api/v1/media/events/'.self::KINGSTON.'/flyer?v=', $response->json('data.flyerUrl'));
         $this->assertSame(['width' => 1200, 'height' => 800], $response->json('data.flyerDimensions'));
         $this->assertSame('image/png', $response->json('data.flyerMimeType'));
         $this->assertSame('Crowd at the Kingston harbour stage', $response->json('data.flyerAltText'));
@@ -78,7 +79,7 @@ class MediaUploadsApiTest extends TestCase
     public function test_uploads_are_reencoded_so_appended_payloads_are_dropped(): void
     {
         $jpeg = UploadedFile::fake()->image('clean.jpg', 800, 600)->getContent();
-        $tampered = UploadedFile::fake()->createWithContent('flyer.jpg', $jpeg . '<?php system($_GET["c"]); ?>');
+        $tampered = UploadedFile::fake()->createWithContent('flyer.jpg', $jpeg.'<?php system($_GET["c"]); ?>');
 
         $this->uploadFlyer($this->user('host'), $tampered)->assertOk();
 
@@ -107,7 +108,7 @@ class MediaUploadsApiTest extends TestCase
     public function test_gallery_and_brand_images_are_private_validated_and_removable(): void
     {
         $host = $this->user('host');
-        $base = '/api/v1/host/events/' . self::KINGSTON . '/media';
+        $base = '/api/v1/host/events/'.self::KINGSTON.'/media';
         $response = $this->actingAs($host)->post($base, [
             'photo' => UploadedFile::fake()->image('sponsor.webp', 800, 600),
             'media_type' => 'sponsor_logo',
@@ -156,7 +157,7 @@ class MediaUploadsApiTest extends TestCase
             ->assertHeader('X-Content-Type-Options', 'nosniff')
             ->assertHeader('Content-Type', 'image/jpeg');
 
-        $this->actingAs($host)->postJson('/api/v1/host/events/' . self::KINGSTON . '/status', ['status' => 'unpublished'])->assertOk();
+        $this->actingAs($host)->postJson('/api/v1/host/events/'.self::KINGSTON.'/status', ['status' => 'unpublished'])->assertOk();
 
         auth()->logout();
         $this->get($url)->assertNotFound();
@@ -174,7 +175,7 @@ class MediaUploadsApiTest extends TestCase
         $host = $this->user('host');
         $this->uploadFlyer($host, UploadedFile::fake()->image('flyer.jpg', 800, 600))->assertOk();
 
-        $this->actingAs($host)->deleteJson('/api/v1/host/events/' . self::KINGSTON . '/flyer')
+        $this->actingAs($host)->deleteJson('/api/v1/host/events/'.self::KINGSTON.'/flyer')
             ->assertOk()
             ->assertJsonPath('data.flyerUrl', null);
 
@@ -185,7 +186,7 @@ class MediaUploadsApiTest extends TestCase
     {
         $host = $this->user('host');
         $item = MenuItem::withoutGlobalScopes()->where('event_id', self::KINGSTON)->firstOrFail();
-        $base = '/api/v1/host/events/' . self::KINGSTON . "/menu/{$item->id}";
+        $base = '/api/v1/host/events/'.self::KINGSTON."/menu/{$item->id}";
 
         $menu = $this->actingAs($host)
             ->post("{$base}/photo", ['photo' => UploadedFile::fake()->image('dish.webp', 600, 600)], ['Accept' => 'application/json'])
@@ -213,7 +214,7 @@ class MediaUploadsApiTest extends TestCase
     {
         $host = $this->user('host');
         $item = MenuItem::withoutGlobalScopes()->where('event_id', self::KINGSTON)->firstOrFail();
-        $base = '/api/v1/host/events/' . self::KINGSTON . "/menu/{$item->id}";
+        $base = '/api/v1/host/events/'.self::KINGSTON."/menu/{$item->id}";
 
         $this->actingAs($host)->putJson($base, ['image_url' => 'javascript:alert(1)'])->assertStatus(422);
         $this->actingAs($host)->putJson($base, ['image_url' => 'data:image/png;base64,AAAA'])->assertStatus(422);
@@ -223,7 +224,7 @@ class MediaUploadsApiTest extends TestCase
     public function test_cover_image_type_is_supported(): void
     {
         $host = $this->user('host');
-        $base = '/api/v1/host/events/' . self::KINGSTON . '/media';
+        $base = '/api/v1/host/events/'.self::KINGSTON.'/media';
 
         $response = $this->actingAs($host)->post($base, [
             'photo' => UploadedFile::fake()->image('cover.webp', 1200, 630),
@@ -241,7 +242,7 @@ class MediaUploadsApiTest extends TestCase
     public function test_cropping_parameters_are_stored(): void
     {
         $host = $this->user('host');
-        $base = '/api/v1/host/events/' . self::KINGSTON . '/media';
+        $base = '/api/v1/host/events/'.self::KINGSTON.'/media';
 
         $response = $this->actingAs($host)->post($base, [
             'photo' => UploadedFile::fake()->image('crop-test.jpg', 1200, 800),
@@ -265,7 +266,7 @@ class MediaUploadsApiTest extends TestCase
     public function test_responsive_derivatives_are_generated(): void
     {
         $host = $this->user('host');
-        $base = '/api/v1/host/events/' . self::KINGSTON . '/media';
+        $base = '/api/v1/host/events/'.self::KINGSTON.'/media';
 
         $response = $this->actingAs($host)->post($base, [
             'photo' => UploadedFile::fake()->image('responsive.jpg', 1600, 900),
@@ -298,7 +299,7 @@ class MediaUploadsApiTest extends TestCase
     public function test_media_deletion_removes_all_derivatives(): void
     {
         $host = $this->user('host');
-        $base = '/api/v1/host/events/' . self::KINGSTON . '/media';
+        $base = '/api/v1/host/events/'.self::KINGSTON.'/media';
 
         $response = $this->actingAs($host)->post($base, [
             'photo' => UploadedFile::fake()->image('delete-test.jpg', 1200, 800),
@@ -318,7 +319,7 @@ class MediaUploadsApiTest extends TestCase
     public function test_original_image_is_never_overwritten(): void
     {
         $host = $this->user('host');
-        $base = '/api/v1/host/events/' . self::KINGSTON . '/media';
+        $base = '/api/v1/host/events/'.self::KINGSTON.'/media';
 
         $response = $this->actingAs($host)->post($base, [
             'photo' => UploadedFile::fake()->image('original.jpg', 1200, 800),

@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 namespace App\Services\Compliance;
 
+use App\Enums\AccountType;
 use App\Enums\HostVerificationStatus;
 use App\Enums\TenantRole;
 use App\Models\Compliance\CompliancePublicationOverride;
+use App\Models\Compliance\HostPublishingSuspension;
 use App\Models\Event;
-use App\Models\HostApplication;
 use App\Models\HostIdentityVerification;
 use App\Models\OrganizerUser;
-use App\Models\PolicyAcceptance;
 use App\Models\User;
-use App\Services\LegalComplianceService;
 
 /**
  * The compliance gates an event must pass before it is published (EventManagementService::publicationReadiness
@@ -38,8 +37,7 @@ final class EventPublicationGates
     public function __construct(
         private readonly EventComplianceService $acknowledgements,
         private readonly EventRequirementChecklist $checklist,
-    ) {
-    }
+    ) {}
 
     /**
      * @return list<array{code: string, section: string, message: string, overridable: bool, override: ?CompliancePublicationOverride}>
@@ -54,7 +52,7 @@ final class EventPublicationGates
         // 0: a compliance administrator suspended this event, or a host's publishing privileges. Never overridable.
         if ($event->compliance_suspended_at !== null) {
             $add('event_suspended', 'identity', 'EventBite suspended this event on compliance grounds'
-                . ($event->compliance_suspension_reason ? ': ' . $event->compliance_suspension_reason : '') . '. It cannot be published until the suspension is lifted.');
+                .($event->compliance_suspension_reason ? ': '.$event->compliance_suspension_reason : '').'. It cannot be published until the suspension is lifted.');
         }
 
         // 1 and 2: the hosts behind the event (its organizer's event owners, and a host publishing it themselves).
@@ -63,15 +61,15 @@ final class EventPublicationGates
             $add('identity', 'identity', "This event's organizer has no active event host whose identity can be verified.");
         }
         foreach ($hosts as $host) {
-            if ($suspension = \App\Models\Compliance\HostPublishingSuspension::activeFor((int) $host->id)) {
+            if ($suspension = HostPublishingSuspension::activeFor((int) $host->id)) {
                 $add('host_suspended', 'identity', "{$host->name}'s publishing privileges are suspended: {$suspension->reason}");
             }
-            if (!self::identityVerified($host)) {
+            if (! self::identityVerified($host)) {
                 $add('identity', 'identity', "{$host->name} has not passed government ID verification. An approved, unexpired ID verification is needed before this event can be published.");
             }
             $missing = self::missingHostPolicies($host);
             if ($missing !== []) {
-                $add('host_policies', 'identity', "{$host->name} has not accepted these mandatory host acknowledgements: " . implode('; ', $missing) . '.');
+                $add('host_policies', 'identity', "{$host->name} has not accepted these mandatory host acknowledgements: ".implode('; ', $missing).'.');
             }
         }
 
@@ -81,7 +79,7 @@ final class EventPublicationGates
         if ($status !== 'current') {
             $add('event_ack', 'event-compliance', match (true) {
                 $status === 'missing' => "Give the event's applicable jurisdiction and confirm the Event Compliance declarations for this event.",
-                !empty($ackStatus['policy_updated']) => 'EventBite updated the Event Compliance declarations since they were confirmed for this event. Review and confirm them again.',
+                ! empty($ackStatus['policy_updated']) => 'EventBite updated the Event Compliance declarations since they were confirmed for this event. Review and confirm them again.',
                 default => "The event's jurisdiction, food-service or alcohol-service arrangements changed after the Event Compliance declarations were confirmed. Confirm them again.",
             });
         }
@@ -102,12 +100,12 @@ final class EventPublicationGates
                 $message = match ($item['status']) {
                     'required' => "Submit the permit or licence for {$where}.",
                     'submitted', 'pending_verification' => "{$where} is waiting for an EventBite administrator to verify it.",
-                    'rejected' => "{$where} was rejected" . ($item['evidence']?->review_comment ? ": {$item['evidence']->review_comment}" : '') . '. Submit it again.',
+                    'rejected' => "{$where} was rejected".($item['evidence']?->review_comment ? ": {$item['evidence']->review_comment}" : '').'. Submit it again.',
                     'expired' => "{$where} has expired. Submit the renewed permit or licence.",
                     default => null,
                 };
                 if ($message !== null) {
-                    $add(self::OVERRIDABLE_PREFIX . $item['key'], 'requirements', $message, true);
+                    $add(self::OVERRIDABLE_PREFIX.$item['key'], 'requirements', $message, true);
                 }
             }
         }
@@ -126,11 +124,11 @@ final class EventPublicationGates
     {
         $owners = User::whereIn('id', OrganizerUser::where('organizer_id', $event->organizer_id)
             ->where('role', TenantRole::EVENT_OWNER->value)->where('is_active', true)->pluck('user_id'))->get();
-        if ($actor && !$actor->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN) && !$owners->contains('id', $actor->id)) {
+        if ($actor && ! $actor->hasRole(AccountType::SYSTEM_ADMIN) && ! $owners->contains('id', $actor->id)) {
             $owners->push($actor);
         }
 
-        return $owners->filter(fn (User $user) => !$user->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN) || $user->hasRole(\App\Enums\AccountType::EVENT_HOST))->values()->all();
+        return $owners->filter(fn (User $user) => ! $user->hasRole(AccountType::SYSTEM_ADMIN) || $user->hasRole(AccountType::EVENT_HOST))->values()->all();
     }
 
     /**
@@ -141,7 +139,7 @@ final class EventPublicationGates
     {
         $verification = HostIdentityVerification::where('user_id', $user->id)->latest()->first();
 
-        return $verification !== null && $verification->status === HostVerificationStatus::APPROVED->value && !$verification->isDocumentExpired();
+        return $verification !== null && $verification->status === HostVerificationStatus::APPROVED->value && ! $verification->isDocumentExpired();
     }
 
     /** @return list<string> titles of the current host responsibility acknowledgements this user has not accepted */
@@ -182,16 +180,16 @@ final class EventPublicationGates
             if (trim((string) $event->food_permit_status) === '') {
                 $problems[] = 'Give the food-service permit and inspection status.';
             }
-            if (!$event->allergen_disclosure_confirmed || !$event->temperature_and_sanitation_confirmed) {
+            if (! $event->allergen_disclosure_confirmed || ! $event->temperature_and_sanitation_confirmed) {
                 $problems[] = 'Confirm the food temperature and sanitation, and the allergen disclosures.';
             }
         }
         if ($alcohol !== null && $alcohol !== 'none') {
-            if (!$event->alcohol_age_verification_required) {
+            if (! $event->alcohol_age_verification_required) {
                 $problems[] = 'Alcohol is provided: confirm the legal drinking age and government ID checks.';
             }
             // Selling, including or giving alcohol needs a licence status unless a licensed vendor serves it; BYOB does not sell or serve.
-            if ($alcohol !== 'byob' && !$event->uses_licensed_alcohol_vendor
+            if ($alcohol !== 'byob' && ! $event->uses_licensed_alcohol_vendor
                 && (trim((string) $event->alcohol_permit_status) === '' || $event->alcohol_permit_status === 'no_alcohol')) {
                 $problems[] = 'Give the alcohol licence or special-event permit status, or say a licensed alcohol vendor serves it.';
             }

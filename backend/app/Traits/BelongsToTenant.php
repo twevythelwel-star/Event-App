@@ -15,11 +15,11 @@ trait BelongsToTenant
      */
     protected static function bootBelongsToTenant(): void
     {
-        static::addGlobalScope(new TenantScope());
+        static::addGlobalScope(new TenantScope);
 
         // Automatically assign active tenant ID when creating records
         static::creating(function ($model) {
-            if (!$model->organizer_id && TenantContext::id()) {
+            if (! $model->organizer_id && TenantContext::id()) {
                 $model->organizer_id = TenantContext::id();
             }
         });
@@ -46,6 +46,6 @@ trait BelongsToTenant
      */
     public function scopeForOrganizer(Builder $query, string $organizerId): Builder
     {
-        return $query->withoutGlobalScope(TenantScope::class)->where($this->getTable() . '.organizer_id', $organizerId);
+        return $query->withoutGlobalScope(TenantScope::class)->where($this->getTable().'.organizer_id', $organizerId);
     }
 }

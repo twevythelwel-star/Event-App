@@ -33,7 +33,7 @@ class FeatureFlagController extends Controller
 
         $validated = $request->validate([
             'feature_flags' => ['nullable', 'array'],
-            'feature_flags.*' => ['string', 'in:' . implode(',', array_keys($this->getAvailableFlags()))],
+            'feature_flags.*' => ['string', 'in:'.implode(',', array_keys($this->getAvailableFlags()))],
         ]);
 
         $oldFlags = $settings->feature_flags ?? [];
@@ -41,7 +41,7 @@ class FeatureFlagController extends Controller
 
         $changes = [];
         if ($oldFlags !== $newFlags) {
-            $changes[] = 'feature_flags: ' . json_encode($oldFlags) . ' -> ' . json_encode($newFlags);
+            $changes[] = 'feature_flags: '.json_encode($oldFlags).' -> '.json_encode($newFlags);
             $settings->feature_flags = $newFlags;
             $settings->save();
 

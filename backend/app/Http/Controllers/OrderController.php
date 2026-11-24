@@ -23,7 +23,7 @@ class OrderController extends Controller
     {
         $wantsJson = $request->expectsJson();
         $event = Event::where('slug', $eventSlug)->first();
-        if (!$event) {
+        if (! $event) {
             return $wantsJson
                 ? response()->json(['error' => 'Event not found.'], 404)
                 : redirect()->route('events.index')->with('error', 'That event is no longer available.');
@@ -31,7 +31,7 @@ class OrderController extends Controller
 
         $result = $this->orderService->placeOrder($event, $request->validated(), $request->user());
 
-        if (!$result['success']) {
+        if (! $result['success']) {
             $status = $result['status_code'] ?? 422;
             if ($wantsJson) {
                 return response()->json(['error' => $result['error']], $status);
@@ -43,14 +43,16 @@ class OrderController extends Controller
 
         $order = $result['order'];
 
-        if (!$wantsJson) {
+        if (! $wantsJson) {
             return redirect()->route('attendee.dashboard')->with('success',
                 "Order {$order->order_number} placed. Your ticket code is {$order->ticket_code}. "
-                . ($order->method === 'cash'
+                .($order->method === 'cash'
                     ? 'Pay cash at pickup; staff will mark it paid.'
                     : 'It shows Pending until the organizer confirms your payment.'));
         }
 
+        // Never return secure_ticket_token here: it is the QR credential and must only be
+        // issued through the paid-ticket views. The full order model is likewise withheld.
         return response()->json([
             'message' => 'Order submitted successfully.',
             'order_number' => $order->order_number,
@@ -59,8 +61,6 @@ class OrderController extends Controller
             'currency' => $order->currency,
             'status' => $order->status,
             'fulfillment_status' => $order->fulfillment_status,
-            'secure_ticket_token' => $order->secure_ticket_token,
-            'order' => $order,
         ], 201);
     }
 
@@ -72,14 +72,15 @@ class OrderController extends Controller
         $identifier = $request->input('identifier') ?? $request->input('ticket_code') ?? $request->input('order_number');
         $phoneOrToken = $request->input('phone') ?? $request->input('token');
 
-        if (!$identifier) {
+        if (! $identifier) {
             return response()->json(['error' => 'An order number, ticket code, or token is required.'], 422);
         }
 
         $result = $this->orderService->retrieveOrderSecurely($identifier, $phoneOrToken, $request->user());
 
-        if (!$result['success']) {
+        if (! $result['success']) {
             $status = $result['status_code'] ?? 403;
+
             return response()->json(['error' => $result['error']], $status);
         }
 

@@ -29,7 +29,7 @@ final class JurisdictionResolver
             $chain[] = $country;
         }
         $state = $stateCode !== '' ? ComplianceJurisdiction::where('type', 'state')->where('code', $stateCode)->first() : null;
-        if ($stateCode !== '' && !$state) {
+        if ($stateCode !== '' && ! $state) {
             $missing[] = ['type' => 'state', 'name' => $stateCode, 'key' => self::key('state', $stateCode, $stateCode)];
         }
         if ($state) {
@@ -46,7 +46,7 @@ final class JurisdictionResolver
             }
         }
 
-        $names = array_merge(array_map(fn ($node) => $node->name, $chain), array_map(fn ($m) => $m['name'] . ' (not in the database yet)', $missing));
+        $names = array_merge(array_map(fn ($node) => $node->name, $chain), array_map(fn ($m) => $m['name'].' (not in the database yet)', $missing));
 
         return ['chain' => $chain, 'missing' => $missing, 'label' => implode(' → ', $names)];
     }
@@ -54,7 +54,7 @@ final class JurisdictionResolver
     /** A stable key for a jurisdiction level, unchanged when the place is later imported into the database. */
     public static function key(string $type, string $stateCode, string $name): string
     {
-        return $type . ':' . strtolower($stateCode) . '/' . self::normalise($name);
+        return $type.':'.strtolower($stateCode).'/'.self::normalise($name);
     }
 
     public static function keyFor(ComplianceJurisdiction $node): string
@@ -83,7 +83,7 @@ final class JurisdictionResolver
         $first = mb_substr(self::normalise($name), 0, 3);
 
         return $this->best(ComplianceJurisdiction::where('type', $type)->where('state_code', $stateCode)
-            ->where('name', 'like', '%' . addcslashes($first, '%_') . '%')->get(), $name);
+            ->where('name', 'like', '%'.addcslashes($first, '%_').'%')->get(), $name);
     }
 
     private function best($candidates, string $name): ?ComplianceJurisdiction

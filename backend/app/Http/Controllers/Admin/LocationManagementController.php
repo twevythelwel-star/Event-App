@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class LocationManagementController extends Controller
@@ -64,7 +65,7 @@ class LocationManagementController extends Controller
             'default_timezone' => ['required', Rule::in(LocationAddressNormalizer::supportedTimezones())],
             'is_enabled' => ['required', 'boolean'],
         ]);
-        if (!$request->boolean('is_enabled') && $state->markets()->where('is_enabled', true)->exists()) {
+        if (! $request->boolean('is_enabled') && $state->markets()->where('is_enabled', true)->exists()) {
             return back()->withErrors(['is_enabled' => 'Disable this state’s target markets before disabling the state.']);
         }
         $state->update($data);
@@ -76,7 +77,7 @@ class LocationManagementController extends Controller
     {
         Gate::authorize(Admin::SETTINGS_MANAGE);
         $data = $this->validatedMarket($request);
-        $data['slug'] = Str::slug($data['city'] . '-' . $data['state_code']);
+        $data['slug'] = Str::slug($data['city'].'-'.$data['state_code']);
         $data['metadata'] = ['designation' => 'recommended_target_market'];
         TargetMarket::create($data);
 
@@ -87,7 +88,7 @@ class LocationManagementController extends Controller
     {
         Gate::authorize(Admin::SETTINGS_MANAGE);
         $data = $this->validatedMarket($request, $market);
-        $data['slug'] = Str::slug($data['city'] . '-' . $data['state_code']);
+        $data['slug'] = Str::slug($data['city'].'-'.$data['state_code']);
         $market->update($data);
 
         return back()->with('success', 'Target market updated.');
@@ -119,11 +120,11 @@ class LocationManagementController extends Controller
             ->when($market, fn ($query) => $query->where('id', '!=', $market->id))
             ->exists();
         if ($duplicate) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['city' => 'This city already exists as a target market in that state.']);
+            throw ValidationException::withMessages(['city' => 'This city already exists as a target market in that state.']);
         }
-        $slug = Str::slug($data['city'] . '-' . $data['state_code']);
+        $slug = Str::slug($data['city'].'-'.$data['state_code']);
         if (TargetMarket::where('slug', $slug)->when($market, fn ($query) => $query->where('id', '!=', $market->id))->exists()) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['city' => 'This city would duplicate another target market identifier.']);
+            throw ValidationException::withMessages(['city' => 'This city would duplicate another target market identifier.']);
         }
 
         return array_merge($data, [

@@ -21,7 +21,7 @@ class AppleWalletPushService
     public function notify(WalletPass $pass): array
     {
         $result = ['sent' => 0, 'failed' => 0, 'removed' => 0];
-        if (!config('wallet.apple.push.enabled') || !$this->config->enabled()) {
+        if (! config('wallet.apple.push.enabled') || ! $this->config->enabled()) {
             return $result;
         }
         $tokens = $pass->registrations()->pluck('push_token')->unique()->values();
@@ -59,16 +59,16 @@ class AppleWalletPushService
     /** One push; returns the HTTP status (0 when the connection failed). */
     protected function send(string $pushToken, string $pemFile): int
     {
-        if (!preg_match('/^[A-Fa-f0-9]{16,200}$/', $pushToken)) {
+        if (! preg_match('/^[A-Fa-f0-9]{16,200}$/', $pushToken)) {
             return 400;
         }
         $host = rtrim((string) config('wallet.apple.push.host', 'https://api.push.apple.com'), '/');
-        $ch = curl_init($host . '/3/device/' . $pushToken);
+        $ch = curl_init($host.'/3/device/'.$pushToken);
         curl_setopt_array($ch, [
             CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_2_0,
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => '{}',
-            CURLOPT_HTTPHEADER => ['apns-topic: ' . $this->config->passTypeId(), 'content-type: application/json'],
+            CURLOPT_HTTPHEADER => ['apns-topic: '.$this->config->passTypeId(), 'content-type: application/json'],
             CURLOPT_SSLCERT => $pemFile,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT => (int) config('wallet.apple.push.timeout', 10),
@@ -87,15 +87,15 @@ class AppleWalletPushService
     private function clientCertificateFile(): ?string
     {
         $certs = $this->config->certificate();
-        if ($certs === null || empty($certs["pkey"])) {
+        if ($certs === null || empty($certs['pkey'])) {
             return null;
         }
-        $file = tempnam(sys_get_temp_dir(), "apns");
+        $file = tempnam(sys_get_temp_dir(), 'apns');
         if ($file === false) {
             return null;
         }
         @chmod($file, 0600);
-        file_put_contents($file, $certs["cert"] . "\n" . $certs["pkey"]);
+        file_put_contents($file, $certs['cert']."\n".$certs['pkey']);
 
         return $file;
     }

@@ -8,6 +8,7 @@ use App\Models\Organizer;
 use App\Models\OrganizerUser;
 use App\Models\User;
 use App\Models\UserRole;
+use Database\Seeders\DemoAccountsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -61,7 +62,7 @@ class RouteAccessTest extends TestCase
 
     public function test_login_page_only_shows_demo_credentials_in_local_development(): void
     {
-        $demoPassword = \Database\Seeders\DemoAccountsSeeder::DEMO_PASSWORD;
+        $demoPassword = DemoAccountsSeeder::DEMO_PASSWORD;
 
         $this->get('/login')->assertOk()->assertDontSee($demoPassword, false)->assertDontSee('Local Demo Accounts');
 

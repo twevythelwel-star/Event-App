@@ -7,6 +7,7 @@ namespace App\Services\Checkout;
 use App\Models\Event;
 use App\Models\TicketHold;
 use App\Services\OrderPlacementException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -25,10 +26,10 @@ final class TicketInventory
     }
 
     /**
-     * @param array<string, int>|null $sold tickets sold per type (TicketPricing::soldByTier), when already known
+     * @param  array<string, int>|null  $sold  tickets sold per type (TicketPricing::soldByTier), when already known
      * @return int|null null when the type has no limit at all
      */
-    public static function availableFor(Event $event, array $tier, ?int $userId, ?array $sold = null): ?int
+    public static function availableFor(Event $event, array $tier, ?int $userId, ?array $sold = null, ?int $heldByOthers = null): ?int
     {
         $tierId = (string) ($tier['id'] ?? '');
         $stock = TicketTierCatalog::available($tier);
@@ -39,7 +40,9 @@ final class TicketInventory
             return null;
         }
 
-        return max(0, min($limits) - self::heldByOthers($event, $tierId, $userId));
+        $heldByOthers ??= self::heldByOthers($event, $tierId, $userId);
+
+        return max(0, min($limits) - $heldByOthers);
     }
 
     public static function heldByOthers(Event $event, string $tierId, ?int $userId): int
@@ -48,7 +51,7 @@ final class TicketInventory
             ->when($userId !== null, fn ($q) => $q->where('user_id', '!=', $userId))->sum('quantity');
     }
 
-    /** @return array<string, array{quantity: int, expires_at: \Illuminate\Support\Carbon, source: string}> this buyer's active holds by type */
+    /** @return array<string, array{quantity: int, expires_at: Carbon, source: string}> this buyer's active holds by type */
     public static function holdsOf(Event $event, int $userId): array
     {
         return TicketHold::active()->where('event_id', $event->id)->where('user_id', $userId)->get()
@@ -63,7 +66,7 @@ final class TicketInventory
      * Holds the buyer's chosen tickets for a few minutes (replacing their previous checkout holds), so they are
      * not sold to someone else while the buyer finishes. Throws when not enough are free.
      *
-     * @param array<string, int> $quantities
+     * @param  array<string, int>  $quantities
      */
     public static function hold(Event $event, int $userId, array $quantities): void
     {
@@ -76,14 +79,14 @@ final class TicketInventory
             foreach ($quantities as $tierId => $quantity) {
                 $quantity = (int) $quantity;
                 $tier = $tiers->get((string) $tierId);
-                if ($quantity <= 0 || !$tier) {
+                if ($quantity <= 0 || ! $tier) {
                     continue;
                 }
                 $available = self::availableFor($locked, $tier, $userId, $sold);
                 if ($available !== null && $available < $quantity) {
                     $name = (string) ($tier['name'] ?? 'tickets');
                     throw new OrderPlacementException($available === 0
-                        ? "{$name} is sold out right now." . (TicketPricing::nextRelease($tier) ? ' More are released later.' : '')
+                        ? "{$name} is sold out right now.".(TicketPricing::nextRelease($tier) ? ' More are released later.' : '')
                         : "Only {$available} {$name} can be bought right now.");
                 }
                 // A waitlist offer the buyer already holds covers part of what they chose.

@@ -30,8 +30,8 @@ class DemoOrdersSeeder extends Seeder
         $demoOrders = [
             // Transfer submitted with a bank reference: waiting in the host's verification queue
             ['method' => 'bank', 'payment_reference' => 'DEMO-ACH-882104', 'name' => 'Shanice Brown', 'items' => [['menu_item_id' => 'kgn-escovitch', 'quantity' => 2, 'selected_choices' => ['fish-size' => 1, 'sides' => 0]]]],
-            // Demo transfer with a sender name only; no real payment was made
-            ['method' => 'bank', 'sender_name' => 'Marcus Reid', 'name' => 'Marcus Reid', 'items' => [['menu_item_id' => 'kgn-fried-chicken', 'quantity' => 3]]],
+            // Demo transfer awaiting review; no real payment was made
+            ['method' => 'bank', 'payment_reference' => 'DEMO-ACH-77341', 'sender_name' => 'Marcus Reid', 'name' => 'Marcus Reid', 'items' => [['menu_item_id' => 'kgn-fried-chicken', 'quantity' => 3]]],
             // Cash at pickup: authorized unpaid, so the kitchen can prepare it
             ['method' => 'cash', 'name' => 'Paulette Grant', 'items' => [['menu_item_id' => 'kgn-fried-chicken', 'quantity' => 1], ['menu_item_id' => 'kgn-escovitch', 'quantity' => 1]]],
             // Verified and paid: ready for the scanner
@@ -46,9 +46,9 @@ class DemoOrdersSeeder extends Seeder
                 continue;
             }
 
-            $result =TenantContext::withoutTenantScope(fn () => $orders->placeOrder($event, [
+            $result = TenantContext::withoutTenantScope(fn () => $orders->placeOrder($event, [
                 'customer_name' => $demo['name'],
-                'customer_phone' => '+1 305 555 01' . random_int(10, 99),
+                'customer_phone' => '+1 305 555 01'.random_int(10, 99),
                 'method' => $demo['method'],
                 'currency' => 'USD',
                 'payment_reference' => $demo['payment_reference'] ?? null,
@@ -56,11 +56,11 @@ class DemoOrdersSeeder extends Seeder
                 'items' => $demo['items'],
             ], $attendee));
 
-            if (!$result['success']) {
+            if (! $result['success']) {
                 throw new \RuntimeException("Demo order failed: {$result['error']}");
             }
 
-            if (!empty($demo['paid'])) {
+            if (! empty($demo['paid'])) {
                 /** @var Order $order */
                 $order = $result['order'];
                 $order->update([

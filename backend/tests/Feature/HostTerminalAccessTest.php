@@ -20,6 +20,7 @@ class HostTerminalAccessTest extends TestCase
     use RefreshDatabase;
 
     private Event $event;
+
     private Organizer $organizer;
 
     protected function setUp(): void
@@ -44,7 +45,7 @@ class HostTerminalAccessTest extends TestCase
 
     private function host(?Organizer $organizer, string $email, string $role = 'event_owner'): User
     {
-        $user = User::create(['name' => 'Host ' . $email, 'email' => $email, 'password' => bcrypt('password'), 'status' => 'active']);
+        $user = User::create(['name' => 'Host '.$email, 'email' => $email, 'password' => bcrypt('password'), 'status' => 'active']);
         UserRole::create(['user_id' => $user->id, 'role' => 'event_host', 'is_active' => true, 'assigned_at' => now()]);
         if ($organizer) {
             OrganizerUser::create(['organizer_id' => $organizer->id, 'user_id' => $user->id, 'role' => $role, 'is_active' => true]);

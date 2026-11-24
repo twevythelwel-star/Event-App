@@ -36,6 +36,6 @@ class VenueSeat extends Model
     {
         $area = $this->relationLoaded('area') ? $this->area : $this->area()->first();
 
-        return trim(($area?->label ? $area->label . ', ' : '') . ($this->row_label ? 'row ' . $this->row_label . ', ' : '') . 'seat ' . $this->number);
+        return trim(($area?->label ? $area->label.', ' : '').($this->row_label ? 'row '.$this->row_label.', ' : '').'seat '.$this->number);
     }
 }

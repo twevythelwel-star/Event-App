@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ResponsiveImage;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -58,8 +59,8 @@ class EventMedia extends Model
         return ($this->moderation_status ?? 'approved') === 'hidden';
     }
 
-    public function responsiveImage(): \App\Support\ResponsiveImage
+    public function responsiveImage(): ResponsiveImage
     {
-        return \App\Support\ResponsiveImage::forEventMedia($this);
+        return ResponsiveImage::forEventMedia($this);
     }
 }

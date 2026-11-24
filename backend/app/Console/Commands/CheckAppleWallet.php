@@ -16,16 +16,16 @@ class CheckAppleWallet extends Command
 
     public function handle(AppleWalletConfig $config): int
     {
-        $this->line('Enabled (APPLE_WALLET_ENABLED): ' . (config('wallet.apple.enabled') ? 'yes' : 'no'));
-        $this->line('Pass Type ID: ' . ($config->passTypeId() ?: '(not set)'));
-        $this->line('Team ID: ' . ($config->teamId() ?: '(not set)'));
-        $this->line('Web service: ' . ($config->webServiceUrl() ?? '(none: APP_URL or APPLE_WALLET_WEB_SERVICE_URL must be HTTPS for live updates)'));
+        $this->line('Enabled (APPLE_WALLET_ENABLED): '.(config('wallet.apple.enabled') ? 'yes' : 'no'));
+        $this->line('Pass Type ID: '.($config->passTypeId() ?: '(not set)'));
+        $this->line('Team ID: '.($config->teamId() ?: '(not set)'));
+        $this->line('Web service: '.($config->webServiceUrl() ?? '(none: APP_URL or APPLE_WALLET_WEB_SERVICE_URL must be HTTPS for live updates)'));
 
         $problems = $config->problems();
         $expires = $config->certificateExpiresAt();
         if ($expires !== null) {
             $days = (int) floor(($expires->getTimestamp() - time()) / 86400);
-            $this->line('Certificate expires: ' . $expires->format('Y-m-d') . " ({$days} days)");
+            $this->line('Certificate expires: '.$expires->format('Y-m-d')." ({$days} days)");
             if ($days < (int) $this->option('warn-days')) {
                 $problems[] = "The pass certificate expires in {$days} days: renew it (docs/eventbite-apple-wallet.md).";
             }

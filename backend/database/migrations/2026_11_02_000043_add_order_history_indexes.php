@@ -24,7 +24,7 @@ return new class extends Migration
     {
         foreach (self::INDEXES as $table => $indexes) {
             foreach ($indexes as $name => $columns) {
-                if (!Schema::hasIndex($table, $name)) {
+                if (! Schema::hasIndex($table, $name)) {
                     Schema::table($table, fn (Blueprint $t) => $t->index($columns, $name));
                 }
             }

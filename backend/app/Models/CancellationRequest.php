@@ -14,7 +14,18 @@ class CancellationRequest extends Model
 
     protected $casts = ['requested_at' => 'datetime', 'reviewed_at' => 'datetime'];
 
-    public function order(): BelongsTo { return $this->belongsTo(Order::class)->withoutGlobalScopes(); }
-    public function requester(): BelongsTo { return $this->belongsTo(User::class, 'requested_by'); }
-    public function reviewer(): BelongsTo { return $this->belongsTo(User::class, 'reviewed_by'); }
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(Order::class)->withoutGlobalScopes();
+    }
+
+    public function requester(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'requested_by');
+    }
+
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
 }

@@ -10,7 +10,7 @@ class AssignRoleRequest extends FormRequest
     public function authorize(): bool
     {
         $user = $this->user();
-        if (!$user || !$user->isActive()) {
+        if (! $user || ! $user->isActive()) {
             return false;
         }
 
@@ -23,7 +23,7 @@ class AssignRoleRequest extends FormRequest
         }
 
         // Ordinary Admins cannot promote anyone to system_admin
-        if ($roleToAssign === AccountType::SYSTEM_ADMIN->value && !$user->hasRole(AccountType::SYSTEM_ADMIN)) {
+        if ($roleToAssign === AccountType::SYSTEM_ADMIN->value && ! $user->hasRole(AccountType::SYSTEM_ADMIN)) {
             return false;
         }
 

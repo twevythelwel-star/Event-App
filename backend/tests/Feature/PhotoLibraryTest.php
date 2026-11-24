@@ -7,8 +7,8 @@ use App\Models\Event;
 use App\Models\LibraryPhoto;
 use App\Models\User;
 use App\Models\UserRole;
+use App\Services\MediaStorageService;
 use App\Services\PhotoLibrary;
-use App\Support\ResponsiveImage;
 use Database\Seeders\DemoAccountsSeeder;
 use Database\Seeders\FishFryEventsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -98,7 +98,7 @@ class PhotoLibraryTest extends TestCase
         $this->upload($admin)->assertSessionHasNoErrors();
         $photo = LibraryPhoto::firstOrFail();
         $this->assertSame('pending_review', $photo->status);
-        $this->assertTrue(\App\Services\MediaStorageService::isStoredPath($photo->path), 'stored as a file, referenced by path');
+        $this->assertTrue(MediaStorageService::isStoredPath($photo->path), 'stored as a file, referenced by path');
         $this->assertNotEmpty($photo->variants, 'resized copies are made');
         Storage::disk('local')->assertExists($photo->path);
     }
@@ -162,10 +162,13 @@ class PhotoLibraryTest extends TestCase
 
         $event = Event::withoutGlobalScopes()->findOrFail(self::FISH_FRY);
         $this->assertSame('jamaican_fish_fry', $event->photo_subject);
+        // The seeded event ships with its own flyer; the library photo only shows once that is gone.
+        $event->forceFill(['flyer_path' => null, 'flyer_variants' => null, 'flyer_thumbnail_path' => null])->save();
+        $event->refresh();
         $cover = $event->coverImage();
         $this->assertTrue($cover->illustrative);
         $this->assertSame('Illustrative photo', $cover->label);
-        $this->assertStringContainsString('/media/library/' . $fishFry->id, $cover->src);
+        $this->assertStringContainsString('/media/library/'.$fishFry->id, $cover->src);
         $this->assertStringContainsString('not of this event', $cover->alt);
 
         // A picnic is not shown a concert: an event of a kind with no photo, or with no kind, gets its artwork.
@@ -207,6 +210,9 @@ class PhotoLibraryTest extends TestCase
     public function test_the_api_and_pages_label_a_library_photo(): void
     {
         $this->approvedPhoto();
+        // The seeded event ships with its own flyer; the library photo only shows once that is gone.
+        Event::withoutGlobalScopes()->whereKey(self::FISH_FRY)
+            ->update(['flyer_path' => null, 'flyer_variants' => null, 'flyer_thumbnail_path' => null]);
         app('auth')->forgetGuards(); // looked at signed out, as a visitor
 
         $json = collect($this->getJson(route('api.events.index'))->assertOk()->json('data'))->firstWhere('id', self::FISH_FRY);

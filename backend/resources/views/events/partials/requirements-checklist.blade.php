@@ -10,15 +10,15 @@
     $interactive = $interactive ?? false;
 @endphp
 <div class="eb-stack" style="gap: var(--space-4);" data-requirements-checklist>
-    <p class="eb-help-text" style="margin:0" role="status">
+    <p class="eb-help-text eb-m-0" role="status">
         {{ $checklist['verified'] }} of {{ $checklist['required'] }} {{ \Illuminate\Support\Str::plural('item', $checklist['required']) }} verified.
         An item is only verified after an EventBite administrator checks what you submit. Confirming the declarations, or submitting a permit number, does not make an event compliant on its own.
     </p>
 
     @foreach($checklist['sections'] as $section)
         <section class="eb-stack" style="gap: var(--space-2);" aria-label="{{ $section['label'] }}">
-            <h3 class="eb-text-label" style="margin:0">{{ $section['label'] }}@if($section['same_as_event']) <span class="eb-help-text">(at the event location)</span>@endif</h3>
-            <p class="eb-help-text" style="margin:0">
+            <h3 class="eb-text-label eb-m-0">{{ $section['label'] }}@if($section['same_as_event']) <span class="eb-help-text">(at the event location)</span>@endif</h3>
+            <p class="eb-help-text eb-m-0">
                 @if(count($section['jurisdiction']['chain']) < 2 && empty($section['jurisdiction']['missing']))
                     Give the state and city to identify the jurisdiction.
                 @else
@@ -26,7 +26,7 @@
                 @endif
             </p>
             @if(!empty($section['jurisdiction']['missing']))
-                <p class="eb-help-text" style="margin:0">Places marked "not in the database yet" have not been researched by EventBite, so their requirements show as Verification Required.</p>
+                <p class="eb-help-text eb-m-0">Places marked "not in the database yet" have not been researched by EventBite, so their requirements show as Verification Required.</p>
             @endif
 
             @forelse($section['items'] as $item)
@@ -60,7 +60,7 @@
                     @endif
 
                     @if($interactive && $item['can_submit'] && (!$item['evidence'] || in_array($item['status'], ['submitted', 'rejected', 'expired', 'verified'], true)))
-                        <details style="margin-top: var(--space-2);">
+                        <details class="eb-mt-2">
                             <summary>{{ $item['evidence'] ? 'Submit updated details' : 'Submit permit or licence details' }}</summary>
                             <form method="POST" action="{{ route('events.requirements.evidence', $event->id) }}" enctype="multipart/form-data" class="eb-stack" style="gap: var(--space-2); margin-top: var(--space-2);">
                                 @csrf

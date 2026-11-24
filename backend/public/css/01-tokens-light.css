@@ -1,0 +1,451 @@
+/* ==========================================================================
+   EVENTBITE DESIGN SYSTEM — LIGHT THEME
+   Activated by html[data-theme="light"] (set by js/theme-toggle.js, which
+   resolves the user's "system" preference via prefers-color-scheme).
+   A prefers-color-scheme media query keeps the token layer correct even
+   when JavaScript is unavailable.
+
+   Palette notes (WCAG 2.1 AA verified against the surfaces noted):
+   - Text primary #0F172A on #FFFFFF ≈ 17.9:1, on #F4F6FA ≈ 16.8:1 (AAA)
+   - Text secondary #475569 on #FFFFFF ≈ 7.6:1 (AAA)
+   - Text muted #5B6B7F on #FFFFFF ≈ 5.5:1, on #F4F6FA ≈ 5.1:1 (AA)
+   - Accent #3F6212 on #FFFFFF ≈ 7.1:1; #FFFFFF on #3F6212 ≈ 7.1:1 (AA)
+   - Accent hover #4D7C0F on #FFFFFF ≈ 5.0:1 (AA)
+   - Purple text #6D28D9 on #FFFFFF ≈ 7.0:1 (AAA)
+   - Semantic text colours chosen ≥ 4.5:1 on white card surfaces.
+   ========================================================================== */
+
+html[data-theme="light"] {
+  /* ------------------------------------------------------------------------
+     1. Core Light Mode Elevation Hierarchy
+     ------------------------------------------------------------------------ */
+  --color-surface-recessed: #E6EBF2;     /* Tier 0: sunken wells, inputs, tracks */
+  --color-background: #F4F6FA;           /* Tier 1: primary canvas */
+  --color-background-secondary: #EAEEF4; /* Tier 2: secondary surface / sidebar */
+  --color-surface: #FFFFFF;              /* Tier 3: cards / panels / tables */
+  --color-surface-elevated: #F8FAFD;     /* Tier 4: hover cards / sticky bars */
+  --color-surface-floating: #FFFFFF;     /* Tier 5: popovers / active pills */
+
+  /* 3D Soft Realism gradients re-tuned for a lit canvas */
+  --gradient-canvas-ambient:
+    radial-gradient(ellipse 80% 50% at 15% -10%, rgba(132, 204, 22, 0.10), transparent 60%),
+    radial-gradient(ellipse 70% 50% at 88% 12%, rgba(124, 58, 237, 0.08), transparent 62%),
+    linear-gradient(180deg, #F4F6FA 0%, #EEF1F6 100%);
+  --gradient-surface-3d: linear-gradient(165deg, #FFFFFF 0%, #F1F4F9 100%);
+  --gradient-surface-elevated-3d: linear-gradient(165deg, #FFFFFF 0%, #E9EEF5 100%);
+  --gradient-surface-recessed-3d: linear-gradient(180deg, #E6EBF2 0%, #EEF2F7 100%);
+  --gradient-accent-3d: linear-gradient(180deg, #4D7C0F 0%, #3F6212 55%, #36531A 100%);
+  --gradient-accent-hover-3d: linear-gradient(180deg, #5B8F1C 0%, #4D7C0F 55%, #3F6212 100%);
+  --gradient-secondary-btn-3d: linear-gradient(180deg, #FFFFFF 0%, #EDF1F6 100%);
+  --gradient-secondary-btn-hover-3d: linear-gradient(180deg, #FFFFFF 0%, #E2E8F0 100%);
+
+  /* Specular rim highlights (top-lit bevels still read on light surfaces) */
+  --rim-light-subtle: rgba(255, 255, 255, 0.8);
+  --rim-light-strong: rgba(255, 255, 255, 0.95);
+  --rim-shade-bottom: rgba(15, 23, 42, 0.08);
+
+  /* Primary accent: deep lime-olive. In dark mode #C7FF45 is used both as a
+     fill and as text; on a light canvas that fails contrast, so the light
+     theme uses a darker step that is AA-safe in both roles. */
+  --color-accent: #3F6212;
+  --color-accent-hover: #4D7C0F;
+  --color-accent-active: #36531A;
+  --color-accent-text: #FFFFFF;
+  --color-accent-subtle: rgba(63, 98, 18, 0.10);
+  --color-accent-border: rgba(63, 98, 18, 0.38);
+
+  /* Secondary purple accent */
+  --color-purple: #7C3AED;
+  --color-purple-text: #6D28D9;          /* 7.0:1 on #FFFFFF */
+  --color-purple-surface: rgba(124, 58, 237, 0.10);
+  --color-purple-border: rgba(124, 58, 237, 0.35);
+
+  /* Typography colors */
+  --color-text-primary: #0F172A;         /* 17.9:1 on #FFFFFF (AAA) */
+  --color-text-secondary: #475569;       /* 7.6:1 on #FFFFFF (AAA) */
+  --color-text-muted: #5B6B7F;           /* 5.5:1 on #FFFFFF, 5.1:1 on #F4F6FA (AA) */
+  --color-text-inverse: #FFFFFF;
+
+  /* Borders & dividers */
+  --color-border: #D4DBE5;
+  --color-border-subtle: rgba(15, 23, 42, 0.08);
+  --color-border-strong: #B4C0D0;
+  --color-border-focus: #3F6212;
+
+  /* Semantic status colors (always paired with explicit textual labels) */
+  --color-success: #16A34A;
+  --color-success-text: #15803D;         /* ≈5.0:1 on #FFFFFF */
+  --color-success-bg: rgba(22, 163, 74, 0.12);
+  --color-success-border: rgba(22, 163, 74, 0.40);
+
+  --color-warning: #D97706;
+  --color-warning-text: #B45309;         /* ≈4.9:1 on #FFFFFF */
+  --color-warning-bg: rgba(217, 119, 6, 0.12);
+  --color-warning-border: rgba(217, 119, 6, 0.40);
+
+  --color-error: #DC2626;
+  --color-error-text: #B91C1C;           /* ≈6.9:1 on #FFFFFF */
+  --color-error-bg: rgba(220, 38, 38, 0.10);
+  --color-error-border: rgba(220, 38, 38, 0.42);
+  --color-danger: #DC2626;
+
+  --color-info: #0284C7;
+  --color-info-text: #0369A1;            /* ≈5.9:1 on #FFFFFF */
+  --color-info-bg: rgba(2, 132, 199, 0.10);
+  --color-info-border: rgba(2, 132, 199, 0.38);
+
+  /* High-contrast optical QR quiet zone (unchanged) */
+  --color-qr-surface: #FFFFFF;
+  --color-qr-ink: #07111F;
+
+  /* ------------------------------------------------------------------------
+     Shadows re-tuned for a lit canvas: softer, neutral, no neon glow.
+     ------------------------------------------------------------------------ */
+  --shadow-3d-inset:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.05),
+    0 1px 0 rgba(15, 23, 42, 0.04);
+  --shadow-subtle:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.04),
+    0 6px 18px -4px rgba(16, 24, 40, 0.10),
+    0 2px 6px -1px rgba(16, 24, 40, 0.07);
+  --shadow-card:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.04),
+    0 12px 30px -8px rgba(16, 24, 40, 0.14),
+    0 4px 10px -2px rgba(16, 24, 40, 0.08);
+  --shadow-elevated:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 20px 44px -10px rgba(16, 24, 40, 0.18),
+    0 8px 18px -4px rgba(16, 24, 40, 0.10);
+  --shadow-modal:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 28px 64px -12px rgba(16, 24, 40, 0.28),
+    0 10px 24px -6px rgba(16, 24, 40, 0.14);
+  --shadow-btn-primary:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.30),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.22),
+    0 6px 18px -3px rgba(63, 98, 18, 0.32),
+    0 2px 5px rgba(16, 24, 40, 0.16);
+  --shadow-btn-primary-hover:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.25),
+    0 10px 24px -4px rgba(63, 98, 18, 0.40),
+    0 4px 8px rgba(16, 24, 40, 0.18);
+  --shadow-btn-secondary:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.05),
+    0 4px 12px -2px rgba(16, 24, 40, 0.12);
+  --shadow-focus:
+    0 0 0 3px rgba(63, 98, 18, 0.32),
+    inset 0 1px 2px rgba(16, 24, 40, 0.10);
+}
+
+/* --------------------------------------------------------------------------
+   Structural overrides: a handful of components carry literal dark-mode
+   colours (header/sidebar surfaces, scrims, chrome shadows) that cannot be
+   expressed through tokens. These rules re-paint them for the light canvas.
+   -------------------------------------------------------------------------- */
+
+/* App shell: sidebar, header, bottom nav */
+html[data-theme="light"] aside.eb-management-sidebar,
+html[data-theme="light"] aside.app-sidebar {
+  background-image: linear-gradient(180deg, #F8FAFD 0%, #EDF1F6 100%);
+  box-shadow: inset -1px 0 0 rgba(15, 23, 42, 0.05), 6px 0 24px rgba(16, 24, 40, 0.10);
+}
+
+html[data-theme="light"] .eb-sidebar-brand,
+html[data-theme="light"] .sidebar-brand {
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.05);
+}
+
+html[data-theme="light"] .eb-sidebar-link:hover,
+html[data-theme="light"] .sidebar-nav a:hover {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 2px 6px rgba(16, 24, 40, 0.10);
+}
+
+html[data-theme="light"] .eb-sidebar-link.active,
+html[data-theme="light"] .sidebar-nav a.active,
+html[data-theme="light"] .eb-sidebar-link[aria-current="page"] {
+  background-image: linear-gradient(180deg, rgba(63, 98, 18, 0.14) 0%, rgba(63, 98, 18, 0.07) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 4px 12px rgba(16, 24, 40, 0.10);
+}
+
+html[data-theme="light"] .eb-sidebar-footer,
+html[data-theme="light"] .sidebar-footer {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+html[data-theme="light"] header.eb-app-header,
+html[data-theme="light"] header.app-header {
+  background-color: rgba(255, 255, 255, 0.92);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0%, rgba(244, 246, 250, 0.55) 100%);
+  box-shadow: inset 0 -1px 0 rgba(15, 23, 42, 0.05), 0 4px 20px rgba(16, 24, 40, 0.10);
+}
+
+html[data-theme="light"] .eb-customer-bottom-nav {
+  background-color: rgba(255, 255, 255, 0.94);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.6) 0%, rgba(234, 238, 244, 0.7) 100%);
+  border-top-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 -8px 24px rgba(16, 24, 40, 0.14);
+}
+
+html[data-theme="light"] .mobile-drawer-backdrop {
+  background: rgba(15, 23, 42, 0.55);
+}
+
+/* Surfaces & cards: soften the white specular rim, deepen hairlines */
+html[data-theme="light"] .eb-panel,
+html[data-theme="light"] .eb-card,
+html[data-theme="light"] .card,
+html[data-theme="light"] .panel {
+  border-top-color: rgba(15, 23, 42, 0.05);
+}
+
+html[data-theme="light"] .eb-panel-elevated {
+  border-top-color: rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .eb-card-header,
+html[data-theme="light"] .card-header {
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.04);
+}
+
+html[data-theme="light"] .eb-event-card {
+  border-top-color: rgba(15, 23, 42, 0.06);
+}
+
+html[data-theme="light"] .eb-event-card:hover,
+html[data-theme="light"] .eb-event-card:focus-within {
+  border-top-color: rgba(63, 98, 18, 0.35);
+}
+
+html[data-theme="light"] .eb-event-card-tag {
+  background-color: rgba(15, 23, 42, 0.05);
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+/* Buttons & forms */
+html[data-theme="light"] .eb-btn:active:not(:disabled):not([aria-disabled="true"]),
+html[data-theme="light"] .btn:active:not(:disabled):not([aria-disabled="true"]) {
+  box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(16, 24, 40, 0.10);
+}
+
+html[data-theme="light"] .eb-btn-secondary:hover:not(:disabled):not([aria-disabled="true"]),
+html[data-theme="light"] .btn-secondary:hover:not(:disabled):not([aria-disabled="true"]) {
+  border-color: var(--color-border-strong);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.05),
+    0 4px 12px rgba(16, 24, 40, 0.12);
+}
+
+html[data-theme="light"] .eb-btn-outline {
+  background-color: rgba(15, 23, 42, 0.04);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+html[data-theme="light"] .eb-btn-outline:hover:not(:disabled):not([aria-disabled="true"]),
+html[data-theme="light"] .btn-outline:hover:not(:disabled):not([aria-disabled="true"]) {
+  background-color: var(--color-accent-subtle);
+}
+
+html[data-theme="light"] .eb-btn-ghost:hover:not(:disabled):not([aria-disabled="true"]),
+html[data-theme="light"] .btn-ghost:hover:not(:disabled):not([aria-disabled="true"]),
+html[data-theme="light"] .text-button:hover:not(:disabled):not([aria-disabled="true"]) {
+  background-color: rgba(15, 23, 42, 0.06);
+}
+
+html[data-theme="light"] .eb-btn-destructive {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 3px 10px rgba(220, 38, 38, 0.16);
+}
+
+html[data-theme="light"] .eb-input:disabled,
+html[data-theme="light"] .eb-select:disabled,
+html[data-theme="light"] .eb-textarea:disabled {
+  background-color: rgba(15, 23, 42, 0.06);
+}
+
+html[data-theme="light"] .eb-toggle-input:checked + .eb-toggle-track {
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2), 0 0 12px rgba(63, 98, 18, 0.30);
+}
+
+html[data-theme="light"] .eb-toggle-input:checked + .eb-toggle-track .eb-toggle-thumb {
+  background-color: #FFFFFF;
+  background-image: linear-gradient(180deg, #FFFFFF 0%, #E2E8F0 100%);
+  box-shadow: 0 2px 5px rgba(16, 24, 40, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* Overlays & hero accent text */
+html[data-theme="light"] .eb-modal-backdrop,
+html[data-theme="light"] .modal-backdrop {
+  background-color: rgba(15, 23, 42, 0.55);
+}
+
+html[data-theme="light"] .eb-hero-highlight {
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: var(--color-accent);
+  -webkit-text-fill-color: var(--color-accent);
+  animation: none;
+}
+
+/* Admin console chrome (token-driven vars already adapt; these are literal) */
+html[data-theme="light"] .ac-topbar {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+html[data-theme="light"] .ac-card {
+  border-top-color: rgba(15, 23, 42, 0.05);
+}
+
+html[data-theme="light"] .ac-shell[data-nav-open="true"] .ac-sidebar {
+  box-shadow: 0 0 0 100vmax rgba(15, 23, 42, 0.45);
+}
+
+/* ==========================================================================
+   prefers-color-scheme fallback (no-JS / pre-hydration)
+   The same palette is applied when the OS asks for light and no explicit
+   data-theme attribute has been set yet. Kept in sync with the block above.
+   ========================================================================== */
+@media (prefers-color-scheme: light) {
+  html:not([data-theme]) {
+    --color-surface-recessed: #E6EBF2;
+    --color-background: #F4F6FA;
+    --color-background-secondary: #EAEEF4;
+    --color-surface: #FFFFFF;
+    --color-surface-elevated: #F8FAFD;
+    --color-surface-floating: #FFFFFF;
+
+    --gradient-canvas-ambient:
+      radial-gradient(ellipse 80% 50% at 15% -10%, rgba(132, 204, 22, 0.10), transparent 60%),
+      radial-gradient(ellipse 70% 50% at 88% 12%, rgba(124, 58, 237, 0.08), transparent 62%),
+      linear-gradient(180deg, #F4F6FA 0%, #EEF1F6 100%);
+    --gradient-surface-3d: linear-gradient(165deg, #FFFFFF 0%, #F1F4F9 100%);
+    --gradient-surface-elevated-3d: linear-gradient(165deg, #FFFFFF 0%, #E9EEF5 100%);
+    --gradient-surface-recessed-3d: linear-gradient(180deg, #E6EBF2 0%, #EEF2F7 100%);
+    --gradient-accent-3d: linear-gradient(180deg, #4D7C0F 0%, #3F6212 55%, #36531A 100%);
+    --gradient-accent-hover-3d: linear-gradient(180deg, #5B8F1C 0%, #4D7C0F 55%, #3F6212 100%);
+    --gradient-secondary-btn-3d: linear-gradient(180deg, #FFFFFF 0%, #EDF1F6 100%);
+    --gradient-secondary-btn-hover-3d: linear-gradient(180deg, #FFFFFF 0%, #E2E8F0 100%);
+
+    --rim-light-subtle: rgba(255, 255, 255, 0.8);
+    --rim-light-strong: rgba(255, 255, 255, 0.95);
+    --rim-shade-bottom: rgba(15, 23, 42, 0.08);
+
+    --color-accent: #3F6212;
+    --color-accent-hover: #4D7C0F;
+    --color-accent-active: #36531A;
+    --color-accent-text: #FFFFFF;
+    --color-accent-subtle: rgba(63, 98, 18, 0.10);
+    --color-accent-border: rgba(63, 98, 18, 0.38);
+
+    --color-purple: #7C3AED;
+    --color-purple-text: #6D28D9;
+    --color-purple-surface: rgba(124, 58, 237, 0.10);
+    --color-purple-border: rgba(124, 58, 237, 0.35);
+
+    --color-text-primary: #0F172A;
+    --color-text-secondary: #475569;
+    --color-text-muted: #5B6B7F;
+    --color-text-inverse: #FFFFFF;
+
+    --color-border: #D4DBE5;
+    --color-border-subtle: rgba(15, 23, 42, 0.08);
+    --color-border-strong: #B4C0D0;
+    --color-border-focus: #3F6212;
+
+    --color-success: #16A34A;
+    --color-success-text: #15803D;
+    --color-success-bg: rgba(22, 163, 74, 0.12);
+    --color-success-border: rgba(22, 163, 74, 0.40);
+
+    --color-warning: #D97706;
+    --color-warning-text: #B45309;
+    --color-warning-bg: rgba(217, 119, 6, 0.12);
+    --color-warning-border: rgba(217, 119, 6, 0.40);
+
+    --color-error: #DC2626;
+    --color-error-text: #B91C1C;
+    --color-error-bg: rgba(220, 38, 38, 0.10);
+    --color-error-border: rgba(220, 38, 38, 0.42);
+    --color-danger: #DC2626;
+
+    --color-info: #0284C7;
+    --color-info-text: #0369A1;
+    --color-info-bg: rgba(2, 132, 199, 0.10);
+    --color-info-border: rgba(2, 132, 199, 0.38);
+
+    --shadow-3d-inset:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      inset 0 -1px 0 rgba(15, 23, 42, 0.05),
+      0 1px 0 rgba(15, 23, 42, 0.04);
+    --shadow-subtle:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      inset 0 -1px 0 rgba(15, 23, 42, 0.04),
+      0 6px 18px -4px rgba(16, 24, 40, 0.10),
+      0 2px 6px -1px rgba(16, 24, 40, 0.07);
+    --shadow-card:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      inset 0 -1px 0 rgba(15, 23, 42, 0.04),
+      0 12px 30px -8px rgba(16, 24, 40, 0.14),
+      0 4px 10px -2px rgba(16, 24, 40, 0.08);
+    --shadow-elevated:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      0 20px 44px -10px rgba(16, 24, 40, 0.18),
+      0 8px 18px -4px rgba(16, 24, 40, 0.10);
+    --shadow-modal:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      0 28px 64px -12px rgba(16, 24, 40, 0.28),
+      0 10px 24px -6px rgba(16, 24, 40, 0.14);
+    --shadow-btn-primary:
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.30),
+      inset 0 -2px 0 rgba(0, 0, 0, 0.22),
+      0 6px 18px -3px rgba(63, 98, 18, 0.32),
+      0 2px 5px rgba(16, 24, 40, 0.16);
+    --shadow-btn-primary-hover:
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.38),
+      inset 0 -2px 0 rgba(0, 0, 0, 0.25),
+      0 10px 24px -4px rgba(63, 98, 18, 0.40),
+      0 4px 8px rgba(16, 24, 40, 0.18);
+    --shadow-btn-secondary:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      inset 0 -1px 0 rgba(15, 23, 42, 0.05),
+      0 4px 12px -2px rgba(16, 24, 40, 0.12);
+    --shadow-focus:
+      0 0 0 3px rgba(63, 98, 18, 0.32),
+      inset 0 1px 2px rgba(16, 24, 40, 0.10);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Page-specific chrome (07-page-specific.css): discovery header, glass
+   buttons and the fixed bottom nav carry literal dark surfaces.
+   -------------------------------------------------------------------------- */
+html[data-theme="light"] .eb-drawer-backdrop {
+  background: rgba(15, 23, 42, 0.55);
+}
+
+html[data-theme="light"] .btn-glass,
+html[data-theme="light"] .icon-glass-btn {
+  background-color: rgba(255, 255, 255, 0.88);
+  border-top-color: rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .discovery-header {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(244, 246, 250, 0.94) 100%);
+  box-shadow: 0 10px 30px rgba(16, 24, 40, 0.12);
+}
+
+html[data-theme="light"] .discovery-bottom-nav {
+  background-color: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 -4px 20px rgba(16, 24, 40, 0.14);
+}
+
+html[data-theme="light"] .card-navy,
+html[data-theme="light"] .tier-option-card,
+html[data-theme="light"] .gallery-item {
+  border-top-color: rgba(15, 23, 42, 0.06);
+}

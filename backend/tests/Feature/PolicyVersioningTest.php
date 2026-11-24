@@ -10,6 +10,7 @@ use App\Models\UserRole;
 use App\Services\Compliance\EventComplianceService;
 use App\Services\Compliance\EventPublicationGates;
 use App\Services\Compliance\PolicyCatalog;
+use App\Support\LegalPages;
 use Database\Seeders\DemoAccountsSeeder;
 use Database\Seeders\FishFryEventsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -24,7 +25,9 @@ class PolicyVersioningTest extends TestCase
     use RefreshDatabase;
 
     private User $root;
+
     private User $host;
+
     private User $attendee;
 
     protected function setUp(): void
@@ -69,9 +72,9 @@ class PolicyVersioningTest extends TestCase
         $this->assertSame([], $terms->jurisdictions());
         $this->assertTrue($terms->acknowledgement_mandatory);
         $this->assertNotNull($terms->effective_at);
-        $this->assertStringContainsString("Terms of Service", $terms->body);
+        $this->assertStringContainsString('Terms of Service', $terms->body);
         // 3 account policies, 6 host acknowledgements, 3 groups of event declarations, and the 5 legal-page notices.
-        $this->assertSame(12 + count(\App\Support\LegalPages::originals()), CompliancePolicyVersion::where('source', 'built_in')->count());
+        $this->assertSame(12 + count(LegalPages::originals()), CompliancePolicyVersion::where('source', 'built_in')->count());
 
         try {
             $terms->update(['title' => 'Rewritten']);

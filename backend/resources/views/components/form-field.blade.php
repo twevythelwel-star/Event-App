@@ -16,6 +16,7 @@
     'max' => null,
     'step' => null,
     'rows' => 4,
+    'tip' => null,
 ])
 
 @php
@@ -34,6 +35,7 @@
             @if($required)
                 <span class="eb-label-required" aria-hidden="true">*</span>
             @endif
+            @if($tip)<x-tooltip :text="$tip" />@endif
         </label>
     @endif
 
@@ -187,4 +189,3 @@
         </div>
     @endif
 </div>
-

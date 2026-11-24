@@ -16,7 +16,7 @@ final class Alert
     /** @param array<string, mixed> $context */
     public static function send(string $level, string $message, array $context = []): void
     {
-        if (!app()->environment('production')) {
+        if (! app()->environment('production')) {
             return;
         }
         try {

@@ -2,9 +2,13 @@
 
 namespace App\Jobs;
 
+use App\Mail\GuestOrderConfirmation;
 use App\Models\NotificationLog;
+use App\Models\Order;
 use App\Services\Notifications\NotificationNotSent;
+use App\Services\Notifications\NotificationService;
 use App\Services\Notifications\TwilioSmsSender;
+use App\Services\ReceiptService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -36,7 +40,7 @@ class SendNotificationJob implements ShouldQueue
     public function handle(TwilioSmsSender $sms): void
     {
         $log = NotificationLog::withoutGlobalScopes()->find($this->notificationLogId);
-        if (!$log) {
+        if (! $log) {
             return;
         }
 
@@ -63,7 +67,7 @@ class SendNotificationJob implements ShouldQueue
             return;
         } catch (\Throwable $e) {
             $finalAttempt = $this->attempts() >= $this->tries;
-            $log->logAttempt('failed', "Attempt {$this->attempts()} failed: {$e->getMessage()}" . ($finalAttempt ? '' : ' Will retry.'));
+            $log->logAttempt('failed', "Attempt {$this->attempts()} failed: {$e->getMessage()}".($finalAttempt ? '' : ' Will retry.'));
             if ($finalAttempt) {
                 $this->markFailed($log, $e->getMessage());
 
@@ -78,19 +82,32 @@ class SendNotificationJob implements ShouldQueue
         $log->sent_at = now();
         $log->failure_reason = null;
         $log->save();
-        $log->logAttempt('sent', "Accepted by {$log->provider}" . ($providerId ? " (ID {$providerId})" : '') . '. Awaiting delivery confirmation.');
+        $log->logAttempt('sent', "Accepted by {$log->provider}".($providerId ? " (ID {$providerId})" : '').'. Awaiting delivery confirmation.');
     }
 
     private function sendEmail(NotificationLog $log): ?string
     {
         // Receipt emails carry the order's itemized receipt as it stands when the email goes out.
         $receipt = null;
-        if (in_array($log->trigger, \App\Services\Notifications\NotificationService::RECEIPT_TRIGGERS, true) && $log->order_id) {
-            $order = \App\Models\Order::withoutGlobalScopes()->find($log->order_id);
-            $receipt = $order ? app(\App\Services\ReceiptService::class)->forOrder($order) : null;
+        if (in_array($log->trigger, NotificationService::RECEIPT_TRIGGERS, true) && $log->order_id) {
+            $order = Order::withoutGlobalScopes()->find($log->order_id);
+            $receipt = $order ? app(ReceiptService::class)->forOrder($order) : null;
         }
 
-        $data = ['log' => $log, 'receipt' => $receipt, 'receiptText' => $receipt ? app(\App\Services\ReceiptService::class)->toText($receipt) : null];
+        $receiptText = $receipt ? app(ReceiptService::class)->toText($receipt) : null;
+
+        // Guest order confirmations get a dedicated email with the private tracking link.
+        if ($log->trigger === 'guest_order_confirmation' && $log->order_id) {
+            $guestOrder = Order::withoutGlobalScopes()->find($log->order_id);
+            if ($guestOrder) {
+                Mail::to($log->recipient, $log->customer_name)
+                    ->send(new GuestOrderConfirmation($guestOrder, $log, $receipt, $receiptText));
+
+                return null;
+            }
+        }
+
+        $data = ['log' => $log, 'receipt' => $receipt, 'receiptText' => $receiptText];
         $sent = Mail::send(['html' => 'emails.notification', 'text' => 'emails.notification-text'], $data, function (Message $message) use ($log) {
             $message->to($log->recipient, $log->customer_name)
                 ->subject($log->email_subject ?: "EventBite: {$log->title}");

@@ -91,7 +91,7 @@ class ScheduleStudioController extends Controller
             'performer_ids' => ['nullable', 'array', 'max:20'],
             'performer_ids.*' => ['string', 'max:64'],
         ]);
-        $data['is_public'] = !$request->boolean('hidden');
+        $data['is_public'] = ! $request->boolean('hidden');
 
         return $this->run($id, 'programme', fn () => $this->schedule->saveActivity($request->user(), $id, $activityId, $data), $activityId ? 'Activity saved.' : 'Activity added to the schedule.');
     }

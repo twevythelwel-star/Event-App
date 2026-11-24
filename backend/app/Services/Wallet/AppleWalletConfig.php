@@ -48,7 +48,7 @@ final class AppleWalletConfig
             return $bytes === false ? null : $bytes;
         }
         $path = (string) config('wallet.apple.certificate_path');
-        if ($path === '' || !is_file($path) || !is_readable($path)) {
+        if ($path === '' || ! is_file($path) || ! is_readable($path)) {
             return null;
         }
         $bytes = file_get_contents($path);
@@ -66,7 +66,7 @@ final class AppleWalletConfig
     /** HTTPS base URL for the PassKit web service, or null when updates can't be offered. */
     public function webServiceUrl(): ?string
     {
-        $url = (string) (config('wallet.apple.web_service_url') ?: rtrim((string) config('app.url'), '/') . '/wallet');
+        $url = (string) (config('wallet.apple.web_service_url') ?: rtrim((string) config('app.url'), '/').'/wallet');
 
         return str_starts_with($url, 'https://') ? rtrim($url, '/') : null;
     }
@@ -82,7 +82,7 @@ final class AppleWalletConfig
             return null;
         }
         $certs = [];
-        if (!@openssl_pkcs12_read($p12, $certs, $this->certificatePassword())) {
+        if (! @openssl_pkcs12_read($p12, $certs, $this->certificatePassword())) {
             while (openssl_error_string() !== false) {
                 // Clear OpenSSL's error queue; the message may mention the file but never the password.
             }
@@ -105,7 +105,7 @@ final class AppleWalletConfig
         if ($this->passTypeId() === '') {
             $problems[] = 'APPLE_WALLET_PASS_TYPE_ID is not set.';
         }
-        if (!preg_match('/^[A-Z0-9]{10}$/', $this->teamId())) {
+        if (! preg_match('/^[A-Z0-9]{10}$/', $this->teamId())) {
             $problems[] = 'APPLE_WALLET_TEAM_ID must be the 10-character Team ID.';
         }
         if ($this->certificateP12() === null) {
@@ -119,13 +119,13 @@ final class AppleWalletConfig
                 $problems[] = 'The pass certificate has expired: renew it (docs/eventbite-apple-wallet.md).';
             }
             if (isset($subject['UID']) && $this->passTypeId() !== '' && $subject['UID'] !== $this->passTypeId()) {
-                $problems[] = 'The certificate is for ' . $subject['UID'] . ', not the configured Pass Type ID.';
+                $problems[] = 'The certificate is for '.$subject['UID'].', not the configured Pass Type ID.';
             }
             if (isset($subject['OU']) && $this->teamId() !== '' && $subject['OU'] !== $this->teamId()) {
                 $problems[] = 'The certificate belongs to another Team ID than APPLE_WALLET_TEAM_ID.';
             }
         }
-        if (!is_file($this->wwdrCertificatePath())) {
+        if (! is_file($this->wwdrCertificatePath())) {
             $problems[] = 'The Apple WWDR intermediate certificate was not found.';
         }
 
@@ -138,6 +138,6 @@ final class AppleWalletConfig
         $certs = $this->certificate();
         $info = $certs ? openssl_x509_parse($certs['cert']) : false;
 
-        return $info ? (new \DateTimeImmutable())->setTimestamp((int) $info['validTo_time_t']) : null;
+        return $info ? (new \DateTimeImmutable)->setTimestamp((int) $info['validTo_time_t']) : null;
     }
 }

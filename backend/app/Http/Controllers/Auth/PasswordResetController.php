@@ -7,7 +7,9 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ForgotPasswordRequest;
 use App\Http\Requests\ResetPasswordRequest;
+use App\Models\User;
 use App\Services\AuthenticationService;
+use App\Support\AuthEmails;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -29,10 +31,13 @@ class PasswordResetController extends Controller
     {
         $email = $request->validated()['email'];
 
-        // Generate token and record in database
-        AuthenticationService::createPasswordResetToken($email);
+        // Only dispatch when the account exists — keeps the response generic (no enumeration)
+        // and stops this endpoint being used to send branded mail to arbitrary addresses.
+        if (User::where('email', strtolower(trim($email)))->exists()) {
+            $plainToken = AuthenticationService::createPasswordResetToken($email);
+            AuthEmails::sendPasswordReset($email, $plainToken);
+        }
 
-        // Standard security response: generic message avoiding account enumeration
         return back()->with('status', 'If an account exists for that email, a password reset link has been dispatched.');
     }
 
@@ -60,7 +65,7 @@ class PasswordResetController extends Controller
             $validated['password']
         );
 
-        if (!$result['success']) {
+        if (! $result['success']) {
             return back()
                 ->withInput($request->only('email'))
                 ->withErrors(['reset' => $result['error']]);

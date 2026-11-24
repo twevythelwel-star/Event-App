@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\OrganizerUser;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreMenuItemRequest extends FormRequest
 {
@@ -16,7 +17,7 @@ class StoreMenuItemRequest extends FormRequest
         $event = Event::where('slug', $this->route('eventSlug'))->first();
 
         // Unknown events fall through so the controller can answer with a 404
-        if (!$event) {
+        if (! $event) {
             return (bool) $user;
         }
 
@@ -29,7 +30,7 @@ class StoreMenuItemRequest extends FormRequest
      */
     public static function canManageMenu(?User $user, Event $event): bool
     {
-        if (!$user) {
+        if (! $user) {
             return false;
         }
 
@@ -37,12 +38,13 @@ class StoreMenuItemRequest extends FormRequest
             ->where('organizer_id', $event->organizer_id)
             ->first();
 
-        if (!$membership) {
+        if (! $membership) {
             return $user->role === TenantRole::PLATFORM_ADMIN->value;
         }
 
         // OrganizerUser casts role to TenantRole; tolerate raw strings from uncast queries
         $role = $membership->role instanceof TenantRole ? $membership->role : TenantRole::tryFrom((string) $membership->role);
+
         return $role && $role->canManageEventConfiguration();
     }
 
@@ -52,7 +54,7 @@ class StoreMenuItemRequest extends FormRequest
             'name' => ['required', 'string', 'min:2', 'max:150'],
             'category' => ['required', 'string', 'max:80'],
             // One of the traditions in config/traditions.php (the same list hosts pick for their events)
-            'cuisine' => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_keys((array) config('traditions', [])))],
+            'cuisine' => ['nullable', 'string', Rule::in(array_keys((array) config('traditions', [])))],
             'description' => ['nullable', 'string', 'max:1000'],
             'dietary_tags' => ['nullable', 'array'],
             'dietary_tags.*' => ['string', 'max:50'],

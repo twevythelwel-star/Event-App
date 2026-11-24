@@ -42,7 +42,7 @@ final class AppleWalletPassBuilder
             $status === 'refunded' => ['status' => 'Refunded', 'barcode' => false, 'voided' => true],
             in_array($status, TicketLifecycle::CANCELLED_STATUSES, true) => ['status' => 'Cancelled', 'barcode' => false, 'voided' => true],
             TicketLifecycle::eventIsOver($order->event) => ['status' => 'Event over', 'barcode' => false, 'voided' => false],
-            !in_array($status, TicketLifecycle::SETTLED_STATUSES, true) => ['status' => 'Awaiting payment', 'barcode' => false, 'voided' => false],
+            ! in_array($status, TicketLifecycle::SETTLED_STATUSES, true) => ['status' => 'Awaiting payment', 'barcode' => false, 'voided' => false],
             $order->checked_in_at !== null => ['status' => 'Checked in', 'barcode' => true, 'voided' => false],
             default => ['status' => 'Valid for entry', 'barcode' => true, 'voided' => false],
         };
@@ -56,7 +56,7 @@ final class AppleWalletPassBuilder
         $tz = $event?->timezone ?: 'America/New_York';
         $tickets = $order->items->where('category', 'Tickets');
         $ticketType = $tickets->isNotEmpty()
-            ? $tickets->map(fn ($i) => ($i->quantity > 1 ? $i->quantity . ' × ' : '') . $i->name)->join(', ')
+            ? $tickets->map(fn ($i) => ($i->quantity > 1 ? $i->quantity.' × ' : '').$i->name)->join(', ')
             : ($order->items->isNotEmpty() ? 'Food pre-order' : 'Event pass');
         $title = (string) ($event?->title ?: 'EventBite event');
 
@@ -71,7 +71,7 @@ final class AppleWalletPassBuilder
             'serialNumber' => $pass->serial_number,
             'teamIdentifier' => $this->config->teamId(),
             'organizationName' => $this->config->organizationName(),
-            'description' => 'EventBite ticket: ' . $title,
+            'description' => 'EventBite ticket: '.$title,
             'foregroundColor' => 'rgb(248, 250, 252)',
             'backgroundColor' => 'rgb(7, 17, 31)',
             'labelColor' => 'rgb(199, 255, 69)',
@@ -95,7 +95,7 @@ final class AppleWalletPassBuilder
                     $address !== '' ? ['key' => 'address', 'label' => 'Address', 'value' => $address] : null,
                     ['key' => 'order', 'label' => 'Order', 'value' => (string) $order->order_number],
                     ['key' => 'entry', 'label' => 'Entry', 'value' => 'Show this pass at the gate. The QR code admits one entry: only the first scan is accepted. If the organizer replaces or cancels your ticket, this pass updates.'],
-                    ['key' => 'ticket', 'label' => 'Full ticket', 'value' => route('tickets.show', $order), 'attributedValue' => '<a href="' . e(route('tickets.show', $order)) . '">Open in EventBite</a>'],
+                    ['key' => 'ticket', 'label' => 'Full ticket', 'value' => route('tickets.show', $order), 'attributedValue' => '<a href="'.e(route('tickets.show', $order)).'">Open in EventBite</a>'],
                     $event?->organizer_name ? ['key' => 'organizer', 'label' => 'Organizer', 'value' => (string) $event->organizer_name] : null,
                 ])),
             ],
@@ -119,7 +119,7 @@ final class AppleWalletPassBuilder
             $data['expirationDate'] = $expires->toIso8601String();
         }
         if ($event && $event->latitude !== null && $event->longitude !== null && is_numeric($event->latitude) && is_numeric($event->longitude)) {
-            $data['locations'] = [['latitude' => (float) $event->latitude, 'longitude' => (float) $event->longitude, 'relevantText' => $title . ' is nearby']];
+            $data['locations'] = [['latitude' => (float) $event->latitude, 'longitude' => (float) $event->longitude, 'relevantText' => $title.' is nearby']];
         }
         if (($url = $this->config->webServiceUrl()) !== null) {
             $data['webServiceURL'] = $url;
@@ -138,7 +138,7 @@ final class AppleWalletPassBuilder
             throw new \RuntimeException('Apple Wallet is not configured (php artisan wallet:check).');
         }
 
-        $pkpass = new PKPass();
+        $pkpass = new PKPass;
         $pkpass->setCertificateString($p12);
         $pkpass->setCertificatePassword($this->config->certificatePassword());
         $pkpass->setWwdrCertificatePath($this->config->wwdrCertificatePath());

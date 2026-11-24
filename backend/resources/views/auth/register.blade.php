@@ -33,7 +33,7 @@
         left: 0;
         right: 0;
         height: 4px;
-        background: linear-gradient(90deg, var(--color-accent) 0%, #38BDF8 50%, var(--color-purple) 100%);
+        background: linear-gradient(90deg, var(--color-accent) 0%, var(--color-info) 50%, var(--color-purple) 100%);
     }
 
     /* Segmented Top Pill Switcher (Recessed 3D Well) */
@@ -144,7 +144,7 @@
 
     .btn-social:hover {
         background-color: var(--color-surface-elevated);
-        border-color: #496688;
+        border-color: var(--color-border-strong);
         transform: translateY(-1px);
     }
 
@@ -515,7 +515,7 @@
                         <button
                             type="button"
                             class="input-toggle-btn"
-                            onclick="toggleInputVisibility('password')"
+                            data-csp-click="toggleInputVisibility" data-csp-args='["password"]'
                             aria-label="Toggle password visibility"
                         >
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -548,7 +548,7 @@
                         <button
                             type="button"
                             class="input-toggle-btn"
-                            onclick="toggleInputVisibility('password_confirmation')"
+                            data-csp-click="toggleInputVisibility" data-csp-args='["password_confirmation"]'
                             aria-label="Toggle confirm password visibility"
                         >
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -634,7 +634,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function toggleInputVisibility(fieldId) {
     var field = document.getElementById(fieldId);
     if (!field) return;

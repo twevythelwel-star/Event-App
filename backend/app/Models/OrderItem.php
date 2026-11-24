@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\SyncsMinorUnits;
+use App\Support\Currency;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -31,6 +32,7 @@ class OrderItem extends Model
         'quantity',
         'collected_quantity',
         'special_instructions',
+        'customizations',
         'vendor_assignment',
         'handover_status',
         'handed_over_at',
@@ -46,8 +48,11 @@ class OrderItem extends Model
      * components (no price of their own; each is prepared and handed over like a single item).
      */
     public const ITEM = 'item';
+
     public const TICKET = 'ticket';
+
     public const PACKAGE = 'package';
+
     public const COMPONENT = 'component';
 
     public const PREPARATION_STATUSES = [
@@ -69,6 +74,7 @@ class OrderItem extends Model
         'quantity' => 'integer',
         'collected_quantity' => 'integer',
         'selected_options_summary' => 'array',
+        'customizations' => 'array',
         'handed_over_at' => 'datetime',
     ];
 
@@ -100,7 +106,7 @@ class OrderItem extends Model
     public function getPaymentStatusAttribute(): string
     {
         $order = $this->order;
-        if (!$order) {
+        if (! $order) {
             return 'unknown';
         }
         if (in_array($order->status, ['refunded', 'cancelled'], true)) {
@@ -126,7 +132,6 @@ class OrderItem extends Model
         return max(0, $this->quantity - ($this->collected_quantity ?? 0));
     }
 
-
     protected static function booted(): void
     {
         // Runs after the minor-unit sync, so the line total always follows the frozen unit price and quantity.
@@ -143,6 +148,6 @@ class OrderItem extends Model
 
     protected function minorUnitCurrency(): string
     {
-        return (string) ($this->currency ?: \App\Support\Currency::defaultCode());
+        return (string) ($this->currency ?: Currency::defaultCode());
     }
 }

@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Event;
+use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\OrderCharge;
 use App\Models\OrderItem;
-use App\Services\TenantContext;
+use App\Services\EventManagementService;
+use App\Support\Money;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -17,7 +19,7 @@ class EventReportsController extends Controller
     {
         // An event the signed-in user manages (its organizer's managers and system administrators); 404 otherwise.
         // These routes have no tenant middleware, so the active tenant cannot be used to find the event.
-        return app(\App\Services\EventManagementService::class)->findEvent($request->user(), $eventId);
+        return app(EventManagementService::class)->findEvent($request->user(), $eventId);
     }
 
     public function financialReport(Request $request, string $eventId): JsonResponse
@@ -34,7 +36,7 @@ class EventReportsController extends Controller
         $fees = (int) OrderCharge::whereIn('order_id', $orderIds)->where('currency', 'USD')->whereIn('kind', ['platform_fee', 'host_fee'])->sum('amount_minor');
         $taxes = (int) OrderCharge::whereIn('order_id', $orderIds)->where('currency', 'USD')->where('kind', 'tax')->sum('amount_minor');
         $refunds = (clone $base)->where('status', 'refunded');
-        $minorToMajor = fn (int $minor) => \App\Support\Money::ofMinor($minor, 'USD')->toMajorNumber();
+        $minorToMajor = fn (int $minor) => Money::ofMinor($minor, 'USD')->toMajorNumber();
         $ticketQuantity = (int) OrderItem::whereIn('order_id', $ticketIds)->whereNotNull('ticket_tier_id')->sum('quantity');
         // Portions to prepare: single items and package components, not the package lines that group them.
         $foodQuantity = (int) OrderItem::whereIn('order_id', $foodIds)->whereNotNull('menu_item_id')->where('line_type', '!=', OrderItem::PACKAGE)->sum('quantity');
@@ -98,7 +100,7 @@ class EventReportsController extends Controller
             ->orderBy('attention_orders.created_at')->paginate(min(100, max(1, (int) $request->query('per_page', 50))))
             ->through(fn ($item) => ['name' => $item->name, 'order_number' => $item->order_number, 'total' => (int) $item->quantity, 'collected' => (int) $item->collected_quantity, 'remaining' => (int) $item->quantity - (int) $item->collected_quantity, 'vendor' => $item->vendor_assignment]);
 
-        $remainingUnsoldStock = (int) \App\Models\MenuItem::withoutGlobalScopes()
+        $remainingUnsoldStock = (int) MenuItem::withoutGlobalScopes()
             ->where('event_id', $event->id)
             ->where('is_active', true)
             ->whereNotNull('available_stock')

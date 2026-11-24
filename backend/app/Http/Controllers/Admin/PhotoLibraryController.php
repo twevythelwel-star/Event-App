@@ -10,14 +10,12 @@ use App\Http\Requests\StoreLibraryPhotoRequest;
 use App\Models\Event;
 use App\Models\LibraryPhoto;
 use App\Services\AuditLogService;
-use App\Services\MediaStorageService;
 use App\Services\PhotoLibrary;
 use App\Support\AdminAuthorization as Admin;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -88,8 +86,8 @@ class PhotoLibraryController extends Controller
                 'standards_checked' => $approved ? array_keys((array) config('photo_library.standards')) : null,
                 'reviewed_by' => $request->user()->id, 'reviewed_at' => now(), 'review_notes' => $data['notes'] ?? null,
             ])->save();
-            AuditLogService::log(action: 'library_photo_' . ($approved ? 'approved' : 'rejected'), targetEntity: 'library_photos',
-                targetId: (string) $photo->id, details: "{$photo->title} ({$photo->subjectLabel()})" . (!empty($data['notes']) ? ": {$data['notes']}" : ''), actor: $request->user());
+            AuditLogService::log(action: 'library_photo_'.($approved ? 'approved' : 'rejected'), targetEntity: 'library_photos',
+                targetId: (string) $photo->id, details: "{$photo->title} ({$photo->subjectLabel()})".(! empty($data['notes']) ? ": {$data['notes']}" : ''), actor: $request->user());
         });
 
         return back()->with('success', $approved ? 'Approved. It can now appear, labelled as illustrative, on events of this kind with no flyer.' : 'Rejected.');

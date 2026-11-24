@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#07111F">
+    <title>Offline — EventBite</title>
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/eventbite-app-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/icons/eventbite-app-16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/eventbite-app-180.png">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #07111F;
+            color: #e2e8f0;
+            font-family: Inter, system-ui, -apple-system, sans-serif;
+            padding: 1.5rem;
+        }
+        .card {
+            max-width: 26rem;
+            width: 100%;
+            text-align: center;
+            background: #0f172a;
+            border: 1px solid #1e293b;
+            border-radius: 20px;
+            padding: 2.5rem 1.75rem;
+        }
+        .card img.logo { width: 72px; height: 72px; margin-bottom: 1.25rem; }
+        h1 { font-size: 1.35rem; margin-bottom: 0.5rem; }
+        p { color: #94a3b8; font-size: 0.92rem; line-height: 1.55; margin-bottom: 1.5rem; }
+        button {
+            appearance: none;
+            border: 0;
+            border-radius: 12px;
+            background: #c7ff45;
+            color: #07111F;
+            font-weight: 700;
+            font-size: 0.95rem;
+            padding: 0.8rem 1.75rem;
+            cursor: pointer;
+        }
+        button:focus-visible { outline: 3px solid #818cf8; outline-offset: 2px; }
+        .hint { margin-top: 1rem; font-size: 0.78rem; color: #64748b; }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <img class="logo" src="/icons/eventbite-app-192.png" alt="EventBite" width="72" height="72">
+        <h1>You're offline</h1>
+        <p>EventBite needs a connection to load events, tickets and orders.
+           Any scans or changes will sync automatically once you're back online.</p>
+        <button type="button" onclick="location.reload()">Try again</button>
+        <p class="hint">Check your connection and try again.</p>
+    </main>
+</body>
+</html>

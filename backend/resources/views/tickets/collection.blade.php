@@ -4,18 +4,21 @@
 @section('page-title', 'My Tickets')
 
 @push('head')
-    <link rel="stylesheet" href="{{ asset('css/ticket-collection.css') }}">
-    <script src="{{ asset('js/ticket-collection.js') }}" defer></script>
+    <link rel="stylesheet" href="@vasset('css/ticket-collection.min.css')">
+    <script src="@vasset('js/ticket-collection.js')" defer></script>
 @endpush
 
 @section('content')
 <div class="eb-stack eb-ticket-collection" style="gap: var(--space-5);">
     <header class="eb-section-header">
         <div>
-            <h1 class="eb-text-page-title" style="margin: 0;">My Tickets</h1>
-            <p class="eb-text-supporting" style="margin: 0;">Every ticket you hold, from the next event to the ones you keep as souvenirs. Open one to see the full ticket.</p>
+            <h1 class="eb-text-page-title eb-m-0">My Tickets</h1>
+            <p class="eb-text-supporting eb-m-0">Every ticket you hold, from the next event to the ones you keep as souvenirs. Open one to see the full ticket.</p>
         </div>
-        <x-button variant="ghost" icon="events" :href="route('events.index')">Find events</x-button>
+        <div class="eb-cluster" style="gap: var(--space-2);">
+            <x-button variant="ghost" icon="events" :href="route('events.index')">Find events</x-button>
+            <x-button variant="secondary" icon="calendar" :href="route('calendar.mine')">My events (.ics)</x-button>
+        </div>
     </header>
 
     <nav class="eb-tabs eb-collection-tabs" role="tablist" aria-label="Ticket collection">
@@ -31,7 +34,7 @@
     @foreach($tabMeta as $key => $meta)
         <section role="tabpanel" id="panel-{{ $key }}" aria-labelledby="tab-{{ $key }}" class="eb-stack" style="gap: var(--space-3);"
                  data-collection-panel="{{ $key }}" @if($current !== $key) hidden @endif>
-            <p class="eb-help-text" style="margin: 0;">{{ $meta['hint'] }}</p>
+            <p class="eb-help-text eb-m-0">{{ $meta['hint'] }}</p>
             @if($tabs[$key]->isNotEmpty())
                 <div class="eb-collectible-grid">
                     @foreach($tabs[$key] as $entry)

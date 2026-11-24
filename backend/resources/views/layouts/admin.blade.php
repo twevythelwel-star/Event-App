@@ -18,6 +18,7 @@
         ['route' => 'admin.console.reports.index', 'match' => 'admin.console.reports.*', 'label' => 'Reports', 'icon' => 'reports', 'can' => Admin::REPORTS_VIEW],
         ['route' => 'admin.console.audit.index', 'match' => 'admin.console.audit.*', 'label' => 'Audit Logs', 'icon' => 'audit', 'can' => Admin::AUDIT_VIEW],
         ['route' => 'admin.console.fraud-monitor.index', 'match' => 'admin.console.fraud-monitor.*', 'label' => 'Fraud Monitor', 'icon' => 'shield', 'can' => Admin::AUDIT_VIEW],
+        ['route' => 'admin.console.support.index', 'match' => 'admin.console.support.*', 'label' => 'Support', 'icon' => 'users', 'can' => Admin::USERS_VIEW],
         ['route' => 'admin.console.settings.edit', 'match' => 'admin.console.settings.*', 'label' => 'Platform Settings', 'icon' => 'settings', 'can' => Admin::SETTINGS_MANAGE],
     ])->filter(fn ($item) => Gate::allows($item['can']));
 
@@ -31,7 +32,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex, nofollow">
-    <meta name="theme-color" content="#07111F">
+    {{-- See layouts/app.blade.php: theme-color cannot use var(); pin brand navy / light canvas. --}}
+    <meta name="theme-color" content="#07111F" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#F4F6FA" media="(prefers-color-scheme: light)">
+    <script nonce="{{ $cspNonce ?? '' }}">
+        /* Theme bootstrap: resolve the stored preference before first paint so
+           the wrong theme never flashes. js/theme-toggle.js takes over after. */
+        (function () {
+            var pref = 'system';
+            try { pref = window.localStorage.getItem('eventbite-theme') || 'system'; } catch (e) {}
+            if (pref !== 'light' && pref !== 'dark') { pref = 'system'; }
+            var resolved = pref === 'system'
+                ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+                : pref;
+            var root = document.documentElement;
+            root.setAttribute('data-theme', resolved);
+            root.setAttribute('data-theme-pref', pref);
+            root.style.colorScheme = resolved;
+        })();
+    </script>
     <meta property="og:site_name" content="EventBite">
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('icons/eventbite-app-32.png') }}">
@@ -43,17 +62,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-    {{-- Same modular EventBite design system stylesheets as layouts.app so all dashboards share one design system --}}
-    <link rel="stylesheet" href="/css/01-tokens.css">
-    <link rel="stylesheet" href="/css/02-typography-layout.css">
-    <link rel="stylesheet" href="/css/03-buttons-forms.css">
-    <link rel="stylesheet" href="/css/04-surfaces-cards.css">
-    <link rel="stylesheet" href="/css/05-navigation-motion.css">
-    <link rel="stylesheet" href="/css/06-components.css">
-    <link rel="stylesheet" href="/css/admin-console.css">
-    <link rel="stylesheet" href="{{ asset('css/brand.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/animations.css') }}">
-    <script src="{{ asset('js/animations.js') }}" defer></script>
+    {{-- Same design system as layouts.app (one concatenated, minified, versioned bundle per layout) --}}
+    <link rel="stylesheet" href="@vasset('css/bundle-admin.min.css')">
+    <script src="@vasset('js/csp-actions.js')"></script>
+<script src="@vasset('js/theme-toggle.js')" defer></script>
+    <script src="@vasset('js/confirm-dialog.js')" defer></script>
+    <script src="@vasset('js/animations.js')" defer></script>
+    <script src="@vasset('js/performance-optimizer.js')" defer></script>
+    <script src="@vasset('js/responsive-utils.js')" defer></script>
 </head>
 <body class="ac-body">
 <a class="sr-only" href="#ac-main">Skip to content</a>
@@ -100,7 +116,9 @@
                 </nav>
             </div>
 
-            <details class="ac-account">
+            <div style="display:flex;align-items:center;gap:10px">
+                <x-theme-toggle variant="icon" />
+                <details class="ac-account">
                 <summary aria-label="Account menu">
                     <span class="ac-avatar" aria-hidden="true">{{ $initials }}</span>
                     <span class="ac-account-text">
@@ -119,7 +137,8 @@
                         <button type="submit" role="menuitem">Sign out</button>
                     </form>
                 </div>
-            </details>
+                </details>
+            </div>
         </header>
 
         <main class="ac-content" id="ac-main" tabindex="-1">
@@ -148,10 +167,11 @@
 
             @yield('content')
         </main>
+        <x-site-footer />
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     (function () {
         var shell = document.getElementById('acShell');
         var toggle = document.getElementById('acMenuToggle');

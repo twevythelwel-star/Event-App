@@ -5,7 +5,7 @@
 --}}
 @if($sponsors->isNotEmpty())
     <section class="eb-sponsors" aria-labelledby="sponsors-heading">
-        <h3 id="sponsors-heading" class="eb-text-section-title" style="margin: 0;">Sponsors</h3>
+        <h3 id="sponsors-heading" class="eb-text-section-title eb-m-0">Sponsors</h3>
         @foreach($sponsors->groupBy('level') as $level => $group)
             <p class="eb-sponsor-level">{{ \App\Models\EventSponsor::LEVELS[$level] ?? ucfirst($level) }}</p>
             <ul class="eb-sponsor-grid is-{{ $level }}">
@@ -28,7 +28,7 @@
 @endif
 @if($vendors->isNotEmpty() || $vendorState['open'])
     <section class="eb-vendors" aria-labelledby="vendors-heading">
-        <h3 id="vendors-heading" class="eb-text-section-title" style="margin: 0;">Vendors & exhibitors</h3>
+        <h3 id="vendors-heading" class="eb-text-section-title eb-m-0">Vendors & exhibitors</h3>
         @if($vendors->isNotEmpty())
             <ul class="eb-vendor-list">
                 @foreach($vendors as $vendor)
@@ -39,7 +39,7 @@
             </ul>
         @endif
         @if($vendorState['open'])
-            <p style="margin: 0;"><a class="eb-btn eb-btn-secondary eb-btn-sm" href="{{ route('vendors.apply', $event->id) }}">Apply to be a vendor or sponsor</a></p>
+            <p class="eb-m-0"><a class="eb-btn eb-btn-secondary eb-btn-sm" href="{{ route('vendors.apply', $event->id) }}">Apply to be a vendor or sponsor</a></p>
         @endif
     </section>
 @endif

@@ -5,13 +5,17 @@ namespace Tests\Feature;
 use App\Models\AdminPermission;
 use App\Models\Event;
 use App\Models\Order;
+use App\Models\Organizer;
 use App\Models\SecurityAuditLog;
+use App\Models\SystemPlatformSetting;
 use App\Models\User;
 use App\Models\UserRole;
 use Database\Seeders\DemoAccountsSeeder;
 use Database\Seeders\DemoOrdersSeeder;
 use Database\Seeders\FishFryEventsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -24,6 +28,7 @@ class AdminConsoleSecurityTest extends TestCase
     use RefreshDatabase;
 
     private const KINGSTON = 'org-kingston-youth';
+
     private const HELLSHIRE = 'org-hellshire-fishers';
 
     protected function setUp(): void
@@ -42,13 +47,13 @@ class AdminConsoleSecurityTest extends TestCase
         $user = User::create(['name' => 'Root Admin', 'email' => $email, 'password' => bcrypt('password'), 'status' => 'active', 'is_system_admin' => true]);
         UserRole::create(['user_id' => $user->id, 'role' => 'system_admin', 'is_active' => true, 'assigned_at' => now()]);
 
-        return $user;
+        return $this->enrollTwoFactor($user);
     }
 
     /** A delegated administrator with exactly the given capabilities and organizers. */
     private function delegatedAdmin(array $flags = [], array $organizers = [], string $scope = 'assigned_events'): User
     {
-        $user = User::create(['name' => 'Scoped Admin', 'email' => uniqid('admin') . '@example.test', 'password' => bcrypt('password'), 'status' => 'active']);
+        $user = User::create(['name' => 'Scoped Admin', 'email' => uniqid('admin').'@example.test', 'password' => bcrypt('password'), 'status' => 'active']);
         UserRole::create(['user_id' => $user->id, 'role' => 'admin', 'is_active' => true, 'assigned_at' => now()]);
         AdminPermission::create(array_merge([
             'user_id' => $user->id,
@@ -62,7 +67,7 @@ class AdminConsoleSecurityTest extends TestCase
             'assigned_organizer_ids' => $organizers,
         ], $flags));
 
-        return $user->fresh();
+        return $this->enrollTwoFactor($user->fresh());
     }
 
     public function test_delegated_admin_policies_enforce_organizer_scope_and_do_not_grant_refunds(): void
@@ -71,9 +76,9 @@ class AdminConsoleSecurityTest extends TestCase
         $order = Order::withoutGlobalScopes()->where('organizer_id', self::KINGSTON)->firstOrFail();
         $admin = $this->delegatedAdmin(['can_manage_events' => true, 'can_view_payments' => true], [self::HELLSHIRE]);
 
-        $this->assertFalse(\Illuminate\Support\Facades\Gate::forUser($admin)->allows('update', $event));
-        $this->assertFalse(\Illuminate\Support\Facades\Gate::forUser($admin)->allows('view', $order));
-        $this->assertFalse(\Illuminate\Support\Facades\Gate::forUser($admin)->allows('issueRefund', $order));
+        $this->assertFalse(Gate::forUser($admin)->allows('update', $event));
+        $this->assertFalse(Gate::forUser($admin)->allows('view', $order));
+        $this->assertFalse(Gate::forUser($admin)->allows('issueRefund', $order));
     }
 
     private function eventOf(string $organizerId): Event
@@ -140,8 +145,8 @@ class AdminConsoleSecurityTest extends TestCase
 
         $this->actingAs($admin)->get('/admin/console')->assertOk()
             ->assertSee('No administration areas are switched on')
-            ->assertDontSee('href="' . route('admin.console.users.index') . '"', false)
-            ->assertDontSee('href="' . route('admin.console.settings.edit') . '"', false);
+            ->assertDontSee('href="'.route('admin.console.users.index').'"', false)
+            ->assertDontSee('href="'.route('admin.console.settings.edit').'"', false);
 
         foreach (['/admin/console/users', '/admin/console/events', '/admin/console/orders', '/admin/console/reports', '/admin/console/audit-logs', '/admin/console/settings'] as $url) {
             $this->actingAs($admin)->get($url)->assertForbidden();
@@ -153,9 +158,9 @@ class AdminConsoleSecurityTest extends TestCase
         $admin = $this->delegatedAdmin(['can_view_payments' => true], [self::KINGSTON]);
 
         $this->actingAs($admin)->get('/admin/console')->assertOk()
-            ->assertSee('href="' . route('admin.console.orders.index') . '"', false)
-            ->assertDontSee('href="' . route('admin.console.audit.index') . '"', false)
-            ->assertDontSee('href="' . route('admin.console.settings.edit') . '"', false);
+            ->assertSee('href="'.route('admin.console.orders.index').'"', false)
+            ->assertDontSee('href="'.route('admin.console.audit.index').'"', false)
+            ->assertDontSee('href="'.route('admin.console.settings.edit').'"', false);
     }
 
     // ---- Scope restrictions and direct URL access ------------------------------------------
@@ -180,7 +185,7 @@ class AdminConsoleSecurityTest extends TestCase
         $this->actingAs($admin)->post("/admin/console/events/{$otherEvent->id}/moderate", ['action' => 'unpublish', 'reason' => 'Testing scope', 'confirm' => 1])->assertForbidden();
         $this->actingAs($admin)->get("/admin/console/orders/{$otherOrder->id}")->assertForbidden();
         $this->actingAs($admin)->get('/admin/console/orders')->assertOk()->assertDontSee('ORD-HELL-0001');
-        $this->actingAs($admin)->get('/admin/console/reports?event=' . $otherEvent->id)->assertForbidden();
+        $this->actingAs($admin)->get('/admin/console/reports?event='.$otherEvent->id)->assertForbidden();
 
         $this->assertSame($originalStatus, $otherEvent->fresh()->status);
     }
@@ -425,7 +430,7 @@ class AdminConsoleSecurityTest extends TestCase
     {
         $admin = $this->delegatedAdmin(['can_access_audit_logs' => true], [], 'all');
         SecurityAuditLog::create([
-            'id' => (string) \Illuminate\Support\Str::uuid(), 'user_id' => null, 'actor_role' => 'system', 'action' => 'pii_record_viewed',
+            'id' => (string) Str::uuid(), 'user_id' => null, 'actor_role' => 'system', 'action' => 'pii_record_viewed',
             'target_entity' => 'users', 'target_id' => '1', 'details' => 'Viewed jane.doe@example.com phone +1 (876) 555-0142',
             'is_pii_access' => true, 'created_at' => now(),
         ]);
@@ -441,7 +446,7 @@ class AdminConsoleSecurityTest extends TestCase
     public function test_audit_records_cannot_be_rewritten_or_deleted(): void
     {
         $log = SecurityAuditLog::create([
-            'id' => (string) \Illuminate\Support\Str::uuid(), 'actor_role' => 'system', 'action' => 'test_action',
+            'id' => (string) Str::uuid(), 'actor_role' => 'system', 'action' => 'test_action',
             'target_entity' => 'users', 'details' => 'original', 'created_at' => now(),
         ]);
 
@@ -472,7 +477,7 @@ class AdminConsoleSecurityTest extends TestCase
         $admin = $this->delegatedAdmin(['can_access_audit_logs' => true], [self::KINGSTON]);
         foreach ([self::KINGSTON => 'kingston_marker_action', self::HELLSHIRE => 'hellshire_marker_action'] as $org => $action) {
             SecurityAuditLog::create([
-                'id' => (string) \Illuminate\Support\Str::uuid(), 'actor_role' => 'system', 'action' => $action,
+                'id' => (string) Str::uuid(), 'actor_role' => 'system', 'action' => $action,
                 'target_entity' => 'events', 'details' => $action, 'organizer_id' => $org, 'created_at' => now(),
             ]);
         }
@@ -541,10 +546,10 @@ class AdminConsoleSecurityTest extends TestCase
 
         // Turning off admin 2FA is flagged and not saved without explicit confirmation.
         $this->actingAs($root)->post('/admin/console/settings', array_merge($valid, ['mandatory_2fa_for_admins' => 0]))->assertSessionHasErrors('confirm_risky');
-        $this->assertTrue((bool) \App\Models\SystemPlatformSetting::first()->mandatory_2fa_for_admins);
+        $this->assertTrue((bool) SystemPlatformSetting::first()->mandatory_2fa_for_admins);
 
         $this->actingAs($root)->post('/admin/console/settings', array_merge($valid, ['mandatory_2fa_for_admins' => 0, 'confirm_risky' => 1]))->assertSessionHas('success');
-        $this->assertFalse((bool) \App\Models\SystemPlatformSetting::first()->mandatory_2fa_for_admins);
+        $this->assertFalse((bool) SystemPlatformSetting::first()->mandatory_2fa_for_admins);
         $this->assertDatabaseHas('security_audit_logs', ['action' => 'platform_settings_changed']);
     }
 
@@ -576,19 +581,19 @@ class AdminConsoleSecurityTest extends TestCase
         $root = $this->systemAdmin();
         $event = $this->eventOf(self::KINGSTON);
         SecurityAuditLog::create([
-            'id' => (string) \Illuminate\Support\Str::uuid(), 'actor_role' => 'system', 'action' => 'scope_marker_action',
+            'id' => (string) Str::uuid(), 'actor_role' => 'system', 'action' => 'scope_marker_action',
             'target_entity' => 'events', 'target_id' => $event->id, 'details' => 'scope marker',
             'organizer_id' => self::KINGSTON, 'event_id' => $event->id, 'created_at' => now(),
         ]);
         SecurityAuditLog::create([
-            'id' => (string) \Illuminate\Support\Str::uuid(), 'actor_role' => 'system', 'action' => 'platform_marker_action',
+            'id' => (string) Str::uuid(), 'actor_role' => 'system', 'action' => 'platform_marker_action',
             'target_entity' => 'system_platform_settings', 'details' => 'platform marker', 'created_at' => now(),
         ]);
 
         $this->actingAs($root)->get('/admin/console/audit-logs?action=scope_marker_action')->assertOk()
             ->assertSee('Scope')
             ->assertSee($event->title)
-            ->assertSee(\App\Models\Organizer::find(self::KINGSTON)->name);
+            ->assertSee(Organizer::find(self::KINGSTON)->name);
         $this->actingAs($root)->get('/admin/console/audit-logs?action=platform_marker_action')->assertOk()->assertSee('Platform');
     }
 }

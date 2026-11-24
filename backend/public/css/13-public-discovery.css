@@ -1,0 +1,282 @@
+/* ==========================================================================
+   EVENTBITE — PUBLIC DISCOVERY & PURCHASING (13)
+   Homepage rails, event discovery views, save toggles, map, share, host CTA.
+   Loaded after 12-* modules; only additive classes plus a few scoped overrides.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Homepage hero search — five fields (query, location, category, when, submit)
+   -------------------------------------------------------------------------- */
+@media (min-width: 640px) {
+    .eb-home-search {
+        grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) auto;
+    }
+}
+@media (min-width: 1100px) {
+    .eb-home-search {
+        grid-template-columns: minmax(0, 2.2fr) repeat(3, minmax(0, 1fr)) auto;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Featured organizers
+   -------------------------------------------------------------------------- */
+.eb-organizer-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--space-3);
+}
+.eb-organizer-card {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    text-decoration: none;
+    color: inherit;
+    transition: border-color var(--duration-normal), box-shadow var(--duration-normal), transform var(--duration-normal);
+}
+.eb-organizer-card:hover,
+.eb-organizer-card:focus-visible {
+    border-color: var(--color-accent-border);
+    box-shadow: var(--shadow-card);
+    transform: translateY(-2px);
+}
+.eb-organizer-avatar {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 1.05rem;
+    color: var(--color-accent);
+    background: linear-gradient(135deg, var(--color-accent-subtle), var(--color-purple-surface));
+    border: 1px solid var(--color-accent-border);
+}
+.eb-organizer-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+}
+.eb-organizer-info strong {
+    color: var(--color-text-primary);
+    font-size: var(--text-body-size);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.eb-organizer-arrow {
+    color: var(--color-text-muted);
+    font-size: 1.1rem;
+    transition: transform var(--duration-fast), color var(--duration-fast);
+}
+.eb-organizer-card:hover .eb-organizer-arrow {
+    color: var(--color-accent);
+    transform: translateX(3px);
+}
+
+/* --------------------------------------------------------------------------
+   Host call-to-action band
+   -------------------------------------------------------------------------- */
+.eb-host-cta {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-6);
+    flex-wrap: wrap;
+    padding: clamp(1.5rem, 4vw, 2.75rem);
+    border-radius: var(--radius-xl);
+    background:
+        radial-gradient(120% 140% at 100% 0%, var(--color-accent-subtle) 0%, transparent 55%),
+        var(--color-surface);
+    border: 1px solid var(--color-border);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+}
+.eb-host-cta-copy { flex: 1 1 340px; min-width: 0; }
+.eb-host-cta-points {
+    list-style: none;
+    margin: 0 0 var(--space-5);
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+.eb-host-cta-points li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-body-size);
+    color: var(--color-text-secondary);
+}
+.eb-host-cta-points .eb-icon { color: var(--color-accent); flex: none; }
+.eb-host-cta-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+.eb-host-cta-art {
+    width: 200px;
+    height: auto;
+    flex: none;
+    opacity: 0.9;
+}
+@media (max-width: 640px) {
+    .eb-host-cta-art { display: none; }
+}
+
+/* --------------------------------------------------------------------------
+   Event card — save (heart) toggle
+   The card is one link; the save control is a sibling form positioned over the
+   media's top-right corner. When present, the availability chip steps down.
+   -------------------------------------------------------------------------- */
+.eb-event-card { position: relative; }
+.eb-event-card-save {
+    position: absolute;
+    top: var(--space-3);
+    right: var(--space-3);
+    z-index: 2;
+    margin: 0;
+}
+.eb-save-toggle {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(7, 17, 31, 0.55);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background var(--duration-fast), border-color var(--duration-fast), transform var(--duration-fast);
+}
+.eb-save-toggle:hover { background: rgba(7, 17, 31, 0.8); transform: scale(1.06); }
+.eb-save-toggle:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
+.eb-save-toggle.is-saved {
+    background: var(--color-accent);
+    border-color: transparent;
+    color: var(--color-accent-text);
+}
+.eb-event-card:has(.eb-event-card-save) .eb-card-chip-end { top: 3.4rem; }
+
+/* --------------------------------------------------------------------------
+   Discovery view toggle (grid / list / map)
+   -------------------------------------------------------------------------- */
+.eb-view-toggle {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: var(--radius-md);
+    background: var(--color-surface-elevated);
+    border: 1px solid var(--color-border);
+}
+.eb-view-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 32px;
+    border: none;
+    border-radius: calc(var(--radius-md) - 3px);
+    background: transparent;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    transition: background var(--duration-fast), color var(--duration-fast);
+}
+.eb-view-btn:hover { color: var(--color-text-primary); }
+.eb-view-btn.active {
+    background: var(--color-accent);
+    color: var(--color-accent-text);
+}
+.eb-view-btn:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 1px; }
+
+/* Hidden must beat display:grid on the grid container itself. */
+.discovery-grid[hidden], #events-map[hidden] { display: none !important; }
+
+/* List view: each event becomes a horizontal row. */
+.discovery-grid[data-view="list"] { grid-template-columns: 1fr; }
+.discovery-grid[data-view="list"] .event-item-card { max-width: 860px; }
+.discovery-grid[data-view="list"] .eb-card-link {
+    flex-direction: row !important;
+    align-items: stretch;
+}
+.discovery-grid[data-view="list"] .eb-event-card-media {
+    width: 260px;
+    flex: none;
+    aspect-ratio: auto;
+    min-height: 180px;
+}
+.discovery-grid[data-view="list"] .eb-event-card-media img { position: absolute; inset: 0; }
+.discovery-grid[data-view="list"] .eb-event-card-body {
+    flex: 1;
+    justify-content: center;
+    gap: var(--space-2);
+}
+.discovery-grid[data-view="list"] .eb-event-card-footer { margin-top: auto; }
+@media (max-width: 640px) {
+    .discovery-grid[data-view="list"] .eb-card-link { flex-direction: column !important; }
+    .discovery-grid[data-view="list"] .eb-event-card-media { width: 100%; min-height: 0; aspect-ratio: var(--ratio-event); }
+}
+
+/* --------------------------------------------------------------------------
+   Map view (Leaflet, lazy-loaded)
+   -------------------------------------------------------------------------- */
+#events-map {
+    position: relative;
+    z-index: 0; /* stacking context: Leaflet's high z-index panes stay inside the map */
+    height: 520px;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface-recessed);
+    margin-bottom: var(--space-4);
+    overflow: hidden;
+}
+#events-map .leaflet-container { font-family: inherit; background: var(--color-background-secondary); }
+#events-map .leaflet-control-attribution {
+    background: rgba(7, 17, 31, 0.7);
+    color: var(--color-text-muted);
+    font-size: 10px;
+}
+#events-map .leaflet-control-attribution a { color: var(--color-text-secondary); }
+#events-map .leaflet-popup-content a { color: var(--color-accent); font-weight: 600; }
+@media (max-width: 640px) {
+    #events-map { height: 420px; }
+}
+
+/* --------------------------------------------------------------------------
+   Event detail — share cluster & related events
+   -------------------------------------------------------------------------- */
+.eb-share-cluster {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.eb-related-events {
+    margin-top: clamp(28px, 4vw, 44px);
+    padding-top: clamp(20px, 3vw, 32px);
+    border-top: 1px solid var(--color-border);
+}
+
+/* --------------------------------------------------------------------------
+   Reduced motion & print safety
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+    .eb-organizer-card, .eb-save-toggle { transition: none; }
+}
+@media print {
+    .eb-event-card-save, .eb-view-toggle { display: none !important; }
+}

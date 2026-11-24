@@ -24,6 +24,7 @@ class OrderAdjustment extends Model
     }
 
     public const TYPE_REFUND = 'refund';
+
     public const TYPE_CORRECTION = 'correction';
 
     protected $fillable = [

@@ -16,10 +16,10 @@
             {{ $message }}
         </p>
         <div style="display: flex; justify-content: flex-end; gap: var(--space-3);">
-            <button type="button" class="eb-btn eb-btn-secondary" onclick="document.getElementById('{{ $id }}').style.display='none'">
+            <button type="button" class="eb-btn eb-btn-secondary" data-csp-click="dom.hide" data-csp-target="{{ $id }}">
                 Cancel
             </button>
-            <form action="{{ $confirmAction }}" method="POST" style="margin: 0;">
+            <form class="eb-m-0" action="{{ $confirmAction }}" method="POST">
                 @csrf
                 <button type="submit" class="eb-btn {{ $isDestructive ? 'eb-btn-destructive' : 'eb-btn-primary' }}" data-prevent-double-submit="true">
                     {{ $confirmText }}

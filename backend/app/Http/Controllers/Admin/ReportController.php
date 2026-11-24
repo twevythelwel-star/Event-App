@@ -12,6 +12,7 @@ use App\Models\SecurityAuditLog;
 use App\Models\User;
 use App\Services\AuditLogService;
 use App\Support\AdminAuthorization as Admin;
+use App\Support\Money;
 use App\Support\PaymentStatusPresenter as Status;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -95,11 +96,11 @@ class ReportController extends Controller
             action: 'report_exported',
             targetEntity: 'reports',
             targetId: null,
-            details: "Per-event order summary exported for {$from->toDateString()} to {$to->toDateString()}" . (isset($filters['event']) ? " (event {$filters['event']})" : '') . ", {$rows->count()} rows.",
+            details: "Per-event order summary exported for {$from->toDateString()} to {$to->toDateString()}".(isset($filters['event']) ? " (event {$filters['event']})" : '').", {$rows->count()} rows.",
             actor: $admin,
         );
 
-        $filename = 'event-order-summary-' . $from->toDateString() . '-to-' . $to->toDateString() . '.csv';
+        $filename = 'event-order-summary-'.$from->toDateString().'-to-'.$to->toDateString().'.csv';
 
         return response()->streamDownload(function () use ($rows, $titles) {
             $out = fopen('php://output', 'w');
@@ -115,8 +116,8 @@ class ReportController extends Controller
                     $row->rejected,
                     $row->refunded,
                     // Exact decimal text from integer minor units, one currency per row; never summed across currencies.
-                    \App\Support\Money::ofMinor((int) $row->collected, $row->currency)->toDecimalString(),
-                    \App\Support\Money::ofMinor((int) $row->refunded_money, $row->currency)->toDecimalString(),
+                    Money::ofMinor((int) $row->collected, $row->currency)->toDecimalString(),
+                    Money::ofMinor((int) $row->refunded_money, $row->currency)->toDecimalString(),
                 ]);
             }
             fclose($out);
@@ -135,7 +136,7 @@ class ReportController extends Controller
             'event' => ['nullable', 'string', 'max:36'],
         ]);
 
-        if (!empty($filters['from'])) {
+        if (! empty($filters['from'])) {
             $from = CarbonImmutable::parse($filters['from'])->startOfDay();
             $to = CarbonImmutable::parse($filters['to'])->endOfDay();
         } else {
@@ -145,7 +146,7 @@ class ReportController extends Controller
             $from = $to->subDays($days - 1)->startOfDay();
         }
 
-        if (!empty($filters['event'])) {
+        if (! empty($filters['event'])) {
             $event = Event::allTenants()->whereKey($filters['event'])->first();
             abort_unless($event && Admin::organizerInScope($request->user(), $event->organizer_id), 403);
         }
@@ -191,6 +192,6 @@ class ReportController extends Controller
     /** Stop spreadsheet formula injection through event titles. */
     private function csvSafe(string $value): string
     {
-        return preg_match('/^[=+\-@\t\r]/', $value) ? "'" . $value : $value;
+        return preg_match('/^[=+\-@\t\r]/', $value) ? "'".$value : $value;
     }
 }

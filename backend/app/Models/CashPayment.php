@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\SyncsMinorUnits;
+use App\Support\Currency;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CashPayment extends Model
 {
-    use HasFactory, HasUuids, BelongsToTenant, SyncsMinorUnits;
+    use BelongsToTenant, HasFactory, HasUuids, SyncsMinorUnits;
 
     protected $fillable = [
         'organizer_id',
@@ -60,7 +61,6 @@ class CashPayment extends Model
         return $this->transaction_type === 'reversal';
     }
 
-
     /** @return array<string, string> */
     protected function minorUnitPairs(): array
     {
@@ -69,6 +69,6 @@ class CashPayment extends Model
 
     protected function minorUnitCurrency(): string
     {
-        return (string) ($this->currency ?: \App\Support\Currency::defaultCode());
+        return (string) ($this->currency ?: Currency::defaultCode());
     }
 }

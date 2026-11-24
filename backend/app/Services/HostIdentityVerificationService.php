@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Enums\AccountType;
 use App\Enums\HostVerificationStatus;
+use App\Events\Compliance\IdentityVerificationReviewed;
 use App\Exceptions\SecurityException;
 use App\Models\HostApplication;
 use App\Models\HostIdentityVerification;
@@ -13,9 +14,11 @@ use App\Models\NotificationLog;
 use App\Models\PolicyAcceptance;
 use App\Models\SecurityAuditLog;
 use App\Models\User;
+use App\Support\AdminAuthorization;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
@@ -42,6 +45,7 @@ class HostIdentityVerificationService
      * Validate file type, size, magic-byte content, and scan for malware or active scripts.
      *
      * @return array{raw_bytes: string, mime_type: string, size_bytes: int, sha256: string}
+     *
      * @throws \InvalidArgumentException|SecurityException
      */
     public static function validateAndScanDocument(UploadedFile $file, ?User $actor = null): array
@@ -62,11 +66,11 @@ class HostIdentityVerificationService
             throw new \InvalidArgumentException('The uploaded identity document is empty.');
         }
         if ($size > $maxBytes) {
-            throw new \InvalidArgumentException('The identity document exceeds the maximum allowed size of ' . round($maxBytes / (1024 * 1024), 1) . ' MB.');
+            throw new \InvalidArgumentException('The identity document exceeds the maximum allowed size of '.round($maxBytes / (1024 * 1024), 1).' MB.');
         }
 
         $extension = strtolower((string) $file->getClientOriginalExtension());
-        if (!in_array($extension, $allowedExtensions, true)) {
+        if (! in_array($extension, $allowedExtensions, true)) {
             throw new \InvalidArgumentException('Unsupported identity document file extension. Allowed formats: JPG, PNG, WebP, or PDF.');
         }
 
@@ -77,7 +81,7 @@ class HostIdentityVerificationService
 
         // Magic-byte content inspection (do not trust client-supplied MIME header alone)
         $detectedMime = self::detectMimeFromMagicBytes($rawBytes);
-        if ($detectedMime === null || !in_array($detectedMime, $allowedMimes, true)) {
+        if ($detectedMime === null || ! in_array($detectedMime, $allowedMimes, true)) {
             throw new \InvalidArgumentException('File content does not match an acceptable government ID image or PDF format.');
         }
 
@@ -109,7 +113,7 @@ class HostIdentityVerificationService
      * Submit or securely replace a host's government-issued identity document.
      * Uploading a document NEVER automatically approves identity; it transitions to Pending Review.
      *
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      */
     public static function submitOrReplaceDocument(
         User $user,
@@ -123,7 +127,7 @@ class HostIdentityVerificationService
 
         $supportedTypes = self::supportedDocumentTypes();
         $documentType = (string) ($data['document_type'] ?? $data['government_id_type'] ?? '');
-        if (!array_key_exists($documentType, $supportedTypes)) {
+        if (! array_key_exists($documentType, $supportedTypes)) {
             throw new \InvalidArgumentException('Please select a supported government-issued identity document type.');
         }
 
@@ -135,7 +139,7 @@ class HostIdentityVerificationService
         $existing = HostIdentityVerification::where('user_id', $user->id)->latest()->first();
         // An approved ID whose document has expired must be renewable, or the host could never publish again.
         $renewingExpired = $existing && $existing->status === HostVerificationStatus::APPROVED->value && $existing->isDocumentExpired();
-        if ($existing && !$renewingExpired && !$existing->statusEnum()->allowsDocumentReplacement()) {
+        if ($existing && ! $renewingExpired && ! $existing->statusEnum()->allowsDocumentReplacement()) {
             throw new \InvalidArgumentException("Your identity verification is currently '{$existing->statusLabel()}' and cannot be replaced at this time.");
         }
 
@@ -147,7 +151,7 @@ class HostIdentityVerificationService
             $diskName = 'local';
         }
         $prefix = trim((string) config('compliance.host_verification.storage_prefix', 'host-identity-documents'), '/');
-        $storagePath = "{$prefix}/user-{$user->id}/" . Str::uuid() . '.enc';
+        $storagePath = "{$prefix}/user-{$user->id}/".Str::uuid().'.enc';
 
         // Encrypt document bytes at rest before writing to private storage
         $encryptedPayload = Crypt::encrypt($validatedFile['raw_bytes']);
@@ -177,7 +181,7 @@ class HostIdentityVerificationService
             'legal_full_name' => $legalFullName,
             'issuing_country' => strtoupper(trim((string) ($data['issuing_country'] ?? $data['country'] ?? 'US'))),
             'document_last4' => $last4,
-            'document_expires_at' => !empty($data['document_expires_at']) ? $data['document_expires_at'] : null,
+            'document_expires_at' => ! empty($data['document_expires_at']) ? $data['document_expires_at'] : null,
             'private_storage_disk' => $diskName,
             'encrypted_storage_path' => $storagePath,
             'original_mime_type' => $validatedFile['mime_type'],
@@ -212,7 +216,7 @@ class HostIdentityVerificationService
                 'government_id_last4' => $last4 ?? $linkedApp->government_id_last4,
                 'identity_verification_status' => HostVerificationStatus::PENDING_REVIEW->value,
             ])->save();
-            if (!$verification->host_application_id) {
+            if (! $verification->host_application_id) {
                 $verification->forceFill(['host_application_id' => $linkedApp->id])->save();
             }
         }
@@ -241,7 +245,7 @@ class HostIdentityVerificationService
             action: $replacementCount > 0 ? 'host_id_document_replaced' : 'host_id_document_uploaded',
             targetEntity: 'host_identity_verifications',
             targetId: (string) $verification->id,
-            details: "Host {$user->email} uploaded encrypted government ID ({$documentType}, SHA-256 prefix " . substr($validatedFile['sha256'], 0, 12) . ") for compliance review.",
+            details: "Host {$user->email} uploaded encrypted government ID ({$documentType}, SHA-256 prefix ".substr($validatedFile['sha256'], 0, 12).') for compliance review.',
             isPiiAccess: true
         );
 
@@ -268,7 +272,7 @@ class HostIdentityVerificationService
         self::assertAdminCanReview($reviewer);
 
         $targetStatus = HostVerificationStatus::tryFrom($newStatus);
-        if (!$targetStatus || $targetStatus === HostVerificationStatus::NOT_SUBMITTED) {
+        if (! $targetStatus || $targetStatus === HostVerificationStatus::NOT_SUBMITTED) {
             throw new \InvalidArgumentException("Invalid host verification status '{$newStatus}'.");
         }
 
@@ -290,7 +294,7 @@ class HostIdentityVerificationService
         }
 
         if ($targetStatus === HostVerificationStatus::APPROVED) {
-            if (!$verification->hasStoredDocument() && empty($verification->document_sha256)) {
+            if (! $verification->hasStoredDocument() && empty($verification->document_sha256)) {
                 throw new \InvalidArgumentException('Cannot approve identity verification without an uploaded government-issued ID document.');
             }
             if ($verification->isDocumentExpired()) {
@@ -306,45 +310,45 @@ class HostIdentityVerificationService
         };
 
         // The decision, the linked host application and the audit entry are saved together.
-        \Illuminate\Support\Facades\DB::beginTransaction();
+        DB::beginTransaction();
         try {
-        $verification->status = $targetStatus->value;
-        $verification->reviewed_by = $reviewer->id;
-        $verification->reviewed_at_utc = now()->utc();
-        $verification->review_notes = $notes ? trim($notes) : $verification->review_notes;
-        $verification->rejection_or_info_reason = $reason ? trim($reason) : null;
-        $verification->retention_expires_at_utc = now()->utc()->addDays($retentionDays);
-        $verification->save();
+            $verification->status = $targetStatus->value;
+            $verification->reviewed_by = $reviewer->id;
+            $verification->reviewed_at_utc = now()->utc();
+            $verification->review_notes = $notes ? trim($notes) : $verification->review_notes;
+            $verification->rejection_or_info_reason = $reason ? trim($reason) : null;
+            $verification->retention_expires_at_utc = now()->utc()->addDays($retentionDays);
+            $verification->save();
 
-        // Sync linked HostApplication status
-        if ($verification->host_application_id) {
-            $app = HostApplication::find($verification->host_application_id);
-            if ($app) {
-                $app->forceFill([
+            // Sync linked HostApplication status
+            if ($verification->host_application_id) {
+                $app = HostApplication::find($verification->host_application_id);
+                if ($app) {
+                    $app->forceFill([
+                        'identity_verification_status' => $targetStatus->value,
+                    ])->save();
+                }
+            } else {
+                HostApplication::where('user_id', $verification->user_id)->latest()->first()?->forceFill([
                     'identity_verification_status' => $targetStatus->value,
                 ])->save();
             }
-        } else {
-            HostApplication::where('user_id', $verification->user_id)->latest()->first()?->forceFill([
-                'identity_verification_status' => $targetStatus->value,
-            ])->save();
-        }
 
-        self::recordAudit(
-            actor: $reviewer,
-            action: 'host_id_verification_status_changed',
-            targetEntity: 'host_identity_verifications',
-            targetId: (string) $verification->id,
-            details: "Compliance administrator {$reviewer->email} changed host ID verification #{$verification->id} for user #{$verification->user_id} from '{$previousStatus}' to '{$targetStatus->value}'."
-                . ($reason ? " Reason: {$reason}" : ''),
-            isPiiAccess: true
-        );
-            \Illuminate\Support\Facades\DB::commit();
+            self::recordAudit(
+                actor: $reviewer,
+                action: 'host_id_verification_status_changed',
+                targetEntity: 'host_identity_verifications',
+                targetId: (string) $verification->id,
+                details: "Compliance administrator {$reviewer->email} changed host ID verification #{$verification->id} for user #{$verification->user_id} from '{$previousStatus}' to '{$targetStatus->value}'."
+                    .($reason ? " Reason: {$reason}" : ''),
+                isPiiAccess: true
+            );
+            DB::commit();
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\DB::rollBack();
+            DB::rollBack();
             throw $e;
         }
-        \App\Events\Compliance\IdentityVerificationReviewed::dispatch($verification, $reviewer, (string) $previousStatus);
+        IdentityVerificationReviewed::dispatch($verification, $reviewer, (string) $previousStatus);
 
         if ($verification->user) {
             $notificationCopy = match ($targetStatus) {
@@ -395,7 +399,7 @@ class HostIdentityVerificationService
     {
         self::assertAdminCanReview($admin);
 
-        if (!$verification->hasStoredDocument()) {
+        if (! $verification->hasStoredDocument()) {
             throw new \InvalidArgumentException('The raw identity document file is no longer stored (purged under retention policy or not yet uploaded).');
         }
 
@@ -432,19 +436,19 @@ class HostIdentityVerificationService
     {
         self::assertAdminCanReview($admin);
 
-        if (!$verification->hasStoredDocument()) {
+        if (! $verification->hasStoredDocument()) {
             throw new \InvalidArgumentException('Identity document file is not available or has been purged per retention schedule.');
         }
 
         $disk = Storage::disk((string) $verification->private_storage_disk);
-        if (!$disk->exists((string) $verification->encrypted_storage_path)) {
+        if (! $disk->exists((string) $verification->encrypted_storage_path)) {
             throw new \InvalidArgumentException('Encrypted identity document blob could not be found in private storage.');
         }
 
         $encryptedPayload = (string) $disk->get((string) $verification->encrypted_storage_path);
         $decryptedBytes = (string) Crypt::decrypt($encryptedPayload);
 
-        if ($verification->document_sha256 && !hash_equals($verification->document_sha256, hash('sha256', $decryptedBytes))) {
+        if ($verification->document_sha256 && ! hash_equals($verification->document_sha256, hash('sha256', $decryptedBytes))) {
             self::recordAudit(
                 actor: $admin,
                 action: 'host_id_integrity_mismatch',
@@ -489,7 +493,7 @@ class HostIdentityVerificationService
      */
     public static function enforceRetentionAndExpirationPolicy(?\DateTimeInterface $asOf = null): array
     {
-        if (!Schema::hasTable('host_identity_verifications')) {
+        if (! Schema::hasTable('host_identity_verifications')) {
             return ['purged_files' => 0, 'marked_expired' => 0];
         }
 
@@ -621,7 +625,7 @@ class HostIdentityVerificationService
      */
     public static function evaluateHostPublishingEligibility(?User $user): array
     {
-        if (!$user) {
+        if (! $user) {
             return [
                 'allowed' => false,
                 'status' => HostVerificationStatus::NOT_SUBMITTED->value,
@@ -639,7 +643,7 @@ class HostIdentityVerificationService
             ];
         }
 
-        if (!Schema::hasTable('host_identity_verifications')) {
+        if (! Schema::hasTable('host_identity_verifications')) {
             return [
                 'allowed' => true,
                 'status' => HostVerificationStatus::APPROVED->value,
@@ -656,7 +660,7 @@ class HostIdentityVerificationService
             }
 
             $statusEnum = $verification->statusEnum();
-            if ($statusEnum->allowsEventPublishing() && !$verification->isDocumentExpired()) {
+            if ($statusEnum->allowsEventPublishing() && ! $verification->isDocumentExpired()) {
                 return [
                     'allowed' => true,
                     'status' => $statusEnum->value,
@@ -686,7 +690,7 @@ class HostIdentityVerificationService
     private static function assertAdminCanReview(User $admin): void
     {
         // An explicit grant of identity document access (HostIdentityVerificationPolicy), never a role alone.
-        if (!\App\Support\AdminAuthorization::canAccessIdentityDocuments($admin)) {
+        if (! AdminAuthorization::canAccessIdentityDocuments($admin)) {
             throw new SecurityException('Unauthorized: Only authorized compliance administrators may access or review host identity verifications.');
         }
     }
@@ -779,7 +783,7 @@ class HostIdentityVerificationService
         try {
             if (Schema::hasTable('notification_logs')) {
                 NotificationLog::create([
-                    'idempotency_key' => 'host-id-verify-' . $user->id . '-' . Str::uuid(),
+                    'idempotency_key' => 'host-id-verify-'.$user->id.'-'.Str::uuid(),
                     'customer_name' => $user->name,
                     'recipient' => strtolower(trim((string) $user->email)),
                     'channel' => 'in_app',
@@ -826,4 +830,3 @@ class HostIdentityVerificationService
         }
     }
 }
-

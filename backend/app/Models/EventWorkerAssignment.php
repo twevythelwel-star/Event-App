@@ -8,7 +8,6 @@ use App\Enums\EventWorkerRole;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Str;
 
 class EventWorkerAssignment extends Model
 {
@@ -155,7 +154,7 @@ class EventWorkerAssignment extends Model
      */
     public function isRevoked(): bool
     {
-        return $this->status === 'revoked' || !empty($this->revoked_at);
+        return $this->status === 'revoked' || ! empty($this->revoked_at);
     }
 
     /**
@@ -163,7 +162,7 @@ class EventWorkerAssignment extends Model
      */
     public function isCurrentlyActive(): bool
     {
-        if (!$this->is_active) {
+        if (! $this->is_active) {
             return false;
         }
 
@@ -171,13 +170,12 @@ class EventWorkerAssignment extends Model
             return false;
         }
 
-        if ($this->isRevoked() || $this->isExpired() || !$this->isStarted()) {
+        if ($this->isRevoked() || $this->isExpired() || ! $this->isStarted()) {
             return false;
         }
 
         return true;
     }
-
 
     /**
      * Check whether this worker assignment can perform an action.
@@ -185,7 +183,7 @@ class EventWorkerAssignment extends Model
      */
     public function canPerform(string $action): bool
     {
-        if (!$this->isCurrentlyActive()) {
+        if (! $this->isCurrentlyActive()) {
             return false;
         }
 
@@ -193,7 +191,7 @@ class EventWorkerAssignment extends Model
             ? $this->worker_role
             : EventWorkerRole::tryFrom((string) $this->worker_role);
 
-        if (!$role) {
+        if (! $role) {
             return false;
         }
 
@@ -209,7 +207,7 @@ class EventWorkerAssignment extends Model
             ? $this->worker_role
             : EventWorkerRole::tryFrom((string) $this->worker_role);
 
-        if (!$role) {
+        if (! $role) {
             return true;
         }
 
@@ -219,7 +217,7 @@ class EventWorkerAssignment extends Model
     /**
      * Sanitize order data according to this worker's role and station assignment.
      *
-     * @param array<string, mixed> $orderData
+     * @param  array<string, mixed>  $orderData
      * @return array<string, mixed>
      */
     public function sanitizeOrder(array $orderData): array
@@ -228,7 +226,7 @@ class EventWorkerAssignment extends Model
             ? $this->worker_role
             : EventWorkerRole::tryFrom((string) $this->worker_role);
 
-        if (!$role) {
+        if (! $role) {
             return [];
         }
 
@@ -255,6 +253,7 @@ class EventWorkerAssignment extends Model
         }
 
         $this->last_active_at = $now;
+
         return $this->save();
     }
 
@@ -268,6 +267,7 @@ class EventWorkerAssignment extends Model
         $this->is_active = false;
         $this->declined_at = now();
         $this->decline_reason = $reason;
+
         return $this->save();
     }
 
@@ -281,6 +281,7 @@ class EventWorkerAssignment extends Model
         $this->revoked_at = now();
         $this->revoked_by = $revokedBy->id;
         $this->revocation_reason = $reason;
+
         return $this->save();
     }
 }

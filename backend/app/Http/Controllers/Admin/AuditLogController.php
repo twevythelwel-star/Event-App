@@ -9,6 +9,7 @@ use App\Models\Event;
 use App\Models\Organizer;
 use App\Models\SecurityAuditLog;
 use App\Support\AdminAuthorization as Admin;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -50,9 +51,9 @@ class AuditLogController extends Controller
             $query->where('created_at', '>=', $from);
         }
         if ($to = $filters['to'] ?? null) {
-            $query->where('created_at', '<', \Carbon\Carbon::parse($to)->addDay());
+            $query->where('created_at', '<', Carbon::parse($to)->addDay());
         }
-        if (!empty($filters['pii'])) {
+        if (! empty($filters['pii'])) {
             $query->where('is_pii_access', true);
         }
 
@@ -78,9 +79,9 @@ class AuditLogController extends Controller
      */
     public static function redact(string $text): string
     {
-        $text = preg_replace_callback('/([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9.-]+\.[A-Za-z]{2,})/', fn ($m) => $m[1] . '***@' . $m[2], $text) ?? $text;
+        $text = preg_replace_callback('/([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9.-]+\.[A-Za-z]{2,})/', fn ($m) => $m[1].'***@'.$m[2], $text) ?? $text;
 
         // Phone numbers: ten or more digits, e.g. +1 (876) 555-0142. Dates and order numbers stay readable.
-        return preg_replace_callback('/\+?\d{0,3}[\s.-]?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/', fn ($m) => '***' . substr(preg_replace('/\D/', '', $m[0]), -3), $text) ?? $text;
+        return preg_replace_callback('/\+?\d{0,3}[\s.-]?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/', fn ($m) => '***'.substr(preg_replace('/\D/', '', $m[0]), -3), $text) ?? $text;
     }
 }

@@ -58,7 +58,7 @@ class LibraryPhoto extends Model
     /** Whether people may use it: approved, and its rights cover identifiable people. */
     public function isUsable(): bool
     {
-        return $this->status === 'approved' && !$this->trashed()
-            && (!$this->identifiable_people || $this->model_release !== 'none' || $this->source === 'generated');
+        return $this->status === 'approved' && ! $this->trashed()
+            && (! $this->identifiable_people || $this->model_release !== 'none' || $this->source === 'generated');
     }
 }

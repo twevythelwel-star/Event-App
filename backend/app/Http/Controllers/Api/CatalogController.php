@@ -8,8 +8,12 @@ use App\Http\Resources\EventResource;
 use App\Http\Resources\OrderResource;
 use App\Models\Event;
 use App\Models\Order;
+use App\Services\CancellationService;
+use App\Services\Checkout\TicketTierCatalog;
 use App\Services\OrderPlacementService;
 use App\Services\TenantContext;
+use App\Support\Currency;
+use App\Support\Money;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -55,7 +59,7 @@ class CatalogController extends Controller
 
         $perPage = min(48, max(12, (int) $request->query('per_page', 24)));
         $events = TenantContext::withoutTenantScope(function () use (
-            $perPage, $request, $search, $category, $stateCode, $city, $zipCode,
+            $perPage, $search, $category, $stateCode, $city, $zipCode,
         ) {
             $query = Event::query()
                 ->where('status', 'published')
@@ -74,7 +78,7 @@ class CatalogController extends Controller
             }
 
             if ($search !== '') {
-                $like = '%' . strtolower($search) . '%';
+                $like = '%'.strtolower($search).'%';
                 $query->where(function ($q) use ($like) {
                     $q->whereRaw('LOWER(title) LIKE ?', [$like])
                         ->orWhereRaw('LOWER(COALESCE(category, \'\')) LIKE ?', [$like])
@@ -86,7 +90,7 @@ class CatalogController extends Controller
             }
 
             if ($category !== '' && strtolower($category) !== 'all' && strtolower($category) !== 'all events') {
-                $catLike = '%' . strtolower($category) . '%';
+                $catLike = '%'.strtolower($category).'%';
                 $query->where(function ($q) use ($catLike) {
                     $q->whereRaw('LOWER(COALESCE(category, \'\')) LIKE ?', [$catLike])
                         ->orWhereRaw('LOWER(title) LIKE ?', [$catLike]);
@@ -94,6 +98,7 @@ class CatalogController extends Controller
             }
 
             $page = $query->orderByDesc('is_featured')->orderBy('event_date_iso')->orderBy('start_time')->paginate($perPage)->withQueryString();
+
             return $page;
         });
 
@@ -121,19 +126,20 @@ class CatalogController extends Controller
         if ($priceMin !== null || $priceMax !== null) {
             // Compared in integer minor units in each event's own currency; the filter values are parsed exactly.
             $eventItems = $eventItems->filter(function (Event $event) use ($priceMin, $priceMax) {
-                $currency = (string) ($event->currency ?: \App\Support\Currency::defaultCode());
-                $prices = collect(\App\Services\Checkout\TicketTierCatalog::sellable($event))->pluck('price_minor')
+                $currency = (string) ($event->currency ?: Currency::defaultCode());
+                $prices = collect(TicketTierCatalog::sellable($event))->pluck('price_minor')
                     ->merge($event->menuItems->where('is_active', true)->map(fn ($item) => $item->price_minor))
                     ->filter(fn ($minor) => $minor !== null && (int) $minor >= 0)
                     ->map(fn ($minor) => (int) $minor);
                 $lowest = $prices->isEmpty() ? 0 : $prices->min();
 
-                return ($priceMin === null || $lowest >= \App\Support\Money::parse((string) $priceMin, $currency)->minor())
-                    && ($priceMax === null || $lowest <= \App\Support\Money::parse((string) $priceMax, $currency)->minor());
+                return ($priceMin === null || $lowest >= Money::parse((string) $priceMin, $currency)->minor())
+                    && ($priceMax === null || $lowest <= Money::parse((string) $priceMax, $currency)->minor());
             })->values();
         }
 
         $events->setCollection($eventItems);
+
         return EventResource::collection($events);
     }
 
@@ -143,7 +149,7 @@ class CatalogController extends Controller
             fn () => Event::where('slug', $eventSlug)->where('status', 'published')->where('visibility', '!=', 'private')->first()
         );
 
-        if (!$event) {
+        if (! $event) {
             return response()->json(['error' => 'Event not found.'], 404);
         }
 
@@ -151,7 +157,7 @@ class CatalogController extends Controller
             fn () => $this->orderService->placeOrder($event, $request->validated(), $request->user())
         );
 
-        if (!$result['success']) {
+        if (! $result['success']) {
             return response()->json(['error' => $result['error']], $result['status_code'] ?? 422);
         }
 
@@ -169,7 +175,7 @@ class CatalogController extends Controller
         return OrderResource::collection($orders);
     }
 
-    public function requestCancellation(Request $request, string $orderId, \App\Services\CancellationService $cancellations): JsonResponse
+    public function requestCancellation(Request $request, string $orderId, CancellationService $cancellations): JsonResponse
     {
         $data = $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
         $order = Order::withoutGlobalScopes()->whereKey($orderId)->where('user_id', $request->user()->id)->firstOrFail();
@@ -178,6 +184,7 @@ class CatalogController extends Controller
         } catch (\InvalidArgumentException $e) {
             return response()->json(['error' => $e->getMessage()], 422);
         }
+
         return (new OrderResource($order->fresh(['items', 'event'])))->response();
     }
 }

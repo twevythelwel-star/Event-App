@@ -78,7 +78,7 @@ final class VisualAssets
     private static function entry(string $group, string $name): ?array
     {
         $asset = config("visual_assets.{$group}.{$name}");
-        if (!is_array($asset) || empty($asset['file'])) {
+        if (! is_array($asset) || empty($asset['file'])) {
             return null;
         }
 

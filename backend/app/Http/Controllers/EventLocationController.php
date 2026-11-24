@@ -22,7 +22,7 @@ class EventLocationController extends Controller
             'address' => ['required', 'string', 'min:5', 'max:300'],
             'country_code' => ['nullable', 'string', 'size:2'],
         ]);
-        if (!$maps->enabled()) {
+        if (! $maps->enabled()) {
             return response()->json(['enabled' => false, 'results' => [],
                 'message' => 'Map lookup is not set up for this site. Check the address carefully; no map pin will be shown.']);
         }

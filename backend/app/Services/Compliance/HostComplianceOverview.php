@@ -6,6 +6,7 @@ namespace App\Services\Compliance;
 
 use App\Enums\HostVerificationStatus;
 use App\Models\Compliance\CompliancePublicationOverride;
+use App\Models\Compliance\HostPublishingSuspension;
 use App\Models\Event;
 use App\Models\EventComplianceEvidence;
 use App\Models\HostApplication;
@@ -13,7 +14,6 @@ use App\Models\HostIdentityVerification;
 use App\Models\OrganizerUser;
 use App\Models\PolicyAcceptance;
 use App\Models\User;
-use App\Services\LegalComplianceService;
 use Illuminate\Support\Collection;
 
 /**
@@ -35,9 +35,7 @@ final class HostComplianceOverview
     /** Gate codes that belong to the host's account rather than to one event. */
     private const ACCOUNT_GATES = ['identity', 'host_policies', 'host_suspended'];
 
-    public function __construct(private readonly EventPublicationGates $gates)
-    {
-    }
+    public function __construct(private readonly EventPublicationGates $gates) {}
 
     public function for(User $host): array
     {
@@ -58,7 +56,7 @@ final class HostComplianceOverview
             'expiring' => $expiring,
             'acknowledgements' => $acknowledgements,
             'messages' => $this->messages($host, $events),
-            'suspension' => \App\Models\Compliance\HostPublishingSuspension::activeFor((int) $host->id),
+            'suspension' => HostPublishingSuspension::activeFor((int) $host->id),
         ];
         $overview['account'] = $this->account($overview);
 
@@ -80,20 +78,20 @@ final class HostComplianceOverview
     {
         $verification = HostIdentityVerification::where('user_id', $host->id)->latest()->first();
         $verified = EventPublicationGates::identityVerified($host);
-        $update = route('host.compliance') . '#identity';
+        $update = route('host.compliance').'#identity';
 
-        if (!$verification) {
+        if (! $verification) {
             return $this->status($verified ? 'verified_by_application' : 'not_submitted', $verified ? 'success' : 'error',
                 $verified ? 'Verified' : 'Not submitted',
                 $verified ? 'Your identity was verified with your host application.' : 'EventBite has no government ID verification for you.',
                 $verified ? null : 'Upload a government-issued photo ID. Your events cannot be published until EventBite approves it.',
-                $verified ? null : $update) + ['record' => null, 'can_upload' => !$verified];
+                $verified ? null : $update) + ['record' => null, 'can_upload' => ! $verified];
         }
 
         $status = $verification->statusEnum();
         $expired = $verification->isDocumentExpired();
         [$tone, $explain, $action] = match (true) {
-            $status === HostVerificationStatus::APPROVED && $expired => ['error', 'Your approved ID expired on ' . $verification->document_expires_at->format('j M Y') . '.', 'Upload your renewed ID. Your events cannot be published until EventBite approves it.'],
+            $status === HostVerificationStatus::APPROVED && $expired => ['error', 'Your approved ID expired on '.$verification->document_expires_at->format('j M Y').'.', 'Upload your renewed ID. Your events cannot be published until EventBite approves it.'],
             $status === HostVerificationStatus::APPROVED => ['success', 'EventBite has approved your government ID.', null],
             in_array($status, [HostVerificationStatus::PENDING_REVIEW, HostVerificationStatus::UNDER_REVIEW], true) => ['info', 'EventBite is reviewing your ID. You will see the result here.', null],
             $status === HostVerificationStatus::ADDITIONAL_INFORMATION_REQUIRED => ['warning', 'EventBite needs more information about your ID.', 'Read the reviewer\'s message below and upload a clearer or different document.'],
@@ -129,7 +127,7 @@ final class HostComplianceOverview
             $previous = $history->first(fn ($row) => $row->policy_version !== $spec['version']);
             $state = $catalog->state($host, $spec['policy_name']);
             // Notices that need no acknowledgement are on the legal pages, not in this list.
-            if (!$spec['mandatory']) {
+            if (! $spec['mandatory']) {
                 continue;
             }
             $rows[] = [
@@ -143,8 +141,12 @@ final class HostComplianceOverview
                 'previous_version' => $previous?->policy_version,
                 'mandatory' => $spec['mandatory'],
                 'change_summary' => $spec['change_summary'],
-                'tone' => match ($state) { 'accepted' => 'success', 'updated' => 'warning', 'optional' => 'info', default => 'error' },
-                'label' => match ($state) { 'accepted' => 'Accepted', 'updated' => 'Updated: accept again', 'optional' => 'For information', default => 'Not accepted' },
+                'tone' => match ($state) {
+                    'accepted' => 'success', 'updated' => 'warning', 'optional' => 'info', default => 'error'
+                },
+                'label' => match ($state) {
+                    'accepted' => 'Accepted', 'updated' => 'Updated: accept again', 'optional' => 'For information', default => 'Not accepted'
+                },
             ];
         }
 
@@ -163,7 +165,7 @@ final class HostComplianceOverview
 
         [$state, $tone, $label] = match (true) {
             $event->compliance_suspended_at !== null => ['suspended', 'error', 'Suspended by EventBite'],
-            $blocking->isEmpty() && !$accountBlocked => ['ready', 'success', $published ? 'Compliant' : 'Ready to publish'],
+            $blocking->isEmpty() && ! $accountBlocked => ['ready', 'success', $published ? 'Compliant' : 'Ready to publish'],
             $blocking->isEmpty() => ['account', 'warning', 'Blocked by your account'],
             $waitingOnly => ['waiting', 'info', 'Waiting for EventBite review'],
             default => ['action', $published ? 'error' : 'warning', $published ? 'Published: information missing' : 'Information required'],
@@ -180,7 +182,7 @@ final class HostComplianceOverview
             'issues' => $blocking->map(fn ($g) => [
                 'message' => $g['message'],
                 'waiting' => str_contains($g['message'], 'waiting for an EventBite administrator'),
-                'url' => $g['section'] === 'requirements' ? route('events.requirements', $event->id) : route('events.edit', $event->id) . '#studio-' . $g['section'],
+                'url' => $g['section'] === 'requirements' ? route('events.requirements', $event->id) : route('events.edit', $event->id).'#studio-'.$g['section'],
                 'link' => $g['section'] === 'requirements' ? 'Open the requirements checklist' : 'Open Event Compliance',
             ])->all(),
             'overridden' => $overridden->map(fn ($g) => ['message' => $g['message'], 'until' => $g['override']->review_by])->all(),
@@ -198,7 +200,9 @@ final class HostComplianceOverview
                 return [
                     'evidence' => $evidence,
                     'status' => $status,
-                    'tone' => match ($status) { 'verified' => 'success', 'rejected', 'expired' => 'error', default => 'info' },
+                    'tone' => match ($status) {
+                        'verified' => 'success', 'rejected', 'expired' => 'error', default => 'info'
+                    },
                     'label' => $status === 'expired' ? 'Expired' : (EventComplianceEvidence::STATUSES[$status] ?? ucfirst($status)),
                     'action' => match ($status) {
                         'rejected' => 'Submit a corrected permit or licence.',
@@ -227,7 +231,7 @@ final class HostComplianceOverview
                 'date' => $date,
                 'days' => $days,
                 'tone' => $days < 0 ? 'error' : ($days <= 14 ? 'warning' : 'info'),
-                'label' => $days < 0 ? 'Expired ' . abs($days) . ' ' . str('day')->plural(abs($days)) . ' ago' : ($days === 0 ? 'Expires today' : 'Expires in ' . $days . ' ' . str('day')->plural($days)),
+                'label' => $days < 0 ? 'Expired '.abs($days).' '.str('day')->plural(abs($days)).' ago' : ($days === 0 ? 'Expires today' : 'Expires in '.$days.' '.str('day')->plural($days)),
                 'action' => $days < 0 ? 'Upload the renewed document now.' : 'Renew it and upload the new document before it expires.',
                 'url' => $url,
             ];
@@ -235,7 +239,7 @@ final class HostComplianceOverview
 
         $record = $identity['record'];
         if ($record && $record->status === HostVerificationStatus::APPROVED->value) {
-            $add('Government ID', 'Identity verification', $record->document_expires_at, route('host.compliance') . '#identity');
+            $add('Government ID', 'Identity verification', $record->document_expires_at, route('host.compliance').'#identity');
         }
         foreach ($documents as $doc) {
             if ($doc['evidence']->status === 'verified') {
@@ -253,7 +257,7 @@ final class HostComplianceOverview
         $rows = [];
         foreach (EventPublicationGates::missingHostPolicies($host) as $title) {
             $rows[] = ['title' => $title, 'scope' => 'Host responsibility acknowledgement', 'tone' => 'error', 'label' => 'Not acknowledged',
-                'action' => 'Read and accept it under Policy updates below.', 'url' => route('host.compliance') . '#policies'];
+                'action' => 'Read and accept it under Policy updates below.', 'url' => route('host.compliance').'#policies'];
         }
         foreach ($eventRows as $row) {
             $status = app(EventComplianceService::class)->status($row['event'])['state'];
@@ -264,7 +268,7 @@ final class HostComplianceOverview
                     'action' => $status === 'missing'
                         ? 'Give the event\'s jurisdiction and confirm the 15 declarations.'
                         : 'The location, food or alcohol arrangements changed. Review and confirm the declarations again.',
-                    'url' => route('events.edit', $row['event']->id) . '#studio-event-compliance'];
+                    'url' => route('events.edit', $row['event']->id).'#studio-event-compliance'];
             }
         }
 
@@ -278,32 +282,32 @@ final class HostComplianceOverview
         foreach (HostIdentityVerification::where('user_id', $host->id)->latest()->take(5)->get() as $verification) {
             $text = trim((string) ($verification->rejection_or_info_reason ?: $verification->review_notes));
             if ($text !== '' && $verification->reviewed_at_utc) {
-                $messages[] = ['from' => 'Identity verification', 'subject' => 'Government ID: ' . $verification->statusLabel(),
+                $messages[] = ['from' => 'Identity verification', 'subject' => 'Government ID: '.$verification->statusLabel(),
                     'body' => $text, 'at' => $verification->reviewed_at_utc,
                     'tone' => $verification->status === HostVerificationStatus::APPROVED->value ? 'success' : 'warning'];
             }
         }
         $application = HostApplication::where('user_id', $host->id)->latest()->first();
         if ($application && $application->reviewed_at && trim((string) ($application->rejection_reason ?: $application->review_notes)) !== '') {
-            $messages[] = ['from' => 'Host application', 'subject' => 'Host application: ' . ucfirst(str_replace('_', ' ', (string) $application->status)),
+            $messages[] = ['from' => 'Host application', 'subject' => 'Host application: '.ucfirst(str_replace('_', ' ', (string) $application->status)),
                 'body' => (string) ($application->rejection_reason ?: $application->review_notes), 'at' => $application->reviewed_at,
                 'tone' => $application->rejection_reason ? 'error' : 'info'];
         }
         foreach (EventComplianceEvidence::with('event')->whereIn('event_id', $events->pluck('id'))->whereNotNull('reviewed_at')->get() as $evidence) {
-            $messages[] = ['from' => $evidence->event?->title ?? 'Event', 'subject' => $evidence->item_title . ': ' . (EventComplianceEvidence::STATUSES[$evidence->status] ?? $evidence->status),
+            $messages[] = ['from' => $evidence->event?->title ?? 'Event', 'subject' => $evidence->item_title.': '.(EventComplianceEvidence::STATUSES[$evidence->status] ?? $evidence->status),
                 'body' => $evidence->review_comment ?: ($evidence->status === 'verified' ? 'EventBite verified this permit or licence.' : 'EventBite reviewed this permit or licence.'),
                 'at' => $evidence->reviewed_at, 'tone' => $evidence->status === 'verified' ? 'success' : ($evidence->status === 'rejected' ? 'error' : 'info')];
         }
         foreach (CompliancePublicationOverride::whereIn('event_id', $events->pluck('id'))->get() as $override) {
             $active = $override->isActive();
             $messages[] = ['from' => $events->firstWhere('id', $override->event_id)?->title ?? 'Event',
-                'subject' => $active ? 'Requirement temporarily waived until ' . $override->review_by->format('j M Y') : 'Requirement waiver ended',
+                'subject' => $active ? 'Requirement temporarily waived until '.$override->review_by->format('j M Y') : 'Requirement waiver ended',
                 'body' => $active
                     ? 'An EventBite compliance administrator allowed this event to proceed without one requirement until the date shown. The requirement applies again after that date.'
                     : 'A temporary waiver for one requirement has ended. The requirement applies again.',
                 'at' => $override->revoked_at ?? ($active ? $override->granted_at : $override->review_by), 'tone' => $active ? 'info' : 'warning'];
         }
-        foreach (\App\Models\Compliance\HostPublishingSuspension::where('user_id', $host->id)->latest('suspended_at')->take(5)->get() as $suspension) {
+        foreach (HostPublishingSuspension::where('user_id', $host->id)->latest('suspended_at')->take(5)->get() as $suspension) {
             $messages[] = ['from' => 'EventBite compliance', 'subject' => $suspension->lifted_at ? 'Publishing privileges restored' : 'Publishing privileges suspended',
                 'body' => $suspension->lifted_at ? ($suspension->lift_reason ?: 'Your publishing privileges were restored.') : $suspension->reason,
                 'at' => $suspension->lifted_at ?? $suspension->suspended_at, 'tone' => $suspension->lifted_at ? 'success' : 'error'];
@@ -321,32 +325,32 @@ final class HostComplianceOverview
     /** The host's overall standing, worst first. */
     private function account(array $o): array
     {
-        $policyGaps = array_filter($o['policies'], fn ($p) => !in_array($p['state'], ['accepted', 'optional'], true));
-        $hostAcks = array_filter($o['policies'], fn ($p) => $p['group'] === 'Host responsibility' && !in_array($p['state'], ['accepted', 'optional'], true));
+        $policyGaps = array_filter($o['policies'], fn ($p) => ! in_array($p['state'], ['accepted', 'optional'], true));
+        $hostAcks = array_filter($o['policies'], fn ($p) => $p['group'] === 'Host responsibility' && ! in_array($p['state'], ['accepted', 'optional'], true));
         $todo = [];
         if ($o['identity']['action']) {
-            $todo[] = ['text' => $o['identity']['action'], 'url' => $o['identity']['url'] ?? route('host.compliance') . '#identity'];
+            $todo[] = ['text' => $o['identity']['action'], 'url' => $o['identity']['url'] ?? route('host.compliance').'#identity'];
         }
         if ($policyGaps !== []) {
-            $todo[] = ['text' => 'Accept ' . count($policyGaps) . ' ' . str('policy')->plural(count($policyGaps)) . ' at their current version.', 'url' => route('host.compliance') . '#policies'];
+            $todo[] = ['text' => 'Accept '.count($policyGaps).' '.str('policy')->plural(count($policyGaps)).' at their current version.', 'url' => route('host.compliance').'#policies'];
         }
         $needs = count($o['events_needing_information']);
         if ($needs > 0) {
-            $todo[] = ['text' => "Give the missing information for {$needs} " . str('event')->plural($needs) . '.', 'url' => route('host.compliance') . '#events'];
+            $todo[] = ['text' => "Give the missing information for {$needs} ".str('event')->plural($needs).'.', 'url' => route('host.compliance').'#events'];
         }
         $expired = array_filter($o['expiring'], fn ($row) => $row['days'] < 0);
         if ($expired !== []) {
-            $todo[] = ['text' => 'Upload renewed copies of ' . count($expired) . ' expired ' . str('document')->plural(count($expired)) . '.', 'url' => route('host.compliance') . '#expiring'];
+            $todo[] = ['text' => 'Upload renewed copies of '.count($expired).' expired '.str('document')->plural(count($expired)).'.', 'url' => route('host.compliance').'#expiring'];
         }
 
         $identityOk = $o['identity']['tone'] === 'success';
         $identityWaiting = $o['identity']['tone'] === 'info';
         if ($o['suspension']) {
-            array_unshift($todo, ['text' => 'Your publishing privileges are suspended: ' . $o['suspension']->reason . ' Contact EventBite compliance to resolve it.', 'url' => route('host.compliance') . '#messages']);
+            array_unshift($todo, ['text' => 'Your publishing privileges are suspended: '.$o['suspension']->reason.' Contact EventBite compliance to resolve it.', 'url' => route('host.compliance').'#messages']);
         }
         [$state, $tone, $label, $summary] = match (true) {
             $o['suspension'] !== null => ['suspended', 'error', 'Publishing suspended', 'EventBite has suspended your publishing privileges. Your events cannot be published until the suspension is lifted.'],
-            !$identityOk && !$identityWaiting, $hostAcks !== [] => ['restricted', 'error', 'Action required', 'You cannot publish events until the items below are resolved.'],
+            ! $identityOk && ! $identityWaiting, $hostAcks !== [] => ['restricted', 'error', 'Action required', 'You cannot publish events until the items below are resolved.'],
             $identityWaiting => ['under_review', 'info', 'Under review', 'EventBite is reviewing your identity. You cannot publish events until it is approved.'],
             $todo !== [] => ['attention', 'warning', 'Attention needed', 'Your account is in good standing, but some items need your attention.'],
             default => ['compliant', 'success', 'In good standing', 'Your identity is verified and every required policy is accepted.'],

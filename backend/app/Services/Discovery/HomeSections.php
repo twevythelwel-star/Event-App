@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Services\Discovery;
 
 use App\Models\Event;
+use App\Models\Order;
 use App\Models\TargetMarket;
 use App\Support\EventListing;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Homepage sections, built only from published, upcoming events in the database. A section with nothing in
@@ -26,18 +28,66 @@ final class HomeSections
     /** Upcoming celebrations are featured only when they fall within this many days. */
     private const SEASONAL_WINDOW_DAYS = 120;
 
+    /** Cache-key prefix from config/performance.php. */
+    private static function cachePrefix(): string
+    {
+        return (string) config('performance.cache.prefix', 'perf:');
+    }
+
     /** @return Collection<int, Event> published events that have not yet happened, soonest first */
     public static function upcoming(): Collection
     {
-        // Homepage sections only display four events apiece. Bound the source set so a growing event
-        // catalog cannot turn each homepage request into a full-table load.
-        return Event::allTenants()->with(['menuItems' => fn ($query) => $query->where('is_active', true)])
-            ->where('status', 'published')
-            ->where('visibility', 'public')
-            ->orderByDesc('is_featured')
-            ->where(fn ($query) => $query->whereNull('event_date_iso')->orWhereDate('event_date_iso', '>=', now()->toDateString()))
-            ->orderByRaw('event_date_iso IS NULL')->orderBy('event_date_iso')->orderBy('start_time')->limit(500)->get()
-            ->reject(fn (Event $e) => EventListing::hasEnded($e))->values();
+        // The result is cached briefly (config/performance.php): the homepage and the JSON feed run this
+        // identical bounded query on every request, and event writes flush it via self::flush().
+        return Cache::remember(self::cachePrefix().'upcoming-events',
+            (int) config('performance.cache.upcoming_events_ttl', 60),
+            function (): Collection {
+                // Homepage sections only display four events apiece. Bound the source set so a growing event
+                // catalog cannot turn each homepage request into a full-table load.
+                return Event::allTenants()->with(['menuItems' => fn ($query) => $query->where('is_active', true),
+                    // Cards resolve covers through coverImage()/visiblePhotos(); without this every
+                    // flyer-less event lazy-loads its media rows one query at a time.
+                    'mediaItems'])
+                    ->where('status', 'published')
+                    ->where('visibility', 'public')
+                    ->orderByDesc('is_featured')
+                    ->where(fn ($query) => $query->whereNull('event_date_iso')->orWhereDate('event_date_iso', '>=', now()->toDateString()))
+                    ->orderByRaw('event_date_iso IS NULL')->orderBy('event_date_iso')->orderBy('start_time')->limit(500)->get()
+                    ->reject(fn (Event $e) => EventListing::hasEnded($e))->values();
+            });
+    }
+
+    /**
+     * Drop every homepage cache entry. Called when an event or target market changes so a publish,
+     * edit, cancellation or delete shows up on the next request instead of after the TTL.
+     */
+    public static function flush(): void
+    {
+        $prefix = self::cachePrefix();
+        Cache::forget($prefix.'upcoming-events');
+        Cache::forget($prefix.'markets:enabled');
+        Cache::forget($prefix.'markets:featured-keys');
+        Cache::forget($prefix.'markets:all');
+
+        // Per-market homepage payloads are keyed dynamically; a small registry tracks the keys in use.
+        $keys = Cache::get($prefix.'home-sections:keys', []);
+        foreach ((array) $keys as $key) {
+            Cache::forget($key);
+        }
+        Cache::forget($prefix.'home-sections:keys');
+    }
+
+    /** Remember a dynamic homepage key and register it so flush() can drop it later. */
+    private static function rememberHomepage(string $key, int $ttl, \Closure $callback): mixed
+    {
+        $prefix = self::cachePrefix();
+        $keys = array_values(array_unique(array_merge(
+            (array) Cache::get($prefix.'home-sections:keys', []),
+            [$key]
+        )));
+        Cache::put($prefix.'home-sections:keys', array_slice($keys, -100), now()->addDay());
+
+        return Cache::remember($key, $ttl, $callback);
     }
 
     /** @return list<string> the labels of the traditions an event celebrates */
@@ -50,14 +100,28 @@ final class HomeSections
      * @return array{
      *     featured: Collection, near: Collection, foodFestivals: Collection, foodTraditions: Collection,
      *     music: Collection, culture: Collection, family: Collection, seasonal: Collection,
-     *     markets: Collection, traditions: array<string, int>, market: ?TargetMarket
+     *     trending: Collection, organizers: Collection, markets: Collection, traditions: array<string, int>, market: ?TargetMarket
      * }
      */
     public static function build(?TargetMarket $market = null): array
     {
+        // The whole payload is cached per market (config/performance.php); event/market writes call
+        // self::flush() so stale sections never outlive a publish or an edit by more than the TTL.
+        return self::rememberHomepage(
+            self::cachePrefix().'home-sections:'.($market?->id ?? 'all'),
+            (int) config('performance.cache.homepage_ttl', 120),
+            fn (): array => self::buildUncached($market)
+        );
+    }
+
+    /** @return array<string, mixed> the uncached homepage payload (see build()) */
+    private static function buildUncached(?TargetMarket $market = null): array
+    {
         $events = self::upcoming();
-        $featuredMarkets = TargetMarket::where('is_enabled', true)->where('is_featured', true)->get()
-            ->map(fn (TargetMarket $m) => self::marketKey($m->state_code, $m->city))->all();
+        $featuredMarkets = Cache::remember(self::cachePrefix().'markets:featured-keys',
+            (int) config('performance.cache.markets_ttl', 300),
+            fn () => TargetMarket::where('is_enabled', true)->where('is_featured', true)->get()
+                ->map(fn (TargetMarket $m) => self::marketKey($m->state_code, $m->city))->all());
 
         $category = fn (Event $e) => strtolower((string) $e->category);
         $isFood = fn (Event $e) => str_contains($category($e), 'food');
@@ -69,7 +133,7 @@ final class HomeSections
         }
 
         $foodFestivals = self::diverse($events->filter($isFestival), 4);
-        $foodTraditions = self::diverse($events->filter(fn (Event $e) => $isFood($e) && !$isFestival($e)), 4);
+        $foodTraditions = self::diverse($events->filter(fn (Event $e) => $isFood($e) && ! $isFestival($e)), 4);
 
         $near = collect();
         if ($market) {
@@ -80,7 +144,9 @@ final class HomeSections
         $seasonalCutoff = now()->addDays(self::SEASONAL_WINDOW_DAYS)->toDateString();
 
         $counts = $events->groupBy(fn (Event $e) => self::marketKey($e->state_code, $e->city))->map->count();
-        $markets = TargetMarket::where('is_enabled', true)->orderByDesc('is_featured')->orderBy('discovery_priority')->orderBy('city')->get()
+        $markets = Cache::remember(self::cachePrefix().'markets:enabled',
+            (int) config('performance.cache.markets_ttl', 300),
+            fn () => TargetMarket::where('is_enabled', true)->orderByDesc('is_featured')->orderBy('discovery_priority')->orderBy('city')->get())
             ->map(function (TargetMarket $m) use ($counts) {
                 $m->setAttribute('upcoming_count', (int) ($counts[self::marketKey($m->state_code, $m->city)] ?? 0));
 
@@ -96,17 +162,45 @@ final class HomeSections
             }
         }
 
+        // Trending: real demand — confirmed orders per event, one per tradition first so the rail
+        // shows a range of cuisines rather than several events of the same kind.
+        $orderCounts = Order::withoutGlobalScopes()
+            ->whereIn('event_id', $events->pluck('id'))
+            ->whereIn('status', ['paid', 'confirmed', 'partially_refunded'])
+            ->selectRaw('event_id, COUNT(*) as orders_count')->groupBy('event_id')->pluck('orders_count', 'event_id');
+        $trending = self::diverse(
+            $events->sortByDesc(fn (Event $e) => (int) ($orderCounts[$e->id] ?? 0))->values(),
+            8
+        );
+
+        // Featured organizers: the hosts with the most upcoming public events.
+        $organizers = $events
+            ->filter(fn (Event $e) => $e->organizer_id || $e->organizer_name)
+            ->groupBy(fn (Event $e) => $e->organizer_id ?: 'name:'.mb_strtolower((string) $e->organizer_name))
+            ->map(function (Collection $group) {
+                $first = $group->first();
+
+                return [
+                    'name' => $first->organizer_name ?: 'EventBite Host',
+                    'count' => $group->count(),
+                    'cities' => $group->pluck('city')->filter()->unique()->take(2)->implode(', '),
+                ];
+            })
+            ->sortByDesc('count')->take(6)->values();
+
         return [
+            'trending' => $trending,
+            'organizers' => $organizers,
             'featured' => $featured->values(),
             'near' => $near,
             'foodFestivals' => $foodFestivals,
             'foodTraditions' => $foodTraditions,
             // Live music of every kind; no single genre gets a section of its own.
             'music' => self::diverse($events->filter(fn (Event $e) => str_contains($category($e), 'music') || preg_match(self::MUSIC_PATTERN, self::text($e)) === 1), 4),
-            'culture' => $events->filter(fn (Event $e) => preg_match('/cultur|communit|heritage|celebrat/', $category($e) . ' ' . strtolower((string) $e->title)) === 1)->take(4)->values(),
+            'culture' => $events->filter(fn (Event $e) => preg_match('/cultur|communit|heritage|celebrat/', $category($e).' '.strtolower((string) $e->title)) === 1)->take(4)->values(),
             'family' => $events->filter(fn (Event $e) => str_contains($category($e), 'family') || self::hasFamilyTickets($e))->take(4)->values(),
             'seasonal' => $events->filter(fn (Event $e) => ($e->event_date_iso ?? '9999') <= $seasonalCutoff
-                && collect(self::CELEBRATION_WORDS)->contains(fn ($w) => str_contains(strtolower($e->title . ' ' . $e->tagline), $w)))->take(4)->values(),
+                && collect(self::CELEBRATION_WORDS)->contains(fn ($w) => str_contains(strtolower($e->title.' '.$e->tagline), $w)))->take(4)->values(),
             'markets' => $markets,
             'traditions' => $traditionCounts,
             'market' => $market,
@@ -115,13 +209,13 @@ final class HomeSections
 
     public static function marketKey(?string $state, ?string $city): string
     {
-        return strtoupper((string) $state) . ':' . strtolower(trim((string) $city));
+        return strtoupper((string) $state).':'.strtolower(trim((string) $city));
     }
 
     /** Lower-case text the event says about itself: title, tagline, description, category and active menu. */
     public static function text(Event $event): string
     {
-        $menu = $event->menuItems->where('is_active', true)->map(fn ($item) => $item->name . ' ' . $item->description)->implode(' ');
+        $menu = $event->menuItems->where('is_active', true)->map(fn ($item) => $item->name.' '.$item->description)->implode(' ');
 
         return strtolower(implode(' ', [$event->title, $event->tagline, $event->description, $event->category, $menu]));
     }
@@ -136,7 +230,7 @@ final class HomeSections
      * Up to $limit events, soonest first, but taking one per tradition before repeating a tradition, so a
      * section shows a range of cuisines rather than several events of the same kind.
      *
-     * @param Collection<int, Event> $events
+     * @param  Collection<int, Event>  $events
      * @return Collection<int, Event>
      */
     private static function diverse(Collection $events, int $limit): Collection

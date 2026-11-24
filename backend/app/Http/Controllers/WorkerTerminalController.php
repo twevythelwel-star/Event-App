@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Enums\AccountType;
 use App\Enums\EventWorkerRole;
 use App\Exceptions\SecurityException;
 use App\Http\Requests\RecordCashPaymentRequest;
@@ -14,9 +13,12 @@ use App\Models\Event;
 use App\Models\EventWorkerAssignment;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Services\AuditLogService;
 use App\Services\CashLedgerService;
+use App\Services\EventQr\EventQrService;
 use App\Services\EventWorkerService;
 use App\Services\OrderOperationsService;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,15 +34,15 @@ class WorkerTerminalController extends Controller
         // Assignment is validated by RequireActiveWorkerAssignment middleware
         $assignment = $request->attributes->get('worker_assignment');
 
-        if (!$assignment) {
+        if (! $assignment) {
             abort(403, 'You are not assigned to this event.');
         }
 
         // A staff role with nothing to do at the terminal (e.g. a custom role with no permissions granted yet) does
         // not get the page; the event's host and managers always do.
         $terminalActions = ['scan_qr_tickets', 'record_cash_received', 'verify_payments', 'view_assigned_food_items', 'mark_quantities_collected', 'oversee_assigned_operations'];
-        if (!$request->attributes->get('worker_runs_event')
-            && !collect($terminalActions)->contains(fn (string $action) => $assignment->canPerform($action))) {
+        if (! $request->attributes->get('worker_runs_event')
+            && ! collect($terminalActions)->contains(fn (string $action) => $assignment->canPerform($action))) {
             abort(403, 'Your staff role has no terminal permissions for this event. Ask the event host to grant them.');
         }
 
@@ -71,9 +73,9 @@ class WorkerTerminalController extends Controller
         $code = trim((string) $request->input('ticket_code'));
 
         // Architecture A vs B guardrail: Public Event QR codes are promotional only and must NEVER admit anyone
-        if (\App\Services\EventQr\EventQrService::isPromotionalEventQrPayload($code)) {
+        if (EventQrService::isPromotionalEventQrPayload($code)) {
             $reason = 'Promotional Event QR scanned — DO NOT ADMIT. Public event QR codes only open the event page and cannot admit guests.';
-            \App\Services\AuditLogService::log(
+            AuditLogService::log(
                 action: 'ticket_redemption_rejected',
                 targetEntity: 'events',
                 targetId: (string) $event->id,
@@ -95,8 +97,8 @@ class WorkerTerminalController extends Controller
         }
 
         $isToken = str_starts_with($code, 'tok_');
-        if (!$isToken && $assignment->worker_role !== EventWorkerRole::EVENT_SUPERVISOR) {
-            \App\Services\AuditLogService::log(
+        if (! $isToken && $assignment->worker_role !== EventWorkerRole::EVENT_SUPERVISOR) {
+            AuditLogService::log(
                 action: 'ticket_redemption_rejected',
                 targetEntity: 'events',
                 targetId: (string) $event->id,
@@ -121,8 +123,8 @@ class WorkerTerminalController extends Controller
                 fn ($q) => $q->where(fn ($w) => $w->where('ticket_code', $code)->orWhere('order_number', $code)))
             ->first();
 
-        if (!$order) {
-            \App\Services\AuditLogService::log(
+        if (! $order) {
+            AuditLogService::log(
                 action: 'ticket_redemption_rejected',
                 targetEntity: 'events',
                 targetId: (string) $event->id,
@@ -142,7 +144,8 @@ class WorkerTerminalController extends Controller
 
         try {
             $scanResult = EventWorkerService::scanAndValidateTicket($user, $order, (string) $event->id,
-                manual: !$isToken, requestId: $request->validated('scan_request_id'));
+                manual: ! $isToken, requestId: $request->validated('scan_request_id'));
+
             return response()->json($scanResult);
         } catch (SecurityException $e) {
             return response()->json(['success' => false, 'reason_code' => 'unauthorized_scanner', 'error' => $e->getMessage()], 403);
@@ -165,12 +168,12 @@ class WorkerTerminalController extends Controller
                 fn ($q) => $q->where('order_number', trim((string) $request->input('order_number'))))
             ->first();
 
-        if (!$order) {
+        if (! $order) {
             return response()->json(['success' => false, 'error' => 'No order with that number for this event.'], 404);
         }
 
         // Policy check
-        if (!$user->can('recordCashPayment', [$order, $assignment])) {
+        if (! $user->can('recordCashPayment', [$order, $assignment])) {
             return response()->json(['success' => false, 'error' => 'Permission denied.'], 403);
         }
 
@@ -196,7 +199,7 @@ class WorkerTerminalController extends Controller
             'order_number' => $paidOrder->order_number,
             'currency' => $paidOrder->currency,
             'amount_paid' => $paidOrder->money('amount_paid_minor')->toMajorNumber(),
-            'balance' => $paidOrder->money('total_minor')->minus($paidOrder->money('amount_paid_minor'))->max(\App\Support\Money::zero($paidOrder->currency))->toMajorNumber(),
+            'balance' => $paidOrder->money('total_minor')->minus($paidOrder->money('amount_paid_minor'))->max(Money::zero($paidOrder->currency))->toMajorNumber(),
             'amount_paid_minor' => (int) $paidOrder->amount_paid_minor,
             'balance_minor' => $paidOrder->balanceMinor(),
             'status' => $paidOrder->status,
@@ -214,7 +217,7 @@ class WorkerTerminalController extends Controller
         $assignment = $request->attributes->get('worker_assignment');
 
         $order = $this->findEventOrder($event, (string) $request->input('code'));
-        if (!$order) {
+        if (! $order) {
             return response()->json(['success' => false, 'error' => 'No order with that code for this event.'], 404);
         }
 
@@ -235,18 +238,18 @@ class WorkerTerminalController extends Controller
             ->where('event_id', $event->id)
             ->whereKey($request->input('order_id'))
             ->first();
-        if (!$order) {
+        if (! $order) {
             return response()->json(['success' => false, 'error' => 'No such order for this event.'], 404);
         }
 
         $item = OrderItem::where('id', $request->input('order_item_id'))->where('order_id', $order->id)->first();
-        if (!$item || !$item->isHandoverItem()) {
+        if (! $item || ! $item->isHandoverItem()) {
             return response()->json(['success' => false, 'error' => 'That food item is not on this order.'], 422);
         }
 
         // A worker assigned to one station only hands over that station's items (station = item category)
         $station = $assignment->station_assignment ?? 'all';
-        if (!$this->servesAt($item, $station)) {
+        if (! $this->servesAt($item, $station)) {
             return response()->json(['success' => false, 'error' => "This item is not served at the {$station} station."], 403);
         }
 
@@ -256,7 +259,7 @@ class WorkerTerminalController extends Controller
                 'station' => $station,
             ]);
         } catch (SecurityException $e) {
-            \App\Services\AuditLogService::log(
+            AuditLogService::log(
                 action: 'food_handover_rejected',
                 targetEntity: 'orders',
                 targetId: (string) $order->id,
@@ -266,10 +269,11 @@ class WorkerTerminalController extends Controller
                 eventId: (string) $event->id,
                 outcome: 'denied'
             );
+
             return response()->json(['success' => false, 'error' => $e->getMessage()], 403);
         } catch (\InvalidArgumentException $e) {
             // Includes over-quantity attempts and unpaid-order handovers: a fraud signal worth auditing.
-            \App\Services\AuditLogService::log(
+            AuditLogService::log(
                 action: 'food_handover_rejected',
                 targetEntity: 'orders',
                 targetId: (string) $order->id,
@@ -279,10 +283,73 @@ class WorkerTerminalController extends Controller
                 eventId: (string) $event->id,
                 outcome: 'rejected'
             );
+
             return response()->json(['success' => false, 'error' => $e->getMessage()], 422);
         }
 
         return response()->json(['success' => true, 'order' => $this->foodView($result['order'], $station)]);
+    }
+
+    /**
+     * Live supervisor figures as JSON so the terminal can poll without a full reload.
+     * Restricted to anyone who oversees operations at this event.
+     */
+    public function stats(Request $request, Event $event): JsonResponse
+    {
+        $assignment = $request->attributes->get('worker_assignment');
+        $runsEvent = (bool) $request->attributes->get('worker_runs_event');
+        $mayOversee = $runsEvent
+            || ($assignment !== null && ($assignment->worker_role === EventWorkerRole::EVENT_SUPERVISOR
+                || $assignment->canPerform('oversee_assigned_operations')));
+
+        if (! $mayOversee) {
+            return response()->json(['error' => 'Supervisor access is required for live stats.'], 403);
+        }
+
+        return response()->json(['success' => true, 'stats' => $this->supervisorStats($event)]);
+    }
+
+    /**
+     * Orders at this event whose submitted payments (transfers, wallets, references)
+     * are waiting for a decision. Payment details only — no unrelated customer data.
+     * Available to staff who verify payments or record cash at the desk.
+     */
+    public function pendingPayments(Request $request, Event $event): JsonResponse
+    {
+        $assignment = $request->attributes->get('worker_assignment');
+        $runsEvent = (bool) $request->attributes->get('worker_runs_event');
+        $mayReview = $runsEvent || ($assignment !== null
+            && ($assignment->canPerform('verify_payments') || $assignment->canPerform('record_cash_received')));
+
+        if (! $mayReview) {
+            return response()->json(['error' => 'Payment desk access is required.'], 403);
+        }
+
+        $orders = Order::withoutGlobalScopes()->whereNull('deleted_at')
+            ->where('event_id', $event->id)
+            ->whereIn('status', ['payment_submitted', 'under_verification'])
+            ->latest('updated_at')->limit(50)->get();
+
+        return response()->json([
+            'success' => true,
+            'can_verify' => $runsEvent || ($assignment !== null && $assignment->canPerform('verify_payments')),
+            'orders' => $orders->map(fn (Order $o) => [
+                'id' => $o->id,
+                'order_number' => $o->order_number,
+                'customer_name' => $o->customer_name,
+                'method' => $o->method,
+                'payment_reference' => $o->payment_reference,
+                'sender_name' => $o->sender_name,
+                'currency' => $o->currency,
+                'total_minor' => (int) $o->total_minor,
+                'amount_paid_minor' => (int) $o->amount_paid_minor,
+                'balance_minor' => $o->balanceMinor(),
+                'total_formatted' => Money::formatMinor((int) $o->total_minor, (string) $o->currency),
+                'balance_formatted' => Money::formatMinor($o->balanceMinor(), (string) $o->currency),
+                'status' => $o->status,
+                'submitted_at' => $o->updated_at?->toIso8601String(),
+            ])->values(),
+        ]);
     }
 
     private function findEventOrder(Event $event, string $code): ?Order

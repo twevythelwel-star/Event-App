@@ -4,8 +4,8 @@
 @section('page-title', 'Your ticket')
 
 @push('head')
-    <link rel="stylesheet" href="{{ asset('css/ticket-collection.css') }}">
-    <script src="{{ asset('js/ticket-collection.js') }}" defer></script>
+    <link rel="stylesheet" href="@vasset('css/ticket-collection.min.css')">
+    <script src="@vasset('js/ticket-collection.js')" defer></script>
 @endpush
 
 @section('content')
@@ -92,10 +92,16 @@
         default => ['Waiting for your payment', 'Send the transfer using the details below, then add your reference.', 'warning'],
     };
 @endphp
+@include('emergency._banner', ['event' => $event, 'audience' => 'attendees'])
+@include('event-feed._posts', ['event' => $event])
 <div class="eb-checkout eb-ticket-pass-page">
     <p id="ticket-live-status" class="sr-only" aria-live="polite"></p>
     @auth<a href="{{ $keepsake ? route('tickets.collection', ['tab' => 'past']) : route('tickets.collection') }}" class="eb-help-text" style="text-decoration: none;" data-no-print>← My Tickets</a>@endauth
     <x-alert :type="$nextTone" :title="$nextTitle">{{ $nextDetail }}</x-alert>
+
+    {{-- One-shot celebration when the payment is confirmed and the pass is live. --}}
+    <x-celebration :show="$settled && !$checkedIn" :title="$keepsake ? 'Your keepsake is ready' : 'You\'re all set'"
+                   :detail="$keepsake ? 'This event has ended — your ticket is saved in your collection.' : 'Payment confirmed. Show your QR code at the gate.'" />
 
     <article class="eb-ticket-card eb-digital-pass {{ $theme->cssClass() }} {{ $settled && !$keepsake ? 'is-settled' : '' }} {{ $keepsake ? 'is-keepsake' : '' }} {{ $void ? 'is-void' : '' }}"
              style="{{ $theme->style() }}" data-theme="{{ $theme->key }}"
@@ -152,7 +158,7 @@
                 <h1 id="ticket-title" class="eb-text-page-title eb-pass-event-title" style="margin: 4px 0 0;">{{ $event?->title ?? 'Your order' }}</h1>
 
                 @if($event)
-                    <div class="eb-ticket-meta-grid" style="margin-top: var(--space-3);">
+                    <div class="eb-ticket-meta-grid eb-mt-3">
                         <div class="eb-ticket-meta-cell">
                             <span class="eb-ticket-meta-label"><x-icon name="calendar" size="sm" /> Date &amp; Time</span>
                             <span class="eb-ticket-meta-val">
@@ -244,7 +250,7 @@
                         </p>
                     @else
                         <img src="{{ \App\Support\VisualAssets::illustration('payment')['url'] }}" alt="" width="180" height="135" style="display: block; margin: 0 auto var(--space-2); max-width: 60%; height: auto;">
-                        <p class="eb-text-supporting" style="margin: 0;">Your ticket QR code appears here once your payment is confirmed.</p>
+                        <p class="eb-text-supporting eb-m-0">Your ticket QR code appears here once your payment is confirmed.</p>
                     @endif
 
                     {{-- 5. Ticket Number & Order Reference Presentation --}}
@@ -264,7 +270,7 @@
                             @endif
                         </div>
                         <div class="eb-ticket-serial-actions" data-no-print>
-                            <button type="button" class="eb-btn eb-btn-ghost eb-btn-sm" onclick="navigator.clipboard && navigator.clipboard.writeText('{{ $order->ticket_code }}'); this.textContent = 'Copied ✓';">
+                            <button type="button" class="eb-btn eb-btn-ghost eb-btn-sm" data-csp-click="copy" data-csp-copy="{{ $order->ticket_code }}" data-csp-copied="Copied ✓">
                                 Copy code
                             </button>
                             @if($event && ($event->starts_at || $event->event_date_iso))
@@ -274,8 +280,19 @@
                             @if($settled && !$checkedIn && auth()->check() && ($order->user_id === null || (int) $order->user_id === (int) auth()->id()) && app(\App\Services\Wallet\AppleWalletConfig::class)->enabled())
                                 <a class="eb-btn eb-btn-sm eb-wallet-btn" href="{{ route('tickets.wallet', $order) }}" data-confirm-text="Opening Apple Wallet"><span data-confirm-label>Add to Apple Wallet</span></a>
                             @endif
+                            {{-- Google Wallet: same rules; the link mints a signed save-to-wallet pass. --}}
+                            @if($settled && !$checkedIn && auth()->check() && ($order->user_id === null || (int) $order->user_id === (int) auth()->id()))
+                                @php $googleWallet = app(\App\Services\Wallet\GoogleWalletService::class); @endphp
+                                @if($googleWallet->configured() && $googleWallet->refusal($order, auth()->user()) === null)
+                                    <a class="eb-btn eb-btn-sm eb-wallet-btn" href="{{ route('tickets.wallet.google', $order) }}" data-confirm-text="Opening Google Wallet"><span data-confirm-label>Add to Google Wallet</span></a>
+                                @endif
+                            @endif
+                            @if($settled && $order->user_id !== null && auth()->check() && (int) $order->user_id === (int) auth()->id()
+                                && ($checkedIn || ($event && \App\Support\EventListing::hasEnded($event))))
+                                <a class="eb-btn eb-btn-ghost eb-btn-sm" href="{{ route('events.certificate', $event->id) }}">Certificate</a>
+                            @endif
                             @if($settled && !$checkedIn)
-                                <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" onclick="window.print()">
+                                <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-csp-click="print">
                                     Print ticket
                                 </button>
                                 <form method="POST" action="{{ route('tickets.reissue', $order) }}" style="display: inline-block; margin: 0;">
@@ -310,7 +327,7 @@
                 :currency="$currency" />
 
             @if((int) $order->refunded_minor > 0)
-                <p class="eb-help-text" style="margin: 0;">Refunded: {{ \App\Support\Money::formatMinor((int) $order->refunded_minor, $currency) }}</p>
+                <p class="eb-help-text eb-m-0">Refunded: {{ \App\Support\Money::formatMinor((int) $order->refunded_minor, $currency) }}</p>
             @endif
 
             @if($settled || $partlyPaid || (int) $order->amount_paid_minor > 0)
@@ -321,14 +338,19 @@
                 </div>
             @endif
 
-            <p class="eb-help-text" style="margin: 0;">
+            <p class="eb-help-text eb-m-0">
                 Payment: {{ \App\Support\PaymentStatusPresenter::label($status) }} · {{ \App\Support\PaymentStatusPresenter::methodLabel($order->method) }} · {{ $currency }}
                 @if($order->payment_reference && in_array($order->method, ['bank', 'zelle', 'cashapp'], true)) · your reference {{ $order->payment_reference }}@endif
             </p>
-            <p class="eb-help-text" style="margin: 0;">Order {{ $order->order_number }} · placed {{ $local($order->created_at) }}</p>
+            <p class="eb-help-text eb-m-0">Order {{ $order->order_number }} · placed {{ $local($order->created_at) }}</p>
+
+            @php $refundUrl = $refundUrl ?? (auth()->check() ? route('tickets.refund-request', $order) : null); @endphp
+            @if((($settled || $partlyPaid) && !$void) && $refundUrl)
+                <p class="eb-help-text eb-m-0"><a href="{{ $refundUrl }}">Plans changed? Request a refund</a> — the organizer reviews every request.</p>
+            @endif
 
             @if(!$void && !$settled && $order->reservation_expires_at)
-                <p class="eb-help-text" style="margin: 0;">Inventory held until {{ $local($order->reservation_expires_at) }}. Complete payment confirmation before this time to keep this reservation.</p>
+                <p class="eb-help-text eb-m-0">Inventory held until {{ $local($order->reservation_expires_at) }}. Complete payment confirmation before this time to keep this reservation.</p>
             @endif
 
             @php $ticketSponsors = $event ? app(\App\Services\Events\PartnersService::class)->sponsorsFor($event, 'ticket') : collect(); @endphp
@@ -357,7 +379,7 @@
             @if(session('transfer_link'))
                 <x-alert type="success" title="Send this link to the new holder">
                     <p style="margin: 0 0 4px;">They open it and sign in with the email you entered. Only you see this link.</p>
-                    <input class="eb-input" readonly value="{{ session('transfer_link') }}" onclick="this.select()" aria-label="Transfer link">
+                    <input class="eb-input" readonly value="{{ session('transfer_link') }}" data-csp-click="select" aria-label="Transfer link">
                 </x-alert>
             @endif
             @if($pendingTransfer)
@@ -368,13 +390,17 @@
                 </form>
             @else
                 <p class="eb-text-supporting" style="margin: 0 0 var(--space-3);">The new holder gets a new QR code; this one stops working once they accept.</p>
-                <form method="POST" action="{{ route('tickets.transfer.start', $order) }}" class="eb-cluster" style="align-items: flex-end;">
+                <form method="POST" action="{{ route('tickets.transfer.start', $order) }}" class="eb-stack" style="gap: var(--space-2);">
                     @csrf
-                    <div class="eb-form-group" style="flex: 1 1 240px; margin: 0;">
+                    <div class="eb-form-group eb-m-0">
                         <label class="eb-label" for="transfer-email">Their EventBite email</label>
                         <input class="eb-input" type="email" id="transfer-email" name="email" required maxlength="190">
                     </div>
-                    <button class="eb-btn eb-btn-secondary" type="submit" onclick="return confirm('Transfer these tickets? Your QR code will stop working once they accept.');">Transfer</button>
+                    <div class="eb-form-group eb-m-0">
+                        <label class="eb-label" for="transfer-message">Gift message (optional)</label>
+                        <input class="eb-input" type="text" id="transfer-message" name="message" maxlength="500" placeholder="e.g. Happy birthday! See you there.">
+                    </div>
+                    <div><button class="eb-btn eb-btn-secondary" type="submit" data-confirm="Transfer these tickets? Your QR code will stop working once they accept.">Transfer or gift</button></div>
                 </form>
                 @error('transfer')<div class="eb-field-error" role="alert"><span>{{ $message }}</span></div>@enderror
             @endif
@@ -388,15 +414,24 @@
                     <x-icon :name="$methodIconName" size="md" />
                 </span>
                 <div>
-                    <h2 id="pay-heading" class="eb-text-section-title" style="margin: 0;">How to pay ({{ \App\Support\PaymentStatusPresenter::methodLabel($order->method) }})</h2>
+                    <h2 id="pay-heading" class="eb-text-section-title eb-m-0">How to pay ({{ \App\Support\PaymentStatusPresenter::methodLabel($order->method) }})</h2>
                     <p class="eb-help-text" style="margin: 2px 0 0;">Follow the organizer's instructions below, then submit your transfer reference.</p>
                 </div>
             </div>
 
+            @if($payUrl ?? null)
+                <p class="eb-help-text" style="margin: 0 0 var(--space-3);">
+                    Pay securely by card, Apple Pay or Google Pay — the payment is confirmed instantly.
+                </p>
+                <p style="margin: 0 0 var(--space-3);">
+                    <a class="eb-btn eb-btn-primary" href="{{ $payUrl }}">Pay {{ \App\Support\Money::formatMinor($balanceMinor, $currency) }} now</a>
+                </p>
+            @endif
+
             @if($instructions)
                 <div class="eb-checkout-instructions">{{ $instructions }}</div>
             @else
-                <p class="eb-text-supporting" style="margin: 0;">The organizer will send you payment details.</p>
+                <p class="eb-text-supporting eb-m-0">The organizer will send you payment details.</p>
             @endif
 
             <div class="eb-payment-due-callout">
@@ -410,7 +445,7 @@
                 </div>
             </div>
 
-            <p class="eb-text-supporting" style="margin: 0;">Amount due: <strong>{{ \App\Support\Money::formatMinor($balanceMinor, $currency) }}</strong>. Use <strong>{{ $order->ticket_code }}</strong> as the payment description so it can be matched.</p>
+            <p class="eb-text-supporting eb-m-0">Amount due: <strong>{{ \App\Support\Money::formatMinor($balanceMinor, $currency) }}</strong>. Use <strong>{{ $order->ticket_code }}</strong> as the payment description so it can be matched.</p>
             <p class="eb-help-text" style="margin: 0 0 var(--space-2);">A screenshot or reference is not proof that money arrived: your order stays pending until the organizer confirms the payment.</p>
 
             <form method="POST" action="{{ route('tickets.payment-reference', $order) }}" class="eb-stack" style="gap: var(--space-3);">
@@ -427,4 +462,24 @@
 
     <p style="text-align: center;"><a href="{{ route('attendee.dashboard') }}" class="eb-text-label">All my tickets</a></p>
 </div>
+
+@if(($statusUrl ?? null) && !$settled && !$void)
+    {{-- A card payment may still be settling (3DS redirect return, slow webhook): poll until it lands. --}}
+    <script nonce="{{ $cspNonce ?? '' }}">
+    (function () {
+        var statusUrl = @json($statusUrl);
+        var tries = 0;
+        var timer = window.setInterval(function () {
+            tries++;
+            if (tries > 60) { window.clearInterval(timer); return; }
+            fetch(statusUrl, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (data) {
+                    if (data && data.paid) { window.clearInterval(timer); window.location.reload(); }
+                })
+                .catch(function () {});
+        }, 3000);
+    })();
+    </script>
+@endif
 @endsection

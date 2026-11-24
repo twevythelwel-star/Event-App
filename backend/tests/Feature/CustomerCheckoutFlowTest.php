@@ -7,9 +7,13 @@ use App\Models\HostPaymentPolicy;
 use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\Organizer;
+use App\Models\Payment;
+use App\Models\SystemPlatformSetting;
 use App\Models\User;
+use App\Payments\PaymentMethods;
 use App\Support\QrCode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /**
@@ -20,9 +24,13 @@ class CustomerCheckoutFlowTest extends TestCase
     use RefreshDatabase;
 
     private Organizer $organizer;
+
     private Event $event;
+
     private MenuItem $dish;
+
     private MenuItem $plate;
+
     private User $buyer;
 
     protected function setUp(): void
@@ -106,29 +114,30 @@ class CustomerCheckoutFlowTest extends TestCase
             ->assertDontSee('Zelle');
 
         $response = $this->actingAs($this->buyer)->post(route('checkout.place', $this->event), [
-            'customer_phone' => '+1 876 555 0123', 'method' => 'bank', 'quoted_total_minor' => 710000,
+            'customer_phone' => '+1 876 555 0123', 'method' => 'bank', 'payment_reference' => 'EXB-10001', 'sender_name' => 'Flow Buyer', 'quoted_total_minor' => 710000,
         ]);
 
         $order = Order::allTenants()->with('items')->sole();
         $response->assertRedirect(route('tickets.show', $order));
         $this->assertEquals(self::EXPECTED_TOTAL, (float) $order->total_amount);
-        $this->assertSame('awaiting_payment', $order->status);
+        // Proof of transfer was supplied at checkout, so the order awaits host review — never auto-paid.
+        $this->assertSame('payment_submitted', $order->status);
         $this->assertNotNull($order->idempotency_key);
         $this->assertSame(3, $order->items->count());
         $this->assertSame(48, (int) Event::allTenants()->find($this->event->id)->ticket_tiers[0]['quantity_available']);
 
         $this->actingAs($this->buyer)->get(route('tickets.show', $order))->assertOk()
-            ->assertSee('Waiting for your payment')
+            ->assertSee('Payment being checked')
             ->assertSee($order->ticket_code)
             ->assertSee('Order reference')
             ->assertDontSee('QR code for ticket', false) // no admission QR until the payment is confirmed
             ->assertSee('Account: 000-000')
-            ->assertSee('I’ve sent the payment')
+            ->assertSee('Update reference')
             ->assertDontSee($order->secure_ticket_token);
 
         // The cart is cleared: posting again cannot create a second order.
         $this->actingAs($this->buyer)->post(route('checkout.place', $this->event), [
-            'customer_phone' => '+1 876 555 0123', 'method' => 'bank', 'quoted_total_minor' => 710000,
+            'customer_phone' => '+1 876 555 0123', 'method' => 'bank', 'payment_reference' => 'EXB-10001', 'sender_name' => 'Flow Buyer', 'quoted_total_minor' => 710000,
         ])->assertRedirect(route('checkout.tickets', $this->event))->assertSessionHas('error');
         $this->assertSame(1, Order::allTenants()->count());
     }
@@ -163,7 +172,7 @@ class CustomerCheckoutFlowTest extends TestCase
     {
         $this->fillCart();
         $this->actingAs($this->buyer)->post(route('checkout.place', $this->event), [
-            'customer_phone' => '+1 876 555 0123', 'method' => 'zelle', 'quoted_total_minor' => 710000,
+            'customer_phone' => '+1 876 555 0123', 'method' => 'zelle', 'payment_reference' => 'ZEL-20002', 'sender_name' => 'Flow Buyer', 'quoted_total_minor' => 710000,
         ])->assertSessionHasErrors('method');
 
         HostPaymentPolicy::where('organizer_id', $this->organizer->id)->update(['bank_transfer_instructions' => null, 'enable_cash' => true]);
@@ -171,15 +180,16 @@ class CustomerCheckoutFlowTest extends TestCase
         $this->assertSame(0, Order::allTenants()->count());
     }
 
-    public function test_processor_methods_stay_unavailable_even_when_configured_and_approved(): void
+    public function test_card_payments_open_once_stripe_is_configured_and_approved(): void
     {
         $this->fillCart();
         config([
             'payments.stripe.secret_key' => 'sk_test_not_real',
             'payments.stripe.publishable_key' => 'pk_test_not_real',
             'payments.stripe.webhook_secret' => 'whsec_not_real',
+            'payments.stripe.api_base' => 'https://stripe.test',
         ]);
-        \App\Models\SystemPlatformSetting::create([
+        SystemPlatformSetting::create([
             'supported_payment_methods' => ['card'],
             'payment_processors' => ['stripe' => true],
         ]);
@@ -189,11 +199,29 @@ class CustomerCheckoutFlowTest extends TestCase
         );
 
         $this->actingAs($this->buyer)->get(route('checkout.review', $this->event))
-            ->assertOk()->assertDontSee('Pay by debit or credit card');
-        $this->actingAs($this->buyer)->post(route('checkout.place', $this->event), [
+            ->assertOk()->assertSee('Pay by debit or credit card');
+
+        Http::fake([
+            'stripe.test/*' => Http::response([
+                'id' => 'pi_test_123', 'client_secret' => 'pi_test_123_secret_x',
+            ], 200),
+        ]);
+
+        $response = $this->actingAs($this->buyer)->post(route('checkout.place', $this->event), [
             'customer_phone' => '+1 876 555 0123', 'method' => 'card', 'quoted_total_minor' => 710000,
-        ])->assertSessionHasErrors('method');
-        $this->assertSame(0, Order::allTenants()->count());
+        ]);
+
+        $order = Order::allTenants()->sole();
+        $response->assertRedirect(route('tickets.pay-card', $order));
+        $payment = Payment::where('order_id', $order->id)->sole();
+        $this->assertSame('stripe', $payment->provider);
+        $this->assertSame('pi_test_123', $payment->provider_reference);
+
+        // Without all three Stripe credentials the method disappears again.
+        config(['payments.stripe.secret_key' => null]);
+        $this->assertNotContains('card', array_column(
+            PaymentMethods::availableFor($this->event->fresh()), 'value'
+        ));
     }
 
     public function test_paused_and_unpublished_events_cannot_be_ordered(): void
@@ -217,7 +245,7 @@ class CustomerCheckoutFlowTest extends TestCase
     {
         $this->fillCart();
         $this->actingAs($this->buyer)->post(route('checkout.place', $this->event), [
-            'customer_phone' => '+1 876 555 0123', 'method' => 'bank', 'quoted_total_minor' => 710000,
+            'customer_phone' => '+1 876 555 0123', 'method' => 'bank', 'payment_reference' => 'EXB-10001', 'sender_name' => 'Flow Buyer', 'quoted_total_minor' => 710000,
         ]);
         $order = Order::allTenants()->sole();
         $stranger = User::create(['name' => 'Other', 'email' => 'other@example.test', 'password' => bcrypt('password'), 'status' => 'active']);
@@ -233,7 +261,7 @@ class CustomerCheckoutFlowTest extends TestCase
     {
         $this->fillCart();
         $this->actingAs($this->buyer)->post(route('checkout.place', $this->event), [
-            'customer_phone' => '+1 876 555 0123', 'method' => 'bank', 'quoted_total_minor' => 710000,
+            'customer_phone' => '+1 876 555 0123', 'method' => 'bank', 'payment_reference' => 'EXB-10001', 'sender_name' => 'Flow Buyer', 'quoted_total_minor' => 710000,
         ]);
         $order = Order::allTenants()->sole();
 
@@ -267,7 +295,7 @@ class CustomerCheckoutFlowTest extends TestCase
     {
         $this->fillCart();
         $this->actingAs($this->buyer)->post(route('checkout.place', $this->event), [
-            'customer_phone' => '+1 876 555 0123', 'method' => 'bank', 'quoted_total_minor' => 710000,
+            'customer_phone' => '+1 876 555 0123', 'method' => 'bank', 'payment_reference' => 'EXB-10001', 'sender_name' => 'Flow Buyer', 'quoted_total_minor' => 710000,
         ]);
         $order = Order::allTenants()->sole();
 
@@ -280,7 +308,7 @@ class CustomerCheckoutFlowTest extends TestCase
         $order->forceFill(['status' => 'paid', 'amount_paid_minor' => 710000, 'verified_at' => '2026-11-02 15:30:00'])->save();
         $this->actingAs($this->buyer)->get(route('tickets.show', $order))->assertOk()
             ->assertSee('You’re all set')
-            ->assertSee('QR code for ticket ' . $order->ticket_code, false)
+            ->assertSee('QR code for ticket '.$order->ticket_code, false)
             ->assertSee('Receipt')
             ->assertSee('Paid J$7,100.00 by Bank transfer')
             ->assertDontSee('Still to pay');
@@ -290,7 +318,7 @@ class CustomerCheckoutFlowTest extends TestCase
     {
         $this->fillCart();
         $this->actingAs($this->buyer)->post(route('checkout.place', $this->event), [
-            'customer_phone' => '+1 876 555 0123', 'method' => 'bank', 'quoted_total_minor' => 710000,
+            'customer_phone' => '+1 876 555 0123', 'method' => 'bank', 'payment_reference' => 'EXB-10001', 'sender_name' => 'Flow Buyer', 'quoted_total_minor' => 710000,
         ]);
         $order = Order::allTenants()->sole();
         $order->forceFill(['status' => 'refunded'])->save();
@@ -311,7 +339,7 @@ class CustomerCheckoutFlowTest extends TestCase
 
         $this->fillCart();
         $this->actingAs($this->buyer)->post(route('checkout.place', $this->event), [
-            'customer_phone' => '+1 876 555 0123', 'method' => 'bank', 'quoted_total_minor' => 710000,
+            'customer_phone' => '+1 876 555 0123', 'method' => 'bank', 'payment_reference' => 'EXB-10001', 'sender_name' => 'Flow Buyer', 'quoted_total_minor' => 710000,
         ]);
         $order = Order::allTenants()->sole();
 
@@ -323,7 +351,7 @@ class CustomerCheckoutFlowTest extends TestCase
 
     public function test_qr_code_rejects_content_it_cannot_encode(): void
     {
-        $this->assertCount(29, QrCode::matrix('tok_' . str_repeat('a', 32)));
+        $this->assertCount(29, QrCode::matrix('tok_'.str_repeat('a', 32)));
         $this->assertStringContainsString('role="img"', QrCode::svg('SFF-123456'));
         $this->expectException(\InvalidArgumentException::class);
         QrCode::matrix(str_repeat('x', 106));

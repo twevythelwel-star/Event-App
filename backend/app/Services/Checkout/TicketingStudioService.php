@@ -53,11 +53,11 @@ final class TicketingStudioService
             $steps = [];
             $last = 0;
             foreach ((array) ($data['price_steps'] ?? []) as $step) {
-                if (!filled($step['up_to'] ?? null) && !filled($step['price'] ?? null)) {
+                if (! filled($step['up_to'] ?? null) && ! filled($step['price'] ?? null)) {
                     continue;
                 }
                 $upTo = (int) ($step['up_to'] ?? 0);
-                if ($upTo <= $last || !is_numeric($step['price'] ?? null) || (float) $step['price'] < 0) {
+                if ($upTo <= $last || ! is_numeric($step['price'] ?? null) || (float) $step['price'] < 0) {
                     throw new \InvalidArgumentException('Each price step needs a price and a ticket count higher than the step before it.');
                 }
                 $steps[] = ['up_to' => $upTo, 'price_minor' => Money::parse((string) $step['price'], $currency)->minor()];
@@ -67,7 +67,7 @@ final class TicketingStudioService
             $early = null;
             $earlyEnds = null;
             if (filled($data['early_bird_price'] ?? null) || filled($data['early_bird_ends'] ?? null)) {
-                if (!filled($data['early_bird_price'] ?? null) || !filled($data['early_bird_ends'] ?? null)) {
+                if (! filled($data['early_bird_price'] ?? null) || ! filled($data['early_bird_ends'] ?? null)) {
                     throw new \InvalidArgumentException('An early-bird price needs both a price and the date it ends.');
                 }
                 $early = Money::parse((string) $data['early_bird_price'], $currency)->minor();
@@ -79,7 +79,7 @@ final class TicketingStudioService
 
             $releases = [];
             foreach ((array) ($data['releases'] ?? []) as $release) {
-                if (!filled($release['quantity'] ?? null)) {
+                if (! filled($release['quantity'] ?? null)) {
                     continue;
                 }
                 $releases[] = ['quantity' => max(1, min(100000, (int) $release['quantity'])),
@@ -88,7 +88,7 @@ final class TicketingStudioService
 
             $groups = [];
             foreach ((array) ($data['group_discounts'] ?? []) as $rule) {
-                if (!filled($rule['min_quantity'] ?? null)) {
+                if (! filled($rule['min_quantity'] ?? null)) {
                     continue;
                 }
                 $min = (int) $rule['min_quantity'];
@@ -106,7 +106,7 @@ final class TicketingStudioService
                 if ($id === '') {
                     continue;
                 }
-                if (!in_array($id, $menuIds, true)) {
+                if (! in_array($id, $menuIds, true)) {
                     throw new \InvalidArgumentException('Bundles can include only this event\'s own menu items.');
                 }
                 $bundle[] = ['menu_item_id' => $id, 'quantity' => max(1, min(10, (int) ($item['quantity'] ?? 1)))];
@@ -118,7 +118,7 @@ final class TicketingStudioService
             ]);
             $locked->ticket_tiers = $tiers;
             $locked->save();
-            $this->audit($user, $locked, 'ticket_pricing_saved', 'events', (string) $locked->id, 'pricing for ' . ($tier['name'] ?? 'a ticket type'));
+            $this->audit($user, $locked, 'ticket_pricing_saved', 'events', (string) $locked->id, 'pricing for '.($tier['name'] ?? 'a ticket type'));
         });
     }
 
@@ -126,7 +126,7 @@ final class TicketingStudioService
     {
         $event = $this->events->findEvent($user, $eventId);
         $event->forceFill(['allow_ticket_transfers' => $transfers, 'waitlist_enabled' => $waitlist])->save();
-        $this->audit($user, $event, 'ticketing_settings_saved', 'events', (string) $event->id, 'transfers ' . ($transfers ? 'on' : 'off') . ', waitlist ' . ($waitlist ? 'on' : 'off'));
+        $this->audit($user, $event, 'ticketing_settings_saved', 'events', (string) $event->id, 'transfers '.($transfers ? 'on' : 'off').', waitlist '.($waitlist ? 'on' : 'off'));
     }
 
     // ---- Discount codes -------------------------------------------------------------------------------------------

@@ -22,9 +22,10 @@ class AuditLogService
         ?string $userAgent = null,
         string $outcome = 'success',
         ?string $organizerId = null,
-        ?string $eventId = null
+        ?string $eventId = null,
+        ?string $actorRole = null
     ): SecurityAuditLog {
-        $actorRole = $actor ? $actor->getActiveRole()->value : 'system';
+        $actorRole ??= $actor ? $actor->getActiveRole()->value : 'system';
         // The standalone test runner (tests/run_backend_tests.php) has no application container.
         // A bound request exists for real HTTP traffic and HTTP feature tests; in pure console it is
         // an empty request whose headers simply yield no scanner session.
@@ -34,7 +35,7 @@ class AuditLogService
         // into the record so repeated suspicious scans from one device are visible to investigators.
         $scannerSession = $request?->header('X-EventBite-Scanner-Session');
         if (is_string($scannerSession) && preg_match('/^[a-f0-9-]{36}$/i', $scannerSession)) {
-            $details .= ' [scanner_session:' . strtolower($scannerSession) . ']';
+            $details .= ' [scanner_session:'.strtolower($scannerSession).']';
         }
 
         return SecurityAuditLog::create([

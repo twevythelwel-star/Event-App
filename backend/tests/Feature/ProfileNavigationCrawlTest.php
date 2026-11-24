@@ -24,12 +24,19 @@ class ProfileNavigationCrawlTest extends TestCase
     use RefreshDatabase;
 
     private const EVENT = 'evt-kingston-harbour-fry';
+
     private const MAX_PAGES = 70;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->seed([UsLocationSeeder::class, FishFryEventsSeeder::class, DemoAccountsSeeder::class, SystemAdminSeeder::class, DemoOrdersSeeder::class]);
+
+        foreach (['admin@islandevents.example', config('events.system_admin.email')] as $email) {
+            if ($u = User::where('email', $email)->first()) {
+                $this->enrollTwoFactor($u);
+            }
+        }
     }
 
     private function worker(string $role): User
@@ -63,10 +70,11 @@ class ProfileNavigationCrawlTest extends TestCase
             $response = $user ? $this->actingAs($user)->get($url) : $this->get($url);
             $status = $response->getStatusCode();
             if ($status >= 500 || ($from !== null && in_array($status, [403, 404], true))) {
-                $problems[$url][] = "HTTP {$status}" . ($from ? " (linked from {$from})" : '');
+                $problems[$url][] = "HTTP {$status}".($from ? " (linked from {$from})" : '');
+
                 continue;
             }
-            if ($status !== 200 || !str_contains((string) $response->headers->get('content-type'), 'html')) {
+            if ($status !== 200 || ! str_contains((string) $response->headers->get('content-type'), 'html')) {
                 continue;
             }
 
@@ -77,23 +85,24 @@ class ProfileNavigationCrawlTest extends TestCase
             foreach (array_unique($links[1]) as $href) {
                 $href = html_entity_decode($href);
                 if (str_starts_with($href, '#')) {
-                    if ($href !== '#' && !isset($ids[substr($href, 1)])) {
+                    if ($href !== '#' && ! isset($ids[substr($href, 1)])) {
                         $problems[$url][] = "link to missing section {$href}";
                     }
+
                     continue;
                 }
                 $href = preg_replace('#^https?://(localhost|127\.0\.0\.1)(:\d+)?#', '', $href);
-                if (!str_starts_with($href, '/') || str_starts_with($href, '//')
+                if (! str_starts_with($href, '/') || str_starts_with($href, '//')
                     || preg_match('#^/(css|js|images|icons|storage|favicon|site\.webmanifest|build|livewire|e/|media)#', $href)
                     || str_contains($href, 'logout') || str_contains($href, '/qr/')) {
                     continue;
                 }
                 $path = explode('#', $href, 2)[0];
                 // The public event pages all share one template: a few are enough.
-                if (preg_match('#^/events/evt-[^/]+$#', $path) && $path !== '/events/' . self::EVENT && $eventPages++ > 2) {
+                if (preg_match('#^/events/evt-[^/]+$#', $path) && $path !== '/events/'.self::EVENT && $eventPages++ > 2) {
                     continue;
                 }
-                if (!isset($seen[$path])) {
+                if (! isset($seen[$path])) {
                     $queue[] = [$path, $url];
                 }
             }
@@ -122,10 +131,10 @@ class ProfileNavigationCrawlTest extends TestCase
             auth()->logout();
             $this->flushSession();
             foreach ($this->crawl($user) as $url => $problems) {
-                $all[] = "{$name}: {$url}: " . implode('; ', $problems);
+                $all[] = "{$name}: {$url}: ".implode('; ', $problems);
             }
         }
 
-        $this->assertSame([], $all, "Broken navigation:\n" . implode("\n", $all));
+        $this->assertSame([], $all, "Broken navigation:\n".implode("\n", $all));
     }
 }

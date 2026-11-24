@@ -184,7 +184,7 @@ return new class extends Migration
                 $refunds = is_array($refunds) ? (array_is_list($refunds) ? $refunds : [$refunds]) : [];
                 $refunded = 0;
                 foreach ($refunds as $entry) {
-                    if (!is_array($entry)) {
+                    if (! is_array($entry)) {
                         continue;
                     }
                     $amount = isset($entry['amount']) ? $minor($entry['amount'], $currency) : (int) ($entry['amount_minor'] ?? 0);
@@ -249,7 +249,7 @@ return new class extends Migration
     {
         $code = strtoupper(trim((string) $code));
 
-        if (!Currency::isSupported($code)) {
+        if (! Currency::isSupported($code)) {
             throw new RuntimeException(
                 "Cannot backfill financial values with unknown currency '{$code}'. Review and explicitly convert or configure the historical currency before retrying this migration."
             );
@@ -273,8 +273,8 @@ return new class extends Migration
         foreach ($sources as [$table, $column]) {
             foreach (DB::table($table)->select($column)->distinct()->pluck($column) as $code) {
                 $normalized = strtoupper(trim((string) $code));
-                if (!Currency::isSupported($normalized)) {
-                    $problems[] = "{$table}.{$column} contains " . ($normalized === '' ? 'an empty currency' : "unsupported currency '{$normalized}'");
+                if (! Currency::isSupported($normalized)) {
+                    $problems[] = "{$table}.{$column} contains ".($normalized === '' ? 'an empty currency' : "unsupported currency '{$normalized}'");
                 }
             }
         }
@@ -282,7 +282,7 @@ return new class extends Migration
         if ($problems !== []) {
             throw new RuntimeException(
                 'Cannot backfill minor units until historical currencies are reviewed; no schema or data was changed: '
-                . implode('; ', $problems) . '.'
+                .implode('; ', $problems).'.'
             );
         }
     }

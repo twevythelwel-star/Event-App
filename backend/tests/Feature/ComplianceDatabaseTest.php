@@ -32,7 +32,7 @@ class ComplianceDatabaseTest extends TestCase
 
     private function systemAdmin(string $email): User
     {
-        $user = User::create(['name' => 'Compliance ' . $email, 'email' => $email, 'password' => bcrypt('password'), 'status' => 'active', 'is_system_admin' => true]);
+        $user = User::create(['name' => 'Compliance '.$email, 'email' => $email, 'password' => bcrypt('password'), 'status' => 'active', 'is_system_admin' => true]);
         UserRole::create(['user_id' => $user->id, 'role' => 'system_admin', 'is_active' => true, 'assigned_at' => now()]);
 
         return $user;
@@ -117,9 +117,9 @@ class ComplianceDatabaseTest extends TestCase
         $dir = sys_get_temp_dir();
         file_put_contents("{$dir}/counties.txt", "STATE|STATEFP|COUNTYFP|COUNTYNS|COUNTYNAME|CLASSFP|FUNCSTAT\nFL|12|086|00295755|Miami-Dade County|H1|A\nFL|12|011|00295753|Broward County|H1|A\nPR|72|001|01804480|Adjuntas Municipio|H1|A\n");
         file_put_contents("{$dir}/places.txt", "STATE|STATEFP|PLACEFP|PLACENS|PLACENAME|TYPE|CLASSFP|FUNCSTAT|COUNTIES\n"
-            . "FL|12|45000|02404247|Miami city|INCORPORATED PLACE|C1|A|Miami-Dade County\n"
-            . "FL|12|02681|02402713|Aventura city|INCORPORATED PLACE|C1|A|Miami-Dade County~~~Broward County\n"
-            . "FL|12|17935|02402968|Country Club CDP|CENSUS DESIGNATED PLACE|U1|S|Miami-Dade County\n");
+            ."FL|12|45000|02404247|Miami city|INCORPORATED PLACE|C1|A|Miami-Dade County\n"
+            ."FL|12|02681|02402713|Aventura city|INCORPORATED PLACE|C1|A|Miami-Dade County~~~Broward County\n"
+            ."FL|12|17935|02402968|Country Club CDP|CENSUS DESIGNATED PLACE|U1|S|Miami-Dade County\n");
 
         $this->artisan('compliance:import-census', ['--counties' => "{$dir}/counties.txt", '--places' => "{$dir}/places.txt"])->assertSuccessful();
 

@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Support\Currency;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdatePersonalProfileRequest extends FormRequest
 {
@@ -19,7 +21,8 @@ class UpdatePersonalProfileRequest extends FormRequest
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'email' => ['required', 'email', 'max:150', "unique:users,email,{$userId}"],
             'phone' => ['nullable', 'string', 'min:7', 'max:32'],
-            'preferred_display_currency' => ['nullable', 'string', \Illuminate\Validation\Rule::in(\App\Support\Currency::supportedCodes())],
+            'avatar_url' => ['nullable', 'url', 'max:512'],
+            'preferred_display_currency' => ['nullable', 'string', Rule::in(Currency::supportedCodes())],
         ];
     }
 }

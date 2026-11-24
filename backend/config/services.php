@@ -55,4 +55,16 @@ return [
         ],
     ],
 
+    /*
+     * Google Wallet passes. Issuer ID from the Google Pay & Wallet Console; the service account
+     * JSON is provided as a base64-encoded string (GOOGLE_WALLET_SERVICE_ACCOUNT_B64) or a raw
+     * JSON string in GOOGLE_WALLET_SERVICE_ACCOUNT. Without both, Google Wallet buttons are hidden.
+     */
+    'google_wallet' => [
+        'issuer_id' => env('GOOGLE_WALLET_ISSUER_ID'),
+        'service_account' => env('GOOGLE_WALLET_SERVICE_ACCOUNT_B64')
+            ? base64_decode((string) env('GOOGLE_WALLET_SERVICE_ACCOUNT_B64'), true)
+            : env('GOOGLE_WALLET_SERVICE_ACCOUNT'),
+    ],
+
 ];

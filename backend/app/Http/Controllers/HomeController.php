@@ -9,6 +9,7 @@ use App\Services\Discovery\HomeSections;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 /**
@@ -20,6 +21,8 @@ class HomeController extends Controller
     public function index(Request $request): View|JsonResponse|RedirectResponse
     {
         if ($user = $request->user()) {
+            // One experience for every device: signed-in users go straight to their own dashboard.
+            // (Responsive design replaced the old User-Agent mobile detection — see docs/responsive-design.md.)
             $activeRole = $user->current_context_role ?? $user->role;
 
             return redirect()->route(match ($activeRole) {
@@ -39,8 +42,23 @@ class HomeController extends Controller
             ? TargetMarket::where('is_enabled', true)->find((string) $request->query('market'))
             : null;
 
+        // Enabled target markets change rarely; cache them briefly (config/performance.php).
+        $allMarkets = Cache::remember('perf:markets:all',
+            (int) config('performance.cache.markets_ttl', 300),
+            fn () => TargetMarket::where('is_enabled', true)->orderBy('state_code')->orderBy('city')->get());
+
+        // Personalized rail for returning guests: events they recently viewed, most recent first.
+        // The homepage audience is guests (signed-in users are redirected to their dashboard),
+        // so "personalized" means session history rather than an account profile.
+        $recentIds = collect($request->session()->get('recently_viewed', []))->map('strval')->all();
+        $pickedForYou = $recentIds === [] ? collect() : HomeSections::upcoming()
+            ->filter(fn ($event) => in_array((string) $event->id, $recentIds, true))
+            ->sortBy(fn ($event) => array_search((string) $event->id, $recentIds, true))
+            ->take(4)->values();
+
         return view('welcome', HomeSections::build($market) + [
-            'allMarkets' => TargetMarket::where('is_enabled', true)->orderBy('state_code')->orderBy('city')->get(),
+            'allMarkets' => $allMarkets,
+            'pickedForYou' => $pickedForYou,
         ]);
     }
 }

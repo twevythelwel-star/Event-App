@@ -59,8 +59,8 @@
                 :image="$photo"
                 sizes="(min-width: 641px) 260px, 100vw"
                 :style="'object-position:' . e($photo->objectPosition())"
-                onload="this.closest('.eb-food-card-media').classList.remove('eb-skeleton')"
-                onerror="const m = this.closest('.eb-food-card-media'); m.classList.remove('eb-skeleton'); m.classList.add('eb-food-card-placeholder'); this.remove();"
+                data-csp-load="img.unveil"
+                data-csp-error="img.error-placeholder"
             />
             @if($item->category)
                 <span class="eb-card-chip eb-badge eb-badge-info">{{ $item->category }}</span>
@@ -100,7 +100,7 @@
     <div class="eb-food-card-body">
         <div class="eb-food-card-header">
             <div style="min-width: 0; flex: 1;">
-                <h3 class="eb-text-card-title eb-food-card-title" style="margin: 0;">{{ $item->name }}</h3>
+                <h3 class="eb-text-card-title eb-food-card-title eb-m-0">{{ $item->name }}</h3>
                 @if(!$image && $item->category)
                     <span class="eb-food-card-category-inline">{{ $item->category }}{{ $item->cuisine ? ' · ' . $item->cuisine : '' }}</span>
                 @elseif($item->cuisine)
@@ -169,16 +169,16 @@
         @if($ingredientsText !== '' || $allergens->isNotEmpty() || $item->guest_instructions)
             <div class="eb-food-dietary-well">
                 @if($ingredientsText !== '')
-                    <p class="eb-help-text" style="margin: 0;"><strong>Ingredients:</strong> {{ $ingredientsText }}</p>
+                    <p class="eb-help-text eb-m-0"><strong>Ingredients:</strong> {{ $ingredientsText }}</p>
                 @endif
                 @if($allergens->isNotEmpty())
-                    <p class="eb-help-text eb-food-allergen-line" style="margin: 0;">
+                    <p class="eb-help-text eb-food-allergen-line eb-m-0">
                         <x-icon name="alert" size="sm" />
                         <span><strong>Contains:</strong> {{ $allergens->implode(', ') }}</span>
                     </p>
                 @endif
                 @if($item->guest_instructions)
-                    <p class="eb-help-text" style="margin: 0;">{{ $item->guest_instructions }}</p>
+                    <p class="eb-help-text eb-m-0">{{ $item->guest_instructions }}</p>
                 @endif
             </div>
         @endif

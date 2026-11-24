@@ -7,6 +7,7 @@ use App\Models\EventComplianceAcknowledgement;
 use App\Models\PolicyAcceptance;
 use App\Models\User;
 use App\Services\Compliance\EventComplianceService;
+use App\Services\Compliance\EventPublicationGates;
 use App\Services\EventManagementService;
 use Database\Seeders\DemoAccountsSeeder;
 use Database\Seeders\FishFryEventsSeeder;
@@ -79,7 +80,7 @@ class EventComplianceAcknowledgementTest extends TestCase
         foreach (EventComplianceService::declarations() as $group) {
             $page->assertSee($group['title']);
             foreach ($group['items'] as $field => $statement) {
-                $page->assertSee('name="' . $field . '"', false)->assertSee($statement);
+                $page->assertSee('name="'.$field.'"', false)->assertSee($statement);
             }
         }
         // None is ticked in advance: the host confirms each one.
@@ -104,7 +105,7 @@ class EventComplianceAcknowledgementTest extends TestCase
         $response = $this->actingAs($this->host)->post(route('events.store'), $form);
 
         $response->assertSessionHasErrors('compliance');
-        $this->assertStringContainsString("applicable jurisdiction", session('errors')->first('compliance'));
+        $this->assertStringContainsString('applicable jurisdiction', session('errors')->first('compliance'));
         $this->assertNull($this->eventCalled('No Jurisdiction'));
     }
 
@@ -156,7 +157,7 @@ class EventComplianceAcknowledgementTest extends TestCase
         $this->actingAs($this->host)->put(route('events.update', $event->id), $this->editForm($event, $this->eventComplianceFields()))
             ->assertSessionHasNoErrors();
         $this->assertSame('current', app(EventComplianceService::class)->status($event->fresh())['state']);
-        $this->assertFalse(collect(app(\App\Services\Compliance\EventPublicationGates::class)->check($event->fresh(), $this->host))
+        $this->assertFalse(collect(app(EventPublicationGates::class)->check($event->fresh(), $this->host))
             ->contains('code', 'event_ack'));
     }
 
@@ -183,7 +184,7 @@ class EventComplianceAcknowledgementTest extends TestCase
         $old = EventComplianceAcknowledgement::find($original);
         $new = EventComplianceAcknowledgement::find($event->compliance_acknowledgement_id);
         $this->assertNotNull($old->superseded_at_utc);
-        $this->assertSame("Replaced after a change to the alcohol-service arrangements.", $old->superseded_reason);
+        $this->assertSame('Replaced after a change to the alcohol-service arrangements.', $old->superseded_reason);
         $this->assertNull($new->superseded_at_utc);
         $this->assertSame(['event_material_change_reacknowledgement', true], [$new->acknowledgement_context, $new->serves_alcohol]);
         $this->assertSame(2, EventComplianceAcknowledgement::where('event_id', $event->id)->count());

@@ -37,7 +37,7 @@ class AppleWalletController extends Controller
 
         return response($bytes, 200, [
             'Content-Type' => 'application/vnd.apple.pkpass',
-            'Content-Disposition' => 'attachment; filename="eventbite-' . preg_replace('/[^A-Za-z0-9-]/', '', (string) $order->ticket_code) . '.pkpass"',
+            'Content-Disposition' => 'attachment; filename="eventbite-'.preg_replace('/[^A-Za-z0-9-]/', '', (string) $order->ticket_code).'.pkpass"',
             'Last-Modified' => $pass->last_modified_at->toRfc7231String(),
             'Cache-Control' => 'private, no-store',
         ]);

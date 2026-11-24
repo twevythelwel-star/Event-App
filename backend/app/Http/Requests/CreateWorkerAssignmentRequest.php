@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\AccountType;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 
@@ -11,14 +12,14 @@ class CreateWorkerAssignmentRequest extends FormRequest
     {
         $user = Auth::user();
 
-        if (!$user) {
+        if (! $user) {
             return false;
         }
 
         // Only system administrators, delegated administrators, and event hosts can create assignments
-        return $user->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN) ||
-               $user->hasRole(\App\Enums\AccountType::ADMINISTRATOR) ||
-               $user->hasRole(\App\Enums\AccountType::EVENT_HOST);
+        return $user->hasRole(AccountType::SYSTEM_ADMIN) ||
+               $user->hasRole(AccountType::ADMINISTRATOR) ||
+               $user->hasRole(AccountType::EVENT_HOST);
     }
 
     public function rules(): array

@@ -12,6 +12,10 @@
     ])->all();
     $totals = $quote['totals'];
     $selectedMethod = old('method', count($methods) === 1 ? $methods[0]['value'] : null);
+    // Transfer reference fields only apply to manual methods (Zelle, Cash App, bank) — never card or cash.
+    $manualValues = collect($methods)
+        ->filter(fn ($m) => \App\Payments\PaymentMethods::kind($m['value']) === \App\Payments\PaymentMethods::MANUAL)
+        ->pluck('value');
 @endphp
 <div class="eb-checkout">
     @include('checkout._event-header')
@@ -79,7 +83,7 @@
                 help="We text order and payment updates here." :error="$errors->first('customer_phone')" />
 
             <fieldset style="border: 0; padding: 0; margin: var(--space-5) 0 0;" aria-describedby="method-help">
-                <legend class="eb-text-section-title" style="margin-bottom: var(--space-3);">Payment method</legend>
+                <legend class="eb-text-section-title eb-mb-3">Payment method</legend>
                 @if($methods === [])
                     <x-alert type="error">The organizer hasn't set up a way to pay yet, so orders can't be placed. Please check back later.</x-alert>
                 @else
@@ -89,13 +93,24 @@
                                 :icon="$method['icon']" :checked="$selectedMethod === $method['value']" required />
                         @endforeach
                     </div>
+                    {{-- Transfer instructions appear as soon as a method with them is picked, so there are no surprises after ordering. --}}
+                    @foreach($methods as $method)
+                        @if(!empty($method['instructions']))
+                            <div class="eb-mt-3" data-pay-instructions="{{ $method['value'] }}" @if($selectedMethod !== $method['value']) hidden @endif>
+                                <p class="eb-text-label" style="margin: 0 0 4px;">{{ $method['label'] }} — what to do</p>
+                                <div class="eb-checkout-instructions">{!! nl2br(e($method['instructions'])) !!}</div>
+                            </div>
+                        @endif
+                    @endforeach
                     <p id="method-help" class="eb-help-text" style="margin: var(--space-2) 0 0;">Your ticket shows Pending until the organizer confirms your payment.</p>
                     @error('method')<p class="eb-field-error" role="alert">{{ $message }}</p>@enderror
                 @endif
             </fieldset>
 
-            @if(collect($methods)->contains(fn ($m) => $m['value'] !== 'cash'))
-                <details class="eb-checkout-details" @if(old('payment_reference')) open @endif>
+            @if($manualValues->isNotEmpty())
+                <details class="eb-checkout-details" data-pay-reference="{{ $manualValues->implode(',') }}"
+                         @if($selectedMethod === null || ! $manualValues->contains($selectedMethod)) hidden @endif
+                         @if(old('payment_reference')) open @endif>
                     <summary>Already sent a transfer? Add the reference</summary>
                     <div class="eb-stack" style="gap: var(--space-3); margin-top: var(--space-3);">
                         <x-form-field name="payment_reference" label="Transfer reference (optional)" :value="old('payment_reference')"
@@ -109,9 +124,24 @@
             <div class="eb-checkout-bar">
                 <span><span class="eb-text-label" style="display: block;">Total</span><span class="eb-text-price">{{ \App\Support\Money::formatMinor($totals->totalMinor(), $currency) }}</span></span>
                 <button type="submit" class="eb-btn eb-btn-primary" data-prevent-double-submit="true"
+                        data-track="checkout_step" data-step="place"
                         @disabled($methods === [] || $quote['problems'] !== [])>Place order</button>
             </div>
         </form>
     @endunless
 </div>
+
+@once
+<script nonce="{{ $cspNonce ?? '' }}">
+    document.addEventListener('change', function (e) {
+        if (!e.target.matches('input[type="radio"][name="method"]')) { return; }
+        document.querySelectorAll('[data-pay-instructions]').forEach(function (el) {
+            el.hidden = el.dataset.payInstructions !== e.target.value;
+        });
+        document.querySelectorAll('[data-pay-reference]').forEach(function (el) {
+            el.hidden = !el.dataset.payReference.split(',').includes(e.target.value);
+        });
+    });
+</script>
+@endonce
 @endsection

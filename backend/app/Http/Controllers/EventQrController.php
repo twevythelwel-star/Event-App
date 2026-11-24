@@ -24,8 +24,7 @@ class EventQrController extends Controller
     public function __construct(
         protected EventQrService $qr,
         protected EventManagementService $events
-    ) {
-    }
+    ) {}
 
     /**
      * Where a scanned event QR code lands. Only published events resolve; a draft, unpublished or cancelled
@@ -40,7 +39,7 @@ class EventQrController extends Controller
         $qr = EventQrCode::where('public_code', strtoupper($code))->first();
         $event = $qr ? Event::withoutGlobalScopes()->whereNull('deleted_at')->find($qr->event_id) : null;
 
-        abort_if(!$event, 404);
+        abort_if(! $event, 404);
 
         // A draft was never public: keep it indistinguishable from a missing code.
         abort_if($event->status === 'draft', 404);
@@ -72,7 +71,7 @@ class EventQrController extends Controller
     {
         $qr = EventQrCode::where('public_code', strtoupper($code))->first();
         $event = $qr ? Event::withoutGlobalScopes()->whereNull('deleted_at')->find($qr->event_id) : null;
-        abort_if(!$event || $event->status !== 'published' || !$qr->isReady(), 404);
+        abort_if(! $event || $event->status !== 'published' || ! $qr->isReady(), 404);
 
         return response($this->qr->svg($qr), 200, [
             'Content-Type' => 'image/svg+xml',
@@ -133,16 +132,16 @@ class EventQrController extends Controller
     public function redesign(Request $request, string $id): RedirectResponse
     {
         $validated = $request->validate([
-            'preset' => ['required', 'string', 'in:random,' . implode(',', array_keys(QrDesignCatalog::PRESETS))],
+            'preset' => ['required', 'string', 'in:random,'.implode(',', array_keys(QrDesignCatalog::PRESETS))],
         ]);
 
         $event = $this->events->findEvent($request->user(), $id);
         $qr = $this->qr->redesign($event, $validated['preset']);
 
         $message = match (true) {
-            !$qr->isReady() => 'The QR design could not be generated. The previous artwork is unchanged; please try again.',
-            isset($qr->design['fallback_reason']) => 'That style could not guarantee a reliable scan, so a classic design was used instead (' . $qr->design['fallback_reason'] . ').',
-            default => 'New QR design: ' . QrDesignCatalog::label((string) $qr->preset) . '. The code still points to the same event page.',
+            ! $qr->isReady() => 'The QR design could not be generated. The previous artwork is unchanged; please try again.',
+            isset($qr->design['fallback_reason']) => 'That style could not guarantee a reliable scan, so a classic design was used instead ('.$qr->design['fallback_reason'].').',
+            default => 'New QR design: '.QrDesignCatalog::label((string) $qr->preset).'. The code still points to the same event page.',
         };
 
         return back()->with('status', $message);

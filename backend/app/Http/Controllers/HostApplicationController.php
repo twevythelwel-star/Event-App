@@ -7,10 +7,14 @@ namespace App\Http\Controllers;
 use App\Enums\AccountType;
 use App\Exceptions\SecurityException;
 use App\Models\HostApplication;
+use App\Models\HostIdentityVerification;
 use App\Services\HostApplicationService;
+use App\Services\HostIdentityVerificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class HostApplicationController extends Controller
@@ -26,14 +30,15 @@ class HostApplicationController extends Controller
             if ($request->wantsJson()) {
                 return response()->json(['message' => 'You already hold active Event Host privileges.'], 200);
             }
+
             return redirect()->route('host.dashboard')->with('status', 'You already have active Event Host privileges.');
         }
 
         $existingApplication = HostApplication::where('user_id', $user->id)
             ->latest()
             ->first();
-        $identityVerification = \Illuminate\Support\Facades\Schema::hasTable('host_identity_verifications')
-            ? \App\Models\HostIdentityVerification::where('user_id', $user->id)->latest()->first()
+        $identityVerification = Schema::hasTable('host_identity_verifications')
+            ? HostIdentityVerification::where('user_id', $user->id)->latest()->first()
             : null;
 
         if ($request->wantsJson()) {
@@ -48,7 +53,7 @@ class HostApplicationController extends Controller
             'user' => $user,
             'existingApplication' => $existingApplication,
             'identityVerification' => $identityVerification,
-            'supportedDocumentTypes' => \App\Services\HostIdentityVerificationService::supportedDocumentTypes(),
+            'supportedDocumentTypes' => HostIdentityVerificationService::supportedDocumentTypes(),
         ]);
     }
 
@@ -83,7 +88,7 @@ class HostApplicationController extends Controller
         try {
             $application = HostApplicationService::submitApplication($request->user(), $validated);
             if ($request->hasFile('identity_document')) {
-                \App\Services\HostIdentityVerificationService::submitOrReplaceDocument(
+                HostIdentityVerificationService::submitOrReplaceDocument(
                     user: $request->user(),
                     file: $request->file('identity_document'),
                     data: $validated,
@@ -107,11 +112,13 @@ class HostApplicationController extends Controller
             if ($request->wantsJson()) {
                 return response()->json(['error' => $e->getMessage()], 422);
             }
+
             return back()->withInput()->withErrors(['application' => $e->getMessage()]);
         } catch (SecurityException $e) {
             if ($request->wantsJson()) {
                 return response()->json(['error' => $e->getMessage()], 403);
             }
+
             return back()->withInput()->withErrors(['security' => $e->getMessage()]);
         }
     }
@@ -122,15 +129,15 @@ class HostApplicationController extends Controller
     public function indexAdmin(Request $request): View|JsonResponse
     {
         $user = $request->user();
-        if (!$user->hasRole(AccountType::ADMINISTRATOR) && !$user->hasRole(AccountType::SYSTEM_ADMIN)) {
+        if (! $user->hasRole(AccountType::ADMINISTRATOR) && ! $user->hasRole(AccountType::SYSTEM_ADMIN)) {
             abort(403, 'Unauthorized access to administrator desk.');
         }
 
         $pending = HostApplicationService::getPendingApplications();
         // Identity submissions only for administrators specifically granted identity document access.
-        $identityVerifications = \Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\HostIdentityVerification::class)
-            && \Illuminate\Support\Facades\Schema::hasTable('host_identity_verifications')
-            ? \App\Models\HostIdentityVerification::with(['user', 'reviewer'])
+        $identityVerifications = Gate::allows('viewAny', HostIdentityVerification::class)
+            && Schema::hasTable('host_identity_verifications')
+            ? HostIdentityVerification::with(['user', 'reviewer'])
                 ->orderByDesc('updated_at')
                 ->limit(50)
                 ->get()
@@ -177,6 +184,7 @@ class HostApplicationController extends Controller
             if ($request->wantsJson()) {
                 return response()->json(['error' => $e->getMessage()], 400);
             }
+
             return back()->withErrors(['approval' => $e->getMessage()]);
         }
     }
@@ -212,6 +220,7 @@ class HostApplicationController extends Controller
             if ($request->wantsJson()) {
                 return response()->json(['error' => $e->getMessage()], 400);
             }
+
             return back()->withErrors(['rejection' => $e->getMessage()]);
         }
     }

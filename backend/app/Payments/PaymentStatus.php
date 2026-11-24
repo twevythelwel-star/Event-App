@@ -25,16 +25,27 @@ namespace App\Payments;
 final class PaymentStatus
 {
     public const AWAITING_PAYMENT = 'awaiting_payment';
+
     public const PAYMENT_SUBMITTED = 'payment_submitted';
+
     public const UNDER_VERIFICATION = 'under_verification';
+
     public const PROCESSING = 'processing';
+
     public const PARTIALLY_PAID = 'partially_paid';
+
     public const PAID = 'paid';
+
     public const FAILED = 'failed';
+
     public const REJECTED = 'rejected';
+
     public const PARTIALLY_REFUNDED = 'partially_refunded';
+
     public const REFUNDED = 'refunded';
+
     public const CANCELLED = 'cancelled';
+
     public const EXPIRED = 'expired';
 
     /** Fully paid, possibly with part of it since refunded: the ticket can be admitted and food handed over. */

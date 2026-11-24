@@ -29,7 +29,7 @@ final class EventSchedule
     /**
      * The validated schedule fields with starts_at / ends_at (UTC) and the sale instants in UTC.
      *
-     * @param array<string, mixed> $data Event fields; the schedule keys may be absent or empty.
+     * @param  array<string, mixed>  $data  Event fields; the schedule keys may be absent or empty.
      * @return array<string, mixed> Only the schedule keys, normalised.
      */
     public static function resolve(array $data, string $timezone): array
@@ -45,7 +45,7 @@ final class EventSchedule
         $foodStart = self::time($data, 'food_service_start_time', $errors);
         $foodEnd = self::time($data, 'food_service_end_time', $errors);
         foreach (['start_time' => $start, 'end_time' => $end, 'doors_open_time' => $doors, 'setup_time' => $setup,
-                     'food_service_start_time' => $foodStart, 'food_service_end_time' => $foodEnd] as $key => $value) {
+            'food_service_start_time' => $foodStart, 'food_service_end_time' => $foodEnd] as $key => $value) {
             if (array_key_exists($key, $data)) {
                 $out[$key] = $value;
             }
@@ -68,12 +68,12 @@ final class EventSchedule
                 if ($endsAt->lessThanOrEqualTo($startsAt)) {
                     if ($endDate === null) {
                         $endsAt = $endsAt->addDay(); // Past midnight: ends the next morning.
-                    } elseif (!isset($errors['end_date_iso'])) {
+                    } elseif (! isset($errors['end_date_iso'])) {
                         $errors['end_time'] = 'The event must end after it starts. For an event that runs past midnight, leave the end date empty or set it to the next day.';
                     }
                 }
                 if ($endsAt->diffInDays($startsAt, true) > self::MAX_DAYS) {
-                    $errors['end_date_iso'] = 'An event can run for at most ' . self::MAX_DAYS . ' days. Create separate events for longer runs.';
+                    $errors['end_date_iso'] = 'An event can run for at most '.self::MAX_DAYS.' days. Create separate events for longer runs.';
                 }
             }
 
@@ -90,7 +90,7 @@ final class EventSchedule
                 $setupAt = self::at($date, $setup, $timezone);
                 $firstGuest = $doorsAt && $doorsAt->lessThan($startsAt) ? $doorsAt : $startsAt;
                 if ($setupAt->greaterThanOrEqualTo($firstGuest)) {
-                    $errors['setup_time'] = 'Setup must begin before doors open' . ($doorsAt ? '' : ' and the event starts') . '.';
+                    $errors['setup_time'] = 'Setup must begin before doors open'.($doorsAt ? '' : ' and the event starts').'.';
                 }
             }
 
@@ -108,7 +108,7 @@ final class EventSchedule
                         $foodEndAt = $foodEndAt->addDay();
                     }
                     if ($foodStartAt->lessThan($earliest)) {
-                        $errors['food_service_start_time'] = 'Food service cannot start before ' . ($doorsAt ? 'doors open' : 'the event starts') . '.';
+                        $errors['food_service_start_time'] = 'Food service cannot start before '.($doorsAt ? 'doors open' : 'the event starts').'.';
                     } elseif ($endsAt && $foodEndAt->greaterThan($endsAt)) {
                         $errors['food_service_end_time'] = 'Food service must finish by the end of the event.';
                     }
@@ -135,7 +135,7 @@ final class EventSchedule
         if ($salesStart && $salesEnd && $salesEnd->lessThanOrEqualTo($salesStart)) {
             $errors['ticket_sales_end_at'] = 'Ticket sales must end after they start.';
         } elseif ($salesEnd && $closesBy && $salesEnd->greaterThan($closesBy)) {
-            $errors['ticket_sales_end_at'] = 'Ticket sales must end by the time the event ' . ($endsAt ? 'ends' : 'starts') . '.';
+            $errors['ticket_sales_end_at'] = 'Ticket sales must end by the time the event '.($endsAt ? 'ends' : 'starts').'.';
         }
         if ($salesStart && $closesBy && $salesStart->greaterThanOrEqualTo($closesBy)) {
             $errors['ticket_sales_start_at'] = 'Ticket sales must open before the event.';
@@ -172,7 +172,7 @@ final class EventSchedule
     /**
      * Pickup windows for food, checked against each other and the food service hours.
      *
-     * @param list<array{start?: ?string, end?: ?string, max_orders?: mixed}> $windows
+     * @param  list<array{start?: ?string, end?: ?string, max_orders?: mixed}>  $windows
      * @return list<array{start: string, end: string, max_orders: ?int}>
      */
     public static function pickupWindows(array $windows, ?string $serviceStart, ?string $serviceEnd): array
@@ -184,10 +184,10 @@ final class EventSchedule
             if ($startTime === '' && $endTime === '') {
                 continue;
             }
-            if (!preg_match(self::TIME, $startTime) || !preg_match(self::TIME, $endTime)) {
+            if (! preg_match(self::TIME, $startTime) || ! preg_match(self::TIME, $endTime)) {
                 throw ValidationException::withMessages(["food_pickup_windows.{$i}.start" => 'Give each pickup window a start and end time.']);
             }
-            if (!self::withinService($startTime, $endTime, $serviceStart, $serviceEnd)) {
+            if (! self::withinService($startTime, $endTime, $serviceStart, $serviceEnd)) {
                 throw ValidationException::withMessages(["food_pickup_windows.{$i}.start" => "Pickup window {$startTime}–{$endTime} must fall within the food service hours ({$serviceStart}–{$serviceEnd})."]);
             }
             $max = ($window['max_orders'] ?? '') === '' || ($window['max_orders'] ?? null) === null ? null : (int) $window['max_orders'];
@@ -206,7 +206,7 @@ final class EventSchedule
     /** "HH:MM-HH:MM", the key an order stores for its pickup window. */
     public static function windowKey(array $window): string
     {
-        return $window['start'] . '-' . $window['end'];
+        return $window['start'].'-'.$window['end'];
     }
 
     private static function withinService(string $start, string $end, ?string $serviceStart, ?string $serviceEnd): bool
@@ -242,7 +242,7 @@ final class EventSchedule
             return null;
         }
         $value = substr($value, 0, 5);
-        if (!preg_match(self::TIME, $value)) {
+        if (! preg_match(self::TIME, $value)) {
             $errors[$key] = 'Use a 24-hour time such as 18:30.';
 
             return null;

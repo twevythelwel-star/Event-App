@@ -2,8 +2,10 @@
 
 namespace App\Http\Resources;
 
+use App\Services\MediaStorageService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Str;
 
 /**
  * Serializes a menu item in the camelCase shape of the SPA's MenuItem type.
@@ -23,7 +25,7 @@ class MenuItemResource extends JsonResource
             'description' => $this->description ?? '',
             'dietaryTags' => $this->dietary_tags,
             'dietaryClassification' => $this->dietary_tags
-                ? \Illuminate\Support\Str::camel((string) $this->dietary_tags[0])
+                ? Str::camel((string) $this->dietary_tags[0])
                 : 'none',
             'allergens' => $this->allergens,
             'spiceLevel' => $this->spice_level,
@@ -34,7 +36,7 @@ class MenuItemResource extends JsonResource
             'priceMinor' => $this->price_minor !== null ? (int) $this->price_minor : null,
             'currency' => $this->currency,
             'imageUrl' => $this->display_image_url ?? '',
-            'imageIsUploaded' => \App\Services\MediaStorageService::isStoredPath($this->image_path),
+            'imageIsUploaded' => MediaStorageService::isStoredPath($this->image_path),
             'customOptionGroups' => $this->custom_option_groups,
             'customAmountConfig' => $this->custom_amount_config,
             'allowSpecialInstructions' => $this->allow_special_instructions,

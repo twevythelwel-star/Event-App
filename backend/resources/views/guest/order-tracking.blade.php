@@ -1,0 +1,88 @@
+@extends('layouts.app')
+
+@section('title', 'Order ' . $order->order_number)
+@section('page-title', 'Your order')
+
+@section('content')
+@php
+    $currency = $order->currency;
+    $status = $order->status;
+    $void = in_array($status, ['refunded', 'cancelled', 'rejected', 'expired'], true);
+    $settled = in_array($status, ['paid', 'partially_refunded'], true);
+    $awaitingDetails = !$void && !$settled && $order->method !== 'cash';
+    $checkedIn = !empty($order->checked_in_at);
+    $items = $order->items;
+@endphp
+<div class="eb-checkout">
+    <x-alert :type="$void ? 'error' : ($settled ? 'success' : 'info')" :title="\App\Support\PaymentStatusPresenter::label($status)">
+        {{ $void ? 'This order is closed and its ticket is no longer valid.' : ($settled ? 'Payment confirmed — your ticket is ready below.' : 'Your order is placed. It shows as pending until the organizer confirms your payment.') }}
+    </x-alert>
+
+    @if(session('success'))<x-alert type="success">{{ session('success') }}</x-alert>@endif
+    @if(session('error'))<x-alert type="error">{{ session('error') }}</x-alert>@endif
+    @if($errors->any())<x-alert type="error">{{ $errors->first() }}</x-alert>@endif
+
+    <section class="eb-card eb-checkout-body" aria-labelledby="track-heading">
+        <h2 id="track-heading" class="eb-text-section-title" style="margin: 0 0 var(--space-1);">
+            {{ $event?->title ?? 'Your order' }}
+        </h2>
+        <p class="eb-help-text" style="margin: 0 0 var(--space-4);">
+            Order <strong>{{ $order->order_number }}</strong> · Ticket code <strong>{{ $order->ticket_code }}</strong>
+            @if($order->created_at) · Placed {{ $order->created_at->copy()->setTimezone($event?->timezone ?: config('app.timezone'))->format('M j, Y g:i A') }} @endif
+        </p>
+
+        <ul class="eb-stack" style="gap: var(--space-2); margin: 0 0 var(--space-4); padding: 0; list-style: none;">
+            @foreach($items as $item)
+                <li class="eb-cluster" style="justify-content: space-between; gap: var(--space-3);">
+                    <span>{{ $item->quantity }} × {{ $item->name }}</span>
+                    <span class="eb-text-price" style="font-size: 0.95rem;">{{ \App\Support\Money::formatMinor((int) $item->unit_price_minor * (int) $item->quantity, $item->currency ?: $currency) }}</span>
+                </li>
+            @endforeach
+        </ul>
+
+        <div class="eb-cluster" style="justify-content: space-between;">
+            <strong>Total</strong>
+            <span class="eb-text-price">{{ \App\Support\Money::formatMinor((int) $order->total_minor, $currency) }}</span>
+        </div>
+        @if((int) $order->amount_paid_minor > 0)
+            <div class="eb-cluster" style="justify-content: space-between;">
+                <span class="eb-help-text">Paid so far</span>
+                <span>{{ \App\Support\Money::formatMinor((int) $order->amount_paid_minor, $currency) }}</span>
+            </div>
+        @endif
+
+        @if($awaitingDetails && $instructions)
+            <x-alert type="info" title="How to pay">{!! nl2br(e($instructions)) !!}</x-alert>
+        @endif
+
+        @if($awaitingDetails)
+            <form method="POST" action="{{ route('guest.orders.payment-reference', ['order' => $order->id, 'token' => request()->route('token')]) }}" class="eb-stack" style="gap: var(--space-3); margin-top: var(--space-4);">
+                @csrf
+                <x-form-field name="payment_reference" label="Transfer reference" :value="old('payment_reference', $order->payment_reference)"
+                    placeholder="e.g. NCB-109284" :required="true" :error="$errors->first('payment_reference')" />
+                <x-form-field name="sender_name" label="Name on the paying account (optional)" :value="old('sender_name', $order->sender_name)"
+                    :error="$errors->first('sender_name')" />
+                <div><button type="submit" class="eb-btn eb-btn-secondary">I've sent the payment</button></div>
+            </form>
+        @endif
+
+        <div class="eb-cluster" style="gap: var(--space-3); margin-top: var(--space-5); flex-wrap: wrap;">
+            <a href="{{ route('guest.orders.ticket', ['order' => $order->id, 'token' => request()->route('token')]) }}" class="eb-btn eb-btn-primary">
+                {{ $settled && !$checkedIn ? 'View your ticket' : 'Order & ticket details' }}
+            </a>
+            @if($canCancel)
+                <form method="POST" action="{{ route('guest.orders.cancel', ['order' => $order->id, 'token' => request()->route('token')]) }}"
+                      data-confirm="Cancel this order? Reserved tickets and food go back on sale." data-confirm-destructive>
+                    @csrf
+                    <button type="submit" class="eb-btn eb-btn-ghost">Cancel order</button>
+                </form>
+            @endif
+        </div>
+
+        <p class="eb-help-text eb-mt-4">
+            Bookmark this page or keep the email — this private link is the only way to see your order as a guest.
+            <a href="{{ route('register') }}">Create a free account</a> with the same email to keep your orders in one place.
+        </p>
+    </section>
+</div>
+@endsection

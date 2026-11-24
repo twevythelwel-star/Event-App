@@ -35,6 +35,7 @@ class CashOrderHoldTest extends TestCase
         $item = MenuItem::withoutGlobalScopes()->where('event_id', self::EVENT)->where('is_active', true)->firstOrFail();
         $result = app(OrderPlacementService::class)->placeOrder($event, [
             'customer_name' => 'Buyer One', 'customer_phone' => '+1 305 555 0123', 'method' => $method,
+            'payment_reference' => $method === 'cash' ? null : 'TXN-12345', 'sender_name' => $method === 'cash' ? null : 'Buyer One',
             'items' => [['menu_item_id' => $item->id, 'quantity' => 1]],
         ], User::where('email', 'attendee@islandevents.example')->firstOrFail());
         $this->assertTrue($result['success'], $result['error'] ?? 'order placed');

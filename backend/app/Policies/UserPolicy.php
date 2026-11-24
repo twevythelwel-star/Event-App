@@ -21,6 +21,7 @@ class UserPolicy
         if ($user->hasRole(AccountType::SYSTEM_ADMIN)) {
             return true;
         }
+
         return null;
     }
 
@@ -52,6 +53,7 @@ class UserPolicy
             if ($target->hasRole(AccountType::SYSTEM_ADMIN)) {
                 return false; // Delegated admins cannot inspect root system admins
             }
+
             return true;
         }
 

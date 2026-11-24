@@ -21,7 +21,7 @@ class StorePublicationOverrideRequest extends FormRequest
         return [
             'gate_code' => ['required', 'string', 'max:200'],
             'reason' => ['required', 'string', 'min:20', 'max:2000'],
-            'review_by' => ['required', 'date', 'after:today', 'before_or_equal:' . now()->addDays(CompliancePublicationOverrideController::MAX_DAYS)->toDateString()],
+            'review_by' => ['required', 'date', 'after:today', 'before_or_equal:'.now()->addDays(CompliancePublicationOverrideController::MAX_DAYS)->toDateString()],
             'confirm' => ['accepted'],
         ];
     }
@@ -30,7 +30,7 @@ class StorePublicationOverrideRequest extends FormRequest
     {
         return [
             'reason.min' => 'Document the reason in at least 20 characters: what was checked and why the event may proceed.',
-            'review_by.before_or_equal' => 'An override lasts at most ' . CompliancePublicationOverrideController::MAX_DAYS . ' days; set an earlier review date.',
+            'review_by.before_or_equal' => 'An override lasts at most '.CompliancePublicationOverrideController::MAX_DAYS.' days; set an earlier review date.',
             'confirm.accepted' => 'Confirm that you have authority to override this requirement.',
         ];
     }

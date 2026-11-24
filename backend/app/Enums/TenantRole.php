@@ -10,7 +10,7 @@ enum TenantRole: string
     case EVENT_OWNER = 'event_owner';
     case PAYMENT_VERIFIER = 'payment_verifier';
     case FOOD_COLLECTOR = 'food_collector';
-    
+
     // Explicit event-worker roles
     case PAYMENT_CLERK = 'payment_clerk';
     case TICKET_CHECKER = 'ticket_checker';

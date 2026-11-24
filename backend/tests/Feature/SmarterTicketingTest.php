@@ -7,14 +7,15 @@ use App\Models\DiscountCode;
 use App\Models\Event;
 use App\Models\HostPaymentPolicy;
 use App\Models\MenuItem;
-use App\Models\NotificationLog;
 use App\Models\Order;
 use App\Models\Organizer;
 use App\Models\TicketHold;
 use App\Models\User;
 use App\Models\UserRole;
 use App\Models\WaitlistEntry;
+use App\Services\Checkout\TicketingStudioService;
 use App\Services\Checkout\TicketPricing;
+use App\Services\Checkout\TicketTierCatalog;
 use App\Services\Checkout\WaitlistService;
 use App\Services\OrderPlacementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,8 +30,11 @@ class SmarterTicketingTest extends TestCase
     use RefreshDatabase;
 
     private Event $event;
+
     private User $host;
+
     private User $buyer;
+
     private User $other;
 
     protected function setUp(): void
@@ -82,7 +86,7 @@ class SmarterTicketingTest extends TestCase
         $this->assertSame(5000, (int) $second['order']->total_minor);
         $this->assertSame([[1, 1000], [2, 2000]], $second['order']->items->map(fn ($i) => [(int) $i['quantity'], (int) $i['unit_price_minor']])->values()->all());
         // Sold 4: the listing now shows the $20 step with one left at it.
-        $tier = collect(\App\Services\Checkout\TicketTierCatalog::sellable($this->event->fresh()))->firstWhere('id', 'ga');
+        $tier = collect(TicketTierCatalog::sellable($this->event->fresh()))->firstWhere('id', 'ga');
         $this->assertSame(2000, $tier['price_minor']);
         $this->assertSame(1, $tier['price_step']['left_at_price']);
         // An expired order gives its tickets (and their place in the price steps) back.
@@ -172,7 +176,7 @@ class SmarterTicketingTest extends TestCase
         $this->assertSame($rae->id, $order->affiliate_id);
         $order->forceFill(['status' => 'paid', 'amount_paid_minor' => $order->total_minor])->save();
 
-        $report = app(\App\Services\Checkout\TicketingStudioService::class)->affiliateReport($this->event)->first();
+        $report = app(TicketingStudioService::class)->affiliateReport($this->event)->first();
         $this->assertSame([1, 2, 2000, 200], [$report['orders'], $report['tickets'], $report['revenue_minor'], $report['commission_minor']]);
         $this->actingAs($this->host)->get(route('events.ticketing', ['id' => $this->event->id, 'tab' => 'promoters']))->assertOk()->assertSee('DJ Rae')->assertSee('ref=RAE', false);
     }

@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Event;
-use App\Models\OrganizerUser;
 use App\Models\User;
+use App\Models\UserRole;
 use Database\Seeders\DemoAccountsSeeder;
 use Database\Seeders\FishFryEventsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -139,7 +139,7 @@ class EventPreviewTest extends TestCase
             'status' => 'active',
             'is_system_admin' => true,
         ]);
-        \App\Models\UserRole::create(['user_id' => $admin->id, 'role' => 'system_admin', 'is_active' => true, 'assigned_at' => now()]);
+        UserRole::create(['user_id' => $admin->id, 'role' => 'system_admin', 'is_active' => true, 'assigned_at' => now()]);
         $admin = $admin->fresh();
 
         $this->actingAs($admin)

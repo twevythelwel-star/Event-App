@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Logging;
 
+use Monolog\LogRecord;
+
 /**
  * Log tap that strips credentials and identity-document data from every record's context and extra.
  *
@@ -25,12 +27,12 @@ class RedactSensitiveLogData
 
     public function __invoke($logger): void
     {
-        if (!method_exists($logger, 'getLogger')) {
+        if (! method_exists($logger, 'getLogger')) {
             return;
         }
         // Monolog 3 passes an immutable LogRecord (Monolog 2 passed an array); both are handled.
-        $logger->getLogger()->pushProcessor(function (\Monolog\LogRecord|array $record): \Monolog\LogRecord|array {
-            if ($record instanceof \Monolog\LogRecord) {
+        $logger->getLogger()->pushProcessor(function (LogRecord|array $record): LogRecord|array {
+            if ($record instanceof LogRecord) {
                 return $record->with(context: self::redact($record->context), extra: self::redact($record->extra));
             }
             $record['context'] = self::redact($record['context'] ?? []);

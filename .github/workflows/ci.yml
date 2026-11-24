@@ -34,10 +34,22 @@ jobs:
 
       - run: composer install --no-interaction --no-progress --prefer-dist
 
+      - name: Dependency security audit
+        run: composer audit --no-interaction
+
+      - name: Lockfile integrity
+        run: composer validate --strict --no-check-publish
+
+      - name: Code style (Laravel Pint)
+        run: vendor/bin/pint --test
+
       - name: Prepare environment
         run: |
           cp .env.example .env
           php artisan key:generate --ansi
+
+      - name: Blade templates compile
+        run: php artisan view:cache
 
       # Feature tests run against in-memory SQLite (see phpunit.xml)
       - run: php artisan test
@@ -49,6 +61,26 @@ jobs:
         run: |
           touch database/database.sqlite
           php artisan migrate:fresh --seed --force
+
+  frontend-build:
+    # Verifies the Vite bundle still builds; views consume prebuilt public/css
+    # bundles, so this guards the JS/assets pipeline only.
+    name: Frontend build (Vite)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - run: npm ci
+      - run: npm run build
 
   backend-mysql:
     # Production runs on MySQL 8 (see docs/production_deployment_and_operations.md). The main backend job uses
@@ -107,3 +139,20 @@ jobs:
 
       - name: PHPUnit on MySQL
         run: php artisan test
+
+  ci-gate:
+    # Single required status check for branch protection: fails if ANY job fails.
+    # Point "required status checks" at this job — nothing merges or deploys
+    # downstream until the whole pipeline is green.
+    name: CI gate (all checks)
+    needs: [backend, backend-mysql, frontend-build]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every job to have succeeded
+        run: |
+          result="${{ needs.backend.result }} ${{ needs.backend-mysql.result }} ${{ needs.frontend-build.result }}"
+          echo "Job results: $result"
+          for r in $result; do
+            [ "$r" = "success" ] || exit 1
+          done

@@ -14,6 +14,7 @@ class ComplianceReasonRequest extends FormRequest
 {
     /** The field holding the reason, and its minimum length. */
     protected string $field = 'reason';
+
     protected int $min = 10;
 
     public function authorize(): bool
@@ -23,11 +24,11 @@ class ComplianceReasonRequest extends FormRequest
 
     public function rules(): array
     {
-        return [$this->field => ['required', 'string', 'min:' . $this->min, 'max:2000']];
+        return [$this->field => ['required', 'string', 'min:'.$this->min, 'max:2000']];
     }
 
     public function messages(): array
     {
-        return [$this->field . '.min' => "Explain the reason in at least {$this->min} characters. It is kept in the audit log."];
+        return [$this->field.'.min' => "Explain the reason in at least {$this->min} characters. It is kept in the audit log."];
     }
 }

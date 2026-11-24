@@ -23,10 +23,17 @@ class VendorApplication extends Model
 
     public const FEE_STATUSES = ['not_due' => 'No fee', 'unpaid' => 'Fee due', 'paid' => 'Fee paid', 'waived' => 'Fee waived'];
 
-    protected $fillable = ['event_id', 'user_id', 'offer_id', 'category', 'business_name', 'contact_name', 'email', 'phone', 'description',
-        'website', 'needs', 'show_publicly', 'status', 'decision_note', 'decided_by', 'decided_at', 'booth_label', 'venue_area_id', 'fee_minor', 'fee_status'];
+    public const CONTRACT_STATUSES = ['not_required' => 'No contract needed', 'sent' => 'Contract sent', 'signed' => 'Contract signed', 'expired' => 'Contract expired'];
 
-    protected $casts = ['show_publicly' => 'boolean', 'decided_at' => 'datetime', 'fee_minor' => 'integer'];
+    public const PAYOUT_STATUSES = ['not_due' => 'No payout due', 'settled' => 'Payout settled'];
+
+    protected $fillable = ['event_id', 'user_id', 'offer_id', 'category', 'business_name', 'contact_name', 'email', 'phone', 'description',
+        'website', 'needs', 'show_publicly', 'status', 'decision_note', 'decided_by', 'decided_at', 'booth_label', 'venue_area_id', 'fee_minor', 'fee_status',
+        'contract_status', 'contract_reference', 'insurance_expires_at',
+        'payout_status', 'payout_amount_minor', 'payout_reference', 'payout_settled_at', 'documents'];
+
+    protected $casts = ['show_publicly' => 'boolean', 'decided_at' => 'datetime', 'fee_minor' => 'integer',
+        'insurance_expires_at' => 'date', 'payout_settled_at' => 'datetime', 'payout_amount_minor' => 'integer', 'documents' => 'array'];
 
     public function event(): BelongsTo
     {

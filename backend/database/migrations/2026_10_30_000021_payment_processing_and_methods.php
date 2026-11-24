@@ -19,7 +19,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('payments')) {
+        if (! Schema::hasTable('payments')) {
             Schema::create('payments', function (Blueprint $table) {
                 $table->uuid('id')->primary();
                 $table->foreignUuid('order_id')->constrained('orders')->cascadeOnDelete();
@@ -44,7 +44,7 @@ return new class extends Migration
             });
         }
 
-        if (!Schema::hasTable('payment_webhook_events')) {
+        if (! Schema::hasTable('payment_webhook_events')) {
             Schema::create('payment_webhook_events', function (Blueprint $table) {
                 $table->uuid('id')->primary();
                 $table->string('provider', 24);
@@ -62,36 +62,36 @@ return new class extends Migration
 
         Schema::table('host_payment_policies', function (Blueprint $table) {
             foreach (['enable_card' => true, 'enable_cash_app_pay' => false, 'enable_paypal' => false,
-                         'enable_zelle' => true, 'enable_cashapp' => true, 'enable_bank' => true] as $column => $default) {
-                if (!Schema::hasColumn('host_payment_policies', $column)) {
+                'enable_zelle' => true, 'enable_cashapp' => true, 'enable_bank' => true] as $column => $default) {
+                if (! Schema::hasColumn('host_payment_policies', $column)) {
                     $table->boolean($column)->default($default);
                 }
             }
-            if (!Schema::hasColumn('host_payment_policies', 'cash_overpayment_rule')) {
+            if (! Schema::hasColumn('host_payment_policies', 'cash_overpayment_rule')) {
                 $table->string('cash_overpayment_rule', 24)->default('refuse'); // refuse, give_change
             }
-            if (!Schema::hasColumn('host_payment_policies', 'cash_underpayment_rule')) {
+            if (! Schema::hasColumn('host_payment_policies', 'cash_underpayment_rule')) {
                 $table->string('cash_underpayment_rule', 24)->default('allow_partial'); // allow_partial, refuse
             }
         });
 
         Schema::table('cash_payments', function (Blueprint $table) {
-            if (!Schema::hasColumn('cash_payments', 'received_by_user_id')) {
+            if (! Schema::hasColumn('cash_payments', 'received_by_user_id')) {
                 $table->foreignId('received_by_user_id')->nullable()->constrained('users')->nullOnDelete();
             }
-            if (!Schema::hasColumn('cash_payments', 'amount_due_minor')) {
+            if (! Schema::hasColumn('cash_payments', 'amount_due_minor')) {
                 $table->bigInteger('amount_due_minor')->nullable();
             }
-            if (!Schema::hasColumn('cash_payments', 'amount_tendered_minor')) {
+            if (! Schema::hasColumn('cash_payments', 'amount_tendered_minor')) {
                 $table->bigInteger('amount_tendered_minor')->nullable();
             }
-            if (!Schema::hasColumn('cash_payments', 'change_given_minor')) {
+            if (! Schema::hasColumn('cash_payments', 'change_given_minor')) {
                 $table->bigInteger('change_given_minor')->nullable();
             }
         });
 
         Schema::table('system_platform_settings', function (Blueprint $table) {
-            if (!Schema::hasColumn('system_platform_settings', 'payment_processors')) {
+            if (! Schema::hasColumn('system_platform_settings', 'payment_processors')) {
                 $table->json('payment_processors')->nullable();
             }
         });

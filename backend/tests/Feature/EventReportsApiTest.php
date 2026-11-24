@@ -31,7 +31,7 @@ class EventReportsApiTest extends TestCase
     {
         $host = $this->user('host');
         foreach (['financial', 'check-in', 'fulfillment'] as $report) {
-            $this->actingAs($host)->getJson("/api/v1/host/events/" . self::EVENT . "/reports/{$report}")
+            $this->actingAs($host)->getJson('/api/v1/host/events/'.self::EVENT."/reports/{$report}")
                 ->assertOk()->assertJsonPath('event_id', self::EVENT);
         }
     }
@@ -39,9 +39,9 @@ class EventReportsApiTest extends TestCase
     public function test_nobody_else_sees_them(): void
     {
         foreach (['attendee', 'admin', 'staff'] as $who) {
-            $this->actingAs($this->user($who))->getJson("/api/v1/host/events/" . self::EVENT . "/reports/financial")->assertNotFound();
+            $this->actingAs($this->user($who))->getJson('/api/v1/host/events/'.self::EVENT.'/reports/financial')->assertNotFound();
         }
         app('auth')->forgetGuards();
-        $this->getJson("/api/v1/host/events/" . self::EVENT . "/reports/financial")->assertUnauthorized();
+        $this->getJson('/api/v1/host/events/'.self::EVENT.'/reports/financial')->assertUnauthorized();
     }
 }

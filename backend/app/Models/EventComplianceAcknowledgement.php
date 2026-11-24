@@ -81,4 +81,3 @@ class EventComplianceAcknowledgement extends Model
         return implode(', ', $parts) ?: 'Unspecified jurisdiction';
     }
 }
-

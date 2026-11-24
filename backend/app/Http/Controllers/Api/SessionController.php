@@ -9,10 +9,14 @@ use App\Models\Order;
 use App\Models\OrganizerUser;
 use App\Models\User;
 use App\Services\AuthenticationService;
+use App\Services\ReferralService;
+use App\Services\TwoFactorService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 
 /**
@@ -34,8 +38,16 @@ class SessionController extends Controller
 
         $result = AuthenticationService::login($credentials['email'], $credentials['password']);
 
-        if (!$result['success']) {
+        if (! $result['success']) {
             return response()->json(['error' => $result['error']], 422);
+        }
+
+        // The session API has no TOTP challenge step; enrolled accounts must use the web login.
+        if (app(TwoFactorService::class)->isEnrolled($result['user'])) {
+            return response()->json([
+                'error' => 'Two-factor verification is required. Sign in through the web login page.',
+                'two_factor_required' => true,
+            ], 403);
         }
 
         Auth::login($result['user']);
@@ -57,6 +69,7 @@ class SessionController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'password_confirmation' => ['required', 'string'],
             'agree_terms' => ['sometimes', 'accepted'],
+            'referral_code' => ['nullable', 'string', 'max:24'],
             'accept_platform_terms' => $policyRule,
             'accept_food_safety_disclaimer' => $policyRule,
             'accept_alcohol_policy' => $policyRule,
@@ -66,9 +79,9 @@ class SessionController extends Controller
 
         if (
             empty($data['agree_terms'])
-            && !empty($data['accept_platform_terms'])
-            && !empty($data['accept_food_safety_disclaimer'])
-            && !empty($data['accept_alcohol_policy'])
+            && ! empty($data['accept_platform_terms'])
+            && ! empty($data['accept_food_safety_disclaimer'])
+            && ! empty($data['accept_alcohol_policy'])
         ) {
             $data['agree_terms'] = true;
         }
@@ -80,6 +93,17 @@ class SessionController extends Controller
         }
 
         $user = $result['user'] ?? User::where('email', strtolower(trim($data['email'])))->firstOrFail();
+
+        // Attach a referral code when one was supplied; invalid/self codes are ignored.
+        if (! empty($data['referral_code'])) {
+            try {
+                app(ReferralService::class)->attachToNewUser($user, $data['referral_code']);
+            } catch (\Throwable $e) {
+                Log::warning('referrals.attach_failed', [
+                    'user_id' => $user->id, 'error' => $e->getMessage(),
+                ]);
+            }
+        }
 
         Auth::login($user);
         $request->session()->regenerate();
@@ -99,7 +123,7 @@ class SessionController extends Controller
     public function updateProfile(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (!$user) {
+        if (! $user) {
             return response()->json(['error' => 'Unauthenticated.'], 401);
         }
 
@@ -116,7 +140,12 @@ class SessionController extends Controller
             $user->name = trim($validated['name']);
         }
         if (isset($validated['email'])) {
-            $user->email = strtolower(trim($validated['email']));
+            $newEmail = strtolower(trim($validated['email']));
+            if ($newEmail !== $user->email) {
+                // New addresses must be re-verified (see AccountSettingsController::updateProfile).
+                $user->email = $newEmail;
+                $user->email_verified_at = null;
+            }
         }
         if (array_key_exists('phone', $validated)) {
             $user->phone = $validated['phone'];
@@ -135,14 +164,14 @@ class SessionController extends Controller
 
         return response()->json([
             'user' => $this->serializeUser($user),
-            'message' => 'Profile updated successfully.'
+            'message' => 'Profile updated successfully.',
         ]);
     }
 
     public function updatePassword(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (!$user) {
+        if (! $user) {
             return response()->json(['error' => 'Unauthenticated.'], 401);
         }
 
@@ -151,25 +180,36 @@ class SessionController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
-        if (!Hash::check($validated['current_password'], $user->password)) {
+        if (! Hash::check($validated['current_password'], $user->password)) {
             return response()->json([
-                'error' => 'Current password does not match records.'
+                'error' => 'Current password does not match records.',
             ], 422);
         }
 
         $user->password = Hash::make($validated['password']);
         $user->save();
 
+        // A password change must invalidate every other session — otherwise a stolen
+        // session survives the rotation (the Blade settings path does the same).
+        try {
+            DB::table('sessions')
+                ->where('user_id', $user->id)
+                ->where('id', '!=', $request->session()->getId())
+                ->delete();
+        } catch (\Throwable) {
+            // non-database session drivers have no rows to revoke
+        }
+
         return response()->json([
             'success' => true,
-            'message' => 'Password updated successfully.'
+            'message' => 'Password updated successfully.',
         ]);
     }
 
     public function notifications(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (!$user) {
+        if (! $user) {
             return response()->json(['error' => 'Unauthenticated.'], 401);
         }
 
@@ -183,9 +223,9 @@ class SessionController extends Controller
             }
             $q->orWhereIn('order_id', Order::where('user_id', $user->id)->pluck('id'));
         })
-        ->orderBy('created_at', 'desc')
-        ->take(50)
-        ->get();
+            ->orderBy('created_at', 'desc')
+            ->take(50)
+            ->get();
 
         $unreadCount = $logs->whereNull('read_at')->count();
 
@@ -198,7 +238,7 @@ class SessionController extends Controller
     public function markNotificationRead(Request $request, string $id): JsonResponse
     {
         $user = $request->user();
-        if (!$user) {
+        if (! $user) {
             return response()->json(['error' => 'Unauthenticated.'], 401);
         }
 
@@ -215,7 +255,7 @@ class SessionController extends Controller
             })
             ->first();
 
-        if ($log && !$log->read_at) {
+        if ($log && ! $log->read_at) {
             $log->update(['read_at' => now()]);
         }
 
@@ -225,7 +265,7 @@ class SessionController extends Controller
     public function markAllNotificationsRead(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (!$user) {
+        if (! $user) {
             return response()->json(['error' => 'Unauthenticated.'], 401);
         }
 
@@ -239,15 +279,15 @@ class SessionController extends Controller
             }
             $q->orWhereIn('order_id', Order::where('user_id', $user->id)->pluck('id'));
         })
-        ->whereNull('read_at')
-        ->update(['read_at' => now()]);
+            ->whereNull('read_at')
+            ->update(['read_at' => now()]);
 
         return response()->json(['success' => true]);
     }
 
     private function serializeUser(?User $user): ?array
     {
-        if (!$user) {
+        if (! $user) {
             return null;
         }
 

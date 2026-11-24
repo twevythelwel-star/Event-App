@@ -36,30 +36,97 @@
 
     @auth
         @if($isHost || $isSystemAdmin)
+            @php
+                // Contextual hosting nav: which areas are relevant depends on the organizer's
+                // actual events. Flags are cached briefly so this stays cheap on every page.
+                $hostCaps = \Illuminate\Support\Facades\Cache::remember("hostnav.{$authUser->id}", 300, function () use ($authUser, $isSystemAdmin) {
+                    if ($isSystemAdmin) {
+                        return ['events' => true, 'published' => true, 'food' => true];
+                    }
+                    $orgIds = \App\Models\OrganizerUser::where('user_id', $authUser->id)->where('is_active', true)->pluck('organizer_id');
+                    if ($orgIds->isEmpty()) {
+                        return ['events' => false, 'published' => false, 'food' => false];
+                    }
+                    $base = fn () => \App\Models\Event::withoutGlobalScopes()->whereIn('organizer_id', $orgIds)->whereNull('deleted_at');
+
+                    return [
+                        'events' => $base()->exists(),
+                        'published' => $base()->where('status', 'published')->exists(),
+                        'food' => $base()->where('supports_food_ordering', '!=', false)->exists(),
+                    ];
+                });
+                $dash = route('host.dashboard');
+            @endphp
+
             <div class="eb-nav-section-title nav-section-title">Hosting</div>
-            <a href="{{ route('host.dashboard') }}" class="{{ $link(request()->routeIs('host.dashboard')) }}" @if(request()->routeIs('host.dashboard')) aria-current="page" @endif>
+            <a href="{{ $dash }}" class="{{ $link(request()->routeIs('host.dashboard')) }}" @if(request()->routeIs('host.dashboard')) aria-current="page" @endif>
                 <x-icon name="dashboard" size="md" />
-                <span>Host dashboard</span>
+                <span>Overview</span>
             </a>
-            <a href="{{ route('events.create') }}" class="{{ $link(request()->routeIs('events.create')) }}" @if(request()->routeIs('events.create')) aria-current="page" @endif>
+
+            <div class="eb-nav-section-title nav-section-title">My events</div>
+            @if($hostCaps['events'])
+                <a href="{{ $dash }}#events" class="eb-sidebar-link"><x-icon name="events" size="md" /><span>All events</span></a>
+                <a href="{{ $dash }}#upcoming" class="eb-sidebar-link"><x-icon name="calendar" size="md" /><span>Upcoming</span></a>
+            @endif
+            <a href="{{ route('events.create') }}" class="{{ $link(request()->routeIs('events.create', 'events.create.*')) }}" @if(request()->routeIs('events.create', 'events.create.*')) aria-current="page" @endif>
                 <x-icon name="plus" size="md" />
                 <span>Create event</span>
             </a>
-            <a href="{{ route('host.dashboard') }}#review" class="eb-sidebar-link">
-                <x-icon name="payment" size="md" />
-                <span>Payments to review</span>
+            <a href="{{ route('events.create.wizard') }}" class="{{ $link(request()->routeIs('events.create.wizard')) }}" @if(request()->routeIs('events.create.wizard')) aria-current="page" @endif>
+                <x-icon name="sparkles" size="md" />
+                <span>Quick setup</span>
             </a>
-            <a href="{{ route('host.dashboard') }}#orders" class="eb-sidebar-link">
-                <x-icon name="orders" size="md" />
-                <span>Orders</span>
+            <a href="{{ route('event-series.index') }}" class="{{ $link(request()->routeIs('event-series.*')) }}" @if(request()->routeIs('event-series.*')) aria-current="page" @endif>
+                <x-icon name="calendar" size="md" />
+                <span>Event series</span>
             </a>
-            <a href="{{ route('host.dashboard') }}#forecast" class="eb-sidebar-link">
-                <x-icon name="utensils" size="md" />
-                <span>Food to prepare</span>
-            </a>
-            <a href="{{ route('host.dashboard') }}#workers" class="{{ $link(request()->routeIs('host.events.staff')) }}">
-                <x-icon name="staff" size="md" />
-                <span>Staff</span>
+
+            @if($hostCaps['events'])
+                <div class="eb-nav-section-title nav-section-title">Orders &amp; fulfillment</div>
+                <a href="{{ $dash }}#orders" class="eb-sidebar-link"><x-icon name="orders" size="md" /><span>Orders</span></a>
+                @if($hostCaps['food'])
+                    <a href="{{ $dash }}#forecast" class="eb-sidebar-link"><x-icon name="utensils" size="md" /><span>Food to prepare</span></a>
+                @endif
+                <a href="{{ $dash }}#activity" class="eb-sidebar-link"><x-icon name="clock" size="md" /><span>Recent activity</span></a>
+                @if($hostCaps['published'])
+                    <a href="{{ route('host.live') }}" class="{{ $link(request()->routeIs('host.live', 'host.live.*')) }}" @if(request()->routeIs('host.live', 'host.live.*')) aria-current="page" @endif>
+                        <x-icon name="monitor" size="md" />
+                        <span>Live event</span>
+                    </a>
+                @endif
+
+                <div class="eb-nav-section-title nav-section-title">Money</div>
+                <a href="{{ $dash }}#review" class="eb-sidebar-link"><x-icon name="payment" size="md" /><span>Payments to review</span></a>
+                <a href="{{ route('host.settlements') }}" class="{{ $link(request()->routeIs('host.settlements')) }}" @if(request()->routeIs('host.settlements')) aria-current="page" @endif>
+                    <x-icon name="payment" size="md" />
+                    <span>Settlements &amp; payouts</span>
+                </a>
+                <a href="{{ $dash }}#finances" class="eb-sidebar-link"><x-icon name="chart" size="md" /><span>Finances</span></a>
+                <a href="{{ $dash }}#analytics" class="eb-sidebar-link"><x-icon name="reports" size="md" /><span>Analytics</span></a>
+
+                <div class="eb-nav-section-title nav-section-title">People</div>
+                <a href="{{ $dash }}#workers" class="eb-sidebar-link"><x-icon name="staff" size="md" /><span>Staff</span></a>
+                <a href="{{ route('host.live.staff') }}" class="{{ $link(request()->routeIs('host.live.staff')) }}" @if(request()->routeIs('host.live.staff')) aria-current="page" @endif>
+                    <x-icon name="chart" size="md" />
+                    <span>Staff performance</span>
+                </a>
+
+                <div class="eb-nav-section-title nav-section-title">Marketing</div>
+                <a href="{{ route('host.reward-campaigns') }}" class="{{ $link(request()->routeIs('host.reward-campaigns*')) }}" @if(request()->routeIs('host.reward-campaigns*')) aria-current="page" @endif>
+                    <x-icon name="heart" size="md" />
+                    <span>Reward campaigns</span>
+                </a>
+                <a href="{{ route('host.ai-copilot') }}" class="{{ $link(request()->routeIs('host.ai-copilot')) }}" @if(request()->routeIs('host.ai-copilot')) aria-current="page" @endif>
+                    <x-icon name="sparkles" size="md" />
+                    <span>AI co-pilot</span>
+                </a>
+            @endif
+
+            <div class="eb-nav-section-title nav-section-title">Compliance</div>
+            <a href="{{ route('host.compliance') }}" class="{{ $link(request()->routeIs('host.compliance')) }}" @if(request()->routeIs('host.compliance')) aria-current="page" @endif>
+                <x-icon name="shield" size="md" />
+                <span>Compliance &amp; verification</span>
             </a>
         @endif
 
@@ -93,6 +160,16 @@
             <x-icon name="tickets" size="md" />
             <span>My tickets &amp; orders</span>
         </a>
+        <a href="{{ route('wallet.index') }}" class="{{ $link(request()->routeIs('wallet.*')) }}" @if(request()->routeIs('wallet.*')) aria-current="page" @endif>
+            <x-icon name="wallet" size="md" />
+            <span>My wallet</span>
+        </a>
+        @if($isHost)
+            <a href="{{ route('host.business') }}" class="{{ $link(request()->routeIs('host.business*')) }}" @if(request()->routeIs('host.business*')) aria-current="page" @endif>
+                <x-icon name="chart" size="md" />
+                <span>Business Suite</span>
+            </a>
+        @endif
         @if(!$isHost && !$isAdmin && !$isSystemAdmin)
             <a href="{{ route('host.apply') }}" class="{{ $link(request()->routeIs('host.apply')) }}" @if(request()->routeIs('host.apply')) aria-current="page" @endif>
                 <x-icon name="calendar" size="md" />

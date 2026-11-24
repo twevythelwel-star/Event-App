@@ -42,10 +42,10 @@ final class TicketCollectionService
         $orders = Order::withoutGlobalScopes()
             ->where(function ($q) use ($user) {
                 $q->where('user_id', $user->id);
-                if (!empty($user->email)) {
+                if (! empty($user->email)) {
                     $q->orWhere('email', $user->email);
                 }
-                if (!empty($user->phone)) {
+                if (! empty($user->phone)) {
                     $q->orWhere('customer_phone', $user->phone);
                 }
             })

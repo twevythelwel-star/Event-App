@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\AuthEmails;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -18,7 +19,7 @@ class EmailVerificationController extends Controller
     public function notice(Request $request): View|RedirectResponse
     {
         $user = $request->user();
-        if ($user && !empty($user->email_verified_at)) {
+        if ($user && ! empty($user->email_verified_at)) {
             return redirect()->route('attendee.dashboard');
         }
 
@@ -32,12 +33,12 @@ class EmailVerificationController extends Controller
     {
         $user = User::find($id);
 
-        if (!$user) {
+        if (! $user) {
             return redirect()->route('login')->withErrors(['verification' => 'Invalid verification link.']);
         }
 
         // Validate hash
-        if (!hash_equals((string) $hash, sha1($user->email))) {
+        if (! hash_equals((string) $hash, sha1($user->email))) {
             return redirect()->route('login')->withErrors(['verification' => 'Verification link signature mismatch.']);
         }
 
@@ -55,7 +56,10 @@ class EmailVerificationController extends Controller
     public function resend(Request $request): RedirectResponse
     {
         $user = $request->user();
-        if ($user && !empty($user->email_verified_at)) {
+        if ($user && empty($user->email_verified_at)) {
+            AuthEmails::sendVerification($user);
+        }
+        if ($user && ! empty($user->email_verified_at)) {
             return redirect()->route('attendee.dashboard');
         }
 

@@ -33,7 +33,7 @@ class ComplianceDocumentExpiringNotification extends Notification implements Sho
     public function toMail(object $notifiable): MailMessage
     {
         $date = $this->expiresOn->format('j F Y');
-        $mail = (new MailMessage)->greeting('Hello ' . $notifiable->name . ',');
+        $mail = (new MailMessage)->greeting('Hello '.$notifiable->name.',');
         if ($this->daysLeft <= 0) {
             $mail->error()->subject("Expired: {$this->document}")
                 ->line("{$this->document} for {$this->subjectName} expired on {$date}.")

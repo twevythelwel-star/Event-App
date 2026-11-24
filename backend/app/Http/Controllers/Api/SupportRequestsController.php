@@ -8,6 +8,7 @@ use App\Models\HostApplication;
 use App\Models\TicketDispute;
 use App\Services\DisputeService;
 use App\Services\HostApplicationService;
+use App\Services\HostIdentityVerificationService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -52,7 +53,7 @@ class SupportRequestsController extends Controller
         return $this->run(function () use ($request, $data) {
             $application = HostApplicationService::submitApplication($request->user(), $data);
             if ($request->hasFile('identity_document')) {
-                \App\Services\HostIdentityVerificationService::submitOrReplaceDocument(
+                HostIdentityVerificationService::submitOrReplaceDocument(
                     user: $request->user(),
                     file: $request->file('identity_document'),
                     data: $data,

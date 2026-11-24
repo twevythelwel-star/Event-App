@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Enums\AccountType;
 use App\Enums\HostVerificationStatus;
 use App\Exceptions\SecurityException;
+use App\Http\Requests\Compliance\StoreIdentityDocumentRequest;
+use App\Http\Requests\Compliance\UpdateIdentityVerificationStatusRequest;
 use App\Models\HostIdentityVerification;
 use App\Services\HostIdentityVerificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Gate;
 
 class HostIdentityVerificationController extends Controller
 {
@@ -35,7 +36,7 @@ class HostIdentityVerificationController extends Controller
     /**
      * Upload or replace the authenticated user's government-issued ID document.
      */
-    public function store(\App\Http\Requests\Compliance\StoreIdentityDocumentRequest $request): JsonResponse|RedirectResponse
+    public function store(StoreIdentityDocumentRequest $request): JsonResponse|RedirectResponse
     {
         $data = $request->validated();
 
@@ -58,11 +59,13 @@ class HostIdentityVerificationController extends Controller
             if ($request->wantsJson() || $request->is('api/*')) {
                 return response()->json(['error' => $e->getMessage()], 422);
             }
+
             return back()->withInput()->withErrors(['identity_document' => $e->getMessage()]);
         } catch (SecurityException $e) {
             if ($request->wantsJson() || $request->is('api/*')) {
                 return response()->json(['error' => $e->getMessage()], 422);
             }
+
             return back()->withInput()->withErrors(['security' => $e->getMessage()]);
         }
     }
@@ -89,7 +92,7 @@ class HostIdentityVerificationController extends Controller
      * Compliance Administrator: transition verification status
      * (under_review, additional_information_required, approved, rejected, expired, suspended, reverification_required).
      */
-    public function updateStatus(\App\Http\Requests\Compliance\UpdateIdentityVerificationStatusRequest $request, string $verificationId): JsonResponse|RedirectResponse
+    public function updateStatus(UpdateIdentityVerificationStatusRequest $request, string $verificationId): JsonResponse|RedirectResponse
     {
         $data = $request->validated();
 
@@ -114,11 +117,13 @@ class HostIdentityVerificationController extends Controller
             if ($request->wantsJson() || $request->is('api/*')) {
                 return response()->json(['error' => $e->getMessage()], 422);
             }
+
             return back()->withErrors(['verification' => $e->getMessage()]);
         } catch (SecurityException $e) {
             if ($request->wantsJson() || $request->is('api/*')) {
                 return response()->json(['error' => $e->getMessage()], 403);
             }
+
             return back()->withErrors(['security' => $e->getMessage()]);
         }
     }
@@ -151,7 +156,7 @@ class HostIdentityVerificationController extends Controller
      */
     public function viewDocument(Request $request, string $verificationId): Response|JsonResponse
     {
-        if (!$request->hasValidSignature()) {
+        if (! $request->hasValidSignature()) {
             return response()->json(['error' => 'Temporary document access link has expired or has an invalid signature.'], 403);
         }
 
@@ -170,7 +175,7 @@ class HostIdentityVerificationController extends Controller
 
             return response($doc['bytes'], 200, [
                 'Content-Type' => $doc['mime_type'],
-                'Content-Disposition' => 'inline; filename="' . $doc['filename'] . '"',
+                'Content-Disposition' => 'inline; filename="'.$doc['filename'].'"',
                 'Cache-Control' => 'private, no-store, no-cache, must-revalidate, max-age=0',
                 'Pragma' => 'no-cache',
                 'X-Content-Type-Options' => 'nosniff',
@@ -189,7 +194,7 @@ class HostIdentityVerificationController extends Controller
      */
     public function breachLockdown(Request $request): JsonResponse
     {
-        \Illuminate\Support\Facades\Gate::authorize('lockdown', HostIdentityVerification::class);
+        Gate::authorize('lockdown', HostIdentityVerification::class);
 
         $data = $request->validate([
             'incident_reference' => ['required', 'string', 'min:3', 'max:120'],
@@ -208,7 +213,7 @@ class HostIdentityVerificationController extends Controller
     /** Identity verifications are only for administrators specifically granted identity document access. */
     private function authorizeComplianceAdmin(?object $user): void
     {
-        if (!$user || !\Illuminate\Support\Facades\Gate::forUser($user)->allows('viewAny', HostIdentityVerification::class)) {
+        if (! $user || ! Gate::forUser($user)->allows('viewAny', HostIdentityVerification::class)) {
             abort(403, 'Unauthorized: only administrators granted access to host identity documents may do this.');
         }
     }
@@ -218,7 +223,7 @@ class HostIdentityVerificationController extends Controller
      */
     private function presentForHost(?HostIdentityVerification $verification): array
     {
-        if (!$verification) {
+        if (! $verification) {
             return [
                 'status' => HostVerificationStatus::NOT_SUBMITTED->value,
                 'statusLabel' => HostVerificationStatus::NOT_SUBMITTED->label(),
@@ -267,4 +272,3 @@ class HostIdentityVerificationController extends Controller
         ]);
     }
 }
-

@@ -19,9 +19,13 @@ class Payment extends Model
     use HasUuids;
 
     public const PENDING = 'pending';
+
     public const PROCESSING = 'processing';
+
     public const SUCCEEDED = 'succeeded';
+
     public const FAILED = 'failed';
+
     public const CANCELLED = 'cancelled';
 
     /** Attempts that may still take the customer's money: a new attempt must not be opened beside one. */

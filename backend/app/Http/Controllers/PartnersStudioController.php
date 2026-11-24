@@ -11,6 +11,7 @@ use App\Services\EventManagementService;
 use App\Services\Events\PartnersService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -62,7 +63,7 @@ class PartnersStudioController extends Controller
             'description' => ['nullable', 'string', 'max:2000'], 'price' => ['required', 'numeric', 'min:0', 'max:1000000'],
             'quantity' => ['nullable', 'integer', 'min:1', 'max:5000'], 'venue_area_id' => ['nullable', 'string', 'max:64'],
         ]);
-        $data['is_active'] = !$request->has('is_active_submitted') || $request->boolean('is_active');
+        $data['is_active'] = ! $request->has('is_active_submitted') || $request->boolean('is_active');
 
         return $this->run($id, 'booths', fn () => $this->partners->saveOffer($request->user(), $id, $offerId, $data), $offerId ? 'Booth type saved.' : 'Booth type added.');
     }
@@ -89,6 +90,53 @@ class PartnersStudioController extends Controller
         $data = $request->validate(['fee_status' => ['required', Rule::in(['unpaid', 'paid', 'waived'])]]);
 
         return $this->run($id, 'applications', fn () => $this->partners->setFeeStatus($request->user(), $id, $applicationId, $data['fee_status']), 'Booth fee recorded.');
+    }
+
+    public function saveContract(Request $request, string $id, string $applicationId): RedirectResponse
+    {
+        $data = $request->validate([
+            'contract_status' => ['required', Rule::in(array_keys(VendorApplication::CONTRACT_STATUSES))],
+            'contract_reference' => ['nullable', 'string', 'max:120'],
+            'insurance_expires_at' => ['nullable', 'date'],
+        ]);
+
+        return $this->run($id, 'applications', fn () => $this->partners->saveContract($request->user(), $id, $applicationId, $data), 'Contract details saved.');
+    }
+
+    public function recordPayout(Request $request, string $id, string $applicationId): RedirectResponse
+    {
+        $data = $request->validate([
+            'payout_status' => ['required', Rule::in(array_keys(VendorApplication::PAYOUT_STATUSES))],
+            'payout_amount' => ['nullable', 'numeric', 'min:0', 'max:10000000'],
+            'payout_reference' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        return $this->run($id, 'applications', fn () => $this->partners->recordPayout($request->user(), $id, $applicationId, $data), 'Payout recorded.');
+    }
+
+    public function addDocument(Request $request, string $id, string $applicationId): RedirectResponse
+    {
+        $request->validate(['document' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:10240']],
+            ['document.mimes' => 'Upload a PDF or image (JPG, PNG, WebP) up to 10 MB.']);
+
+        return $this->run($id, 'applications', fn () => $this->partners->addDocument($request->user(), $id, $applicationId, $request->file('document')), 'Document uploaded.');
+    }
+
+    public function removeDocument(Request $request, string $id, string $applicationId, int $index): RedirectResponse
+    {
+        return $this->run($id, 'applications', fn () => $this->partners->removeDocument($request->user(), $id, $applicationId, $index), 'Document removed.');
+    }
+
+    public function downloadDocument(Request $request, string $id, string $applicationId, int $index)
+    {
+        $event = app(EventManagementService::class)->findEvent($request->user(), $id);
+        $application = VendorApplication::where('event_id', $event->id)->where('status', 'approved')->findOrFail($applicationId);
+        $document = collect($application->documents ?? [])->values()->get($index);
+        abort_unless(is_array($document) && is_string($document['path'] ?? null), 404);
+        $path = $document['path'];
+        abort_unless(Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->download($path, $document['name'] ?? 'document');
     }
 
     public function sponsorFromApplication(Request $request, string $id, string $applicationId): RedirectResponse

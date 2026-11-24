@@ -7,5 +7,5 @@
 <aside class="eb-card" role="note" aria-label="Not legal advice" style="padding: 1rem 1.25rem; border-left: 4px solid var(--color-accent);">
     <p style="margin: 0 0 0.5rem; font-weight: 700;">General information, not legal advice</p>
     <p style="margin: 0 0 0.5rem;">{{ \App\Support\LegalPages::NOT_LEGAL_ADVICE }}</p>
-    <p style="margin: 0;">{{ \App\Support\LegalPages::NO_GUARANTEE }}</p>
+    <p class="eb-m-0">{{ \App\Support\LegalPages::NO_GUARANTEE }}</p>
 </aside>

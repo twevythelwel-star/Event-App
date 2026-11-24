@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Event;
+use App\Services\Events\PartnersService;
 use App\Services\ReceiptService;
 
 /**
@@ -35,16 +36,16 @@ final class GeneratedFlyer
         // The kind of event and its traditions, so the artwork is specific to this event's category.
         $traditions = implode(' · ', array_filter(array_merge([(string) $event->category], array_slice($event->traditionLabels(), 0, 2))));
         // Sponsors the host chose to credit on the flyer, by name and level order.
-        $sponsorLine = $event->id ? app(\App\Services\Events\PartnersService::class)->sponsorsFor($event, 'flyer')->take(4)->pluck('name')->join(' · ') : '';
+        $sponsorLine = $event->id ? app(PartnersService::class)->sponsorsFor($event, 'flyer')->take(4)->pluck('name')->join(' · ') : '';
 
         $e = fn (string $text) => htmlspecialchars($text, ENT_XML1 | ENT_QUOTES, 'UTF-8');
-        $sponsorSvg = $sponsorLine === '' ? '' : '<text x="1120" y="738" font-size="20" font-weight="600" fill="#8494A8" text-anchor="end">With support from ' . $e($sponsorLine) . '</text>';
+        $sponsorSvg = $sponsorLine === '' ? '' : '<text x="1120" y="738" font-size="20" font-weight="600" fill="#8494A8" text-anchor="end">With support from '.$e($sponsorLine).'</text>';
         // The title starts below the top quarter, where listing cards place their category and availability badges.
         $titleSize = count($title) >= 3 ? 66 : 80;
         $y = 300;
         $titleText = '';
         foreach ($title as $i => $line) {
-            $titleText .= '<text x="80" y="' . ($y + $i * ($titleSize + 8)) . '" font-size="' . $titleSize . '" font-weight="800" fill="#F8FAFC">' . $e($line) . '</text>';
+            $titleText .= '<text x="80" y="'.($y + $i * ($titleSize + 8)).'" font-size="'.$titleSize.'" font-weight="800" fill="#F8FAFC">'.$e($line).'</text>';
         }
         $below = $y + count($title) * ($titleSize + 8) + 30;
 
@@ -94,7 +95,7 @@ SVG;
         $lines = explode("\n", wordwrap(trim($text), $width, "\n", true));
         if (count($lines) > $max) {
             $lines = array_slice($lines, 0, $max);
-            $lines[$max - 1] = rtrim(mb_substr($lines[$max - 1], 0, $width - 1)) . '…';
+            $lines[$max - 1] = rtrim(mb_substr($lines[$max - 1], 0, $width - 1)).'…';
         }
 
         return $lines;

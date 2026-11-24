@@ -27,7 +27,7 @@
         <div class="eb-stack" style="gap: var(--space-2);">
             <label class="eb-label" for="pf-photo-{{ $key }}">{{ $p?->photo_path ? 'Replace their photo' : 'Their photo (optional)' }}</label>
             <input type="file" id="pf-photo-{{ $key }}" name="photo" accept="image/jpeg,image/png,image/webp" class="eb-input">
-            <p class="eb-help-text" style="margin: 0;">Use a photo of this person that you have permission to use. Without one, their initials are shown.</p>
+            <p class="eb-help-text eb-m-0">Use a photo of this person that you have permission to use. Without one, their initials are shown.</p>
             <x-form-field name="photo_alt_text" :id="'pf-alt-' . $key" label="Describe the photo (alt text)" :value="old('photo_alt_text', $p?->photo_alt_text)" />
             @if($p?->photo_path)
                 <label class="eb-choice-label"><input type="checkbox" class="eb-checkbox" name="remove_photo" value="1"><span>Remove the photo</span></label>

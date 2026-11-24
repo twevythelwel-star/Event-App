@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Services\AuditLogService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -29,9 +30,9 @@ final class InventoryReservationExpiryService
         foreach ($ids as $id) {
             $result = DB::transaction(function () use ($id): string {
                 $order = Order::withoutGlobalScopes()->whereKey($id)->lockForUpdate()->first();
-                if (!$order || $order->inventory_released_at || !$order->reservation_expires_at
+                if (! $order || $order->inventory_released_at || ! $order->reservation_expires_at
                     || $order->reservation_expires_at->isFuture()
-                    || !in_array($order->status, ['awaiting_payment', 'payment_submitted', 'under_verification', 'pending_verification', 'rejected'], true)
+                    || ! in_array($order->status, ['awaiting_payment', 'payment_submitted', 'under_verification', 'pending_verification', 'rejected'], true)
                     || (int) $order->amount_paid_minor > 0 || $order->checked_in_at) {
                     return 'skipped';
                 }
@@ -44,8 +45,9 @@ final class InventoryReservationExpiryService
                 }
 
                 $event = Event::withoutGlobalScopes()->whereKey($order->event_id)->lockForUpdate()->first();
-                if (!$event) {
+                if (! $event) {
                     Log::critical('inventory.reservation_event_missing', ['order_id' => $order->id, 'event_id' => $order->event_id]);
+
                     return 'skipped';
                 }
 
@@ -55,7 +57,9 @@ final class InventoryReservationExpiryService
                 foreach ($items as $item) {
                     if ($item->ticket_tier_id !== null) {
                         foreach ($tiers as $index => $tier) {
-                            if ((string) ($tier['id'] ?? '') !== (string) $item->ticket_tier_id) continue;
+                            if ((string) ($tier['id'] ?? '') !== (string) $item->ticket_tier_id) {
+                                continue;
+                            }
                             $availabilityKey = TicketTierCatalog::availabilityKey($tier);
                             if ($availabilityKey !== null) {
                                 $tiers[$index][$availabilityKey] = max(0, (int) $tier[$availabilityKey]) + (int) $item->quantity;
@@ -63,10 +67,13 @@ final class InventoryReservationExpiryService
                             }
                             break;
                         }
+
                         continue;
                     }
 
-                    if ($item->menu_item_id === null) continue;
+                    if ($item->menu_item_id === null) {
+                        continue;
+                    }
                     $menuItem = MenuItem::withoutGlobalScopes()->whereKey($item->menu_item_id)
                         ->where('event_id', $event->id)->lockForUpdate()->first();
                     // Uncapped items are not decremented during checkout and need no restoration.
@@ -83,7 +90,7 @@ final class InventoryReservationExpiryService
                 $order->status = 'expired';
                 $order->inventory_released_at = now();
                 $order->save();
-                \App\Services\AuditLogService::log(action: 'inventory_reservation_expired', targetEntity: 'orders',
+                AuditLogService::log(action: 'inventory_reservation_expired', targetEntity: 'orders',
                     targetId: (string) $order->id, details: 'Unpaid order reservation expired and its tracked inventory was released.',
                     organizerId: $order->organizer_id, eventId: $order->event_id);
 

@@ -83,7 +83,7 @@
             <h3 class="eb-text-card-title eb-ticket-pass-title" style="margin: 4px 0 0;">{{ $event?->title ?? 'Event' }}</h3>
 
             @if($event)
-                <div class="eb-ticket-meta-grid" style="margin-top: var(--space-2);">
+                <div class="eb-ticket-meta-grid eb-mt-2">
                     <div class="eb-ticket-meta-cell">
                         <span class="eb-ticket-meta-label"><x-icon name="calendar" size="sm" /> Date &amp; Time</span>
                         <span class="eb-ticket-meta-val">{{ $event->date_str }}{{ $event->time_str ? ' · ' . $event->time_str : '' }}</span>
@@ -106,7 +106,7 @@
         <dl class="eb-ticket-stub-facts">
             <div class="eb-ticket-serial-box">
                 <dt class="eb-text-label">Ticket</dt>
-                <dd class="eb-text-ticket-code eb-ticket-card-code" style="margin: 0;">{{ $order->ticket_code }}</dd>
+                <dd class="eb-text-ticket-code eb-ticket-card-code eb-m-0">{{ $order->ticket_code }}</dd>
             </div>
             <div>
                 <dt class="eb-text-label">Total</dt>

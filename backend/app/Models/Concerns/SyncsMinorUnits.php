@@ -35,12 +35,12 @@ trait SyncsMinorUnits
         $currency = Currency::isSupported($this->minorUnitCurrency()) ? $this->minorUnitCurrency() : Currency::defaultCode();
 
         foreach ($this->minorUnitPairs() as $decimal => $minor) {
-            $decimalChanged = $this->isDirty($decimal) || (!$this->exists && $this->getAttribute($decimal) !== null);
+            $decimalChanged = $this->isDirty($decimal) || (! $this->exists && $this->getAttribute($decimal) !== null);
             $minorChanged = $this->isDirty($minor) && $this->getAttribute($minor) !== null;
 
-            if ($minorChanged && !$this->isDirty($decimal)) {
+            if ($minorChanged && ! $this->isDirty($decimal)) {
                 $this->setAttribute($decimal, Money::ofMinor((int) $this->getAttribute($minor), $currency)->toDecimalString());
-            } elseif ($decimalChanged && !$minorChanged) {
+            } elseif ($decimalChanged && ! $minorChanged) {
                 $this->setAttribute($minor, Money::parse((string) ($this->getAttribute($decimal) ?? '0'), $currency)->minor());
             } elseif ($minorChanged && $this->isDirty($decimal)) {
                 // Both were set: the minor-unit value is authoritative.

@@ -17,6 +17,9 @@ return [
         'webhook_tolerance' => (int) env('STRIPE_WEBHOOK_TOLERANCE', 300),
         // Currencies this account settles; methods are hidden for events in any other currency.
         'currencies' => array_values(array_filter(array_map('trim', explode(',', (string) env('STRIPE_CURRENCIES', 'USD'))))),
+        // When true, due scheduled payouts are dispatched to organizers' connected Stripe
+        // accounts automatically; payout.paid/payout.failed webhooks complete them.
+        'auto_payouts' => (bool) env('STRIPE_AUTO_PAYOUTS', false),
         // Smallest charge Stripe accepts, in minor units, per currency.
         'minimum_minor' => ['USD' => 50],
         'reconciliation' => [
@@ -24,6 +27,27 @@ return [
             'stale_minutes' => (int) env('PAYMENT_RECONCILIATION_STALE_MINUTES', 5),
             'batch_size' => (int) env('PAYMENT_RECONCILIATION_BATCH_SIZE', 100),
         ],
+    ],
+
+    /*
+     * Settlement & payout transparency. Fees are expressed in basis points (1% = 100 bp) and a
+     * fixed minor-unit amount; all settlement arithmetic is exact integer minor units.
+     */
+    'settlement' => [
+        // Days a succeeded payment waits before it becomes eligible for payout.
+        'payout_delay_days' => (int) env('SETTLEMENT_PAYOUT_DELAY_DAYS', 2),
+        // Platform fee taken from each settled payment, in basis points of the gross.
+        'platform_fee_bp' => (int) env('SETTLEMENT_PLATFORM_FEE_BP', 500),
+        // Payment processing fee: basis points of the gross plus a fixed minor-unit amount.
+        'processing_fee_bp' => (int) env('SETTLEMENT_PROCESSING_FEE_BP', 290),
+        'processing_fee_fixed_minor' => (int) env('SETTLEMENT_PROCESSING_FEE_FIXED_MINOR', 30),
+        // Currency conversion fee, applied only when the payment currency differs from the
+        // platform settlement currency below.
+        'currency_conversion_fee_bp' => (int) env('SETTLEMENT_CONVERSION_FEE_BP', 0),
+        'settlement_currency' => env('SETTLEMENT_CURRENCY', 'USD'),
+        // How often eligible settlements are batched into payouts per organizer.
+        'payout_schedule' => env('SETTLEMENT_PAYOUT_SCHEDULE', 'weekly'), // daily, weekly, monthly
+        'payout_method' => env('SETTLEMENT_PAYOUT_METHOD', 'bank_transfer'),
     ],
 
     'paypal' => [

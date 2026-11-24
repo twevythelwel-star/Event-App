@@ -35,7 +35,7 @@ class AccountSetting extends Model
      */
     public function getSafeValue(bool $maskSensitive = true): ?string
     {
-        if ($this->is_sensitive && $maskSensitive && !empty($this->setting_value)) {
+        if ($this->is_sensitive && $maskSensitive && ! empty($this->setting_value)) {
             return CredentialMaskingService::maskSecret($this->setting_value);
         }
 

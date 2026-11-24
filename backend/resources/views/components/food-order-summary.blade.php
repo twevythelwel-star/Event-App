@@ -38,7 +38,7 @@
         </div>
         <div class="eb-food-summary-title-group">
             <div class="eb-cluster" style="justify-content: space-between; align-items: center; gap: var(--space-2); width: 100%;">
-                <h2 id="food-summary-heading" class="eb-text-card-title" style="margin: 0;">Your food</h2>
+                <h2 id="food-summary-heading" class="eb-text-card-title eb-m-0">Your food</h2>
                 <span class="eb-badge eb-badge-brand eb-food-summary-count" data-summary-count>0 items</span>
             </div>
             <p class="eb-food-summary-fulfillment" data-summary-method>
@@ -82,7 +82,7 @@
 
     <div class="eb-food-summary-footer">
         <x-icon name="shield" :size="14" />
-        <p class="eb-help-text" style="margin: 0;">Any taxes and platform fees are added on the next page, where you see the full total before you pay.</p>
+        <p class="eb-help-text eb-m-0">Any taxes and platform fees are added on the next page, where you see the full total before you pay.</p>
     </div>
 </aside>
 

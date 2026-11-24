@@ -44,7 +44,7 @@ class QrCodeConfigurationController extends Controller
 
         $validated = $request->validate([
             'qr_design_version' => ['required', 'integer', 'min:1', 'max:10'],
-            'qr_default_preset' => ['required', 'string', 'in:' . implode(',', array_keys(self::PRESETS))],
+            'qr_default_preset' => ['required', 'string', 'in:'.implode(',', array_keys(self::PRESETS))],
             'qr_enforce_design_rules' => ['boolean'],
         ]);
 

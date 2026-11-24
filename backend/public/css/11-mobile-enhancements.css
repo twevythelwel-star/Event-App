@@ -1,0 +1,148 @@
+/* ==========================================================================
+   11 — Mobile Enhancements
+   Phone-first polish layered on top of 10-responsive.css:
+   safe-area insets, iOS input-zoom prevention, sticky mobile CTAs,
+   touch-target sizing and engagement affordances. Loaded in both bundles.
+   ========================================================================== */
+
+/* --- Viewport height for mobile browsers (address-bar safe layouts) --- */
+:root {
+    --app-viewport-height: 100vh;
+    --app-safe-top: env(safe-area-inset-top, 0px);
+    --app-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --app-safe-left: env(safe-area-inset-left, 0px);
+    --app-safe-right: env(safe-area-inset-right, 0px);
+}
+
+@supports (height: 100dvh) {
+    :root {
+        --app-viewport-height: 100dvh;
+    }
+}
+
+/* Elements that should respect the dynamic viewport + notch insets. */
+.eb-mobile-viewport-fill {
+    min-height: var(--app-viewport-height);
+}
+
+.eb-safe-bottom {
+    padding-bottom: max(var(--space-3, 0.75rem), var(--app-safe-bottom));
+}
+
+/* --- Prevent iOS Safari auto-zoom on focus (inputs must be >= 16px) --- */
+@media (max-width: 640px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    select,
+    textarea {
+        font-size: 16px;
+    }
+}
+
+/* --- Comfortable touch targets on phones --- */
+@media (pointer: coarse) {
+    .eb-customer-nav-item,
+    .icon-glass-btn,
+    .btn-glass,
+    .section-tab-btn {
+        min-height: 44px;
+    }
+
+    /* Anything explicitly marked as a touch target gets the 44px floor. */
+    .eb-touch-target {
+        min-height: 44px;
+        min-width: 44px;
+    }
+}
+
+/* --- Sticky mobile checkout action bar -------------------------------
+   Place .eb-mobile-cta inside a checkout form; it pins the primary action
+   above the bottom nav / home indicator on small screens only. */
+@media (max-width: 768px) {
+    .eb-mobile-cta {
+        position: sticky;
+        bottom: 0;
+        z-index: 30;
+        display: flex;
+        gap: var(--space-2, 0.5rem);
+        padding: var(--space-2, 0.5rem) var(--space-3, 0.75rem);
+        padding-bottom: max(var(--space-2, 0.5rem), var(--app-safe-bottom));
+        background: color-mix(in srgb, var(--color-surface, #0f172a) 92%, transparent);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-top: 1px solid var(--color-border, rgba(255, 255, 255, 0.12));
+    }
+
+    .eb-mobile-cta > * {
+        flex: 1 1 auto;
+    }
+}
+
+@media (min-width: 769px) {
+    .eb-mobile-cta {
+        display: none;
+    }
+}
+
+/* --- Tap feedback: subtle press state for interactive cards/buttons --- */
+@media (hover: none) {
+    .eb-event-card,
+    .eb-tier-pass-row,
+    .eb-customer-nav-item {
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .eb-event-card:active,
+    .eb-tier-pass-row:active {
+        transform: scale(0.985);
+        transition: transform 120ms ease-out;
+    }
+}
+
+/* --- Scroll-driven reveals (paired with js/mobile-enhancements.js) ---
+   Elements opt in with .eb-reveal; the JS adds .eb-reveal--in when they
+   enter the viewport. Without JS or with reduced motion they stay visible. */
+.eb-reveal {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .js-reveal .eb-reveal:not(.eb-reveal--in) {
+        opacity: 0;
+        transform: translateY(14px);
+        transition: opacity 480ms cubic-bezier(0.22, 1, 0.36, 1),
+                    transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .js-reveal .eb-reveal--in {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* --- Pull-to-refresh style overscroll polish --- */
+@media (max-width: 768px) {
+    html {
+        overscroll-behavior-y: contain;
+    }
+}
+
+/* --- Series & calendar surfaces (host recurring events) --- */
+.eb-series-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: var(--space-3, 0.75rem);
+}
+
+@media (max-width: 480px) {
+    .eb-series-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* --- Mobile discovery: category cards breathe on small screens --- */
+@media (max-width: 640px) {
+    .discovery-root .card-navy,
+    .event-detail-root .card-navy {
+        border-radius: 18px;
+    }
+}

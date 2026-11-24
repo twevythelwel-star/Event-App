@@ -2,23 +2,36 @@
 
 namespace App\Models;
 
+use App\Events\OrderStatusUpdated;
 use App\Models\Concerns\SyncsMinorUnits;
+use App\Services\AuditLogService;
+use App\Services\Notifications\NotificationService;
+use App\Services\OrderPlacementException;
+use App\Support\Currency;
 use App\Traits\BelongsToTenant;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 
 class Order extends Model
 {
-    use HasFactory, HasUuids, SoftDeletes, BelongsToTenant, SyncsMinorUnits;
+    use BelongsToTenant, HasFactory, HasUuids, SoftDeletes, SyncsMinorUnits;
 
     protected $fillable = [
         'organizer_id',
         'event_id',
         'user_id',
+        'is_guest_order',
+        'guest_email',
+        'guest_name',
+        'guest_phone',
+        'guest_token_hash',
+        'guest_token_expires_at',
         'ticket_code',
         'order_number',
         'customer_name',
@@ -68,12 +81,15 @@ class Order extends Model
         'notes',
         'food_fulfillment_method',
         'pickup_window',
+        'pickup_window_id',
         'delivery_location',
+        'dietary_requirements',
     ];
 
     protected $hidden = [
         'secure_ticket_token',
         'secure_ticket_token_hash',
+        'guest_token_hash',
     ];
 
     /**
@@ -111,6 +127,9 @@ class Order extends Model
         'reservation_expires_at' => 'datetime',
         'inventory_released_at' => 'datetime',
         'is_complimentary' => 'boolean',
+        'is_guest_order' => 'boolean',
+        'guest_token_expires_at' => 'datetime',
+        'dietary_requirements' => 'array',
         'token_version' => 'integer',
         'token_reissued_at' => 'datetime',
         'token_revoked_at' => 'datetime',
@@ -121,15 +140,15 @@ class Order extends Model
         static::saving(function (self $order): void {
             // Ensure the SQL database ONLY ever stores a cryptographic SHA-256 hash, never a raw tok_... token
             $rawAttr = isset($order->attributes['secure_ticket_token']) ? trim((string) $order->attributes['secure_ticket_token']) : '';
-            if ($rawAttr !== '' && !str_starts_with($rawAttr, 'sha256:')) {
-                if (preg_match('/^[a-f0-9]{64}$/i', $rawAttr) === 1 && !str_starts_with($rawAttr, 'tok_')) {
+            if ($rawAttr !== '' && ! str_starts_with($rawAttr, 'sha256:')) {
+                if (preg_match('/^[a-f0-9]{64}$/i', $rawAttr) === 1 && ! str_starts_with($rawAttr, 'tok_')) {
                     $hash = strtolower($rawAttr);
                 } else {
                     $hash = self::hashTicketToken($rawAttr);
                     self::rememberRawToken($hash, $rawAttr);
                     $order->rawTicketToken = $rawAttr;
                 }
-                $order->attributes['secure_ticket_token'] = 'sha256:' . $hash;
+                $order->attributes['secure_ticket_token'] = 'sha256:'.$hash;
                 if ($order->token_revoked_at === null) {
                     $order->attributes['secure_ticket_token_hash'] = $hash;
                 }
@@ -137,6 +156,54 @@ class Order extends Model
                 $order->attributes['secure_ticket_token_hash'] = strtolower(substr($rawAttr, 7));
             }
         });
+
+        // Append-only status trail + the OrderStatusUpdated event customers poll/broadcast on.
+        static::created(function (self $order): void {
+            self::recordStatusHistory($order, 'Order placed.');
+            try {
+                event(new OrderStatusUpdated($order));
+            } catch (\Throwable) {
+            }
+        });
+        static::updated(function (self $order): void {
+            if (! $order->wasChanged('status') && ! $order->wasChanged('fulfillment_status')) {
+                return;
+            }
+            $changes = [];
+            if ($order->wasChanged('status')) {
+                $changes[] = 'payment '.($order->getOriginal('status') ?: 'new').' → '.$order->status;
+            }
+            if ($order->wasChanged('fulfillment_status')) {
+                $changes[] = 'fulfillment '.($order->getOriginal('fulfillment_status') ?: 'new').' → '.$order->fulfillment_status;
+            }
+            self::recordStatusHistory($order, implode('; ', $changes).'.');
+            try {
+                event(new OrderStatusUpdated($order->fresh() ?? $order));
+            } catch (\Throwable) {
+                // Status history is already written; a listener failure must not break the save.
+            }
+        });
+    }
+
+    /**
+     * Append one row to the order's status history. Never throws into the caller's transaction:
+     * history is best-effort alongside the state change itself.
+     */
+    private static function recordStatusHistory(self $order, string $note): void
+    {
+        try {
+            OrderStatusHistory::create([
+                'order_id' => $order->id,
+                'status' => (string) $order->status,
+                'fulfillment_status' => $order->fulfillment_status,
+                'note' => mb_substr($note, 0, 255),
+                'changed_by' => function_exists('auth') ? optional(auth()->user())->id : null,
+            ]);
+        } catch (\Throwable $e) {
+            if (function_exists('report')) {
+                report($e);
+            }
+        }
     }
 
     /**
@@ -147,31 +214,34 @@ class Order extends Model
         $clean = trim((string) $value);
         if ($clean === '') {
             $this->attributes['secure_ticket_token'] = '';
+
             return;
         }
 
         if (str_starts_with($clean, 'sha256:')) {
             $hash = strtolower(substr($clean, 7));
-            $this->attributes['secure_ticket_token'] = 'sha256:' . $hash;
+            $this->attributes['secure_ticket_token'] = 'sha256:'.$hash;
             if (($this->attributes['token_revoked_at'] ?? null) === null) {
                 $this->attributes['secure_ticket_token_hash'] = $hash;
             }
+
             return;
         }
 
-        if (preg_match('/^[a-f0-9]{64}$/i', $clean) === 1 && !str_starts_with($clean, 'tok_')) {
+        if (preg_match('/^[a-f0-9]{64}$/i', $clean) === 1 && ! str_starts_with($clean, 'tok_')) {
             $hash = strtolower($clean);
-            $this->attributes['secure_ticket_token'] = 'sha256:' . $hash;
+            $this->attributes['secure_ticket_token'] = 'sha256:'.$hash;
             if (($this->attributes['token_revoked_at'] ?? null) === null) {
                 $this->attributes['secure_ticket_token_hash'] = $hash;
             }
+
             return;
         }
 
         $hash = self::hashTicketToken($clean);
         self::rememberRawToken($hash, $clean);
         $this->rawTicketToken = $clean;
-        $this->attributes['secure_ticket_token'] = 'sha256:' . $hash;
+        $this->attributes['secure_ticket_token'] = 'sha256:'.$hash;
         if (($this->attributes['token_revoked_at'] ?? null) === null) {
             $this->attributes['secure_ticket_token_hash'] = $hash;
         }
@@ -183,11 +253,11 @@ class Order extends Model
     public function getSecureTicketTokenAttribute(?string $value): ?string
     {
         $hash = $this->attributes['secure_ticket_token_hash'] ?? null;
-        if (!$hash && is_string($value) && str_starts_with($value, 'sha256:')) {
+        if (! $hash && is_string($value) && str_starts_with($value, 'sha256:')) {
             $hash = strtolower(substr($value, 7));
         }
 
-        if ($this->rawTicketToken !== null && (!$hash || self::hashTicketToken($this->rawTicketToken) === $hash)) {
+        if ($this->rawTicketToken !== null && (! $hash || self::hashTicketToken($this->rawTicketToken) === $hash)) {
             return $this->rawTicketToken;
         }
 
@@ -198,9 +268,10 @@ class Order extends Model
             }
         }
 
-        if (is_string($value) && $value !== '' && !str_starts_with($value, 'sha256:')) {
+        if (is_string($value) && $value !== '' && ! str_starts_with($value, 'sha256:')) {
             $computedHash = self::hashTicketToken($value);
             self::rememberRawToken($computedHash, $value);
+
             return $this->rawTicketToken = $value;
         }
 
@@ -215,21 +286,52 @@ class Order extends Model
     public function deliverTicketQrToken(): string
     {
         $token = (string) $this->secure_ticket_token;
-        if (($token === '' || str_starts_with($token, 'sha256:')) && !$this->isTicketRevoked() && $this->checked_in_at === null) {
-            $freshToken = self::generateSecureTicketToken();
-            $hash = self::hashTicketToken($freshToken);
-            self::rememberRawToken($hash, $freshToken);
-            $this->rawTicketToken = $freshToken;
-            self::withoutGlobalScopes()->whereKey($this->id)->update([
-                'secure_ticket_token' => 'sha256:' . $hash,
-                'secure_ticket_token_hash' => $hash,
-            ]);
-            $this->attributes['secure_ticket_token'] = 'sha256:' . $hash;
-            $this->attributes['secure_ticket_token_hash'] = $hash;
-            return $freshToken;
+        if (! (($token === '' || str_starts_with($token, 'sha256:')) && ! $this->isTicketRevoked() && $this->checked_in_at === null)) {
+            return $token;
         }
 
-        return $token;
+        // Rotate under a row lock so concurrent ticket-page loads cannot each mint a
+        // different token and leave the stored hash pointing at a credential nobody holds.
+        return DB::transaction(function () {
+            $locked = self::withoutGlobalScopes()->whereKey($this->id)->lockForUpdate()->firstOrFail();
+            $lockedToken = (string) $locked->secure_ticket_token;
+            $stillNeedsRotation = ($lockedToken === '' || str_starts_with($lockedToken, 'sha256:'))
+                && ! $locked->isTicketRevoked()
+                && $locked->checked_in_at === null;
+
+            if (! $stillNeedsRotation) {
+                $this->setRawAttributes($locked->getAttributes(), true);
+
+                return $lockedToken;
+            }
+
+            $freshToken = self::generateSecureTicketToken();
+            $hash = self::hashTicketToken($freshToken);
+            $nextVersion = max(1, (int) $locked->token_version) + 1;
+
+            $locked->forceFill([
+                'secure_ticket_token' => 'sha256:'.$hash,
+                'secure_ticket_token_hash' => $hash,
+                'token_version' => $nextVersion,
+                'token_reissued_at' => now(),
+            ])->save();
+
+            self::rememberRawToken($hash, $freshToken);
+            $this->rawTicketToken = $freshToken;
+            $this->setRawAttributes($locked->getAttributes(), true);
+
+            AuditLogService::log(
+                action: 'ticket_token_rotated_for_delivery',
+                targetEntity: 'orders',
+                targetId: (string) $locked->id,
+                details: "Ticket {$locked->ticket_code} (Order #{$locked->order_number}) QR delivery token materialised from hash-only storage (v{$nextVersion}).",
+                actor: null,
+                organizerId: (string) $locked->organizer_id,
+                eventId: (string) $locked->event_id
+            );
+
+            return $freshToken;
+        });
     }
 
     /**
@@ -246,10 +348,10 @@ class Order extends Model
         self::$runtimeTokenVault[$hash] = $rawToken;
 
         try {
-            if (function_exists('app') && app()->bound('config') && !app()->runningUnitTests()) {
+            if (function_exists('app') && app()->bound('config') && ! app()->runningUnitTests()) {
                 $vaultPath = storage_path('app/private/qr_delivery_vault.enc');
                 $dir = dirname($vaultPath);
-                if (!is_dir($dir)) {
+                if (! is_dir($dir)) {
                     @mkdir($dir, 0755, true);
                 }
                 $map = self::loadEncryptedVault($vaultPath);
@@ -272,7 +374,7 @@ class Order extends Model
         }
 
         try {
-            if (function_exists('app') && app()->bound('config') && !app()->runningUnitTests()) {
+            if (function_exists('app') && app()->bound('config') && ! app()->runningUnitTests()) {
                 $vaultPath = storage_path('app/private/qr_delivery_vault.enc');
                 $map = self::loadEncryptedVault($vaultPath);
                 if (isset($map[$hash])) {
@@ -290,34 +392,35 @@ class Order extends Model
      */
     private static function loadEncryptedVault(string $path): array
     {
-        if (!is_file($path)) {
+        if (! is_file($path)) {
             return [];
         }
         $raw = @file_get_contents($path);
-        if (!is_string($raw) || $raw === '') {
+        if (! is_string($raw) || $raw === '') {
             return [];
         }
         $key = hash('sha256', (string) config('app.key', 'eventbite-qr-vault-key'), true);
         $decoded = base64_decode($raw, true);
-        if (!is_string($decoded) || strlen($decoded) < 48) {
+        if (! is_string($decoded) || strlen($decoded) < 48) {
             return [];
         }
         $iv = substr($decoded, 0, 16);
         $mac = substr($decoded, 16, 32);
         $cipher = substr($decoded, 48);
-        if (!hash_equals($mac, hash_hmac('sha256', $iv . $cipher, $key, true))) {
+        if (! hash_equals($mac, hash_hmac('sha256', $iv.$cipher, $key, true))) {
             return [];
         }
         $plain = openssl_decrypt($cipher, 'aes-256-cbc', $key, OPENSSL_RAW_DATA, $iv);
-        if (!is_string($plain)) {
+        if (! is_string($plain)) {
             return [];
         }
         $data = json_decode($plain, true);
+
         return is_array($data) ? $data : [];
     }
 
     /**
-     * @param array<string, string> $map
+     * @param  array<string, string>  $map
      */
     private static function saveEncryptedVault(string $path, array $map): void
     {
@@ -325,11 +428,11 @@ class Order extends Model
         $iv = random_bytes(16);
         $plain = json_encode($map, JSON_UNESCAPED_SLASHES);
         $cipher = openssl_encrypt((string) $plain, 'aes-256-cbc', $key, OPENSSL_RAW_DATA, $iv);
-        if (!is_string($cipher)) {
+        if (! is_string($cipher)) {
             return;
         }
-        $mac = hash_hmac('sha256', $iv . $cipher, $key, true);
-        @file_put_contents($path, base64_encode($iv . $mac . $cipher), LOCK_EX);
+        $mac = hash_hmac('sha256', $iv.$cipher, $key, true);
+        @file_put_contents($path, base64_encode($iv.$mac.$cipher), LOCK_EX);
     }
 
     /**
@@ -338,7 +441,7 @@ class Order extends Model
     public static function redactTokenForLog(string $text): string
     {
         return (string) preg_replace_callback('/\btok_[A-Za-z0-9_-]{4,}\b/', function (array $matches): string {
-            return 'tok_[REDACTED:sha256:' . substr(hash('sha256', $matches[0]), 0, 12) . ']';
+            return 'tok_[REDACTED:sha256:'.substr(hash('sha256', $matches[0]), 0, 12).']';
         }, $text);
     }
 
@@ -347,7 +450,7 @@ class Order extends Model
      */
     public static function generateSecureTicketToken(): string
     {
-        return 'tok_' . bin2hex(random_bytes(32));
+        return 'tok_'.bin2hex(random_bytes(32));
     }
 
     /**
@@ -366,15 +469,15 @@ class Order extends Model
     /**
      * Scope to look up an order by hashing the submitted raw token with SHA-256 and matching the stored hash.
      */
-    public function scopeWhereTicketToken(\Illuminate\Database\Eloquent\Builder $query, string $rawToken): \Illuminate\Database\Eloquent\Builder
+    public function scopeWhereTicketToken(Builder $query, string $rawToken): Builder
     {
         $clean = trim($rawToken);
         $hash = self::hashTicketToken($clean);
 
-        return $query->where(function (\Illuminate\Database\Eloquent\Builder $q) use ($hash, $clean) {
+        return $query->where(function (Builder $q) use ($hash, $clean) {
             $q->where('secure_ticket_token_hash', $hash)
-                ->orWhere('secure_ticket_token', 'sha256:' . $hash)
-                ->orWhere(function (\Illuminate\Database\Eloquent\Builder $legacy) use ($clean) {
+                ->orWhere('secure_ticket_token', 'sha256:'.$hash)
+                ->orWhere(function (Builder $legacy) use ($clean) {
                     $legacy->whereNull('secure_ticket_token_hash')->where('secure_ticket_token', $clean);
                 });
         });
@@ -414,7 +517,7 @@ class Order extends Model
 
         $ticketLines = $items->filter(fn (OrderItem $item) => $item->line_type === OrderItem::LINE_TICKET
             || strtolower((string) $item->category) === 'tickets'
-            || !empty($item->ticket_tier_id));
+            || ! empty($item->ticket_tier_id));
 
         if ($ticketLines->isEmpty()) {
             return [
@@ -424,7 +527,7 @@ class Order extends Model
         }
 
         $totalQty = (int) $ticketLines->sum(fn (OrderItem $item) => max(1, (int) $item->quantity));
-        $parts = $ticketLines->map(fn (OrderItem $item) => max(1, (int) $item->quantity) . ' × ' . $item->name)->values()->all();
+        $parts = $ticketLines->map(fn (OrderItem $item) => max(1, (int) $item->quantity).' × '.$item->name)->values()->all();
 
         return [
             'ticket_quantity' => max(1, $totalQty),
@@ -439,17 +542,17 @@ class Order extends Model
     public function reissueTicketToken(?User $actor = null, string $reason = 'Ticket QR reissued'): string
     {
         if ($this->checked_in_at !== null) {
-            throw new \App\Services\OrderPlacementException('Cannot reissue QR token: this ticket has already been redeemed at the gate.');
+            throw new OrderPlacementException('Cannot reissue QR token: this ticket has already been redeemed at the gate.');
         }
 
         if (in_array($this->status, ['refunded', 'rejected', 'cancelled', 'expired'], true)) {
-            throw new \App\Services\OrderPlacementException("Cannot reissue QR token for a {$this->status} order.");
+            throw new OrderPlacementException("Cannot reissue QR token for a {$this->status} order.");
         }
 
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($actor, $reason) {
+        return DB::transaction(function () use ($actor, $reason) {
             $locked = self::withoutGlobalScopes()->whereKey($this->id)->lockForUpdate()->firstOrFail();
             if ($locked->checked_in_at !== null) {
-                throw new \App\Services\OrderPlacementException('Cannot reissue QR token: this ticket has already been redeemed at the gate.');
+                throw new OrderPlacementException('Cannot reissue QR token: this ticket has already been redeemed at the gate.');
             }
 
             $newToken = self::generateSecureTicketToken();
@@ -475,7 +578,7 @@ class Order extends Model
                 'token_reissued_at' => $locked->token_reissued_at,
             ]);
 
-            \App\Services\AuditLogService::log(
+            AuditLogService::log(
                 action: 'ticket_token_reissued',
                 targetEntity: 'orders',
                 targetId: (string) $locked->id,
@@ -485,11 +588,11 @@ class Order extends Model
                 eventId: (string) $locked->event_id
             );
 
-            \App\Services\Notifications\NotificationService::notifyOrder(
+            NotificationService::notifyOrder(
                 $locked->fresh() ?? $locked,
                 'ticket_reissued',
                 ['version' => $nextVersion],
-                'v' . $nextVersion
+                'v'.$nextVersion
             );
 
             return $newToken;
@@ -501,15 +604,15 @@ class Order extends Model
      */
     public function revokeTicketToken(?User $actor = null, string $reason = 'Administrative revocation'): void
     {
-        \Illuminate\Support\Facades\DB::transaction(function () use ($actor, $reason) {
+        DB::transaction(function () use ($actor, $reason) {
             $locked = self::withoutGlobalScopes()->whereKey($this->id)->lockForUpdate()->firstOrFail();
             $nextVersion = max(1, (int) $locked->token_version) + 1;
-            $revokedSentinelHash = hash('sha256', 'revoked_' . bin2hex(random_bytes(32)));
+            $revokedSentinelHash = hash('sha256', 'revoked_'.bin2hex(random_bytes(32)));
 
             $locked->forceFill([
                 'token_revoked_at' => now(),
                 'revocation_reason' => mb_substr(trim($reason) ?: 'Administrative revocation', 0, 255),
-                'secure_ticket_token' => 'sha256:' . $revokedSentinelHash,
+                'secure_ticket_token' => 'sha256:'.$revokedSentinelHash,
                 'secure_ticket_token_hash' => $revokedSentinelHash,
                 'token_version' => $nextVersion,
             ])->save();
@@ -518,12 +621,12 @@ class Order extends Model
             $this->forceFill([
                 'token_revoked_at' => $locked->token_revoked_at,
                 'revocation_reason' => $locked->revocation_reason,
-                'secure_ticket_token' => 'sha256:' . $revokedSentinelHash,
+                'secure_ticket_token' => 'sha256:'.$revokedSentinelHash,
                 'secure_ticket_token_hash' => $locked->secure_ticket_token_hash,
                 'token_version' => $locked->token_version,
             ]);
 
-            \App\Services\AuditLogService::log(
+            AuditLogService::log(
                 action: 'ticket_token_revoked',
                 targetEntity: 'orders',
                 targetId: (string) $locked->id,
@@ -533,11 +636,11 @@ class Order extends Model
                 eventId: (string) $locked->event_id
             );
 
-            \App\Services\Notifications\NotificationService::notifyOrder(
+            NotificationService::notifyOrder(
                 $locked->fresh() ?? $locked,
                 'ticket_revoked',
                 ['reason' => $locked->revocation_reason],
-                'v' . $nextVersion
+                'v'.$nextVersion
             );
         });
     }
@@ -583,12 +686,11 @@ class Order extends Model
     {
         $digits = preg_replace('/\D+/', '', (string) ($this->ticket_code ?: $this->order_number ?: $this->id));
         if (strlen($digits) >= 3) {
-            return 'PU-' . substr($digits, -3);
+            return 'PU-'.substr($digits, -3);
         }
 
-        return 'PU-' . (100 + (abs(crc32((string) $this->id)) % 900));
+        return 'PU-'.(100 + (abs(crc32((string) $this->id)) % 900));
     }
-
 
     /** @return array<string, string> */
     protected function minorUnitPairs(): array
@@ -599,7 +701,7 @@ class Order extends Model
 
     protected function minorUnitCurrency(): string
     {
-        return (string) ($this->currency ?: \App\Support\Currency::defaultCode());
+        return (string) ($this->currency ?: Currency::defaultCode());
     }
 
     public function charges(): HasMany
@@ -612,6 +714,24 @@ class Order extends Model
         return $this->hasMany(OrderAdjustment::class);
     }
 
+    /** The booked pickup slot (when the host configured pickup windows). */
+    public function pickupWindow(): BelongsTo
+    {
+        return $this->belongsTo(PickupWindow::class, 'pickup_window_id');
+    }
+
+    /** Append-only payment/fulfillment status trail, oldest first. */
+    public function statusHistory(): HasMany
+    {
+        return $this->hasMany(OrderStatusHistory::class, 'order_id')->orderBy('created_at')->orderBy('id');
+    }
+
+    /** Customer-initiated modifications with before/after totals. */
+    public function modifications(): HasMany
+    {
+        return $this->hasMany(OrderModification::class, 'order_id')->latest('created_at');
+    }
+
     /** What is still owed: total less what has been received. Never negative. */
     public function balanceMinor(): int
     {
@@ -621,9 +741,8 @@ class Order extends Model
     /**
      * Add a ticket restriction to this order.
      *
-     * @param string $type Restriction type (e.g., 'time_window', 'max_uses', 'age_restriction')
-     * @param mixed $value Restriction value
-     * @return void
+     * @param  string  $type  Restriction type (e.g., 'time_window', 'max_uses', 'age_restriction')
+     * @param  mixed  $value  Restriction value
      */
     public function addTicketRestriction(string $type, mixed $value): void
     {
@@ -641,7 +760,7 @@ class Order extends Model
      */
     public function hasTicketRestriction(string $type): bool
     {
-        if (empty($this->ticket_restrictions) || !is_array($this->ticket_restrictions)) {
+        if (empty($this->ticket_restrictions) || ! is_array($this->ticket_restrictions)) {
             return false;
         }
 
@@ -659,7 +778,7 @@ class Order extends Model
      */
     public function getTicketRestriction(string $type): mixed
     {
-        if (empty($this->ticket_restrictions) || !is_array($this->ticket_restrictions)) {
+        if (empty($this->ticket_restrictions) || ! is_array($this->ticket_restrictions)) {
             return null;
         }
 

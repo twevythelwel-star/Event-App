@@ -3,17 +3,23 @@
 namespace App\Models;
 
 use App\Models\Concerns\SyncsMinorUnits;
+use App\Services\MediaStorageService;
+use App\Support\Currency;
+use App\Support\ResponsiveImage;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 class Event extends Model
 {
-    use HasFactory, HasUuids, SoftDeletes, BelongsToTenant, SyncsMinorUnits;
+    use BelongsToTenant, HasFactory, HasUuids, SoftDeletes, SyncsMinorUnits;
 
     /**
      * New events get UUID keys, but the seeded demo catalogue uses readable keys such as
@@ -29,6 +35,7 @@ class Event extends Model
 
     protected $fillable = [
         'organizer_id',
+        'event_series_id',
         'slug',
         'title',
         'tagline',
@@ -125,6 +132,8 @@ class Event extends Model
         'food_service_fee_minor',
         'food_pickup_windows',
         'food_max_orders',
+        'fundraising_goal_minor',
+        'fundraising_label',
         'creation_key',
         'serves_alcohol',
         'alcohol_age_verification_required',
@@ -221,6 +230,7 @@ class Event extends Model
         'food_service_fee_minor' => 'integer',
         'food_pickup_windows' => 'array',
         'food_max_orders' => 'integer',
+        'fundraising_goal_minor' => 'integer',
         'serves_alcohol' => 'boolean',
         'alcohol_age_verification_required' => 'boolean',
         'allergen_disclosure_confirmed' => 'boolean',
@@ -261,7 +271,7 @@ class Event extends Model
     /** Whether food service is running now, on any day of the event. */
     public function isDuringFoodService(\DateTimeInterface $now): bool
     {
-        if (!$this->food_service_start_time || !$this->food_service_end_time || !$this->event_date_iso) {
+        if (! $this->food_service_start_time || ! $this->food_service_end_time || ! $this->event_date_iso) {
             return false;
         }
         // Plain PHP dates, so this also runs where Carbon is not loaded.
@@ -270,9 +280,9 @@ class Event extends Model
         $last = $this->end_date_iso ? new \DateTimeImmutable(substr((string) $this->end_date_iso, 0, 10), $tz) : $first;
         $nowTs = $now->getTimestamp();
         for ($day = $first; $day <= $last; $day = $day->modify('+1 day')) {
-            $open = \DateTimeImmutable::createFromFormat('Y-m-d H:i', $day->format('Y-m-d') . ' ' . $this->food_service_start_time, $tz);
-            $close = \DateTimeImmutable::createFromFormat('Y-m-d H:i', $day->format('Y-m-d') . ' ' . $this->food_service_end_time, $tz);
-            if (!$open || !$close) {
+            $open = \DateTimeImmutable::createFromFormat('Y-m-d H:i', $day->format('Y-m-d').' '.$this->food_service_start_time, $tz);
+            $close = \DateTimeImmutable::createFromFormat('Y-m-d H:i', $day->format('Y-m-d').' '.$this->food_service_end_time, $tz);
+            if (! $open || ! $close) {
                 return false;
             }
             if ($close <= $open) {
@@ -289,7 +299,13 @@ class Event extends Model
     /** @return list<array{start: string, end: string, max_orders: ?int}> */
     public function pickupWindows(): array
     {
-        return array_values(array_filter((array) ($this->food_pickup_windows ?? []), fn ($w) => is_array($w) && !empty($w['start']) && !empty($w['end'])));
+        return array_values(array_filter((array) ($this->food_pickup_windows ?? []), fn ($w) => is_array($w) && ! empty($w['start']) && ! empty($w['end'])));
+    }
+
+    /** The recurring series this event was generated from, if any. */
+    public function series(): BelongsTo
+    {
+        return $this->belongsTo(EventSeries::class, 'event_series_id');
     }
 
     public function menuItems(): HasMany
@@ -297,17 +313,17 @@ class Event extends Model
         return $this->hasMany(MenuItem::class, 'event_id');
     }
 
-    public function culturalCategories(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    public function culturalCategories(): BelongsToMany
     {
         return $this->belongsToMany(CulturalCategory::class, 'event_cultural_categories');
     }
 
-    public function countries(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    public function countries(): BelongsToMany
     {
         return $this->belongsToMany(Country::class, 'event_countries');
     }
 
-    public function dishes(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    public function dishes(): BelongsToMany
     {
         return $this->belongsToMany(Dish::class, 'event_dishes')->withPivot([
             'id', 'alternative_spellings', 'is_fusion', 'dietary_type',
@@ -319,12 +335,12 @@ class Event extends Model
         return $this->hasMany(EventDish::class)->whereNull('dish_id');
     }
 
-    public function state(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function state(): BelongsTo
     {
         return $this->belongsTo(UsState::class, 'state_code', 'code');
     }
 
-    public function targetMarket(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function targetMarket(): BelongsTo
     {
         return $this->belongsTo(TargetMarket::class);
     }
@@ -339,7 +355,7 @@ class Event extends Model
      */
     public function isOrderingAllowed(): bool
     {
-        if (!$this->is_ordering_open || $this->status !== 'published') {
+        if (! $this->is_ordering_open || $this->status !== 'published') {
             return false;
         }
 
@@ -366,7 +382,7 @@ class Event extends Model
     public function getDisplayImageUrlAttribute(): string
     {
         $path = (string) ($this->flyer_path ?? '');
-        if (\App\Services\MediaStorageService::isStoredPath($path) && !$this->flyerIsHidden()) {
+        if (MediaStorageService::isStoredPath($path) && ! $this->flyerIsHidden()) {
             // Versioned by the stored file, so a replaced flyer is fetched afresh.
             return route('api.media.flyer', ['eventId' => $this->id, 'v' => substr(sha1($path), 0, 10)]);
         }
@@ -381,7 +397,7 @@ class Event extends Model
 
     public function getDisplayThumbnailUrlAttribute(): string
     {
-        if (\App\Services\MediaStorageService::isStoredPath($this->flyer_thumbnail_path)) {
+        if (MediaStorageService::isStoredPath($this->flyer_thumbnail_path)) {
             return "/api/v1/media/events/{$this->id}/flyer?variant=thumbnail";
         }
 
@@ -392,8 +408,8 @@ class Event extends Model
     public function hasFlyer(): bool
     {
         $path = (string) ($this->flyer_path ?? '');
-        if (\App\Services\MediaStorageService::isStoredPath($path)) {
-            return !$this->flyerIsHidden();
+        if (MediaStorageService::isStoredPath($path)) {
+            return ! $this->flyerIsHidden();
         }
 
         // Only the host's own artwork counts as a flyer; a bundled photo of some other event never does.
@@ -407,17 +423,17 @@ class Event extends Model
     }
 
     /** The event's cover (its flyer, or the generated artwork) as a responsive image. */
-    public function coverImage(): \App\Support\ResponsiveImage
+    public function coverImage(): ResponsiveImage
     {
-        return \App\Support\ResponsiveImage::forEventCover($this);
+        return ResponsiveImage::forEventCover($this);
     }
 
     /**
      * The event's gallery photos people may see: approved ones, in the host's order.
      *
-     * @return \Illuminate\Support\Collection<int, EventMedia>
+     * @return Collection<int, EventMedia>
      */
-    public function visibleGallery(): \Illuminate\Support\Collection
+    public function visibleGallery(): Collection
     {
         $media = $this->relationLoaded('mediaItems') ? $this->mediaItems : $this->mediaItems()->get();
 
@@ -427,9 +443,9 @@ class Event extends Model
     /**
      * Approved host photos of one kind ('cover' main photo, 'venue'), in the host's order.
      *
-     * @return \Illuminate\Support\Collection<int, EventMedia>
+     * @return Collection<int, EventMedia>
      */
-    public function visiblePhotos(string $kind): \Illuminate\Support\Collection
+    public function visiblePhotos(string $kind): Collection
     {
         $media = $this->relationLoaded('mediaItems') ? $this->mediaItems : $this->mediaItems()->get();
 
@@ -437,26 +453,57 @@ class Event extends Model
     }
 
     /** The schedule: activities in time order. */
-    public function activities(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function activities(): HasMany
     {
         return $this->hasMany(EventActivity::class)->orderBy('starts_at');
     }
 
     /** The stages and places activities happen at. */
-    public function stages(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function stages(): HasMany
     {
         return $this->hasMany(EventStage::class)->orderBy('sort_order');
     }
 
     /** The DJs, performers, bands, speakers and hosts on the bill. */
-    public function performers(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function performers(): HasMany
     {
         return $this->hasMany(EventPerformer::class)->orderBy('sort_order');
     }
 
-    public function mediaItems(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function mediaItems(): HasMany
     {
         return $this->hasMany(EventMedia::class)->orderBy('sort_order')->orderBy('created_at');
+    }
+
+    /** Everything drawn on the venue plan — admission areas, tables, food stations, vendor booths, parking. */
+    public function venueAreas(): HasMany
+    {
+        return $this->hasMany(VenueArea::class)->orderBy('sort_order');
+    }
+
+    /** Translated content for the languages declared in `languages`. */
+    public function translations(): HasMany
+    {
+        return $this->hasMany(EventTranslation::class);
+    }
+
+    /** Customer reviews; only visible ones count toward the public rating. */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(EventReview::class);
+    }
+
+    /** Visible-review aggregate for cards and the event page. */
+    public function ratingSummary(): array
+    {
+        $row = $this->reviews()->where('is_visible', true)
+            ->selectRaw('COUNT(*) as cnt, AVG(rating) as avg_rating')->first();
+        $count = (int) ($row->cnt ?? 0);
+
+        return [
+            'count' => $count,
+            'average' => $count ? round((float) $row->avg_rating, 1) : null,
+        ];
     }
 
     /**
@@ -474,13 +521,13 @@ class Event extends Model
         }
 
         $menu = $this->relationLoaded('menuItems')
-            ? $this->menuItems->where('is_active', true)->map(fn ($item) => $item->name . ' ' . $item->description)->implode(' ')
+            ? $this->menuItems->where('is_active', true)->map(fn ($item) => $item->name.' '.$item->description)->implode(' ')
             : '';
         $text = mb_strtolower(implode(' ', [$this->title, $this->tagline, $this->description, $this->category, $menu]));
         $found = [];
         foreach ($catalog as $key => $tradition) {
             foreach ($tradition['words'] ?? [] as $word) {
-                if (preg_match('/\b' . preg_quote($word, '/') . '/u', $text) === 1) {
+                if (preg_match('/\b'.preg_quote($word, '/').'/u', $text) === 1) {
                     $found[] = $key;
                     break;
                 }
@@ -502,6 +549,7 @@ class Event extends Model
     public function getShareableUrlAttribute(): string
     {
         $identifier = $this->slug ?: $this->id;
+
         return "https://islandevents.app/e/{$identifier}";
     }
 
@@ -512,12 +560,11 @@ class Event extends Model
     {
         return [
             'og_title' => "{$this->title} | EventBite",
-            'og_description' => $this->tagline ?: ($this->description ? substr($this->description, 0, 150) . '...' : ''),
-            'og_image' => $this->flyer_path ? "https://islandevents.app/storage/{$this->flyer_path}" : "https://islandevents.app/images/default_caribbean_feast.jpg",
+            'og_description' => $this->tagline ?: ($this->description ? substr($this->description, 0, 150).'...' : ''),
+            'og_image' => $this->flyer_path ? "https://islandevents.app/storage/{$this->flyer_path}" : 'https://islandevents.app/images/default_caribbean_feast.jpg',
             'og_url' => $this->shareable_url,
         ];
     }
-
 
     /** @return array<string, string> */
     protected function minorUnitPairs(): array
@@ -527,7 +574,7 @@ class Event extends Model
 
     protected function minorUnitCurrency(): string
     {
-        return (string) ($this->currency ?: \App\Support\Currency::defaultCode());
+        return (string) ($this->currency ?: Currency::defaultCode());
     }
 
     /**
@@ -535,7 +582,7 @@ class Event extends Model
      */
     public function hasPaymentMethod(string $method): bool
     {
-        if (empty($this->payment_methods) || !is_array($this->payment_methods)) {
+        if (empty($this->payment_methods) || ! is_array($this->payment_methods)) {
             // Default: all methods enabled if not configured
             return true;
         }
@@ -548,7 +595,7 @@ class Event extends Model
      */
     public function getEnabledPaymentMethods(): array
     {
-        if (empty($this->payment_methods) || !is_array($this->payment_methods)) {
+        if (empty($this->payment_methods) || ! is_array($this->payment_methods)) {
             // Default payment methods
             return ['bank', 'zelle', 'cashapp', 'cash', 'card'];
         }
@@ -571,7 +618,7 @@ class Event extends Model
             ->orderByDesc('accepted_at_utc');
     }
 
-    public function activeComplianceAcknowledgement(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function activeComplianceAcknowledgement(): BelongsTo
     {
         return $this->belongsTo(EventComplianceAcknowledgement::class, 'compliance_acknowledgement_id', 'id');
     }

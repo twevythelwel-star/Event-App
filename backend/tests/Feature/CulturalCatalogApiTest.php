@@ -51,7 +51,7 @@ class CulturalCatalogApiTest extends TestCase
         $jerkChicken = Dish::where('name', 'Jerk Chicken')->firstOrFail();
         $plov = Dish::where('name', 'Plov')->firstOrFail();
 
-        $this->actingAs($this->host())->patchJson('/api/v1/host/events/' . self::EVENT, [
+        $this->actingAs($this->host())->patchJson('/api/v1/host/events/'.self::EVENT, [
             'cultural_category_ids' => ['caribbean', 'asian'],
             'country_ids' => ['JM', 'UZ'],
             'dish_ids' => [$jerkChicken->id, $plov->id],
@@ -84,7 +84,7 @@ class CulturalCatalogApiTest extends TestCase
     {
         $jerkChicken = Dish::where('name', 'Jerk Chicken')->firstOrFail();
 
-        $this->actingAs($this->host())->patchJson('/api/v1/host/events/' . self::EVENT, [
+        $this->actingAs($this->host())->patchJson('/api/v1/host/events/'.self::EVENT, [
             'cultural_category_ids' => ['european'],
             'country_ids' => ['JM'],
             'dish_ids' => [$jerkChicken->id],
@@ -96,7 +96,7 @@ class CulturalCatalogApiTest extends TestCase
 
     public function test_virtual_events_can_save_without_a_physical_address_and_featured_is_privileged(): void
     {
-        $this->actingAs($this->host())->patchJson('/api/v1/host/events/' . self::EVENT, [
+        $this->actingAs($this->host())->patchJson('/api/v1/host/events/'.self::EVENT, [
             'event_format' => 'virtual',
             'virtual_url' => 'https://events.example.test/room',
             'virtual_access_instructions' => 'A joining link will be emailed to registered attendees.',
@@ -106,7 +106,7 @@ class CulturalCatalogApiTest extends TestCase
             ->assertJsonPath('data.virtualUrl', 'https://events.example.test/room')
             ->assertJsonPath('data.venueName', 'Online event');
 
-        $this->actingAs($this->host())->patchJson('/api/v1/host/events/' . self::EVENT, [
+        $this->actingAs($this->host())->patchJson('/api/v1/host/events/'.self::EVENT, [
             'is_featured' => true,
         ])->assertForbidden();
     }

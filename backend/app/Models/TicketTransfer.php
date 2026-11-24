@@ -11,7 +11,7 @@ class TicketTransfer extends Model
 {
     use HasUuids;
 
-    protected $fillable = ['order_id', 'from_user_id', 'to_email', 'to_user_id', 'token_hash', 'status', 'expires_at', 'accepted_at'];
+    protected $fillable = ['order_id', 'from_user_id', 'to_email', 'to_user_id', 'token_hash', 'status', 'expires_at', 'accepted_at', 'message'];
 
     protected $casts = ['expires_at' => 'datetime', 'accepted_at' => 'datetime'];
 

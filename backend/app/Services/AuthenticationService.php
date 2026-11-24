@@ -9,6 +9,8 @@ use App\Exceptions\SecurityException;
 use App\Models\SecurityAuditLog;
 use App\Models\User;
 use App\Models\UserRole;
+use App\Support\AuthEmails;
+use App\Support\Currency;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -17,8 +19,9 @@ class AuthenticationService
     /**
      * Register a new user account with default Attendee role and transactional profile persistence.
      *
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      * @return array{success: bool, user: User, message: string, redirect_route: string}
+     *
      * @throws \InvalidArgumentException|SecurityException
      */
     public static function register(array $data): array
@@ -32,13 +35,13 @@ class AuthenticationService
         $email = strtolower(trim((string) ($data['email'] ?? '')));
         $password = (string) ($data['password'] ?? '');
         $passwordConfirm = (string) ($data['password_confirmation'] ?? '');
-        $agreeTerms = !empty($data['agree_terms']);
+        $agreeTerms = ! empty($data['agree_terms']);
 
         if (empty($firstName) || empty($lastName)) {
             throw new \InvalidArgumentException('First name and last name are required.');
         }
 
-        if (empty($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if (empty($email) || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
             throw new \InvalidArgumentException('A valid email address is required.');
         }
 
@@ -50,7 +53,7 @@ class AuthenticationService
             throw new \InvalidArgumentException('Password confirmation does not match.');
         }
 
-        if (!$agreeTerms && empty($data['accept_platform_terms'])) {
+        if (! $agreeTerms && empty($data['accept_platform_terms'])) {
             throw new \InvalidArgumentException('You must agree to the platform terms and privacy policy.');
         }
 
@@ -72,10 +75,10 @@ class AuthenticationService
                 'first_name' => $firstName,
                 'last_name' => $lastName,
                 'email' => $email,
-                'phone' => !empty($data['phone']) ? trim((string) $data['phone']) : null,
+                'phone' => ! empty($data['phone']) ? trim((string) $data['phone']) : null,
                 'password' => $hashedPassword,
                 'status' => 'active',
-                'preferred_display_currency' => in_array($data['preferred_display_currency'] ?? 'USD', \App\Support\Currency::supportedCodes(), true)
+                'preferred_display_currency' => in_array($data['preferred_display_currency'] ?? 'USD', Currency::supportedCodes(), true)
                     ? ($data['preferred_display_currency'] ?? 'USD')
                     : 'USD',
                 'preferred_language' => 'en',
@@ -94,6 +97,14 @@ class AuthenticationService
 
             return $user;
         });
+
+        // 4a. Guest orders placed with this email join the new account's order history.
+        // The guest flag and contact snapshot stay on the orders for audit; only user_id is linked.
+        try {
+            app(GuestOrderService::class)->mergeForUser($user);
+        } catch (\Throwable) {
+            // Registration must never fail because a guest-order link could not be written.
+        }
 
         // 4b. Persist auditable mandatory policy acceptance records (UTC timestamp, IP, user-agent, version, context)
         $policyAcceptances = LegalComplianceService::recordRegistrationAcceptances(
@@ -119,6 +130,11 @@ class AuthenticationService
             'created_at' => now(),
         ]);
 
+        // 6. Branded verification email — failures are logged inside AuthEmails, never fatal.
+        if (empty($user->email_verified_at)) {
+            AuthEmails::sendVerification($user);
+        }
+
         return [
             'success' => true,
             'user' => $user,
@@ -140,7 +156,7 @@ class AuthenticationService
         $user = User::where('email', $normalizedEmail)->first();
 
         // Generic error on missing user or incorrect password to prevent user enumeration
-        if (!$user || !password_verify($password, $user->password)) {
+        if (! $user || ! password_verify($password, $user->password)) {
             return [
                 'success' => false,
                 'error' => 'Invalid email address or password.',
@@ -152,6 +168,12 @@ class AuthenticationService
             return [
                 'success' => false,
                 'error' => 'Your account is suspended. Please contact platform support.',
+            ];
+        }
+        if ($user->isDeactivated()) {
+            return [
+                'success' => false,
+                'error' => 'This account has been closed. Contact support if you believe this is a mistake.',
             ];
         }
 
@@ -221,7 +243,7 @@ class AuthenticationService
         }
 
         $record = DB::table('password_reset_tokens')->where('email', $normalizedEmail)->first();
-        if (!$record) {
+        if (! $record) {
             return [
                 'success' => false,
                 'error' => 'Invalid or expired password reset link.',
@@ -235,6 +257,7 @@ class AuthenticationService
         $diffMinutes = (time() - $createdAt->getTimestamp()) / 60;
         if ($diffMinutes > 60) {
             DB::table('password_reset_tokens')->where('email', $normalizedEmail)->delete();
+
             return [
                 'success' => false,
                 'error' => 'This password reset link has expired. Please request a new one.',
@@ -243,7 +266,7 @@ class AuthenticationService
 
         // Verify token hash
         $expectedHash = hash('sha256', $plainToken);
-        if (!hash_equals($record->token, $expectedHash)) {
+        if (! hash_equals($record->token, $expectedHash)) {
             return [
                 'success' => false,
                 'error' => 'Invalid password reset token.',
@@ -252,7 +275,7 @@ class AuthenticationService
 
         // Update user password and clear token
         $user = User::where('email', $normalizedEmail)->first();
-        if (!$user) {
+        if (! $user) {
             return [
                 'success' => false,
                 'error' => 'User account not found.',

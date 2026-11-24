@@ -24,7 +24,7 @@ class HostDashboardIsolationTest extends TestCase
         $event = Event::allTenants()->create([
             'organizer_id' => $organizer->id,
             'slug' => "{$slug}-night",
-            'title' => ucfirst($slug) . ' Night',
+            'title' => ucfirst($slug).' Night',
             'date_str' => 'Saturday, November 28, 2026',
             'time_str' => '6:00 PM - 11:00 PM',
             'venue_name' => 'Pier',
@@ -38,8 +38,8 @@ class HostDashboardIsolationTest extends TestCase
             Order::allTenants()->create([
                 'organizer_id' => $organizer->id,
                 'event_id' => $event->id,
-                'ticket_code' => strtoupper($slug) . "-{$i}",
-                'order_number' => 'ORD-' . strtoupper($slug) . "-{$i}",
+                'ticket_code' => strtoupper($slug)."-{$i}",
+                'order_number' => 'ORD-'.strtoupper($slug)."-{$i}",
                 'customer_name' => "{$slug} guest {$i}",
                 'customer_phone' => '+1 876 555 0101',
                 'method' => 'cash',
@@ -57,7 +57,7 @@ class HostDashboardIsolationTest extends TestCase
 
     private function host(Organizer ...$organizers): User
     {
-        $user = User::create(['name' => 'Host', 'email' => uniqid('host') . '@example.test', 'password' => bcrypt('password'), 'status' => 'active']);
+        $user = User::create(['name' => 'Host', 'email' => uniqid('host').'@example.test', 'password' => bcrypt('password'), 'status' => 'active']);
         UserRole::create(['user_id' => $user->id, 'role' => 'event_host', 'is_active' => true, 'assigned_at' => now()]);
         foreach ($organizers as $organizer) {
             OrganizerUser::create(['organizer_id' => $organizer->id, 'user_id' => $user->id, 'role' => 'event_owner', 'is_active' => true]);

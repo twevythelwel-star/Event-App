@@ -217,7 +217,7 @@ class EventStudioRequirementsTest extends TestCase
         $this->actingAs($buyer)->get(route('tickets.show', $order))->assertOk()
             ->assertSee('Your ticket QR code appears here once your payment is confirmed.')->assertDontSee('Print ticket');
         $order->update(['status' => 'paid', 'amount_paid_minor' => $order->total_minor]);
-        $this->actingAs($buyer)->get(route('tickets.show', $order))->assertOk()->assertSee('QR code for ticket ' . $order->ticket_code)->assertSee('Print ticket');
+        $this->actingAs($buyer)->get(route('tickets.show', $order))->assertOk()->assertSee('QR code for ticket '.$order->ticket_code)->assertSee('Print ticket');
         $this->actingAs($this->otherHost())->get(route('tickets.show', $order))->assertNotFound();
     }
 }

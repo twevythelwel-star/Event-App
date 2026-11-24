@@ -12,6 +12,7 @@ use App\Services\AuditLogService;
 use App\Services\OrderOperationsService;
 use App\Support\AdminAuthorization as Admin;
 use App\Support\PaymentStatusPresenter as Status;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -20,9 +21,7 @@ use Illuminate\View\View;
 
 class OrderOversightController extends Controller
 {
-    public function __construct(private readonly OrderOperationsService $operations)
-    {
-    }
+    public function __construct(private readonly OrderOperationsService $operations) {}
 
     public function index(Request $request): View
     {
@@ -57,7 +56,7 @@ class OrderOversightController extends Controller
             $query->where('created_at', '>=', $from);
         }
         if ($to = $filters['to'] ?? null) {
-            $query->where('created_at', '<', \Carbon\Carbon::parse($to)->addDay());
+            $query->where('created_at', '<', Carbon::parse($to)->addDay());
         }
 
         return view('admin.orders.index', [
@@ -65,7 +64,7 @@ class OrderOversightController extends Controller
             'filters' => $filters,
             'groups' => Status::GROUPS,
             'events' => Admin::applyOrganizerScope(Event::allTenants(), $admin)->orderBy('title')->get(['id', 'title']),
-            'canSeeCustomers' => Gate::allows(Admin::ORDER_CUSTOMER, new Order()),
+            'canSeeCustomers' => Gate::allows(Admin::ORDER_CUSTOMER, new Order),
         ]);
     }
 
@@ -123,7 +122,7 @@ class OrderOversightController extends Controller
             abort(403);
         }
 
-        return back()->with('success', "Order {$record->order_number} marked " . Status::label($data['status']) . '.');
+        return back()->with('success', "Order {$record->order_number} marked ".Status::label($data['status']).'.');
     }
 
     private function findOrder(string $id): Order

@@ -16,9 +16,9 @@
 */
 
 $common = 'Documentary-style professional event photograph, natural available light, realistic skin texture, natural '
-    . 'expressions and candid poses, anatomically correct hands and faces, varied ages, body types and Caribbean and '
-    . 'American diversity, no duplicated people. No visible text, signs, banners, logos, brand names, watermarks or '
-    . 'recognisable real venues or landmarks. 3:2 landscape, 50mm look, shallow depth of field.';
+    .'expressions and candid poses, anatomically correct hands and faces, varied ages, body types and Caribbean and '
+    .'American diversity, no duplicated people. No visible text, signs, banners, logos, brand names, watermarks or '
+    .'recognisable real venues or landmarks. 3:2 landscape, 50mm look, shallow depth of field.';
 
 return [
     // Minimum size accepted for library photos (they are shown large: hero and cards).
@@ -30,6 +30,7 @@ return [
         'food' => 'Food and cultural events',
         'community' => 'Community and family events',
         'private' => 'Private and premium events',
+        'venues' => 'Venues and settings',
     ],
 
     // What a reviewer confirms before approving a photo (each must be ticked).
@@ -109,5 +110,31 @@ return [
             'brief' => "VIP lounge at a concert: guests on a raised terrace with table service overlooking a stage and crowd. {$common}"],
         'corporate_event' => ['group' => 'private', 'label' => 'Corporate event',
             'brief' => "Corporate evening event: colleagues networking with drinks in a modern event space, speaker at a lectern in the background. No company names or logos. {$common}"],
+        // Venues and settings: where the event happens. A host picks the setting that matches their event;
+        // the photo illustrates the kind of place, never a named venue.
+        'venue_beach' => ['group' => 'venues', 'label' => 'Beach or waterfront',
+            'brief' => "Beachside event setting: sand, gentle surf and a casual gathering area with a few food tables and string lights, golden-hour light, palm trees. No piers or buildings that look like a real named resort. {$common}"],
+        'venue_rooftop' => ['group' => 'venues', 'label' => 'Rooftop or terrace',
+            'brief' => "Rooftop terrace party setting: open-air deck with string lights, planters and a small bar area, distant city skyline soft and out of focus with no recognisable buildings. {$common}"],
+        'venue_ballroom' => ['group' => 'venues', 'label' => 'Ballroom or banquet hall',
+            'brief' => "Banquet hall or ballroom setting: round tables with white linen and simple floral centrepieces, warm chandeliers, a small stage or dance floor at one end, guests mingling in evening wear. {$common}"],
+        'venue_park' => ['group' => 'venues', 'label' => 'Park or garden',
+            'brief' => "Park or garden event setting: green lawn, shade trees, a few folding tables and a small stage or picnic area, families and friends relaxing in daylight. {$common}"],
+        'venue_nightclub' => ['group' => 'venues', 'label' => 'Nightclub or dance hall',
+            'brief' => "Nightclub or dance hall setting: a dance floor with people mid-dance, a DJ booth with lights, bar glow in the background, energetic but not explicit. {$common}"],
+        'venue_street' => ['group' => 'venues', 'label' => 'Street or boardwalk',
+            'brief' => "Street festival or boardwalk setting: a pedestrian street or seaside promenade with vendor stalls, string lights and people browsing and eating, evening or late afternoon. No readable shop signs. {$common}"],
+        'venue_backyard' => ['group' => 'venues', 'label' => 'Backyard or home',
+            'brief' => "Backyard or home celebration setting: a fenced yard or patio with a grill, folding tables, string lights and guests relaxing, warm evening light. {$common}"],
+        'venue_community_hall' => ['group' => 'venues', 'label' => 'Community hall or church',
+            'brief' => "Community hall or church hall setting: a simple indoor room with folding chairs, a stage area, food tables along one wall, a community gathering in progress. {$common}"],
+        'venue_festival_grounds' => ['group' => 'venues', 'label' => 'Festival grounds or field',
+            'brief' => "Open festival grounds setting: a large grass field with a main stage and lighting rig in the distance, food vendor tents, people spread across the field in daylight. {$common}"],
+        'venue_harbor' => ['group' => 'venues', 'label' => 'Harbor or marina',
+            'brief' => "Harbor or marina event setting: dockside promenade with boats moored, bunting and food stalls, guests walking along the waterfront at sunset. {$common}"],
+        'venue_indoor_hall' => ['group' => 'venues', 'label' => 'Indoor venue or convention centre',
+            'brief' => "Indoor venue setting: a modern hall with high ceilings, exhibitor or food stalls, people walking between booths, bright even lighting, no readable signage. {$common}"],
+        'venue_resort' => ['group' => 'venues', 'label' => 'Resort or poolside',
+            'brief' => "Resort poolside setting: a pool deck with loungers, a cabana or two, tropical plants and soft daylight, guests relaxing with drinks. No recognisable resort branding. {$common}"],
     ],
 ];

@@ -76,7 +76,7 @@ class SystemAdminProvisioningService
     public static function assertPublicRegistrationSafe(array $payload): void
     {
         $requestedRole = $payload['role'] ?? null;
-        if ($requestedRole === AccountType::SYSTEM_ADMIN->value || !empty($payload['is_system_admin'])) {
+        if ($requestedRole === AccountType::SYSTEM_ADMIN->value || ! empty($payload['is_system_admin'])) {
             throw new SecurityException('Security Violation: System Administrator privileges cannot be registered publicly.');
         }
 

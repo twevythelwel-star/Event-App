@@ -28,12 +28,25 @@ final class PaymentOptions
      */
     public static function instructionsFor(Event $event, string $method): ?string
     {
-        $field = PaymentMethods::instructionsField($method);
-        if ($field === null) {
+        $instructionsField = PaymentMethods::instructionsField($method);
+        $handleField = PaymentMethods::handleField($method);
+        if ($instructionsField === null && $handleField === null) {
             return null;
         }
-        $text = trim((string) (HostPaymentPolicy::where('organizer_id', $event->organizer_id)->value($field) ?? ''));
 
-        return $text !== '' ? $text : null;
+        $policy = HostPaymentPolicy::where('organizer_id', $event->organizer_id)
+            ->first(['zelle_handle', 'cashapp_handle', 'zelle_instructions', 'cash_app_instructions', 'bank_transfer_instructions']);
+        $handle = $handleField !== null ? trim((string) ($policy?->{$handleField} ?? '')) : '';
+        $instructions = $instructionsField !== null ? trim((string) ($policy?->{$instructionsField} ?? '')) : '';
+
+        $parts = [];
+        if ($handle !== '') {
+            $parts[] = 'Send to '.$handle.'.';
+        }
+        if ($instructions !== '') {
+            $parts[] = $instructions;
+        }
+
+        return $parts === [] ? null : implode("\n\n", $parts);
     }
 }

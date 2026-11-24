@@ -34,18 +34,18 @@
     /* Discovery-first chips: brand accent border, lime on hover/focus — same tokens as the public pages. */
     .eb-discover-chip {
         display: inline-flex; align-items: center; padding: 6px 14px; border-radius: 9999px;
-        border: 1px solid var(--color-border, #26384D); background: var(--color-surface, #10243A);
-        color: var(--color-text-primary, #F8FAFC); text-decoration: none; font-size: 0.85rem; font-weight: 600;
+        border: 1px solid var(--color-border, var(--color-border)); background: var(--color-surface, var(--color-legacy-surface));
+        color: var(--color-text-primary, var(--color-text-primary)); text-decoration: none; font-size: 0.85rem; font-weight: 600;
         transition: border-color .15s ease, box-shadow .15s ease;
     }
     .eb-discover-chip:hover, .eb-discover-chip:focus-visible {
-        border-color: var(--color-accent, #C7FF45); box-shadow: 0 0 0 3px var(--color-accent-subtle, rgba(199,255,69,.15));
+        border-color: var(--color-accent, var(--color-accent)); box-shadow: 0 0 0 3px var(--color-accent-subtle, rgba(199,255,69,.15));
     }
     /* Marketplace spotlight: full-width featured event card with image scrim. */
     .eb-spotlight {
         position: relative; display: flex; flex-direction: column; overflow: hidden;
-        border-radius: var(--radius-lg, 16px); border: 1px solid var(--color-border, #26384D);
-        background: var(--color-surface, #10243A); color: inherit; text-decoration: none;
+        border-radius: var(--radius-lg, 16px); border: 1px solid var(--color-border, var(--color-border));
+        background: var(--color-surface, var(--color-legacy-surface)); color: inherit; text-decoration: none;
         min-height: 220px;
     }
     .eb-spotlight-media { position: absolute; inset: 0; }
@@ -56,10 +56,10 @@
     }
     .eb-spotlight-body {
         position: relative; margin-top: auto; padding: 1rem 1.1rem 1.1rem;
-        display: flex; flex-direction: column; gap: 0.45rem; color: #F8FAFC;
+        display: flex; flex-direction: column; gap: 0.45rem; color: var(--color-text-primary);
     }
-    .eb-spotlight-title { font-size: 1.35rem; font-weight: 800; margin: 0; color: #FFFFFF; }
-    .eb-spotlight-meta { margin: 0; font-size: 0.85rem; color: #CBD5E1; }
+    .eb-spotlight-title { font-size: 1.35rem; font-weight: 800; margin: 0; color: var(--color-legacy-heading); }
+    .eb-spotlight-meta { margin: 0; font-size: 0.85rem; color: var(--color-legacy-body); }
     @media (min-width: 768px) {
         .eb-spotlight { min-height: 300px; }
         .eb-spotlight-title { font-size: 1.7rem; }
@@ -155,9 +155,9 @@
                 <div>
                     <span class="eb-badge eb-badge-success">Approved Event Host</span>
                     <h2 class="eb-text-card-title" style="margin: 0.35rem 0 0.15rem;">Host Command Center Available</h2>
-                    <p class="eb-text-supporting" style="margin: 0;">You hold active Event Host privileges to create events, upload flyers, and manage ticketing and food operations.</p>
+                    <p class="eb-text-supporting eb-m-0">You hold active Event Host privileges to create events, upload flyers, and manage ticketing and food operations.</p>
                 </div>
-                <form action="{{ route('context.switch') }}" method="POST" style="margin: 0;">
+                <form class="eb-m-0" action="{{ route('context.switch') }}" method="POST">
                     @csrf
                     <input type="hidden" name="target_role" value="event_host">
                     <button type="submit" class="eb-btn eb-btn-primary">
@@ -173,7 +173,7 @@
                 <div>
                     <span class="eb-badge eb-badge-warning">Application Under Review</span>
                     <h2 class="eb-text-card-title" style="margin: 0.35rem 0 0.15rem;">Event Host Request for "{{ $hostApplication->organization_name }}"</h2>
-                    <p class="eb-text-supporting" style="margin: 0;">Submitted on {{ $hostApplication->created_at->format('M j, Y') }}. Our operations desk is reviewing your request.</p>
+                    <p class="eb-text-supporting eb-m-0">Submitted on {{ $hostApplication->created_at->format('M j, Y') }}. Our operations desk is reviewing your request.</p>
                 </div>
             </div>
         </section>
@@ -182,7 +182,7 @@
             <div class="eb-cluster" style="justify-content: space-between; align-items: center; gap: 1rem;">
                 <div>
                     <h2 class="eb-text-card-title" style="margin: 0 0 0.2rem;">Want to organize events on EventBite?</h2>
-                    <p class="eb-text-supporting" style="margin: 0;">Apply for Event Host privileges to publish flyers, sell digital tickets, and accept advance food orders.</p>
+                    <p class="eb-text-supporting eb-m-0">Apply for Event Host privileges to publish flyers, sell digital tickets, and accept advance food orders.</p>
                 </div>
                 <a href="{{ route('host.apply') }}" class="eb-btn eb-btn-secondary">Apply for Host Privileges</a>
             </div>
@@ -193,8 +193,8 @@
     <section id="discover" class="eb-stack" aria-labelledby="discover-heading">
         <div class="eb-section-header">
             <div>
-                <h2 id="discover-heading" class="eb-text-section-title" style="margin: 0;">Discover your next event</h2>
-                <p class="eb-text-supporting" style="margin: 0;">Food festivals, live music and community celebrations — tickets and food ordering in one place.</p>
+                <h2 id="discover-heading" class="eb-text-section-title eb-m-0">Discover your next event</h2>
+                <p class="eb-text-supporting eb-m-0">Food festivals, live music and community celebrations — tickets and food ordering in one place.</p>
             </div>
             <x-button variant="primary" size="sm" icon="events" :href="route('events.index')">Browse all events</x-button>
         </div>
@@ -266,8 +266,8 @@
     <section id="passes" class="eb-stack" aria-labelledby="passes-heading">
         <div class="eb-section-header">
             <div>
-                <h2 id="passes-heading" class="eb-text-section-title" style="margin: 0;">Active QR Event &amp; Food Passes</h2>
-                <p class="eb-text-supporting" style="margin: 0;">Present your digital pass to the Gate Checker and Food Station on event day. Open any pass for its scannable admission QR code.</p>
+                <h2 id="passes-heading" class="eb-text-section-title eb-m-0">Active QR Event &amp; Food Passes</h2>
+                <p class="eb-text-supporting eb-m-0">Present your digital pass to the Gate Checker and Food Station on event day. Open any pass for its scannable admission QR code.</p>
             </div>
             <div class="eb-cluster">
                 <span class="eb-badge eb-badge-success">{{ $ordersList->count() }} Passes Active</span>
@@ -296,8 +296,8 @@
     <section id="upcoming-events" class="eb-stack" aria-labelledby="upcoming-events-heading">
         <div class="eb-section-header">
             <div>
-                <h2 id="upcoming-events-heading" class="eb-text-section-title" style="margin: 0;">Your upcoming events</h2>
-                <p class="eb-text-supporting" style="margin: 0;">Events on your calendar, with tickets and food ordering ready when you need them.</p>
+                <h2 id="upcoming-events-heading" class="eb-text-section-title eb-m-0">Your upcoming events</h2>
+                <p class="eb-text-supporting eb-m-0">Events on your calendar, with tickets and food ordering ready when you need them.</p>
             </div>
             <x-button variant="ghost" size="sm" :href="route('events.index')">View all events</x-button>
         </div>
@@ -326,7 +326,7 @@
                             <h3 class="eb-text-card-title" style="margin: 0 0 0.2rem;">
                                 <a href="{{ route('events.show', $event->id) }}" style="color: var(--color-text-primary); text-decoration: none;">{{ $event->title }}</a>
                             </h3>
-                            <p class="eb-help-text" style="margin: 0;">
+                            <p class="eb-help-text eb-m-0">
                                 {{ $event->date_str ?: 'Date TBA' }}{{ $event->time_str ? ' · ' . $event->time_str : '' }}
                                 &bull; {{ $event->venue_name ?: 'Venue TBA' }}{{ $event->city ? ', ' . $event->city : '' }}
                             </p>
@@ -349,8 +349,8 @@
     <section id="food-orders" class="eb-stack" aria-labelledby="food-orders-heading">
         <div class="eb-section-header">
             <div>
-                <h2 id="food-orders-heading" class="eb-text-section-title" style="margin: 0;">Food orders &amp; collection vouchers</h2>
-                <p class="eb-text-supporting" style="margin: 0;">Advance meal items linked to your passes, pickup numbers, and live station handover progress.</p>
+                <h2 id="food-orders-heading" class="eb-text-section-title eb-m-0">Food orders &amp; collection vouchers</h2>
+                <p class="eb-text-supporting eb-m-0">Advance meal items linked to your passes, pickup numbers, and live station handover progress.</p>
             </div>
         </div>
 
@@ -401,8 +401,8 @@
     <section id="orders" class="eb-stack" aria-labelledby="orders-heading">
         <div class="eb-section-header">
             <div>
-                <h2 id="orders-heading" class="eb-text-section-title" style="margin: 0;">Order History &amp; Financial Receipts</h2>
-                <p class="eb-text-supporting" style="margin: 0;">Official records for ticket purchases, food pre-orders, payment status, and cancellation requests.</p>
+                <h2 id="orders-heading" class="eb-text-section-title eb-m-0">Order History &amp; Financial Receipts</h2>
+                <p class="eb-text-supporting eb-m-0">Official records for ticket purchases, food pre-orders, payment status, and cancellation requests. <a href="{{ route('refund-requests.index') }}">Track refund requests</a></p>
             </div>
         </div>
 
@@ -452,9 +452,14 @@
                         </span>
                     </td>
                     <td class="eb-table-num">
-                        <a href="{{ route('tickets.show', $order->id) }}" class="eb-btn eb-btn-secondary eb-btn-sm">
-                            View<span class="sr-only"> order {{ $order->order_number }}</span>
-                        </a>
+                        <div class="eb-cluster" style="justify-content: flex-end; gap: 0.35rem;">
+                            <a href="{{ route('tickets.show', $order->id) }}" class="eb-btn eb-btn-secondary eb-btn-sm">
+                                View<span class="sr-only"> order {{ $order->order_number }}</span>
+                            </a>
+                            @if(in_array($order->status, ['paid', 'partially_refunded'], true))
+                                <a href="{{ route('tickets.refund-request', $order->id) }}" class="eb-btn eb-btn-ghost eb-btn-sm">Refund</a>
+                            @endif
+                        </div>
                     </td>
                 </tr>
             @endforeach
@@ -464,7 +469,7 @@
     {{-- 5. Notifications & 6. Profile Completion (Unified 2-Column Grid) --}}
     <div class="eb-grid-2">
         {{-- Notifications --}}
-        <section id="notifications" class="eb-panel card" style="margin: 0;" aria-labelledby="notifications-heading">
+        <section id="notifications" class="eb-panel card eb-m-0" aria-labelledby="notifications-heading">
             <div class="eb-card-header card-header">
                 <div>
                     <h2 id="notifications-heading" class="eb-card-title card-title">Notifications &amp; activity</h2>
@@ -509,7 +514,7 @@
         </section>
 
         {{-- Profile Completion --}}
-        <section id="profile-completion" class="eb-panel card" style="margin: 0;" aria-labelledby="profile-completion-heading">
+        <section id="profile-completion" class="eb-panel card eb-m-0" aria-labelledby="profile-completion-heading">
             <div class="eb-card-header card-header">
                 <div>
                     <h2 id="profile-completion-heading" class="eb-card-title card-title">Profile completion</h2>
@@ -518,7 +523,7 @@
                 <span class="eb-badge {{ $profilePct === 100 ? 'eb-badge-success' : 'eb-badge-info' }}">{{ $profilePct }}% Complete</span>
             </div>
 
-            <div class="eb-chart-row" style="margin-bottom: 0.75rem;">
+            <div class="eb-chart-row eb-mb-3">
                 <div class="eb-chart-row-head">
                     <span class="eb-chart-row-title">Account readiness</span>
                     <span class="eb-chart-row-meta">{{ $profileItems->where('done', true)->count() }} of {{ $profileItems->count() }} complete</span>
@@ -579,11 +584,11 @@
                                 </div>
                             </div>
                             <div class="eb-cluster" style="gap: 0.5rem;">
-                                <form action="{{ route('staff-assignments.accept', $invitation->id) }}" method="POST" style="margin: 0;">
+                                <form class="eb-m-0" action="{{ route('staff-assignments.accept', $invitation->id) }}" method="POST">
                                     @csrf
                                     <button type="submit" class="eb-btn eb-btn-primary eb-btn-sm">Accept Assignment</button>
                                 </form>
-                                <form action="{{ route('staff-assignments.decline', $invitation->id) }}" method="POST" onsubmit="return confirm('Decline this staff assignment offer?');" style="margin: 0;">
+                                <form class="eb-m-0" action="{{ route('staff-assignments.decline', $invitation->id) }}" method="POST" data-confirm="Decline this staff assignment offer?">
                                     @csrf
                                     <button type="submit" class="eb-btn eb-btn-destructive eb-btn-sm">Decline</button>
                                 </form>
@@ -603,7 +608,7 @@
                 <p class="eb-help-text" style="margin: 0 0 0.75rem;">
                     Share this code with your Event Host. Valid for <strong>10 minutes</strong> (until {{ session('code_expires_at') }}). Single-use only.
                 </p>
-                <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" onclick="navigator.clipboard.writeText('{{ session('plain_code') }}'); this.textContent = 'Copied ✓';">
+                <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-csp-click="copy" data-csp-copy="{{ session('plain_code') }}" data-csp-copied="Copied ✓">
                     Copy Code
                 </button>
             </div>
@@ -615,7 +620,7 @@
                         Generate an expiring 10-minute code. The Event Host will enter it to verify your account without accessing your private profile or email directory.
                     </p>
                 </div>
-                <form action="{{ route('staff-codes.generate') }}" method="POST" style="margin: 0;">
+                <form class="eb-m-0" action="{{ route('staff-codes.generate') }}" method="POST">
                     @csrf
                     <button type="submit" class="eb-btn eb-btn-primary">Generate Staff Claim Code</button>
                 </form>

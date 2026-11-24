@@ -124,7 +124,7 @@ class NotificationsApiTest extends TestCase
         $this->configureTwilio();
         Http::fake([self::TWILIO_URL => Http::response([
             'code' => 63038,
-            'message' => 'Account AC' . '0123456789abcdef0123456789abcdef' . ' exceeded the 50 daily messages limit',
+            'message' => 'Account AC'.'0123456789abcdef0123456789abcdef'.' exceeded the 50 daily messages limit',
         ], 429)]);
 
         $order = $this->placeOrder();
@@ -132,7 +132,7 @@ class NotificationsApiTest extends TestCase
         $log = $this->logsFor($order['id'])->firstWhere('channel', 'sms');
         $this->assertSame('failed', $log->status);
         $this->assertStringContainsString('63038', $log->failure_reason);
-        $this->assertStringNotContainsString('AC0123456789abcdef', $log->failure_reason . json_encode($log->attempts_history));
+        $this->assertStringNotContainsString('AC0123456789abcdef', $log->failure_reason.json_encode($log->attempts_history));
         Http::assertSentCount(1);
     }
 
@@ -178,7 +178,7 @@ class NotificationsApiTest extends TestCase
 
         $sms = $this->logsFor($order['id'])->where('channel', 'sms');
         $this->assertSame(
-            ['order_collection_completed', 'order_received', 'payment_verified', 'pickup_instructions', 'ticket_issued'],
+            ['order_collection_completed', 'order_received', 'order_status_update', 'payment_verified', 'pickup_instructions', 'ticket_issued'],
             $sms->pluck('trigger')->sort()->values()->all()
         );
         $this->assertStringContainsString('ready', $sms->firstWhere('trigger', 'pickup_instructions')->message);
@@ -248,7 +248,7 @@ class NotificationsApiTest extends TestCase
         ksort($params);
         $payload = $url;
         foreach ($params as $k => $v) {
-            $payload .= $k . $v;
+            $payload .= $k.$v;
         }
         $signature = base64_encode(hash_hmac('sha1', $payload, 'test-token', true));
 

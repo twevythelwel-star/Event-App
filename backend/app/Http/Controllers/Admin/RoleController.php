@@ -80,7 +80,7 @@ class RoleController extends Controller
     {
         Gate::authorize(Admin::ROLES_MANAGE, $user);
 
-        if (!$user->hasRole(AccountType::ADMINISTRATOR) || $user->hasRole(AccountType::SYSTEM_ADMIN)) {
+        if (! $user->hasRole(AccountType::ADMINISTRATOR) || $user->hasRole(AccountType::SYSTEM_ADMIN)) {
             return back()->with('error', 'Only delegated administrators have editable permissions.');
         }
 
@@ -129,7 +129,7 @@ class RoleController extends Controller
     private function describe(AdminPermission $permissions): string
     {
         $flags = collect(array_keys(self::CAPABILITIES))->filter(fn ($flag) => (bool) $permissions->{$flag})->implode(',');
-        $organizers = $permissions->scope === 'all' ? 'all organizers' : count($permissions->assigned_organizer_ids ?? []) . ' organizer(s)';
+        $organizers = $permissions->scope === 'all' ? 'all organizers' : count($permissions->assigned_organizer_ids ?? []).' organizer(s)';
 
         return "[{$flags}] on {$organizers}";
     }

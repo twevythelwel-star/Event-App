@@ -10,6 +10,7 @@ use App\Models\AdminPermission;
 use App\Models\EventWorkerAssignment;
 use App\Models\Order;
 use App\Models\OrganizerUser;
+use App\Models\PolicyAcceptance;
 use App\Models\SecurityAuditLog;
 use App\Models\User;
 use App\Models\UserRole;
@@ -100,11 +101,11 @@ class UserManagementController extends Controller
         }
 
         $grantable = collect(self::GRANTABLE_ROLES)
-            ->filter(fn ($role) => !$user->hasRole($role) && Gate::allows(Admin::ROLES_MANAGE, $user) && $admin->canAssignRole($user, $role))
+            ->filter(fn ($role) => ! $user->hasRole($role) && Gate::allows(Admin::ROLES_MANAGE, $user) && $admin->canAssignRole($user, $role))
             ->values();
 
         $policyAcceptances = Schema::hasTable('policy_acceptances')
-            ? \App\Models\PolicyAcceptance::where('user_id', $user->id)->orderByDesc('accepted_at_utc')->take(30)->get()
+            ? PolicyAcceptance::where('user_id', $user->id)->orderByDesc('accepted_at_utc')->take(30)->get()
             : collect();
 
         return view('admin.users.show', [
@@ -209,8 +210,8 @@ class UserManagementController extends Controller
             actor: $request->user(),
         );
 
-        return back()->with('success', AccountType::from($role)->label() . ' role granted.'
-            . ($role === 'admin' ? ' Set their permissions under Roles & Permissions; they start with none.' : ''));
+        return back()->with('success', AccountType::from($role)->label().' role granted.'
+            .($role === 'admin' ? ' Set their permissions under Roles & Permissions; they start with none.' : ''));
     }
 
     public function revokeRole(Request $request, User $user, string $role): RedirectResponse
@@ -222,7 +223,7 @@ class UserManagementController extends Controller
         $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Tick the box to confirm this change.']);
         Gate::authorize('assignRole', [$user, $role]);
 
-        if (!$user->hasRole($role)) {
+        if (! $user->hasRole($role)) {
             return back()->with('error', 'This account does not have that role.');
         }
 
@@ -248,7 +249,7 @@ class UserManagementController extends Controller
             actor: $request->user(),
         );
 
-        return back()->with('success', AccountType::from($role)->label() . ' role removed.');
+        return back()->with('success', AccountType::from($role)->label().' role removed.');
     }
 
     private function applyRoleFilter(Builder $query, string $role): void

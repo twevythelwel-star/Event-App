@@ -18,11 +18,11 @@
 <div class="eb-food-order" data-food-builder data-currency="{{ $currency }}">
     <div class="eb-stack" style="gap: var(--space-6);">
         @if($windows !== [] || $delivery)
-            <fieldset class="eb-panel eb-food-fulfillment-panel" style="margin: 0;">
+            <fieldset class="eb-panel eb-food-fulfillment-panel eb-m-0">
                 <legend class="eb-text-section-title" style="padding: 0;">How you'll get your food</legend>
                 @if($event->pickup_instructions)<p class="eb-text-supporting" style="margin: 0 0 var(--space-3);">{{ $event->pickup_instructions }}</p>@endif
                 @if($delivery)
-                    <div class="eb-option-tiles-grid" style="margin-bottom: var(--space-3);">
+                    <div class="eb-option-tiles-grid eb-mb-3">
                         <label class="eb-choice-label eb-option-tile {{ ($food['method'] ?? 'pickup') !== 'delivery' ? 'is-selected' : '' }}">
                             <input type="radio" name="food[method]" value="pickup" @checked(($food['method'] ?? 'pickup') !== 'delivery') data-food-method>
                             <span class="eb-option-thumb-icon" aria-hidden="true"><x-icon name="utensils" :size="16" /></span>
@@ -57,6 +57,22 @@
                         </select>
                     </div>
                 @endif
+            </fieldset>
+        @endif
+
+        @if($menu->isNotEmpty())
+            @php $savedDietary = array_map('strtolower', (array) ($food['dietary'] ?? [])); @endphp
+            <fieldset class="eb-panel eb-m-0">
+                <legend class="eb-text-section-title" style="padding: 0;">Dietary needs for this order</legend>
+                <p class="eb-text-supporting" style="margin: 0 0 var(--space-3);">Flag anything the kitchen should know. Dishes are still made to their recipe — use “Leave out” on a dish for specific ingredients.</p>
+                <div class="eb-option-tiles-grid">
+                    @foreach(\App\Models\MenuItem::DIETARY_TAGS as $tag => $label)
+                        <label class="eb-choice-label eb-option-tile {{ in_array($tag, $savedDietary, true) ? 'is-selected' : '' }}">
+                            <input type="checkbox" name="food[dietary][]" value="{{ $tag }}" @checked(in_array($tag, $savedDietary, true))>
+                            <span class="eb-option-tile-name">{{ $label }}</span>
+                        </label>
+                    @endforeach
+                </div>
             </fieldset>
         @endif
 
@@ -107,7 +123,7 @@
                 @foreach($sections as $section => $items)
                     <div id="menu-cat-{{ \Illuminate\Support\Str::slug($section) }}" class="eb-food-category-group eb-stack" style="gap: var(--space-3);">
                         <div class="eb-food-category-heading">
-                            <h3 class="eb-text-label" style="margin: 0;">{{ $section }}</h3>
+                            <h3 class="eb-text-label eb-m-0">{{ $section }}</h3>
                             <span class="eb-food-category-rule" aria-hidden="true"></span>
                             <span class="eb-help-text">{{ $items->count() }} {{ \Illuminate\Support\Str::plural('item', $items->count()) }}</span>
                         </div>
@@ -163,7 +179,7 @@
 
 
 @once
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     document.addEventListener('DOMContentLoaded', function () {
         document.querySelectorAll('[data-food-builder]').forEach(function (form) {
             var currency = form.dataset.currency;

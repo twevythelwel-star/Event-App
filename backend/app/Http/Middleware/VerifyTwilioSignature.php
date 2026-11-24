@@ -21,6 +21,7 @@ class VerifyTwilioSignature
 
         if ($authToken === '' || $signature === '') {
             Log::warning('[TwilioWebhook] Rejected callback: missing auth token configuration or signature header.');
+
             return response()->json(['error' => 'Invalid signature'], 403);
         }
 
@@ -29,13 +30,14 @@ class VerifyTwilioSignature
 
         $payload = $request->fullUrl();
         foreach ($params as $key => $value) {
-            $payload .= $key . (is_array($value) ? implode('', $value) : $value);
+            $payload .= $key.(is_array($value) ? implode('', $value) : $value);
         }
 
         $expected = base64_encode(hash_hmac('sha1', $payload, $authToken, true));
 
-        if (!hash_equals($expected, $signature)) {
+        if (! hash_equals($expected, $signature)) {
             Log::warning('[TwilioWebhook] Rejected callback with invalid signature.');
+
             return response()->json(['error' => 'Invalid signature'], 403);
         }
 

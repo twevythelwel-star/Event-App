@@ -32,7 +32,7 @@ class NotifyExpiringComplianceDocuments extends Command
 
             EventComplianceEvidence::with('event')->where('status', 'verified')->whereDate('expires_on', $date)->get()
                 ->each(function (EventComplianceEvidence $evidence) use ($gates, $days, &$sent) {
-                    if (!$evidence->event) {
+                    if (! $evidence->event) {
                         return;
                     }
                     $notification = new ComplianceDocumentExpiringNotification($evidence->item_title, $evidence->event->title,
@@ -47,13 +47,13 @@ class NotifyExpiringComplianceDocuments extends Command
                 ->each(function (HostIdentityVerification $verification) use ($days, &$sent) {
                     if ($verification->user) {
                         $verification->user->notify(new ComplianceDocumentExpiringNotification('Your government ID', 'your host account',
-                            $verification->document_expires_at, max(0, $days), route('host.compliance') . '#identity'));
+                            $verification->document_expires_at, max(0, $days), route('host.compliance').'#identity'));
                         $sent++;
                     }
                 });
         }
 
-        $this->info("Queued {$sent} expiry " . str('reminder')->plural($sent) . '.');
+        $this->info("Queued {$sent} expiry ".str('reminder')->plural($sent).'.');
 
         return self::SUCCESS;
     }

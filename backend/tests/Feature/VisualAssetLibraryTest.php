@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\MenuItem;
 use App\Support\VisualAssets;
+use Illuminate\Support\HtmlString;
+use Illuminate\View\ComponentAttributeBag;
 use Tests\TestCase;
 
 /**
@@ -81,9 +84,9 @@ class VisualAssetLibraryTest extends TestCase
 
     public function test_a_menu_item_without_a_photo_never_borrows_cuisine_artwork(): void
     {
-        $item = new \App\Models\MenuItem(['name' => 'Garden salad', 'price_usd' => 900, 'category' => 'Vegetarian']);
+        $item = new MenuItem(['name' => 'Garden salad', 'price_usd' => 900, 'category' => 'Vegetarian']);
         $html = view('components.food-card', ['item' => $item, 'currency' => 'USD', 'layout' => 'card',
-            'slot' => new \Illuminate\Support\HtmlString(''), 'attributes' => new \Illuminate\View\ComponentAttributeBag()])->render();
+            'slot' => new HtmlString(''), 'attributes' => new ComponentAttributeBag])->render();
 
         $this->assertStringContainsString('No photo yet', $html);
         $this->assertStringNotContainsString('images/library/cuisines', $html);
@@ -106,14 +109,14 @@ class VisualAssetLibraryTest extends TestCase
     public function test_empty_states_show_their_artwork_as_decoration_beside_the_text(): void
     {
         $html = view('components.empty-state', ['illustration' => 'orders', 'title' => 'No orders yet', 'description' => 'They appear here.',
-            'slot' => new \Illuminate\Support\HtmlString(''), 'attributes' => new \Illuminate\View\ComponentAttributeBag()])->render();
+            'slot' => new HtmlString(''), 'attributes' => new ComponentAttributeBag])->render();
 
         $this->assertStringContainsString('images/library/empty/no-orders.svg', $html);
         $this->assertStringContainsString('alt=""', $html, 'The title already says what is empty.');
         $this->assertStringContainsString('No orders yet', $html);
 
-        $plain = view('components.empty-state', ['title' => 'Nothing', 'slot' => new \Illuminate\Support\HtmlString(''),
-            'attributes' => new \Illuminate\View\ComponentAttributeBag()])->render();
+        $plain = view('components.empty-state', ['title' => 'Nothing', 'slot' => new HtmlString(''),
+            'attributes' => new ComponentAttributeBag])->render();
         $this->assertStringNotContainsString('images/library', $plain, 'Without an illustration the icon tile stays.');
     }
 

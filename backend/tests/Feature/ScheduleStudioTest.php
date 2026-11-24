@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**
@@ -24,6 +25,7 @@ class ScheduleStudioTest extends TestCase
     use RefreshDatabase;
 
     private const EVENT = 'evt-kingston-harbour-fry';
+
     private const TZ = 'America/New_York';
 
     protected function setUp(): void
@@ -44,7 +46,7 @@ class ScheduleStudioTest extends TestCase
         return User::where('email', 'host@islandevents.example')->firstOrFail();
     }
 
-    private function activity(array $overrides = []): \Illuminate\Testing\TestResponse
+    private function activity(array $overrides = []): TestResponse
     {
         return $this->actingAs($this->host())->post(route('events.schedule-studio.activities.store', self::EVENT), $overrides + [
             'title' => 'Sound system clash', 'kind' => 'dj_set', 'date' => '2027-06-12', 'start_time' => '18:00', 'end_time' => '19:30',

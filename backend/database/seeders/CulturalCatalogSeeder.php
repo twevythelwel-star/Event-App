@@ -40,7 +40,7 @@ class CulturalCatalogSeeder extends Seeder
                 ]],
             ]],
             'african' => ['African', [
-                'west-africa' => ['West Africa', ['NG' => ['Nigeria', '🇳🇬'], 'GH' => ['Ghana', '🇬🇭'], 'SN' => ['Senegal', '🇸🇳'], 'CI' => ["Côte d’Ivoire", '🇨🇮'], 'GM' => ['The Gambia', '🇬🇲'], 'GN' => ['Guinea', '🇬🇳'], 'LR' => ['Liberia', '🇱🇷'], 'SL' => ['Sierra Leone', '🇸🇱'], 'TG' => ['Togo', '🇹🇬'], 'BJ' => ['Benin', '🇧🇯'], 'BF' => ['Burkina Faso', '🇧🇫'], 'ML' => ['Mali', '🇲🇱']]],
+                'west-africa' => ['West Africa', ['NG' => ['Nigeria', '🇳🇬'], 'GH' => ['Ghana', '🇬🇭'], 'SN' => ['Senegal', '🇸🇳'], 'CI' => ['Côte d’Ivoire', '🇨🇮'], 'GM' => ['The Gambia', '🇬🇲'], 'GN' => ['Guinea', '🇬🇳'], 'LR' => ['Liberia', '🇱🇷'], 'SL' => ['Sierra Leone', '🇸🇱'], 'TG' => ['Togo', '🇹🇬'], 'BJ' => ['Benin', '🇧🇯'], 'BF' => ['Burkina Faso', '🇧🇫'], 'ML' => ['Mali', '🇲🇱']]],
                 'east-africa' => ['East Africa', ['ET' => ['Ethiopia', '🇪🇹'], 'KE' => ['Kenya', '🇰🇪'], 'TZ' => ['Tanzania', '🇹🇿'], 'UG' => ['Uganda', '🇺🇬'], 'RW' => ['Rwanda', '🇷🇼'], 'SO' => ['Somalia', '🇸🇴'], 'ER' => ['Eritrea', '🇪🇷'], 'MG' => ['Madagascar', '🇲🇬']]],
                 'central-africa' => ['Central Africa', ['CM' => ['Cameroon', '🇨🇲'], 'CD' => ['Democratic Republic of the Congo', '🇨🇩'], 'CG' => ['Republic of the Congo', '🇨🇬'], 'GA' => ['Gabon', '🇬🇦'], 'CF' => ['Central African Republic', '🇨🇫'], 'TD' => ['Chad', '🇹🇩'], 'AO' => ['Angola', '🇦🇴']]],
                 'north-africa' => ['North Africa', ['EG' => ['Egypt', '🇪🇬'], 'MA' => ['Morocco', '🇲🇦'], 'DZ' => ['Algeria', '🇩🇿'], 'TN' => ['Tunisia', '🇹🇳'], 'LY' => ['Libya', '🇱🇾'], 'SD' => ['Sudan', '🇸🇩']]],
@@ -101,7 +101,7 @@ class CulturalCatalogSeeder extends Seeder
                     $country = Country::updateOrCreate(['id' => $countryId], [
                         'name' => $countryName, 'flag_emoji' => $flag, 'is_active' => true,
                     ]);
-                    if ($countryId === 'JM' && !$country->cuisine_image_url) {
+                    if ($countryId === 'JM' && ! $country->cuisine_image_url) {
                         $country->update(['cuisine_image_url' => '/images/jerk_chicken.jpg']);
                     }
                     $country->regions()->syncWithoutDetaching([$regionId]);
@@ -155,7 +155,7 @@ class CulturalCatalogSeeder extends Seeder
 
         foreach ($cuisines as $countryId => $countryCuisines) {
             foreach ($countryCuisines as $cuisineName => $dishNames) {
-                $cuisineId = Str::slug($countryId . '-' . $cuisineName);
+                $cuisineId = Str::slug($countryId.'-'.$cuisineName);
                 Cuisine::updateOrCreate(['id' => $cuisineId], [
                     'country_id' => $countryId, 'name' => $cuisineName, 'is_active' => true,
                 ]);

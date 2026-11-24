@@ -69,7 +69,7 @@ class DocumentAndPolicyRulesTest extends TestCase
     public function test_csv_exports_neutralise_spreadsheet_formulas(): void
     {
         foreach (['=SUM(A1)', '+1', '-2', '@cmd', "\tx"] as $value) {
-            $this->assertSame("'" . $value, ComplianceExportController::safe($value));
+            $this->assertSame("'".$value, ComplianceExportController::safe($value));
         }
         $this->assertSame('FP-100', ComplianceExportController::safe('FP-100'));
         $this->assertSame('', ComplianceExportController::safe(null));

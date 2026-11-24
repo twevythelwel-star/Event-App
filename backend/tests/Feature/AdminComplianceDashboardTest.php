@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\AdminPermission;
-use App\Models\Compliance\ComplianceSafetyReport;
 use App\Models\Compliance\CompliancePolicyVersion;
+use App\Models\Compliance\ComplianceSafetyReport;
 use App\Models\Compliance\HostPublishingSuspension;
 use App\Models\Event;
 use App\Models\EventComplianceEvidence;
@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\UserRole;
 use App\Services\Compliance\EventComplianceService;
 use App\Services\Compliance\EventPublicationGates;
+use App\Services\Compliance\HostComplianceOverview;
 use App\Services\EventManagementService;
 use Database\Seeders\ComplianceDatabaseSeeder;
 use Database\Seeders\DemoAccountsSeeder;
@@ -32,7 +33,9 @@ class AdminComplianceDashboardTest extends TestCase
     private const EVENT = 'evt-kingston-harbour-fry';
 
     private User $host;
+
     private User $root;     // a system administrator
+
     private User $delegate; // the demo delegated administrator (compliance management, no identity documents)
 
     protected function setUp(): void
@@ -47,7 +50,7 @@ class AdminComplianceDashboardTest extends TestCase
 
     private function systemAdmin(string $email): User
     {
-        $user = User::create(['name' => 'Root ' . $email, 'email' => $email, 'password' => bcrypt('password'), 'status' => 'active', 'is_system_admin' => true]);
+        $user = User::create(['name' => 'Root '.$email, 'email' => $email, 'password' => bcrypt('password'), 'status' => 'active', 'is_system_admin' => true]);
         UserRole::create(['user_id' => $user->id, 'role' => 'system_admin', 'is_active' => true, 'assigned_at' => now()]);
 
         return $user;
@@ -82,7 +85,7 @@ class AdminComplianceDashboardTest extends TestCase
         $this->actingAs($this->root)->get(route('admin.console.compliance-centre.dashboard', ['state' => 'FL']))->assertOk()
             ->assertSee('Maintain jurisdiction requirements');
         foreach (['declarations', 'expiring', 'safety', 'hosts', 'policies', 'access'] as $page) {
-            $this->actingAs($this->root)->get(route('admin.console.compliance-centre.' . $page))->assertOk();
+            $this->actingAs($this->root)->get(route('admin.console.compliance-centre.'.$page))->assertOk();
         }
     }
 
@@ -221,7 +224,7 @@ class AdminComplianceDashboardTest extends TestCase
         ])->assertSessionHasNoErrors();
         $this->actingAs($this->root)->post(route('admin.console.compliance-centre.policies.publish', CompliancePolicyVersion::where('version', '2026.12-v2')->first()), ['confirm' => '1']);
         app()->forgetScopedInstances();
-        $overview = app(\App\Services\Compliance\HostComplianceOverview::class)->for($this->host);
+        $overview = app(HostComplianceOverview::class)->for($this->host);
         $this->assertSame('updated', collect($overview['policies'])->firstWhere('policy_name', 'host_resp_permits_and_inspections')['state']);
         $this->assertContains('host_policies', $this->codes($event));
     }

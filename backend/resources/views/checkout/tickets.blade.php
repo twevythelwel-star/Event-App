@@ -28,7 +28,7 @@
                 <div class="eb-checkout-row eb-tier-pass-row" data-accent="{{ $tierAccent }}" @unless($tier['on_sale']) aria-disabled="true" @endunless>
                     <div class="eb-tier-pass-info" style="min-width: 0; flex: 1;">
                         <div class="eb-cluster" style="gap: var(--space-2); align-items: center;">
-                            <h3 class="eb-text-card-title" style="margin: 0;">{{ $tier['name'] }}</h3>
+                            <h3 class="eb-text-card-title eb-m-0">{{ $tier['name'] }}</h3>
                             @if($tierCategory)
                                 <span class="eb-badge eb-badge-purple">{{ $tierCategory }}</span>
                             @endif
@@ -85,8 +85,16 @@
                         :disabled="!$tier['on_sale']"
                         :label="'Number of ' . $tier['name'] . ' tickets'" />
                 </div>
+                @if($errors->has('tiers.' . $tier['id']))
+                    <p class="eb-field-error" role="alert" style="margin: 6px 0 0;"><span>{{ $errors->first('tiers.' . $tier['id']) }}</span></p>
+                @endif
             @endforeach
-            @error('tiers.*')<x-alert type="error">{{ $message }}</x-alert>@enderror
+            @php $shownTierErrors = collect($tiers)->map(fn ($t) => 'tiers.' . $t['id'])->all(); @endphp
+            @foreach($errors->keys() as $key)
+                @if(str_starts_with($key, 'seats') || (str_starts_with($key, 'tiers.') && !in_array($key, $shownTierErrors, true)))
+                    <x-alert type="error">{{ $errors->first($key) }}</x-alert>
+                @endif
+            @endforeach
         </section>
 
         @if($seatSelection ?? false)
@@ -94,8 +102,8 @@
         @endif
 
         <div class="eb-checkout-bar">
-            <p class="eb-text-supporting" style="margin: 0;">Prices are checked again before you pay.</p>
-            <button type="submit" class="eb-btn eb-btn-primary">Continue</button>
+            <p class="eb-text-supporting eb-m-0">Prices are checked again before you pay.</p>
+            <button type="submit" class="eb-btn eb-btn-primary" data-track="checkout_step" data-step="tickets">Continue</button>
         </div>
     </form>
     {{-- Waitlist forms sit outside the ticket form (no nested forms); their buttons point here with form="…". --}}

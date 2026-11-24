@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\AccountType;
 use App\Exceptions\SecurityException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Services\AuthenticationService;
+use App\Services\TwoFactorService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class AuthController extends Controller
@@ -46,7 +48,7 @@ class AuthController extends Controller
                 ->withErrors(['registration' => $e->getMessage()]);
         } catch (SecurityException $e) {
             return back()->withInput($request->except('password', 'password_confirmation'))
-                ->withErrors(['security' => 'Registration violation: ' . $e->getMessage()]);
+                ->withErrors(['security' => 'Registration violation: '.$e->getMessage()]);
         }
     }
 
@@ -64,7 +66,7 @@ class AuthController extends Controller
     public function login(LoginRequest $request): RedirectResponse
     {
         $credentials = $request->validated();
-        $remember = !empty($credentials['remember']);
+        $remember = ! empty($credentials['remember']);
 
         $result = AuthenticationService::login(
             $credentials['email'],
@@ -72,14 +74,25 @@ class AuthController extends Controller
             $remember
         );
 
-        if (!$result['success']) {
-            \Illuminate\Support\Facades\Log::notice('auth.login_failed', [
+        if (! $result['success']) {
+            Log::notice('auth.login_failed', [
                 'email_hash' => hash('sha256', strtolower(trim((string) $credentials['email']))),
                 'ip' => $request->ip(),
             ]);
+
             return back()
                 ->withInput($request->only('email'))
                 ->withErrors(['email' => $result['error']]);
+        }
+
+        // Accounts with authenticator-app 2FA get a second step before full login: the user id
+        // waits in the session (never authenticated) until the code verifies on /two-factor.
+        if (app(TwoFactorService::class)->isEnrolled($result['user'])) {
+            $request->session()->put('two_factor.pending_user_id', $result['user']->id);
+            $request->session()->put('two_factor.remember', $remember);
+            $request->session()->put('two_factor.redirect_route', $result['redirect_route']);
+
+            return redirect()->route('two-factor.challenge');
         }
 
         // Authenticate user session in Laravel guard
@@ -96,16 +109,17 @@ class AuthController extends Controller
             $user = $result['user'];
             $isAuthorizedForIntended = true;
 
-            if (str_contains($intendedUrl, '/host/') && !$user->hasRole(\App\Enums\AccountType::EVENT_HOST) && !$user->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN)) {
+            if (str_contains($intendedUrl, '/host/') && ! $user->hasRole(AccountType::EVENT_HOST) && ! $user->hasRole(AccountType::SYSTEM_ADMIN)) {
                 $isAuthorizedForIntended = false;
-            } elseif (str_contains($intendedUrl, '/admin/') && !$user->hasRole(\App\Enums\AccountType::ADMINISTRATOR) && !$user->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN)) {
+            } elseif (str_contains($intendedUrl, '/admin/') && ! $user->hasRole(AccountType::ADMINISTRATOR) && ! $user->hasRole(AccountType::SYSTEM_ADMIN)) {
                 $isAuthorizedForIntended = false;
-            } elseif (str_contains($intendedUrl, '/system-admin/') && !$user->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN)) {
+            } elseif (str_contains($intendedUrl, '/system-admin/') && ! $user->hasRole(AccountType::SYSTEM_ADMIN)) {
                 $isAuthorizedForIntended = false;
             }
 
-            if (!$isAuthorizedForIntended) {
+            if (! $isAuthorizedForIntended) {
                 $request->session()->forget('url.intended');
+
                 return redirect()->to($defaultRoute);
             }
         }

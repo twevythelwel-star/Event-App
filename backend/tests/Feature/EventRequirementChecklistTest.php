@@ -8,8 +8,10 @@ use App\Models\Event;
 use App\Models\EventComplianceEvidence;
 use App\Models\User;
 use App\Models\UserRole;
+use App\Services\Compliance\EventComplianceService;
 use App\Services\Compliance\EventRequirementChecklist;
 use App\Services\Compliance\JurisdictionResolver;
+use App\Services\EventManagementService;
 use Database\Seeders\ComplianceDatabaseSeeder;
 use Database\Seeders\DemoAccountsSeeder;
 use Database\Seeders\FishFryEventsSeeder;
@@ -30,8 +32,11 @@ class EventRequirementChecklistTest extends TestCase
     private const EVENT = 'evt-kingston-harbour-fry';
 
     private User $host;
+
     private ComplianceJurisdiction $florida;
+
     private ComplianceJurisdiction $miamiDade;
+
     private ComplianceJurisdiction $miami;
 
     protected function setUp(): void
@@ -78,7 +83,7 @@ class EventRequirementChecklistTest extends TestCase
 
     private function admin(string $email): User
     {
-        $user = User::create(['name' => 'Admin ' . $email, 'email' => $email, 'password' => bcrypt('password'), 'status' => 'active', 'is_system_admin' => true]);
+        $user = User::create(['name' => 'Admin '.$email, 'email' => $email, 'password' => bcrypt('password'), 'status' => 'active', 'is_system_admin' => true]);
         UserRole::create(['user_id' => $user->id, 'role' => 'system_admin', 'is_active' => true, 'assigned_at' => now()]);
 
         return $user;
@@ -250,16 +255,16 @@ class EventRequirementChecklistTest extends TestCase
     public function test_changing_how_alcohol_is_provided_needs_the_declarations_again(): void
     {
         $event = $this->event();
-        app(\App\Services\Compliance\EventComplianceService::class)->record($this->host, $event, $this->eventComplianceFields(), 'event_editing');
+        app(EventComplianceService::class)->record($this->host, $event, $this->eventComplianceFields(), 'event_editing');
 
         try {
-            app(\App\Services\EventManagementService::class)->updateEvent($this->host, $event->id, ['alcohol_service_mode' => 'complimentary']);
+            app(EventManagementService::class)->updateEvent($this->host, $event->id, ['alcohol_service_mode' => 'complimentary']);
             $this->fail('Alcohol arrangements changed without a new acknowledgement.');
         } catch (\InvalidArgumentException $e) {
             $this->assertStringContainsString('alcohol-service arrangements', $e->getMessage());
         }
         // Who provides the food is a food-service change too.
         $this->expectExceptionMessage('food-service arrangements');
-        app(\App\Services\EventManagementService::class)->updateEvent($this->host, $event->id, ['uses_licensed_caterer' => true]);
+        app(EventManagementService::class)->updateEvent($this->host, $event->id, ['uses_licensed_caterer' => true]);
     }
 }

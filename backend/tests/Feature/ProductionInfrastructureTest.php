@@ -20,7 +20,7 @@ class ProductionInfrastructureTest extends TestCase
     {
         return $overrides + [
             'APP_ENV' => 'production', 'APP_DEBUG' => 'false', 'APP_URL' => 'https://events.example.test',
-            'APP_KEY' => 'base64:' . base64_encode(str_repeat('k', 32)),
+            'APP_KEY' => 'base64:'.base64_encode(str_repeat('k', 32)),
             'SESSION_SECURE_COOKIE' => 'true', 'SESSION_DRIVER' => 'database',
             'DB_CONNECTION' => 'mysql', 'DB_DATABASE' => 'eventbite', 'DB_USERNAME' => 'eventbite', 'DB_PASSWORD' => 'placeholder',
             'MAIL_MAILER' => 'smtp', 'QUEUE_CONNECTION' => 'database', 'CACHE_STORE' => 'database',
@@ -43,18 +43,18 @@ class ProductionInfrastructureTest extends TestCase
 
         $run = $this->runArtisan('env', $unsafe);
         $this->assertFalse($run->successful(), 'a runtime command with unsafe settings is refused');
-        $this->assertStringContainsString('APP_URL to use HTTPS', $run->output() . $run->errorOutput());
+        $this->assertStringContainsString('APP_URL to use HTTPS', $run->output().$run->errorOutput());
     }
 
     public function test_a_safe_production_configuration_with_bucket_storage_boots(): void
     {
         $run = $this->runArtisan('env', $this->productionEnv());
-        $this->assertTrue($run->successful(), $run->output() . $run->errorOutput());
+        $this->assertTrue($run->successful(), $run->output().$run->errorOutput());
 
         // Media on an S3 disk with no bucket is refused (the files would be lost).
         $run = $this->runArtisan('env', $this->productionEnv(['AWS_BUCKET' => '']));
         $this->assertFalse($run->successful());
-        $this->assertStringContainsString("storage disk 's3'", $run->output() . $run->errorOutput());
+        $this->assertStringContainsString("storage disk 's3'", $run->output().$run->errorOutput());
     }
 
     public function test_responses_carry_security_headers(): void

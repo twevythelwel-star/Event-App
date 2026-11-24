@@ -7,6 +7,4 @@ namespace App\Services\Notifications;
  * recipient, provider rejected it permanently). Temporary failures throw ordinary exceptions instead,
  * so the queue retries them.
  */
-class NotificationNotSent extends \RuntimeException
-{
-}
+class NotificationNotSent extends \RuntimeException {}

@@ -5,15 +5,15 @@
 
 @section('content')
 @php
-    $rows = old('areas', $areas->map(fn ($a) => $a->only(['id', 'kind', 'label', 'x', 'y', 'width', 'height', 'ticket_tier_id', 'capacity', 'rows', 'seats_per_row', 'seats_per_table', 'is_accessible', 'notes']))->all());
+    $rows = old('areas', $areas->map(fn ($a) => $a->only(['id', 'kind', 'label', 'x', 'y', 'width', 'height', 'ticket_tier_id', 'capacity', 'rows', 'seats_per_row', 'seats_per_table', 'is_accessible', 'notes', 'fee_minor']))->all());
     $kinds = \App\Models\VenueArea::KINDS;
     $tierOptions = ['' => 'No ticket type'] + $tiers->pluck('name', 'id')->all();
 @endphp
 <div class="eb-stack" style="gap: var(--space-5);">
     <div>
-        <p class="eb-text-supporting" style="margin: 0;"><a href="{{ route('events.edit', $event->id) }}">← {{ $event->title }}</a></p>
-        <h1 class="eb-text-page-title" style="margin: 0;">Venue designer</h1>
-        <p class="eb-text-supporting" style="margin: 0;">Draw the venue: admission areas, VIP sections, reserved tables, rows of seats, food stations, vendor booths, stages and restricted areas. Drag an area to move it and its corner to resize it, or type its position below.</p>
+        <p class="eb-text-supporting eb-m-0"><a href="{{ route('events.edit', $event->id) }}">← {{ $event->title }}</a></p>
+        <h1 class="eb-text-page-title eb-m-0">Venue designer</h1>
+        <p class="eb-text-supporting eb-m-0">Draw the venue: admission areas, VIP sections, reserved tables, rows of seats, food stations, vendor booths, stages and restricted areas. Drag an area to move it and its corner to resize it, or type its position below.</p>
     </div>
     @if($errors->any())
         <x-alert type="error" title="Not saved" id="venue-errors" tabindex="-1">
@@ -26,7 +26,7 @@
 
     <form method="POST" action="{{ route('events.venue-designer.save', $event->id) }}" class="eb-stack" style="gap: var(--space-4);" data-venue-form>
         @csrf
-        <div class="eb-panel" style="margin: 0;">
+        <div class="eb-panel eb-m-0">
             <div class="eb-cluster" style="justify-content: space-between; margin-bottom: var(--space-3);">
                 <div class="eb-cluster" role="group" aria-label="Add an area">
                     @foreach($kinds as $key => $label)
@@ -54,12 +54,13 @@
         <div class="eb-panel eb-stack" style="gap: var(--space-3); margin: 0;">
             <label class="eb-choice-label"><input type="checkbox" class="eb-checkbox" name="seat_selection_enabled" value="1" @checked(old('seat_selection_enabled', $layout['seat_selection_enabled']))>
                 <span><strong>Let buyers choose their seats.</strong> Buyers of ticket types linked to tables or seat rows pick a seat for each ticket at checkout.</span></label>
+            <x-form-field name="capacity" id="venue-capacity" type="number" label="Venue capacity (optional)" :value="old('capacity', $layout['capacity'])" min="1" max="65000" help="Maximum attendees the venue can safely hold. Used for occupancy monitoring on the event day." />
             <x-form-field name="notes" id="venue-notes" type="textarea" label="Notes for staff (optional)" :value="old('notes', $layout['notes'])" />
             <div><button type="submit" class="eb-btn eb-btn-primary" data-prevent-double-submit="true">Save venue plan</button></div>
         </div>
     </form>
 </div>
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     document.addEventListener('DOMContentLoaded', function () {
         const form = document.querySelector('[data-venue-form]');
         const svg = form.querySelector('[data-venue-canvas]');

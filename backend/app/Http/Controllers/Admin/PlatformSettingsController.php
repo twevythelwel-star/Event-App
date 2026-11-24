@@ -77,9 +77,9 @@ class PlatformSettingsController extends Controller
         $data['supported_payment_methods'] = array_values(array_unique($data['supported_payment_methods']));
 
         $risks = $this->risks($settings, $data);
-        if ($risks !== [] && !$request->boolean('confirm_risky')) {
+        if ($risks !== [] && ! $request->boolean('confirm_risky')) {
             return back()->withInput()
-                ->withErrors(['confirm_risky' => 'These changes need confirmation: ' . implode(' ', $risks)]);
+                ->withErrors(['confirm_risky' => 'These changes need confirmation: '.implode(' ', $risks)]);
         }
 
         $changes = [];
@@ -87,7 +87,7 @@ class PlatformSettingsController extends Controller
             $old = $settings->{$field};
             $new = $data[$field];
             if ($old != $new) {
-                $changes[] = $field . ': ' . json_encode($old) . ' -> ' . json_encode($new);
+                $changes[] = $field.': '.json_encode($old).' -> '.json_encode($new);
             }
             $settings->{$field} = $new;
         }
@@ -117,7 +117,7 @@ class PlatformSettingsController extends Controller
     private function risks(SystemPlatformSetting $settings, array $data): array
     {
         $risks = [];
-        if ($settings->mandatory_2fa_for_admins && !$data['mandatory_2fa_for_admins']) {
+        if ($settings->mandatory_2fa_for_admins && ! $data['mandatory_2fa_for_admins']) {
             $risks[] = 'Administrators will no longer need two-factor sign-in.';
         }
         if ((int) $data['audit_retention_days'] < (int) $settings->audit_retention_days) {
@@ -128,11 +128,11 @@ class PlatformSettingsController extends Controller
         }
         $removedMethods = array_diff($settings->supported_payment_methods ?? [], $data['supported_payment_methods']);
         if ($removedMethods !== []) {
-            $risks[] = 'Attendees will no longer be able to pay by ' . implode(', ', array_map(fn ($m) => self::PAYMENT_METHODS[$m] ?? $m, $removedMethods)) . '.';
+            $risks[] = 'Attendees will no longer be able to pay by '.implode(', ', array_map(fn ($m) => self::PAYMENT_METHODS[$m] ?? $m, $removedMethods)).'.';
         }
         $removedCurrencies = array_diff($settings->supported_currencies ?? [], $data['supported_currencies']);
         if ($removedCurrencies !== []) {
-            $risks[] = 'Events can no longer be priced in ' . implode(', ', $removedCurrencies) . '.';
+            $risks[] = 'Events can no longer be priced in '.implode(', ', $removedCurrencies).'.';
         }
 
         return $risks;

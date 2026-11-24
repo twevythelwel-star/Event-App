@@ -6,6 +6,7 @@ namespace App\Services\EventQr;
 
 use App\Models\Event;
 use App\Models\EventQrCode;
+use App\Services\MediaStorageService;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -37,15 +38,16 @@ class EventQrService
     /** Uploaded media (flyers, QR artwork) lives on the configured media disk so ephemeral hosts can use object storage. */
     private static function disk(): string
     {
-        return \App\Services\MediaStorageService::diskName();
+        return MediaStorageService::diskName();
     }
+
     private const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
     private const CODE_LENGTH = 10;
 
     public function __construct(
         protected QrArtworkRenderer $renderer
-    ) {
-    }
+    ) {}
 
     /** The identity for the event, created and rendered if needed. Never throws because of artwork. */
     public function ensureFor(Event $event): EventQrCode
@@ -76,7 +78,7 @@ class EventQrService
     /** The URL the event QR code encodes: a stable short link that resolves to the public event page. */
     public function destinationUrl(EventQrCode $qr): string
     {
-        return rtrim((string) config('app.url'), '/') . '/e/' . $qr->public_code;
+        return rtrim((string) config('app.url'), '/').'/e/'.$qr->public_code;
     }
 
     /**
@@ -196,7 +198,7 @@ class EventQrService
         } catch (\Throwable $e) {
             Log::warning('Event QR artwork generation failed', ['event_id' => $event->id, 'error' => $e->getMessage()]);
             // Keep any working artwork from before; only mark failed when there is none.
-            if (!$qr->isReady()) {
+            if (! $qr->isReady()) {
                 $qr->status = EventQrCode::STATUS_FAILED;
             }
             $qr->failure_reason = mb_substr($e->getMessage(), 0, 255);
@@ -210,7 +212,7 @@ class EventQrService
      * The first design whose artwork decodes back to the URL at print size, at small size, and after
      * JPEG compression.
      *
-     * @param list<array<string, mixed>> $designs
+     * @param  list<array<string, mixed>>  $designs
      * @return array<string, mixed>|null
      */
     private function firstReadable(string $url, array $designs): ?array
@@ -271,16 +273,16 @@ class EventQrService
 
         try {
             $disk = Storage::disk(self::disk());
-            if (!$disk->exists($path) || $disk->size($path) > 10 * 1024 * 1024) {
+            if (! $disk->exists($path) || $disk->size($path) > 10 * 1024 * 1024) {
                 return [];
             }
             $bytes = (string) $disk->get($path);
             $info = @getimagesizefromstring($bytes);
-            if (!$info || !in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true) || $info[0] * $info[1] > 40_000_000) {
+            if (! $info || ! in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true) || $info[0] * $info[1] > 40_000_000) {
                 return [];
             }
             $img = @imagecreatefromstring($bytes);
-            if (!$img) {
+            if (! $img) {
                 return [];
             }
             $thumb = imagescale($img, 6, 6, IMG_BILINEAR_FIXED);

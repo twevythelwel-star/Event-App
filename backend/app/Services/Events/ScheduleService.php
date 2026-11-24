@@ -71,7 +71,7 @@ class ScheduleService
         if ($name === '') {
             throw new \InvalidArgumentException('Give the performer or speaker a name.');
         }
-        if (!array_key_exists((string) ($data['role'] ?? ''), EventPerformer::ROLES)) {
+        if (! array_key_exists((string) ($data['role'] ?? ''), EventPerformer::ROLES)) {
             throw new \InvalidArgumentException('Choose what they do: DJ, performer, band, guest speaker or host.');
         }
         $links = [];
@@ -80,7 +80,7 @@ class ScheduleService
             if ($url === '') {
                 continue;
             }
-            if (!preg_match('#^https://[^\s"\'<>]+$#i', $url)) {
+            if (! preg_match('#^https://[^\s"\'<>]+$#i', $url)) {
                 throw new \InvalidArgumentException('Links must be full https:// addresses.');
             }
             $links[] = ['label' => mb_substr(trim((string) ($link['label'] ?? '')) ?: (string) parse_url($url, PHP_URL_HOST), 0, 40), 'url' => mb_substr($url, 0, 300)];
@@ -149,13 +149,13 @@ class ScheduleService
         if ($title === '') {
             throw new \InvalidArgumentException('Give the activity a title.');
         }
-        if (!array_key_exists((string) ($data['kind'] ?? ''), EventActivity::KINDS)) {
+        if (! array_key_exists((string) ($data['kind'] ?? ''), EventActivity::KINDS)) {
             throw new \InvalidArgumentException('Choose what kind of activity this is.');
         }
         [$startsAt, $endsAt] = $this->times($event, (string) ($data['date'] ?? ''), (string) ($data['start_time'] ?? ''), (string) ($data['end_time'] ?? ''));
 
         $stageId = filled($data['stage_id'] ?? null) ? (string) $data['stage_id'] : null;
-        if ($stageId && !EventStage::where('event_id', $event->id)->whereKey($stageId)->exists()) {
+        if ($stageId && ! EventStage::where('event_id', $event->id)->whereKey($stageId)->exists()) {
             throw new \InvalidArgumentException('That stage is not part of this event.');
         }
         $performerIds = array_values(array_unique(array_filter((array) ($data['performer_ids'] ?? []), 'is_string')));
@@ -170,7 +170,7 @@ class ScheduleService
             if ($clash) {
                 $tz = $event->timezone ?: config('app.timezone');
                 throw new \InvalidArgumentException("This overlaps '{$clash->title}' on the same stage ("
-                    . $clash->starts_at->copy()->setTimezone($tz)->format('g:i A') . '–' . $clash->ends_at->copy()->setTimezone($tz)->format('g:i A') . ').');
+                    .$clash->starts_at->copy()->setTimezone($tz)->format('g:i A').'–'.$clash->ends_at->copy()->setTimezone($tz)->format('g:i A').').');
             }
         }
 
@@ -220,7 +220,7 @@ class ScheduleService
         ]);
 
         $food = $this->foodServiceWindow($event);
-        if ($food && !$activities->contains(fn ($a) => $a->kind === 'food_service')) {
+        if ($food && ! $activities->contains(fn ($a) => $a->kind === 'food_service')) {
             $rows->push(['title' => 'Food service', 'kind' => 'food_service', 'kind_label' => EventActivity::KINDS['food_service'],
                 'description' => 'Food orders are served during these hours.', 'stage' => null,
                 'starts' => $food[0]->copy()->setTimezone($tz), 'ends' => $food[1]->copy()->setTimezone($tz), 'performers' => collect(), 'auto' => true]);
@@ -234,7 +234,7 @@ class ScheduleService
     {
         $tz = $event->timezone ?: config('app.timezone');
         $date = $event->starts_at?->copy()->setTimezone($tz)->format('Y-m-d') ?? $event->event_date_iso;
-        if (!$date || !$event->food_service_start_time || !$event->food_service_end_time) {
+        if (! $date || ! $event->food_service_start_time || ! $event->food_service_end_time) {
             return null;
         }
         $start = Carbon::parse("{$date} {$event->food_service_start_time}", $tz);
@@ -250,7 +250,7 @@ class ScheduleService
     private function times(Event $event, string $date, string $start, string $end): array
     {
         $tz = $event->timezone ?: config('app.timezone');
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !preg_match('/^\d{2}:\d{2}$/', $start) || !preg_match('/^\d{2}:\d{2}$/', $end)) {
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || ! preg_match('/^\d{2}:\d{2}$/', $start) || ! preg_match('/^\d{2}:\d{2}$/', $end)) {
             throw new \InvalidArgumentException('Give the activity a date, a start time and an end time.');
         }
         $startsAt = Carbon::parse("{$date} {$start}", $tz);
@@ -266,7 +266,7 @@ class ScheduleService
         $endsAt->utc();
         if ($event->starts_at && $event->ends_at && ($startsAt->lt($event->starts_at) || $endsAt->gt($event->ends_at))) {
             throw new \InvalidArgumentException('Activities must take place during the event ('
-                . $event->starts_at->copy()->setTimezone($tz)->format('M j, g:i A') . ' to ' . $event->ends_at->copy()->setTimezone($tz)->format('M j, g:i A') . ').');
+                .$event->starts_at->copy()->setTimezone($tz)->format('M j, g:i A').' to '.$event->ends_at->copy()->setTimezone($tz)->format('M j, g:i A').').');
         }
 
         return [$startsAt, $endsAt];

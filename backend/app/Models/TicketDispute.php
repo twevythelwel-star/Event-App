@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\SyncsMinorUnits;
+use App\Support\Currency;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -61,7 +62,6 @@ class TicketDispute extends Model
         return in_array($this->status, self::OPEN_STATUSES, true);
     }
 
-
     /** @return array<string, string> */
     protected function minorUnitPairs(): array
     {
@@ -70,6 +70,6 @@ class TicketDispute extends Model
 
     protected function minorUnitCurrency(): string
     {
-        return (string) ($this->currency ?: \App\Support\Currency::defaultCode());
+        return (string) ($this->currency ?: Currency::defaultCode());
     }
 }

@@ -42,13 +42,13 @@
                         @if($row['performers']->isNotEmpty())
                             <p class="eb-schedule-people">With {{ $row['performers']->pluck('name')->join(', ', ' and ') }}</p>
                         @endif
-                        @if($row['description'])<p class="eb-help-text" style="margin: 0;">{{ $row['description'] }}</p>@endif
+                        @if($row['description'])<p class="eb-help-text eb-m-0">{{ $row['description'] }}</p>@endif
                     </div>
                 </li>
             @endforeach
         </ol>
     @endforeach
-    <p class="eb-help-text" style="margin: 0;">Times are in the event's local time ({{ $schedule->first()->first()['starts']->format('T') }}). The host may change the schedule.</p>
+    <p class="eb-help-text eb-m-0">Times are in the event's local time ({{ $schedule->first()->first()['starts']->format('T') }}). The host may change the schedule.</p>
 
     @if($lineup->isNotEmpty())
         <{{ $sub }} class="eb-schedule-day" id="lineup-heading">Line-up</{{ $sub }}>
@@ -62,8 +62,8 @@
                         <span class="eb-lineup-photo eb-lineup-initials" aria-hidden="true">{{ collect(preg_split('/\s+/', trim($person->name)))->take(2)->map(fn ($w) => mb_substr($w, 0, 1))->join('') }}</span>
                     @endif
                     <div>
-                        <p class="eb-schedule-title" style="margin: 0;">{{ $person->name }}</p>
-                        <p class="eb-text-label" style="margin: 0;">{{ $person->roleLabel() }}@if($person->headline) · {{ $person->headline }}@endif</p>
+                        <p class="eb-schedule-title eb-m-0">{{ $person->name }}</p>
+                        <p class="eb-text-label eb-m-0">{{ $person->roleLabel() }}@if($person->headline) · {{ $person->headline }}@endif</p>
                         @if($person->bio)<p class="eb-help-text" style="margin: 4px 0 0;">{{ \Illuminate\Support\Str::limit($person->bio, 220) }}</p>@endif
                         @if($person->safeLinks())
                             <p class="eb-lineup-links">@foreach($person->safeLinks() as $link)<a href="{{ $link['url'] }}" rel="noopener nofollow" target="_blank">{{ $link['label'] }}<span class="sr-only"> (opens in a new tab)</span></a>@endforeach</p>
@@ -74,7 +74,7 @@
         </ul>
     @endif
 </section>
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     document.querySelectorAll('[data-schedule-filter]').forEach(function (select) {
         select.addEventListener('change', function () {
             const section = select.closest('.eb-schedule');

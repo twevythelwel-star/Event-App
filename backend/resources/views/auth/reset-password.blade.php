@@ -33,7 +33,7 @@
         left: 0;
         right: 0;
         height: 4px;
-        background: linear-gradient(90deg, var(--color-accent) 0%, #38BDF8 50%, var(--color-purple) 100%);
+        background: linear-gradient(90deg, var(--color-accent) 0%, var(--color-info) 50%, var(--color-purple) 100%);
     }
 
     .auth-header {
@@ -188,6 +188,7 @@
 <div class="auth-wrapper">
     <div class="auth-card">
         <div class="auth-header">
+            <x-brand-logo variant="icon" class="auth-brand-icon" style="margin-bottom:0.9rem" />
             <span class="auth-brand-badge">
                 <span>🛡️</span>
                 <span>Security Verification</span>
@@ -258,7 +259,7 @@
                     <button
                         type="button"
                         class="input-toggle-btn"
-                        onclick="toggleField('password')"
+                        data-csp-click="toggleField" data-csp-args='["password"]'
                         aria-label="Toggle password visibility"
                     >
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -291,7 +292,7 @@
                     <button
                         type="button"
                         class="input-toggle-btn"
-                        onclick="toggleField('password_confirmation')"
+                        data-csp-click="toggleField" data-csp-args='["password_confirmation"]'
                         aria-label="Toggle password confirmation visibility"
                     >
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -312,7 +313,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function toggleField(id) {
     var el = document.getElementById(id);
     if (!el) return;

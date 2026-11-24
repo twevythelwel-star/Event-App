@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Services\Checkout\TicketPricing;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -33,14 +35,14 @@ class DiscountCode extends Model
     {
         return DiscountRedemption::query()->join('orders', 'orders.id', '=', 'discount_redemptions.order_id')
             ->where('discount_redemptions.discount_code_id', $this->id)
-            ->whereNotIn('orders.status', \App\Services\Checkout\TicketPricing::RELEASED_STATUSES)->whereNull('orders.inventory_released_at')
+            ->whereNotIn('orders.status', TicketPricing::RELEASED_STATUSES)->whereNull('orders.inventory_released_at')
             ->when($userId !== null, fn ($q) => $q->where('discount_redemptions.user_id', $userId))
             ->count();
     }
 
     public function summary(string $currency): string
     {
-        $off = $this->kind === 'percent' ? "{$this->amount}% off" : \App\Support\Money::formatMinor($this->amount, $currency) . ' off';
+        $off = $this->kind === 'percent' ? "{$this->amount}% off" : Money::formatMinor($this->amount, $currency).' off';
         $scope = ['tickets' => 'tickets', 'food' => 'food', 'all' => 'the order'][$this->applies_to] ?? 'tickets';
 
         return "{$off} {$scope}";

@@ -5,10 +5,20 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Enums\AccountType;
+use App\Models\Compliance\CompliancePolicyVersion;
+use App\Models\Compliance\ComplianceSafetyReport;
 use App\Models\Event;
+use App\Models\EventComplianceEvidence;
+use App\Models\HostIdentityVerification;
+use App\Models\LibraryPhoto;
 use App\Models\Order;
+use App\Models\OrganizerUser;
 use App\Models\SystemPlatformSetting;
 use App\Models\User;
+use App\Policies\CompliancePolicyVersionPolicy;
+use App\Policies\ComplianceSafetyReportPolicy;
+use App\Policies\EventComplianceEvidencePolicy;
+use App\Policies\HostIdentityVerificationPolicy;
 use App\Policies\SettingsPolicy;
 use App\Services\OrderOperationsService;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,45 +38,77 @@ use Illuminate\Support\Facades\Gate;
 final class AdminAuthorization
 {
     public const ACCESS = 'admin.access';
+
     public const USERS_VIEW = 'admin.users.view';
+
     public const USER_VIEW = 'admin.users.view-one';
+
     public const USER_CONTACT = 'admin.users.view-contact';
+
     public const USER_STATUS = 'admin.users.manage-status';
+
     public const ROLES_VIEW = 'admin.roles.view';
+
     public const ROLES_MANAGE = 'admin.roles.manage';
+
     public const EVENTS_VIEW = 'admin.events.view';
+
     public const EVENT_VIEW = 'admin.events.view-one';
+
     public const EVENT_MODERATE = 'admin.events.moderate';
+
     public const PAYMENTS_VIEW = 'admin.payments.view';
+
     public const ORDER_VIEW = 'admin.orders.view-one';
+
     public const ORDER_CUSTOMER = 'admin.orders.view-customer';
+
     public const PAYMENT_REVIEW = 'admin.payments.review';
+
     public const REPORTS_VIEW = 'admin.reports.view';
+
     public const REPORTS_FINANCIAL = 'admin.reports.financial';
+
     public const REPORTS_EXPORT = 'admin.reports.export';
+
     public const AUDIT_VIEW = 'admin.audit.view';
+
     public const SETTINGS_MANAGE = 'admin.settings.manage';
+
     // Compliance management (the compliance dashboard, review queues, suspensions, safety reports, policy drafts and
     // the US state and local compliance database): system administrators, and delegated administrators granted
     // "Compliance management". Approving database records and publishing policies stays with system administrators.
     public const COMPLIANCE_MANAGE = 'admin.compliance.manage';
+
     // Host identity documents: only administrators specifically granted access (admin_permissions
     // can_access_identity_documents), whatever their role. A system administrator grants it, never to themselves.
     public const IDENTITY_DOCUMENTS = 'admin.compliance.identity-documents';
+
     public const IDENTITY_ACCESS_GRANT = 'admin.compliance.identity-access-grant';
+
     // Consent records (policy acceptances with IP and browser) and the compliance audit trail.
     public const COMPLIANCE_RECORDS = 'admin.compliance.records';
+
     public const COMPLIANCE_EXPORT = 'admin.compliance.export';
+
     public const COMPLIANCE_SUSPEND_HOST = 'admin.compliance.suspend-host';
+
     public const COMPLIANCE_SUSPEND_EVENT = 'admin.compliance.suspend-event';
+
     public const POLICY_PUBLISH = 'admin.compliance.policy-publish';
+
     public const COMPLIANCE_VIEW = 'admin.compliance.view';
+
     // The event photography library: administrators who moderate content add photos; a system administrator other
     // than the uploader approves each one against the photography standards before it can be shown.
     public const PHOTO_LIBRARY_MANAGE = 'admin.photo-library.manage';
+
     public const PHOTO_LIBRARY_APPROVE = 'admin.photo-library.approve';
+
     public const COMPLIANCE_EDIT = 'admin.compliance.edit';
+
     public const COMPLIANCE_APPROVE = 'admin.compliance.approve';
+
     // Overriding an event publication gate: system administrators only, always with a reason, an expiry and an audit entry.
     public const COMPLIANCE_OVERRIDE = 'admin.compliance.override';
 
@@ -135,13 +177,13 @@ final class AdminAuthorization
         Gate::define(self::POLICY_PUBLISH, fn (User $user) => self::isSystemAdmin($user));
         Gate::define(self::PHOTO_LIBRARY_MANAGE, fn (User $user) => self::isSystemAdmin($user)
             || (self::isActiveAdmin($user) && self::flag($user, 'can_moderate_content')));
-        Gate::define(self::PHOTO_LIBRARY_APPROVE, fn (User $user, ?\App\Models\LibraryPhoto $photo = null) => self::isSystemAdmin($user)
+        Gate::define(self::PHOTO_LIBRARY_APPROVE, fn (User $user, ?LibraryPhoto $photo = null) => self::isSystemAdmin($user)
             && ($photo === null || $photo->uploaded_by !== $user->id));
 
-        Gate::policy(\App\Models\HostIdentityVerification::class, \App\Policies\HostIdentityVerificationPolicy::class);
-        Gate::policy(\App\Models\EventComplianceEvidence::class, \App\Policies\EventComplianceEvidencePolicy::class);
-        Gate::policy(\App\Models\Compliance\ComplianceSafetyReport::class, \App\Policies\ComplianceSafetyReportPolicy::class);
-        Gate::policy(\App\Models\Compliance\CompliancePolicyVersion::class, \App\Policies\CompliancePolicyVersionPolicy::class);
+        Gate::policy(HostIdentityVerification::class, HostIdentityVerificationPolicy::class);
+        Gate::policy(EventComplianceEvidence::class, EventComplianceEvidencePolicy::class);
+        Gate::policy(ComplianceSafetyReport::class, ComplianceSafetyReportPolicy::class);
+        Gate::policy(CompliancePolicyVersion::class, CompliancePolicyVersionPolicy::class);
         Gate::define(self::COMPLIANCE_APPROVE, fn (User $user) => self::isSystemAdmin($user));
         Gate::define(self::COMPLIANCE_OVERRIDE, fn (User $user) => self::isSystemAdmin($user));
 
@@ -174,7 +216,7 @@ final class AdminAuthorization
             return true;
         }
 
-        return \App\Models\OrganizerUser::where('user_id', $host->id)->whereIn('organizer_id', $scope)->exists();
+        return OrganizerUser::where('user_id', $host->id)->whereIn('organizer_id', $scope)->exists();
     }
 
     public static function isActiveAdmin(User $user): bool
@@ -195,7 +237,7 @@ final class AdminAuthorization
         }
 
         $permissions = $user->adminPermissions;
-        if (!$permissions) {
+        if (! $permissions) {
             return [];
         }
         if ($permissions->scope === 'all') {
@@ -243,7 +285,11 @@ final class AdminAuthorization
             $q->whereIn('id', fn ($sub) => $sub->select('user_id')->from('organizer_users')->whereIn('organizer_id', $scope))
                 ->orWhereIn('id', fn ($sub) => $sub->select('user_id')->from('event_worker_assignments')->whereIn('organizer_id', $scope))
                 ->orWhereIn('id', fn ($sub) => $sub->select('user_id')->from('orders')->whereNotNull('user_id')->whereIn('organizer_id', $scope));
-        });
+            // Delegated admins cannot open system-admin profiles (UserPolicy::view), so they
+            // must not be listed either — otherwise every "Inspect"/"View" link 403s.
+        })->whereDoesntHave('userRoles', fn (Builder $q) => $q
+            ->where('role', AccountType::SYSTEM_ADMIN->value)
+            ->where('is_active', true));
     }
 
     /**
@@ -257,6 +303,9 @@ final class AdminAuthorization
 
     public static function userInScope(User $admin, User $target): bool
     {
+        if ($admin->id === $target->id) {
+            return true;
+        }
         if (self::organizerScope($admin) === null) {
             return true;
         }

@@ -9,6 +9,7 @@ use App\Models\NotificationLog;
 use App\Models\TicketHold;
 use App\Models\User;
 use App\Models\WaitlistEntry;
+use App\Services\AccountSettingsService;
 use App\Services\OrderPlacementException;
 use Illuminate\Support\Facades\DB;
 
@@ -27,11 +28,11 @@ final class WaitlistService
 
     public function join(User $user, Event $event, string $tierId, int $quantity): WaitlistEntry
     {
-        if (!$event->waitlist_enabled) {
+        if (! $event->waitlist_enabled) {
             throw new OrderPlacementException('This event does not keep a waitlist.');
         }
         $tier = collect(is_array($event->ticket_tiers) ? $event->ticket_tiers : [])->first(fn ($t) => (string) ($t['id'] ?? '') === $tierId);
-        if (!$tier || ($tier['isActive'] ?? true) === false) {
+        if (! $tier || ($tier['isActive'] ?? true) === false) {
             throw new OrderPlacementException('That ticket type is not on sale.');
         }
         $quantity = max(1, min(TicketTierCatalog::maxPerOrder($tier) ?: 10, $quantity));
@@ -78,7 +79,7 @@ final class WaitlistService
      */
     public function offerFreedTickets(Event $event): int
     {
-        if (!$event->waitlist_enabled) {
+        if (! $event->waitlist_enabled) {
             return 0;
         }
 
@@ -92,7 +93,7 @@ final class WaitlistService
             $waiting = WaitlistEntry::where('event_id', $locked->id)->where('status', 'waiting')->orderBy('created_at')->get()->groupBy('ticket_tier_id');
             foreach ($waiting as $tierId => $entries) {
                 $tier = $tiers->get((string) $tierId);
-                if (!$tier) {
+                if (! $tier) {
                     continue;
                 }
                 foreach ($entries as $entry) {
@@ -123,16 +124,20 @@ final class WaitlistService
     private function notify(Event $event, WaitlistEntry $entry, string $tierName): void
     {
         $user = User::find($entry->user_id);
-        if (!$user) {
+        if (! $user) {
+            return;
+        }
+        // Waitlist offers are promotional-adjacent: respect the user's notification preference.
+        if (! AccountSettingsService::wantsNotification($user, 'waitlist_alerts')) {
             return;
         }
         $until = $entry->offer_expires_at?->copy()->setTimezone($event->timezone ?: config('app.timezone'))->format('M j, g:i A T');
         // An in-app notice (shown with the account's other notifications, matched by email).
         NotificationLog::create([
-            'organizer_id' => $event->organizer_id, 'idempotency_key' => 'waitlist-offer-' . $entry->id . '-' . $entry->offered_at?->getTimestamp(),
+            'organizer_id' => $event->organizer_id, 'idempotency_key' => 'waitlist-offer-'.$entry->id.'-'.$entry->offered_at?->getTimestamp(),
             'customer_name' => $user->name, 'channel' => 'in_app', 'recipient' => (string) $user->email, 'trigger' => 'waitlist_offer',
             'title' => "Tickets held for you: {$event->title}", 'status' => 'sent', 'sent_at' => now(),
-            'message' => "Good news: {$entry->quantity} {$tierName} " . ($entry->quantity === 1 ? 'ticket is' : 'tickets are') . " held for you for {$event->title} until {$until}. Buy them from the event page before then.",
+            'message' => "Good news: {$entry->quantity} {$tierName} ".($entry->quantity === 1 ? 'ticket is' : 'tickets are')." held for you for {$event->title} until {$until}. Buy them from the event page before then.",
         ]);
     }
 }

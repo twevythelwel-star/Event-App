@@ -13,11 +13,12 @@ use App\Models\Event;
 use App\Models\EventWorkerAssignment;
 use App\Models\Order;
 use App\Models\OrganizerUser;
-use App\Models\OrderItem;
-use App\Models\SecurityAuditLog;
+use App\Models\StaffClaimCode;
 use App\Models\User;
+use App\Support\TicketLifecycle;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Log;
 
 class EventWorkerService
 {
@@ -65,7 +66,7 @@ class EventWorkerService
             ];
 
             foreach ($customPermissions as $perm) {
-                if (in_array($perm, $allowedPool, true) && !$workerRole->isProhibited($perm)) {
+                if (in_array($perm, $allowedPool, true) && ! $workerRole->isProhibited($perm)) {
                     $sanitizedCustomPermissions[] = $perm;
                 }
             }
@@ -120,7 +121,7 @@ class EventWorkerService
         $scanningEventId = $expectedEventId ?? $order->event_id;
         $assignment = EventWorkerAssignment::where('user_id', $worker->id)
             ->where('organizer_id', (string) $order->organizer_id)
-            ->where(fn($q) => $q->where('event_id', $scanningEventId)->orWhereNull('event_id'))
+            ->where(fn ($q) => $q->where('event_id', $scanningEventId)->orWhereNull('event_id'))
             ->where('is_active', true)
             ->first();
 
@@ -129,7 +130,7 @@ class EventWorkerService
             self::managesOrganizer($worker, (string) $order->organizer_id) ||
             ($assignment && $assignment->canPerform('scan_qr_tickets'));
 
-        if (!$canScan) {
+        if (! $canScan) {
             AuditLogService::log(
                 action: 'ticket_redemption_rejected',
                 targetEntity: 'orders',
@@ -156,10 +157,18 @@ class EventWorkerService
             $locked ??= $order;
             if ($requestId !== null && hash_equals((string) $locked->check_in_request_id, $requestId)
                 && (int) $locked->checked_in_by === (int) $worker->id && $locked->checked_in_at !== null) {
+                try {
+                    $replayAdmission = $locked->ticketAdmissionSummary();
+                } catch (\Throwable) {
+                    $replayAdmission = ['ticket_quantity' => 1, 'ticket_summary' => ''];
+                }
+
                 return ['success' => true, 'already_admitted' => false, 'valid' => true, 'replayed' => true,
                     'rejection_reason' => null, 'ticket' => ['order_number' => $locked->order_number,
                         'ticket_code' => $locked->ticket_code, 'customer_name' => $locked->customer_name,
-                        'status' => $locked->status, 'checked_in_at' => $locked->checked_in_at?->format('Y-m-d H:i:s')]];
+                        'status' => $locked->status, 'checked_in_at' => $locked->checked_in_at?->format('Y-m-d H:i:s'),
+                        'party_size' => (int) ($replayAdmission['ticket_quantity'] ?? 1),
+                        'ticket_summary' => (string) ($replayAdmission['ticket_summary'] ?? '')]];
             }
 
             return self::admitLockedTicket($worker, $locked, $order, $expectedEventId, $manual, $assignment, $requestId);
@@ -167,8 +176,8 @@ class EventWorkerService
     }
 
     /**
-     * @param Order $locked The order row as read under the lock (the same object as $order outside a database)
-     * @param Order $order  The caller's copy, kept in step with the admission
+     * @param  Order  $locked  The order row as read under the lock (the same object as $order outside a database)
+     * @param  Order  $order  The caller's copy, kept in step with the admission
      */
     private static function admitLockedTicket(
         User $worker,
@@ -180,7 +189,7 @@ class EventWorkerService
         ?string $requestId
     ): array {
         // 1. Authenticity check: Genuine ticket code & order number must exist
-        $isAuthentic = !empty($order->ticket_code) && !empty($order->order_number);
+        $isAuthentic = ! empty($order->ticket_code) && ! empty($order->order_number);
         $rejectionReason = null;
         $reasonCode = null;
 
@@ -197,7 +206,7 @@ class EventWorkerService
         if ($order->status === 'expired' || ($order->closed_at && $order->all_handed_over)) {
             $isPeriodValid = false;
             $reasonCode = $reasonCode ?? 'ticket_expired';
-            $rejectionReason = $rejectionReason ?? "Ticket validity window has expired or event is closed.";
+            $rejectionReason = $rejectionReason ?? 'Ticket validity window has expired or event is closed.';
         }
 
         // 3b. Admission window: the gate opens at doors_open_time (or the event start) and closes at the event end.
@@ -205,17 +214,17 @@ class EventWorkerService
         if ($admissionEvent) {
             $tz = (string) ($admissionEvent->timezone ?: 'America/New_York');
             $localDate = $admissionEvent->starts_at?->copy()->setTimezone($tz)->format('Y-m-d')
-                ?? ($admissionEvent->event_date_iso ? \Illuminate\Support\Carbon::parse((string) $admissionEvent->event_date_iso)->format('Y-m-d') : null);
+                ?? ($admissionEvent->event_date_iso ? Carbon::parse((string) $admissionEvent->event_date_iso)->format('Y-m-d') : null);
             $gateOpensAt = null;
             if ($localDate && $admissionEvent->doors_open_time) {
-                $gateOpensAt = \Illuminate\Support\Carbon::createFromFormat('Y-m-d H:i', "{$localDate} {$admissionEvent->doors_open_time}", $tz);
+                $gateOpensAt = Carbon::createFromFormat('Y-m-d H:i', "{$localDate} {$admissionEvent->doors_open_time}", $tz);
             }
             $gateOpensAt ??= $admissionEvent->starts_at;
 
             if ($gateOpensAt && now()->lt($gateOpensAt)) {
                 $isPeriodValid = false;
                 $reasonCode = $reasonCode ?? 'event_not_open';
-                $rejectionReason = $rejectionReason ?? 'Admission has not opened yet — doors open at ' . $gateOpensAt->copy()->setTimezone($tz)->format('g:i A T') . '.';
+                $rejectionReason = $rejectionReason ?? 'Admission has not opened yet — doors open at '.$gateOpensAt->copy()->setTimezone($tz)->format('g:i A T').'.';
             } elseif ($admissionEvent->ends_at && now()->gt($admissionEvent->ends_at)) {
                 $isPeriodValid = false;
                 $reasonCode = $reasonCode ?? 'event_not_open';
@@ -224,8 +233,8 @@ class EventWorkerService
         }
 
         // 4. Revocation and Ticket status check (must not be revoked, and must be paid or confirmed)
-        $isNotRevoked = $order->token_revoked_at === null && !in_array($order->status, ['refunded', 'rejected', 'cancelled', 'expired'], true);
-        if (!$isNotRevoked) {
+        $isNotRevoked = $order->token_revoked_at === null && ! in_array($order->status, ['refunded', 'rejected', 'cancelled', 'expired'], true);
+        if (! $isNotRevoked) {
             $revReason = $order->revocation_reason ?: "status: {$order->status}";
             $reasonCode = $reasonCode ?? 'ticket_revoked';
             // A revoked QR says so; a refunded, cancelled or rejected order names its status.
@@ -235,21 +244,21 @@ class EventWorkerService
         }
 
         $isStatusValid = $isNotRevoked && in_array($order->status, ['paid', 'confirmed'], true);
-        if (!$isStatusValid) {
+        if (! $isStatusValid) {
             $reasonCode = $reasonCode ?? 'payment_pending';
             $rejectionReason = $rejectionReason ?? "Invalid ticket status: {$order->status}. Must be confirmed or paid.";
         }
 
         // 4b. A finished event with no end time set still closes (App\Support\TicketLifecycle): its tickets are
         // keepsakes now and never admit anyone. Checked after the ticket's own status, which is the more specific reason.
-        if ($admissionEvent && !$admissionEvent->ends_at && \App\Support\TicketLifecycle::eventIsOver($admissionEvent)) {
+        if ($admissionEvent && ! $admissionEvent->ends_at && TicketLifecycle::eventIsOver($admissionEvent)) {
             $isPeriodValid = false;
             $reasonCode = $reasonCode ?? 'event_not_open';
             $rejectionReason = $rejectionReason ?? 'This event has ended; admission is closed.';
         }
 
         // 5. Duplicate-redemption prevention check
-        $isAlreadyAdmitted = !empty($order->checked_in_at);
+        $isAlreadyAdmitted = ! empty($order->checked_in_at);
         if ($isAlreadyAdmitted) {
             $checkInStr = $order->checked_in_at instanceof \DateTimeInterface
                 ? $order->checked_in_at->format('Y-m-d H:i:s')
@@ -258,7 +267,7 @@ class EventWorkerService
             $rejectionReason = $rejectionReason ?? "Duplicate redemption prevented: Ticket was already admitted at {$checkInStr}.";
         }
 
-        $isSuccess = $isAuthentic && $isEventMatched && $isPeriodValid && $isStatusValid && !$isAlreadyAdmitted;
+        $isSuccess = $isAuthentic && $isEventMatched && $isPeriodValid && $isStatusValid && ! $isAlreadyAdmitted;
 
         if ($isSuccess) {
             $locked->checked_in_at = now();
@@ -276,9 +285,18 @@ class EventWorkerService
                 targetEntity: 'orders',
                 targetId: (string) $order->id,
                 details: "Ticket {$order->ticket_code} (Order #{$order->order_number}) successfully verified and redeemed by {$worker->email}"
-                    . ($manual ? ' using a typed code (manual check).' : ' by QR.'),
+                    .($manual ? ' using a typed code (manual check).' : ' by QR.'),
                 actor: $worker
             );
+
+            // Loyalty: attendance points (idempotent per order).
+            try {
+                app(PointsService::class)->awardForAttendance($order->fresh(['user', 'event']) ?? $order);
+            } catch (\Throwable $e) {
+                Log::warning('rewards.attendance_award_failed', [
+                    'order_id' => $order->id, 'error' => $e->getMessage(),
+                ]);
+            }
         } else {
             AuditLogService::log(
                 action: 'ticket_redemption_rejected',
@@ -287,6 +305,16 @@ class EventWorkerService
                 details: "Ticket {$order->ticket_code} redemption rejected by {$worker->email}. Reason: {$rejectionReason}",
                 actor: $worker
             );
+        }
+
+        // Party size and tier summary for the gate: how many guests this pass admits.
+        try {
+            $admission = $order->ticketAdmissionSummary();
+            $partySize = (int) ($admission['ticket_quantity'] ?? 1);
+            $ticketSummary = (string) ($admission['ticket_summary'] ?? '');
+        } catch (\Throwable) {
+            $partySize = 1;
+            $ticketSummary = '';
         }
 
         // Prepare raw order array
@@ -300,6 +328,8 @@ class EventWorkerService
             'payment_method' => $order->method,
             'total_cents' => (int) $order->total_minor,
             'checked_in_at' => $order->checked_in_at?->format('Y-m-d H:i:s'),
+            'party_size' => $partySize,
+            'ticket_summary' => $ticketSummary,
         ];
 
         // Sanitize strictly based on worker role!
@@ -324,7 +354,7 @@ class EventWorkerService
     /**
      * Create an expiring invitation for a worker to join an event with a specific role.
      *
-     * @param array<string> $customPermissions
+     * @param  array<string>  $customPermissions
      * @return array{invitation: EventWorkerAssignment, plain_token: string}
      */
     public static function createWorkerInvitation(
@@ -366,7 +396,7 @@ class EventWorkerService
                 'see_remaining_quantities',
             ];
             foreach ($customPermissions as $perm) {
-                if (in_array($perm, $allowedPool, true) && !$workerRole->isProhibited($perm)) {
+                if (in_array($perm, $allowedPool, true) && ! $workerRole->isProhibited($perm)) {
                     $sanitizedCustomPermissions[] = $perm;
                 }
             }
@@ -383,7 +413,7 @@ class EventWorkerService
             'invite_email' => strtolower(trim($inviteEmail)),
             'invitation_token_hash' => $hashedToken,
             'invitation_sent_at' => now(),
-            'invitation_expires_at' => (new \DateTimeImmutable())->modify("+{$expiryHours} hours"),
+            'invitation_expires_at' => (new \DateTimeImmutable)->modify("+{$expiryHours} hours"),
             'assigned_by' => $host->id,
             'is_active' => false,
         ]);
@@ -415,7 +445,7 @@ class EventWorkerService
             ->where('status', 'pending_invite')
             ->first();
 
-        if (!$assignment) {
+        if (! $assignment) {
             throw new SecurityException('Invalid or expired worker invitation token.');
         }
 
@@ -484,7 +514,7 @@ class EventWorkerService
         string $reason = 'Administrative revocation'
     ): bool {
         $event = Event::withoutGlobalScopes()->where('id', $assignment->event_id)->first();
-        if (!$event || self::staffManagerRole($actor, $event) === null) {
+        if (! $event || self::staffManagerRole($actor, $event) === null) {
             throw new SecurityException('Unauthorized: You cannot revoke this worker assignment.');
         }
 
@@ -531,7 +561,7 @@ class EventWorkerService
                 ->where('received_by_user_id', $worker->id)
                 ->exists();
 
-            if ($isCollector && !$worker->hasRole(AccountType::EVENT_HOST) && !$worker->hasRole(AccountType::SYSTEM_ADMIN)) {
+            if ($isCollector && ! $worker->hasRole(AccountType::EVENT_HOST) && ! $worker->hasRole(AccountType::SYSTEM_ADMIN)) {
                 throw new SecurityException("Separation of Duties Violation: Worker {$worker->email} recorded this cash payment and cannot be the sole verification authority.");
             }
         }
@@ -566,14 +596,14 @@ class EventWorkerService
 
         // Validate claim code
         $preview = StaffClaimCodeService::validateAndPreview($host, $event, $rawCode);
-        if (!$preview['valid'] || empty($preview['claim_code'])) {
+        if (! $preview['valid'] || empty($preview['claim_code'])) {
             throw new SecurityException($preview['message'] ?? 'Unable to verify this code. Ask the account holder to generate a new one.');
         }
 
-        /** @var \App\Models\StaffClaimCode $claimCode */
+        /** @var StaffClaimCode $claimCode */
         $claimCode = $preview['claim_code'];
         $targetUser = $claimCode->user;
-        if (!$targetUser) {
+        if (! $targetUser) {
             throw new SecurityException('Unable to locate account holder associated with this claim code.');
         }
 
@@ -613,7 +643,7 @@ class EventWorkerService
                 'see_remaining_quantities',
             ];
             foreach ($customPermissions as $perm) {
-                if (in_array($perm, $allowedPool, true) && !$workerRole->isProhibited($perm)) {
+                if (in_array($perm, $allowedPool, true) && ! $workerRole->isProhibited($perm)) {
                     $sanitizedCustomPermissions[] = $perm;
                 }
             }
@@ -625,7 +655,7 @@ class EventWorkerService
             ->whereIn('status', ['active', 'scheduled', 'pending_acceptance'])
             ->first();
 
-        if ($existing && !$existing->isExpired() && !$existing->isRevoked()) {
+        if ($existing && ! $existing->isExpired() && ! $existing->isRevoked()) {
             throw new SecurityException('This user already has a pending or active staff assignment for this event.');
         }
 
@@ -732,7 +762,7 @@ class EventWorkerService
             ->where('user_id', $user->id)
             ->where('is_active', true)
             ->first();
-        if (!$membership) {
+        if (! $membership) {
             return false;
         }
         $role = $membership->role instanceof TenantRole ? $membership->role : TenantRole::tryFrom((string) $membership->role);
@@ -749,7 +779,7 @@ class EventWorkerService
         $assignment = self::resolveActiveAssignment($worker, $event);
 
         // People who run the event act without a staff assignment and are not limited by a staff role.
-        if (!self::actsWithoutAssignment($worker, $event) && !$assignment->canPerform($action)) {
+        if (! self::actsWithoutAssignment($worker, $event) && ! $assignment->canPerform($action)) {
             throw new SecurityException("Access Denied: Your position ({$assignment->worker_role->label()}) is not authorized to perform '{$action}'.");
         }
 
@@ -781,6 +811,7 @@ class EventWorkerService
                 'is_active' => true,
                 'status' => 'active',
             ]);
+
             return $fake;
         }
 
@@ -788,7 +819,7 @@ class EventWorkerService
             ->where('event_id', $event->id)
             ->first();
 
-        if (!$assignment) {
+        if (! $assignment) {
             throw new SecurityException("Unauthorized: No staff assignment found for user {$worker->email} on event '{$event->title}'.");
         }
 
@@ -804,7 +835,7 @@ class EventWorkerService
             throw new SecurityException('Access Denied: This staff assignment was declined.');
         }
 
-        if (!$assignment->isStarted()) {
+        if (! $assignment->isStarted()) {
             $startsAtFormatted = $assignment->starts_at instanceof \DateTimeInterface
                 ? $assignment->starts_at->format('Y-m-d H:i:s')
                 : (string) $assignment->starts_at;
@@ -821,7 +852,7 @@ class EventWorkerService
             throw new SecurityException('Access Denied: Your staff assignment for this event has expired.');
         }
 
-        if (!$assignment->is_active || $assignment->status !== 'active') {
+        if (! $assignment->is_active || $assignment->status !== 'active') {
             throw new SecurityException("Access Denied: Staff assignment is not currently active (status: {$assignment->status}).");
         }
 

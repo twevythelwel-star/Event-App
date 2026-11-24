@@ -32,7 +32,8 @@ class CredentialMaskingService
         }
 
         $tail = substr($secret, -$visibleTail);
-        return $prefix . '••••••••' . $tail;
+
+        return $prefix.'••••••••'.$tail;
     }
 
     /**
@@ -47,7 +48,8 @@ class CredentialMaskingService
         }
         $last4 = substr($clean, -4);
         $prefix = substr($clean, 0, strrpos($clean, '-') ?: 8);
-        return $prefix . ' •••-' . $last4;
+
+        return $prefix.' •••-'.$last4;
     }
 
     /**
@@ -64,12 +66,12 @@ class CredentialMaskingService
         $domain = $parts[1];
 
         if (strlen($name) <= 2) {
-            $maskedName = substr($name, 0, 1) . '•';
+            $maskedName = substr($name, 0, 1).'•';
         } else {
-            $maskedName = substr($name, 0, 1) . str_repeat('•', max(3, strlen($name) - 2)) . substr($name, -1);
+            $maskedName = substr($name, 0, 1).str_repeat('•', max(3, strlen($name) - 2)).substr($name, -1);
         }
 
-        return $maskedName . '@' . $domain;
+        return $maskedName.'@'.$domain;
     }
 
     /**
@@ -85,7 +87,7 @@ class CredentialMaskingService
         string $details = ''
     ): array {
         return [
-            'id' => 'sec-' . bin2hex(random_bytes(6)),
+            'id' => 'sec-'.bin2hex(random_bytes(6)),
             'timestamp' => gmdate('Y-m-d\TH:i:s\Z'),
             'actor_id' => $actorId,
             'actor_role' => $actorRole,

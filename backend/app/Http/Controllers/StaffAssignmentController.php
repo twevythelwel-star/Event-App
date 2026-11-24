@@ -7,7 +7,6 @@ namespace App\Http\Controllers;
 use App\Exceptions\SecurityException;
 use App\Models\Event;
 use App\Models\EventWorkerAssignment;
-use App\Models\StaffClaimCode;
 use App\Services\EventWorkerService;
 use App\Services\StaffClaimCodeService;
 use Illuminate\Http\JsonResponse;
@@ -50,6 +49,7 @@ class StaffAssignmentController extends Controller
             if ($request->wantsJson()) {
                 return response()->json(['success' => false, 'error' => $e->getMessage()], 403);
             }
+
             return back()->withErrors(['error' => $e->getMessage()]);
         }
     }
@@ -73,6 +73,7 @@ class StaffAssignmentController extends Controller
             if ($request->wantsJson()) {
                 return response()->json(['success' => false, 'error' => $e->getMessage()], 400);
             }
+
             return back()->withErrors(['error' => $e->getMessage()]);
         }
     }
@@ -148,7 +149,7 @@ class StaffAssignmentController extends Controller
             rawCode: (string) $request->input('claim_code')
         );
 
-        if (!$preview['valid']) {
+        if (! $preview['valid']) {
             return response()->json([
                 'success' => false,
                 'message' => $preview['message'] ?? 'Unable to verify this code. Ask the account holder to generate a new one.',
@@ -206,11 +207,13 @@ class StaffAssignmentController extends Controller
             if ($request->wantsJson()) {
                 return response()->json(['success' => false, 'error' => $e->getMessage()], 403);
             }
+
             return back()->withErrors(['error' => $e->getMessage()]);
         } catch (\InvalidArgumentException $e) {
             if ($request->wantsJson()) {
                 return response()->json(['success' => false, 'error' => $e->getMessage()], 422);
             }
+
             return back()->withErrors(['error' => $e->getMessage()]);
         }
     }
@@ -238,6 +241,7 @@ class StaffAssignmentController extends Controller
             if ($request->wantsJson()) {
                 return response()->json(['success' => false, 'error' => $e->getMessage()], 403);
             }
+
             return back()->withErrors(['error' => $e->getMessage()]);
         }
     }
@@ -265,6 +269,7 @@ class StaffAssignmentController extends Controller
             if ($request->wantsJson()) {
                 return response()->json(['success' => false, 'error' => $e->getMessage()], 403);
             }
+
             return back()->withErrors(['error' => $e->getMessage()]);
         }
     }
@@ -297,6 +302,7 @@ class StaffAssignmentController extends Controller
             if ($request->wantsJson()) {
                 return response()->json(['success' => false, 'error' => $e->getMessage()], 403);
             }
+
             return back()->withErrors(['error' => $e->getMessage()]);
         }
     }

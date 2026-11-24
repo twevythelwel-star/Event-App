@@ -49,7 +49,7 @@
                     <p class="eb-help-text">Only the code is checked; no directory of users or emails is searched.</p>
                 </div>
 
-                <div class="eb-panel" id="recipient_preview_box" aria-live="polite" style="margin: 0;">
+                <div class="eb-panel eb-m-0" id="recipient_preview_box" aria-live="polite">
                     <span class="eb-text-label">Account holder</span>
                     <div id="preview_name" class="eb-text-card-title" style="margin-top: var(--space-1);">Enter a code and choose Verify</div>
                     <div id="preview_sub" class="eb-help-text">Their name is shown masked to protect their privacy.</div>
@@ -136,7 +136,7 @@
                 <tr>
                     <td>
                         @if($assignment->user)
-                            <div style="font-weight: 600;">{{ $assignment->user->name }}</div>
+                            <div class="eb-fw-6">{{ $assignment->user->name }}</div>
                             <div class="eb-help-text">{{ $assignment->user->email }}</div>
                         @else
                             <span class="eb-help-text">Awaiting acceptance</span>
@@ -152,7 +152,7 @@
                     <td class="eb-table-num">
                         @if(!$assignment->isRevoked() && !$assignment->isExpired() && in_array($assignment->status, ['active', 'scheduled', 'pending_acceptance'], true))
                             <form action="{{ route('host.events.staff.revoke', [$event->id, $assignment->id]) }}" method="POST"
-                                  onsubmit="return confirm('Revoke this person\'s access now? They lose access immediately.');" style="display: inline;">
+                                  data-confirm="Revoke this person's access now? They lose access immediately." data-confirm-destructive style="display: inline;">
                                 @csrf
                                 <button type="submit" class="eb-btn eb-btn-destructive eb-btn-sm">Revoke</button>
                             </form>
@@ -166,7 +166,7 @@
     </x-card>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     document.addEventListener('DOMContentLoaded', function () {
         const roleSelect = document.getElementById('worker_role');
         const customBox = document.getElementById('custom_permissions_box');

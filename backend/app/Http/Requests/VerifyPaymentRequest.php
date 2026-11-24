@@ -12,7 +12,7 @@ class VerifyPaymentRequest extends FormRequest
         $user = Auth::user();
         $order = $this->route('order');
 
-        if (!$user || !$order) {
+        if (! $user || ! $order) {
             return false;
         }
 

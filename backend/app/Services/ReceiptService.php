@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Event;
 use App\Models\Order;
 use App\Support\Money;
 use App\Support\PaymentStatusPresenter;
@@ -91,9 +92,9 @@ class ReceiptService
             if ($r[$key] === []) {
                 continue;
             }
-            $out[] = $heading . ':';
+            $out[] = $heading.':';
             foreach ($r[$key] as $line) {
-                $out[] = "  {$line['quantity']} × {$line['name']} @ {$line['unit_price']} = {$line['line_total']}" . ($line['details'] ? " ({$line['details']})" : '');
+                $out[] = "  {$line['quantity']} × {$line['name']} @ {$line['unit_price']} = {$line['line_total']}".($line['details'] ? " ({$line['details']})" : '');
             }
         }
         $out[] = "Subtotal: {$r['subtotal']}";
@@ -101,8 +102,8 @@ class ReceiptService
             $out[] = "{$charge['label']}: {$charge['amount']}";
         }
         $out[] = "Total: {$r['total']} {$r['currency']}";
-        $out[] = "Paid: {$r['amount_paid']}" . ($r['refunded'] ? " · Refunded: {$r['refunded']}" : '') . ($r['balance_due'] ? " · Balance due: {$r['balance_due']}" : '');
-        $out[] = "Payment: {$r['payment_status']} ({$r['payment_method']})" . ($r['payment_reference'] ? " · Reference {$r['payment_reference']}" : '');
+        $out[] = "Paid: {$r['amount_paid']}".($r['refunded'] ? " · Refunded: {$r['refunded']}" : '').($r['balance_due'] ? " · Balance due: {$r['balance_due']}" : '');
+        $out[] = "Payment: {$r['payment_status']} ({$r['payment_method']})".($r['payment_reference'] ? " · Reference {$r['payment_reference']}" : '');
         $out[] = "Ticket code: {$r['ticket_code']}";
         $out[] = "Your ticket: {$r['ticket_url']}";
 
@@ -112,7 +113,7 @@ class ReceiptService
     /** The chosen options as one line, e.g. "Size: Large, Extra sauce". The column holds a list or a text. */
     private static function options(mixed $summary): string
     {
-        if (!is_array($summary)) {
+        if (! is_array($summary)) {
             return trim((string) $summary);
         }
         $parts = [];
@@ -124,13 +125,13 @@ class ReceiptService
         return implode(', ', array_filter($parts));
     }
 
-    public static function timezone(?\App\Models\Event $event): string
+    public static function timezone(?Event $event): string
     {
         return $event?->timezone ?: (string) config('events.market.default_timezone', 'America/New_York');
     }
 
     /** e.g. "Saturday, November 21, 2026" */
-    public static function eventDate(?\App\Models\Event $event): ?string
+    public static function eventDate(?Event $event): ?string
     {
         $iso = substr((string) ($event?->event_date_iso ?? ''), 0, 10);
         if ($iso !== '') {
@@ -145,7 +146,7 @@ class ReceiptService
     }
 
     /** The host's time text with the event's time-zone abbreviation for that date, e.g. "6:00 PM – 11:00 PM EST". */
-    public static function eventTime(?\App\Models\Event $event): ?string
+    public static function eventTime(?Event $event): ?string
     {
         $time = trim((string) ($event?->time_str ?? ''));
         if ($time === '') {
@@ -153,18 +154,18 @@ class ReceiptService
         }
         $iso = substr((string) ($event?->event_date_iso ?? ''), 0, 10);
         try {
-            $abbr = Carbon::parse(($iso !== '' ? $iso : 'now') . ' 12:00', self::timezone($event))->format('T');
+            $abbr = Carbon::parse(($iso !== '' ? $iso : 'now').' 12:00', self::timezone($event))->format('T');
         } catch (\Throwable) {
             $abbr = '';
         }
 
-        return $abbr !== '' && !str_contains($time, $abbr) ? "{$time} {$abbr}" : $time;
+        return $abbr !== '' && ! str_contains($time, $abbr) ? "{$time} {$abbr}" : $time;
     }
 
     /** Venue, street, City, ST ZIP */
-    public static function venue(?\App\Models\Event $event): ?string
+    public static function venue(?Event $event): ?string
     {
-        if (!$event) {
+        if (! $event) {
             return null;
         }
         $cityLine = trim(implode(' ', array_filter([

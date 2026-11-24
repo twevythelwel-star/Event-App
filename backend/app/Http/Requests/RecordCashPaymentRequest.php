@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Event;
+use App\Models\Order;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 
@@ -11,19 +13,19 @@ class RecordCashPaymentRequest extends FormRequest
     {
         $user = Auth::user();
         $event = $this->route('event');
-        if (!$user || !$event instanceof \App\Models\Event) {
+        if (! $user || ! $event instanceof Event) {
             return false;
         }
 
         // The worker route names the event; the order comes in the body, by id or order number, and only orders of
         // this event count. An order that is not found is answered by the controller (404), not here.
-        $order = \App\Models\Order::withoutGlobalScopes()
+        $order = Order::withoutGlobalScopes()
             ->where('event_id', $event->id)
             ->when($this->filled('order_id'),
                 fn ($q) => $q->whereKey($this->input('order_id')),
                 fn ($q) => $q->where('order_number', trim((string) $this->input('order_number'))))
             ->first();
-        if (!$order) {
+        if (! $order) {
             return true;
         }
 

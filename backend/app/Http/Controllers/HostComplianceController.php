@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Enums\AccountType;
-use App\Models\PolicyAcceptance;
+use App\Http\Requests\Compliance\AcknowledgePoliciesRequest;
 use App\Models\User;
 use App\Services\Compliance\HostComplianceOverview;
+use App\Services\Compliance\PolicyCatalog;
 use App\Services\HostIdentityVerificationService;
-use App\Services\LegalComplianceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,14 +22,12 @@ use Illuminate\View\View;
  */
 class HostComplianceController extends Controller
 {
-    public function __construct(private readonly HostComplianceOverview $overview)
-    {
-    }
+    public function __construct(private readonly HostComplianceOverview $overview) {}
 
     public function index(Request $request): View|JsonResponse|RedirectResponse
     {
         $user = $request->user();
-        if (!$this->isHost($user)) {
+        if (! $this->isHost($user)) {
             return $request->wantsJson()
                 ? response()->json(['message' => 'Only event hosts have a compliance area.'], 403)
                 : redirect()->route('host.apply')->with('error', 'Apply to become an event host first.');
@@ -49,12 +47,12 @@ class HostComplianceController extends Controller
      * Accept updated or outstanding policies. Each policy is accepted only when its own box is ticked, and each is
      * recorded separately at its current version with the time, IP address and browser.
      */
-    public function acceptPolicies(\App\Http\Requests\Compliance\AcknowledgePoliciesRequest $request): RedirectResponse
+    public function acceptPolicies(AcknowledgePoliciesRequest $request): RedirectResponse
     {
         $user = $request->user();
         abort_unless($this->isHost($user), 403);
 
-        $specs = collect(app(\App\Services\Compliance\PolicyCatalog::class)->all());
+        $specs = collect(app(PolicyCatalog::class)->all());
         $data = $request->validated();
         $unknown = array_diff($data['policies'], $specs->keys()->all());
         if ($unknown !== []) {
@@ -62,10 +60,10 @@ class HostComplianceController extends Controller
         }
 
         // One append-only record per policy, linked to the exact version accepted (PolicyCatalog::record).
-        $recorded = app(\App\Services\Compliance\PolicyCatalog::class)->record($user, $data['policies'], 'policy_update', $request);
+        $recorded = app(PolicyCatalog::class)->record($user, $data['policies'], 'policy_update', $request);
 
-        return redirect()->to(route('host.compliance') . '#policies')
-            ->with('success', $recorded === 0 ? 'Those policies were already accepted.' : "Recorded your acceptance of {$recorded} " . str('policy')->plural($recorded) . '.');
+        return redirect()->to(route('host.compliance').'#policies')
+            ->with('success', $recorded === 0 ? 'Those policies were already accepted.' : "Recorded your acceptance of {$recorded} ".str('policy')->plural($recorded).'.');
     }
 
     private function isHost(User $user): bool

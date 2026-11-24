@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\MenuItem;
+use App\Support\Currency;
 use App\Support\Money;
 
 /**
@@ -31,8 +32,8 @@ class PriceCalculationService
      * Price of one unit of a dish in the order currency: base price, chosen option extras, or the
      * customer's own amount for "pay what you like" items, validated against the host's minimum.
      *
-     * @param array $selectedChoiceIndices [groupId => choiceIndex]
-     * @param string|null $portionSize The name of the portion size (e.g., 'small', 'medium', 'large')
+     * @param  array  $selectedChoiceIndices  [groupId => choiceIndex]
+     * @param  string|null  $portionSize  The name of the portion size (e.g., 'small', 'medium', 'large')
      * @return array{base_price: float, options_total_extra: float, final_item_price: float, base_price_minor: int, options_extra_minor: int, final_price_minor: int, selected_options_summary: list<string>}
      */
     public static function calculateItemPrice(
@@ -54,9 +55,9 @@ class PriceCalculationService
             } catch (\InvalidArgumentException) {
                 throw new OrderPlacementException("Enter a valid amount for '{$item->name}'.");
             }
-            if (!$amount->isPositive() || $amount->compareTo($minimum) < 0) {
+            if (! $amount->isPositive() || $amount->compareTo($minimum) < 0) {
                 throw new OrderPlacementException(
-                    "Enter an amount for '{$item->name}'" . ($minimum->isPositive() ? ' of at least ' . $minimum->display() : '') . '.'
+                    "Enter an amount for '{$item->name}'".($minimum->isPositive() ? ' of at least '.$minimum->display() : '').'.'
                 );
             }
 
@@ -67,7 +68,7 @@ class PriceCalculationService
                 'base_price_minor' => $amount->minor(),
                 'options_extra_minor' => 0,
                 'final_price_minor' => $amount->minor(),
-                'selected_options_summary' => ['Custom Contribution: ' . $amount->display()],
+                'selected_options_summary' => ['Custom Contribution: '.$amount->display()],
             ];
         }
 
@@ -75,7 +76,7 @@ class PriceCalculationService
         if ($portionSize !== null && is_array($item->portion_sizes)) {
             $portionPriceMinor = $item->getPriceForPortion($portionSize);
             $base = Money::ofMinor($portionPriceMinor, $currency);
-            $summaryList[] = "Portion: " . ucfirst($portionSize);
+            $summaryList[] = 'Portion: '.ucfirst($portionSize);
         } else {
             $base = self::basePrice($item, $currency);
         }
@@ -83,7 +84,7 @@ class PriceCalculationService
         $options = Money::zero($currency);
         $summaryList = $summaryList ?? [];
 
-        if ($item->pricing_type === 'customizable' && !empty($item->custom_option_groups)) {
+        if ($item->pricing_type === 'customizable' && ! empty($item->custom_option_groups)) {
             foreach ($item->custom_option_groups as $group) {
                 foreach (self::chosen($item, $group, $selectedChoiceIndices) as $choice) {
                     $extra = $currency === 'JMD' ? ($choice['extraPriceJMD'] ?? 0) : ($choice['extraPriceUSD'] ?? 0);
@@ -135,11 +136,11 @@ class PriceCalculationService
             throw new OrderPlacementException("Choose at most {$max} for '{$item->name}' ({$title}).");
         }
         if (count($indexes) < $min) {
-            throw new OrderPlacementException("Choose " . ($min === 1 ? 'an option' : "at least {$min}") . " for '{$item->name}' ({$title}).");
+            throw new OrderPlacementException('Choose '.($min === 1 ? 'an option' : "at least {$min}")." for '{$item->name}' ({$title}).");
         }
         $picked = [];
         foreach ($indexes as $index) {
-            if (!isset($choices[$index]) || !is_array($choices[$index]) || ($choices[$index]['available'] ?? true) === false) {
+            if (! isset($choices[$index]) || ! is_array($choices[$index]) || ($choices[$index]['available'] ?? true) === false) {
                 // A choice that doesn't exist must not silently drop its price.
                 throw new OrderPlacementException("That option for '{$item->name}' ({$title}) isn't available.");
             }
@@ -219,7 +220,7 @@ class PriceCalculationService
      */
     public static function lockAuthoritativeCurrency(string $eventCurrency, ?string $requestedCurrency = null): string
     {
-        return strtoupper(trim($eventCurrency ?: \App\Support\Currency::defaultCode()));
+        return strtoupper(trim($eventCurrency ?: Currency::defaultCode()));
     }
 
     /**

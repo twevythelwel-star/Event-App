@@ -2,21 +2,26 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\AccountType;
 use App\Exceptions\SecurityException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\OrderResource;
-use App\Models\CashPayment;
 use App\Models\CancellationRequest;
+use App\Models\CashPayment;
 use App\Models\HandoverAuditLog;
 use App\Models\NotificationLog;
 use App\Models\Order;
+use App\Models\OrderAdjustment;
 use App\Models\User;
-use App\Services\CashLedgerService;
 use App\Services\CancellationService;
+use App\Services\CashLedgerService;
 use App\Services\OrderOperationsService;
+use App\Support\AdminAuthorization;
+use App\Support\Currency;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 /**
@@ -50,7 +55,7 @@ class OrderOperationsController extends Controller
         $order = $this->operations->findByCode($request->user(), $data['code']);
 
         // Orders the user cannot operate on look identical to unknown codes
-        if (!$order || !$this->operations->capabilities($request->user(), $order)['scan']) {
+        if (! $order || ! $this->operations->capabilities($request->user(), $order)['scan']) {
             return response()->json(['error' => 'No ticket found for that code at your events.'], 404);
         }
 
@@ -185,7 +190,7 @@ class OrderOperationsController extends Controller
             'customer_name' => ['nullable', 'string', 'max:120'],
             'customer_phone' => ['nullable', 'string', 'max:32'],
             'amount' => ['required', 'numeric', 'min:0.01', 'max:10000000'],
-            'currency' => ['nullable', Rule::in(\App\Support\Currency::supportedCodes())],
+            'currency' => ['nullable', Rule::in(Currency::supportedCodes())],
             'received_at' => ['nullable', 'date', 'before_or_equal:now'],
             'received_from' => ['nullable', 'string', 'max:120'],
             'notes' => ['nullable', 'string', 'max:500'],
@@ -237,12 +242,13 @@ class OrderOperationsController extends Controller
         $user = $request->user();
         $orders = $this->operations->operableOrdersQuery($user)->get()->filter(function (Order $order) use ($user) {
             return $this->operations->capabilities($user, $order)['refund']
-                || ($user->hasRole(\App\Enums\AccountType::ADMINISTRATOR)
-                    && \App\Support\AdminAuthorization::organizerInScope($user, $order->organizer_id)
-                    && \Illuminate\Support\Facades\Gate::forUser($user)->allows(\App\Support\AdminAuthorization::PAYMENTS_VIEW));
+                || ($user->hasRole(AccountType::ADMINISTRATOR)
+                    && AdminAuthorization::organizerInScope($user, $order->organizer_id)
+                    && Gate::forUser($user)->allows(AdminAuthorization::PAYMENTS_VIEW));
         })->pluck('id');
         $rows = CancellationRequest::with(['order.event', 'requester'])->whereIn('order_id', $orders)
             ->where('status', $request->query('status', 'pending'))->latest('requested_at')->limit(500)->get();
+
         return response()->json(['data' => $rows->map(fn ($row) => [
             'id' => $row->id, 'status' => $row->status, 'customerReason' => $row->customer_reason,
             'reviewReason' => $row->review_reason, 'requestedAt' => $row->requested_at?->toIso8601String(),
@@ -250,8 +256,8 @@ class OrderOperationsController extends Controller
                 'eventTitle' => $row->order->event?->title, 'customerName' => $row->order->customer_name,
                 'status' => $row->order->status, 'totalMinor' => (int) $row->order->total_minor,
                 'amountPaidMinor' => (int) $row->order->amount_paid_minor, 'refundedMinor' => (int) $row->order->refunded_minor,
-                'currency' => $row->order->currency, 'refunds' => \App\Models\OrderAdjustment::where('order_id', $row->order->id)
-                    ->where('type', \App\Models\OrderAdjustment::TYPE_REFUND)->oldest('occurred_at')->get()
+                'currency' => $row->order->currency, 'refunds' => OrderAdjustment::where('order_id', $row->order->id)
+                    ->where('type', OrderAdjustment::TYPE_REFUND)->oldest('occurred_at')->get()
                     ->map(fn ($adjustment) => ['amountMinor' => (int) $adjustment->amount_minor, 'currency' => $adjustment->currency,
                         'reason' => $adjustment->reason, 'reference' => $adjustment->metadata['manual_refund_reference'] ?? null,
                         'refundedAt' => $adjustment->occurred_at?->toIso8601String(), 'refundedBy' => $adjustment->actor_name])->values(),
@@ -262,8 +268,10 @@ class OrderOperationsController extends Controller
     public function reviewCancellation(Request $request, string $cancellationId, CancellationService $cancellations): JsonResponse
     {
         $data = $request->validate(['decision' => ['required', Rule::in(['approved', 'rejected'])], 'reason' => ['required', 'string', 'max:500']]);
+
         return $this->runMoney($request, function (User $user) use ($cancellationId, $cancellations, $data) {
             $reviewed = $cancellations->review($user, CancellationRequest::findOrFail($cancellationId), $data['decision'], $data['reason']);
+
             return ['data' => ['id' => $reviewed->id, 'status' => $reviewed->status,
                 'reviewReason' => $reviewed->review_reason, 'reviewedAt' => $reviewed->reviewed_at?->toIso8601String()]];
         });
@@ -324,7 +332,7 @@ class OrderOperationsController extends Controller
         $user = $request->user();
         $order = $this->operations->operableOrdersQuery($user)->whereKey($orderId)->first();
 
-        if (!$order) {
+        if (! $order) {
             return response()->json(['error' => 'Order not found.'], 404);
         }
 
@@ -344,7 +352,7 @@ class OrderOperationsController extends Controller
         $capabilities = $this->operations->capabilities($user, $order);
         $data = (new OrderResource($order))->resolve($request);
 
-        if (!$capabilities['verify']) {
+        if (! $capabilities['verify']) {
             foreach (self::PAYMENT_FIELDS as $field) {
                 unset($data[$field]);
             }

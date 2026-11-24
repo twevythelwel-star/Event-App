@@ -12,19 +12,19 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('orders', function (Blueprint $table) {
-            if (!Schema::hasColumn('orders', 'secure_ticket_token_hash')) {
+            if (! Schema::hasColumn('orders', 'secure_ticket_token_hash')) {
                 $table->string('secure_ticket_token_hash', 64)->nullable()->unique()->after('secure_ticket_token');
             }
-            if (!Schema::hasColumn('orders', 'token_version')) {
+            if (! Schema::hasColumn('orders', 'token_version')) {
                 $table->unsignedInteger('token_version')->default(1)->after('secure_ticket_token_hash');
             }
-            if (!Schema::hasColumn('orders', 'token_reissued_at')) {
+            if (! Schema::hasColumn('orders', 'token_reissued_at')) {
                 $table->timestamp('token_reissued_at')->nullable()->after('token_version');
             }
-            if (!Schema::hasColumn('orders', 'token_revoked_at')) {
+            if (! Schema::hasColumn('orders', 'token_revoked_at')) {
                 $table->timestamp('token_revoked_at')->nullable()->after('token_reissued_at');
             }
-            if (!Schema::hasColumn('orders', 'revocation_reason')) {
+            if (! Schema::hasColumn('orders', 'revocation_reason')) {
                 $table->string('revocation_reason', 255)->nullable()->after('token_revoked_at');
             }
         });
@@ -68,4 +68,3 @@ return new class extends Migration
         });
     }
 };
-

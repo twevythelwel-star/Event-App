@@ -68,7 +68,7 @@ return new class extends Migration
 
         foreach (self::NEW_INDEXES as $table => $indexes) {
             foreach ($indexes as $name => $columns) {
-                if (!Schema::hasIndex($table, $name)) {
+                if (! Schema::hasIndex($table, $name)) {
                     Schema::table($table, fn (Blueprint $t) => $t->index($columns, $name));
                 }
             }
@@ -162,14 +162,14 @@ return new class extends Migration
             }
         }
         if ($problems !== []) {
-            throw new RuntimeException('Cannot add foreign keys until these references are reviewed (no data was changed): ' . implode('; ', $problems) . '.');
+            throw new RuntimeException('Cannot add foreign keys until these references are reviewed (no data was changed): '.implode('; ', $problems).'.');
         }
     }
 
     /** The money checks must already hold for every existing row; history is never edited to make them fit. */
     private function assertChecksHold(): void
     {
-        if (!$this->supportsChecks()) {
+        if (! $this->supportsChecks()) {
             return;
         }
         $problems = [];
@@ -182,7 +182,7 @@ return new class extends Migration
             }
         }
         if ($problems !== []) {
-            throw new RuntimeException('Cannot add money constraints until these rows are reviewed (no data was changed): ' . implode('; ', $problems) . '.');
+            throw new RuntimeException('Cannot add money constraints until these rows are reviewed (no data was changed): '.implode('; ', $problems).'.');
         }
     }
 };

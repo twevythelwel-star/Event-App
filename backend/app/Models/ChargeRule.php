@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 
@@ -19,7 +20,9 @@ class ChargeRule extends Model
     use HasUuids;
 
     public const KINDS = ['platform_fee', 'host_fee', 'tax', 'discount'];
+
     public const METHODS = ['percent', 'fixed_per_order', 'fixed_per_item'];
+
     public const APPLIES_TO = ['all', 'tickets', 'food'];
 
     protected $fillable = [
@@ -64,9 +67,9 @@ class ChargeRule extends Model
         $unit = ['all' => 'item', 'tickets' => 'ticket', 'food' => 'food item'][$this->applies_to] ?? 'item';
 
         return match ($this->method) {
-            'percent' => intdiv((int) $this->rate_bp, 100) . '.' . str_pad((string) ((int) $this->rate_bp % 100), 2, '0', STR_PAD_LEFT) . "% of {$target}",
-            'fixed_per_order' => \App\Support\Money::formatMinor((int) $this->amount_minor, (string) $this->currency) . ' per order',
-            'fixed_per_item' => \App\Support\Money::formatMinor((int) $this->amount_minor, (string) $this->currency) . " per {$unit}",
+            'percent' => intdiv((int) $this->rate_bp, 100).'.'.str_pad((string) ((int) $this->rate_bp % 100), 2, '0', STR_PAD_LEFT)."% of {$target}",
+            'fixed_per_order' => Money::formatMinor((int) $this->amount_minor, (string) $this->currency).' per order',
+            'fixed_per_item' => Money::formatMinor((int) $this->amount_minor, (string) $this->currency)." per {$unit}",
             default => (string) $this->method,
         };
     }

@@ -6,7 +6,9 @@ use App\Models\Event;
 use App\Models\HostApplication;
 use App\Models\HostOperationalRule;
 use App\Models\HostPaymentPolicy;
+use App\Models\Order;
 use App\Models\User;
+use App\Services\Checkout\TicketTierCatalog;
 use Database\Seeders\DemoAccountsSeeder;
 use Database\Seeders\DemoOrdersSeeder;
 use Database\Seeders\FishFryEventsSeeder;
@@ -62,8 +64,8 @@ class ProfilePagesAuditTest extends TestCase
         $host = $this->host();
         $pages = [
             [$host, '/events/create'],
-            [$host, '/events/' . self::EVENT . '/edit'],
-            [$host, '/host/events/' . self::EVENT . '/staff'],
+            [$host, '/events/'.self::EVENT.'/edit'],
+            [$host, '/host/events/'.self::EVENT.'/staff'],
             [$host, '/host/dashboard'],
             [$host, '/settings'],
             [$this->user('attendee@islandevents.example'), '/host/apply'],
@@ -72,7 +74,9 @@ class ProfilePagesAuditTest extends TestCase
         foreach ($pages as [$user, $url]) {
             $html = $this->actingAs($user)->get($url)->assertOk()->getContent();
             $this->assertDoesNotMatchRegularExpression('/class="[^"]*\b(text-slate-\d+|bg-white|rounded-xl|space-y-\d)\b/', $html, $url);
-            $this->assertStringContainsString('eb-page-header', $html, "{$url} uses the standard page header");
+            // Admin-console pages use the admin shell's page head; everything else uses eb-page-header.
+            $headerMarker = str_starts_with($url, '/admin/') ? 'ac-page-head' : 'eb-page-header';
+            $this->assertStringContainsString($headerMarker, $html, "{$url} uses the standard page header");
         }
         // No view in the app uses them either.
         foreach (glob(resource_path('views/{,*/,*/*/}*.blade.php'), GLOB_BRACE) as $view) {
@@ -94,13 +98,13 @@ class ProfilePagesAuditTest extends TestCase
 
         // Every in-page link from the sidebar and the summary cards has a section to land on.
         foreach (['events', 'review', 'orders', 'finances', 'forecast', 'workers'] as $id) {
-            $this->assertStringContainsString('id="' . $id . '"', $html);
+            $this->assertStringContainsString('id="'.$id.'"', $html);
         }
         // The payment decisions use the operations API, which the host is allowed to call.
-        $order = \App\Models\Order::allTenants()->where('event_id', self::EVENT)->whereIn('status', ['payment_submitted', 'under_verification'])->first();
+        $order = Order::allTenants()->where('event_id', self::EVENT)->whereIn('status', ['payment_submitted', 'under_verification'])->first();
         $this->assertNotNull($order, 'the demo orders include a confirmation to review');
-        $this->assertStringContainsString('data-order="' . $order->id . '"', $html);
-        $this->actingAs($this->host())->postJson('/api/v1/operations/orders/' . $order->id . '/payment', ['status' => 'paid'])->assertOk();
+        $this->assertStringContainsString('data-order="'.$order->id.'"', $html);
+        $this->actingAs($this->host())->postJson('/api/v1/operations/orders/'.$order->id.'/payment', ['status' => 'paid'])->assertOk();
         $this->assertSame('paid', $order->fresh()->status);
     }
 
@@ -109,11 +113,11 @@ class ProfilePagesAuditTest extends TestCase
         $attendee = $this->user('attendee@islandevents.example');
 
         $this->actingAs($attendee)->post('/settings/profile', ['name' => 'Dana Demo', 'email' => 'attendee@islandevents.example', 'phone' => '+1 305 555 0142', 'preferred_display_currency' => 'USD'])
-            ->assertRedirect(route('settings.show') . '#profile')->assertSessionHas('status');
+            ->assertRedirect(route('settings.show').'#profile')->assertSessionHas('status');
         $this->assertSame('Dana Demo', $attendee->fresh()->name);
 
         $this->actingAs($attendee)->post('/settings/password', ['current_password' => 'not-my-password', 'new_password' => 'a-much-better-one', 'new_password_confirmation' => 'a-much-better-one'])
-            ->assertRedirect(route('settings.show') . '#security')->assertSessionHasErrors('current_password');
+            ->assertRedirect(route('settings.show').'#security')->assertSessionHasErrors('current_password');
         $this->actingAs($attendee)->post('/settings/password', ['current_password' => DemoAccountsSeeder::DEMO_PASSWORD, 'new_password' => 'short', 'new_password_confirmation' => 'short'])
             ->assertSessionHasErrors('new_password');
 
@@ -143,7 +147,7 @@ class ProfilePagesAuditTest extends TestCase
             'weather_cancellation_policy' => 'reschedule_tickets_valid',
             'food_order_cancellation_deadline_hours' => 36,
             'food_order_modification_deadline_hours' => 12,
-        ])->assertRedirect(route('settings.show') . '#host')->assertSessionHas('status');
+        ])->assertRedirect(route('settings.show').'#host')->assertSessionHas('status');
 
         $policy = HostPaymentPolicy::where('organizer_id', 'org-kingston-youth')->firstOrFail();
         $this->assertFalse($policy->enable_cash);
@@ -155,7 +159,7 @@ class ProfilePagesAuditTest extends TestCase
         $this->assertSame(15, (int) HostOperationalRule::where('organizer_id', 'org-kingston-youth')->value('food_prep_buffer_percent'));
 
         // The refund policy is what the public event page shows.
-        $this->get('/events/' . self::EVENT)
+        $this->get('/events/'.self::EVENT)
             ->assertSee('Provider-backed refunds are not supported in EventBite.')
             ->assertSee('EventBite cannot process provider-backed refunds.')
             ->assertDontSee('Full refund available up to 48 hours');
@@ -172,26 +176,26 @@ class ProfilePagesAuditTest extends TestCase
             ['name' => 'Early bird', 'price' => '9', 'available_stock' => 40, 'max_per_customer' => 2, 'sale_start' => '2026-11-01T09:00', 'sale_end' => '2026-11-20T23:00'],
         ];
         $this->actingAs($this->host())
-            ->put('/events/' . self::EVENT, $this->eventForm(['ticket_tiers_submitted' => '1', 'ticket_tiers' => $tiers]))
+            ->put('/events/'.self::EVENT, $this->eventForm(['ticket_tiers_submitted' => '1', 'ticket_tiers' => $tiers]))
             ->assertRedirect(route('events.edit', self::EVENT))->assertSessionHasNoErrors();
 
         $stored = Event::allTenants()->findOrFail(self::EVENT)->ticket_tiers;
         $this->assertCount(2, $stored);
         $this->assertSame('General admission', $stored[0]['name']);
-        $this->assertSame(1250, \App\Services\Checkout\TicketTierCatalog::priceMinorFor($stored[0], 'USD'));
+        $this->assertSame(1250, TicketTierCatalog::priceMinorFor($stored[0], 'USD'));
         $this->assertSame(150, $stored[0]['availableStock']);
         $this->assertStringStartsWith('2026-11-01T09:00:00', $stored[1]['saleStartIso']);
 
         // Editing a row keeps its id; the edit page shows the saved values.
         $id = $stored[0]['id'];
-        $this->actingAs($this->host())->put('/events/' . self::EVENT, $this->eventForm(['ticket_tiers_submitted' => '1', 'ticket_tiers' => [
+        $this->actingAs($this->host())->put('/events/'.self::EVENT, $this->eventForm(['ticket_tiers_submitted' => '1', 'ticket_tiers' => [
             ['id' => $id, 'name' => 'General admission', 'price' => '15', 'available_stock' => 140, 'max_per_customer' => 6],
         ]]))->assertSessionHasNoErrors();
         $this->assertSame($id, Event::allTenants()->findOrFail(self::EVENT)->ticket_tiers[0]['id']);
-        $this->actingAs($this->host())->get('/events/' . self::EVENT . '/edit')->assertOk()->assertSee('value="140"', false);
+        $this->actingAs($this->host())->get('/events/'.self::EVENT.'/edit')->assertOk()->assertSee('value="140"', false);
 
         // A limit per customer above the tickets available is rejected and nothing changes.
-        $this->actingAs($this->host())->put('/events/' . self::EVENT, $this->eventForm(['ticket_tiers_submitted' => '1', 'ticket_tiers' => [
+        $this->actingAs($this->host())->put('/events/'.self::EVENT, $this->eventForm(['ticket_tiers_submitted' => '1', 'ticket_tiers' => [
             ['name' => 'VIP', 'price' => '50', 'available_stock' => 3, 'max_per_customer' => 5],
         ]]))->assertSessionHasErrors('ticket_tiers.0.max_per_customer');
         $this->assertSame('General admission', Event::allTenants()->findOrFail(self::EVENT)->ticket_tiers[0]['name']);
@@ -200,7 +204,7 @@ class ProfilePagesAuditTest extends TestCase
     public function test_event_form_rejects_a_flyer_that_is_not_an_image(): void
     {
         $file = UploadedFile::fake()->create('flyer.php', 10, 'application/x-php');
-        $this->actingAs($this->host())->put('/events/' . self::EVENT, $this->eventForm(['flyer' => $file]))
+        $this->actingAs($this->host())->put('/events/'.self::EVENT, $this->eventForm(['flyer' => $file]))
             ->assertSessionHasErrors('flyer');
 
         $this->actingAs($this->host())->post('/events', $this->eventForm(['title' => 'New Night', 'flyer' => $file]))
@@ -262,9 +266,10 @@ class ProfilePagesAuditTest extends TestCase
         $this->seed(SystemAdminSeeder::class);
         $root = User::where('email', config('events.system_admin.email'))->firstOrFail();
         $admin = $this->user('admin@islandevents.example');
+        $this->enrollTwoFactor($admin);
 
-        $this->actingAs($admin)->get('/admin/console/users/' . $root->id)->assertForbidden();
+        $this->actingAs($admin)->get('/admin/console/users/'.$root->id)->assertForbidden();
         $this->actingAs($admin)->get('/admin/console/users')->assertOk()
-            ->assertDontSee('href="' . route('admin.console.users.show', $root) . '"', false);
+            ->assertDontSee('href="'.route('admin.console.users.show', $root).'"', false);
     }
 }

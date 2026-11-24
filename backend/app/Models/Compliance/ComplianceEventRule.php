@@ -31,7 +31,7 @@ class ComplianceEventRule extends Model
     /** A new rule waits for a second administrator's approval before it affects any event. */
     public function awaitingApproval(): bool
     {
-        return $this->approved_at === null && !$this->is_active;
+        return $this->approved_at === null && ! $this->is_active;
     }
 
     public function jurisdiction(): BelongsTo
@@ -52,13 +52,13 @@ class ComplianceEventRule extends Model
     /**
      * Whether the rule applies to an event's arrangements.
      *
-     * @param array{event_type: ?string, food_mode: string, alcohol_mode: string, caterer: bool, alcohol_vendor: bool} $facts
+     * @param  array{event_type: ?string, food_mode: string, alcohol_mode: string, caterer: bool, alcohol_vendor: bool}  $facts
      */
     public function matches(array $facts): bool
     {
         $c = $this->conditions ?? [];
         $in = fn (string $key, $value) => empty($c[$key]) || in_array($value, (array) $c[$key], true);
-        $flag = fn (string $key, bool $value) => !array_key_exists($key, $c) || $c[$key] === null || (bool) $c[$key] === $value;
+        $flag = fn (string $key, bool $value) => ! array_key_exists($key, $c) || $c[$key] === null || (bool) $c[$key] === $value;
 
         return $in('event_types', $facts['event_type']) && $in('food_modes', $facts['food_mode']) && $in('alcohol_modes', $facts['alcohol_mode'])
             && $flag('caterer', $facts['caterer']) && $flag('alcohol_vendor', $facts['alcohol_vendor']);
@@ -69,13 +69,13 @@ class ComplianceEventRule extends Model
     {
         $c = $this->conditions ?? [];
         $parts = [];
-        if (!empty($c['event_types'])) {
-            $parts[] = 'event type ' . implode(' or ', $c['event_types']);
+        if (! empty($c['event_types'])) {
+            $parts[] = 'event type '.implode(' or ', $c['event_types']);
         }
-        if (!empty($c['food_modes'])) {
+        if (! empty($c['food_modes'])) {
             $parts[] = implode(' or ', array_map(fn ($m) => strtolower(self::FOOD_MODES[$m] ?? $m), $c['food_modes']));
         }
-        if (!empty($c['alcohol_modes'])) {
+        if (! empty($c['alcohol_modes'])) {
             $parts[] = implode(' or ', array_map(fn ($m) => strtolower(self::ALCOHOL_MODES[$m] ?? $m), $c['alcohol_modes']));
         }
         if (isset($c['caterer'])) {

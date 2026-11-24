@@ -28,7 +28,7 @@ class RequirePolicyAcknowledgement
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        if (!$user || $request->routeIs(...self::ALLOWED)) {
+        if (! $user || $request->routeIs(...self::ALLOWED)) {
             return $next($request);
         }
 
@@ -58,6 +58,6 @@ class RequirePolicyAcknowledgement
         }
 
         return redirect()->route('policies.acknowledge')
-            ->with('error', 'Accept the updated ' . (count($titles) === 1 ? 'policy' : 'policies') . ' before continuing: ' . implode(', ', $titles) . '.');
+            ->with('error', 'Accept the updated '.(count($titles) === 1 ? 'policy' : 'policies').' before continuing: '.implode(', ', $titles).'.');
     }
 }

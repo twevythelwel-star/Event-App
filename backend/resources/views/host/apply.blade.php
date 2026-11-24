@@ -28,14 +28,14 @@
     <x-card title="Government-Issued Identity Verification Status"
             :subtitle="'Current status: ' . $idStatusEnum->label()">
         <div class="eb-stack" style="gap: 0.75rem;">
-            <p class="eb-help-text" style="margin: 0;">
+            <p class="eb-help-text eb-m-0">
                 Every Event Host must submit an acceptable government-issued identity document before receiving permission to publish an event. Uploaded documents are encrypted at rest in private storage, restricted strictly to compliance administrators, and retained only according to EventBite's legal retention schedule. Uploading a document never automatically verifies identity—an authorized compliance administrator reviews each submission.
             </p>
             @if($identityVerification)
-                <dl class="eb-grid-3" style="margin: 0;">
+                <dl class="eb-grid-3 eb-m-0">
                     <div><dt class="eb-text-label">Status</dt><dd style="margin: 0; font-weight: 700;">{{ $idStatusEnum->label() }}</dd></div>
-                    <div><dt class="eb-text-label">Document type</dt><dd style="margin: 0;">{{ $identityVerification->documentTypeLabel() }}</dd></div>
-                    <div><dt class="eb-text-label">Document reference</dt><dd style="margin: 0;">{{ $identityVerification->document_last4 ? 'Ending in ' . $identityVerification->document_last4 : '—' }}{{ $identityVerification->document_expires_at ? ' · Exp ' . $identityVerification->document_expires_at->format('Y-m-d') : '' }}</dd></div>
+                    <div><dt class="eb-text-label">Document type</dt><dd class="eb-m-0">{{ $identityVerification->documentTypeLabel() }}</dd></div>
+                    <div><dt class="eb-text-label">Document reference</dt><dd class="eb-m-0">{{ $identityVerification->document_last4 ? 'Ending in ' . $identityVerification->document_last4 : '—' }}{{ $identityVerification->document_expires_at ? ' · Exp ' . $identityVerification->document_expires_at->format('Y-m-d') : '' }}</dd></div>
                 </dl>
                 @if($identityVerification->rejection_or_info_reason)
                     <x-alert type="warning" title="Identity verification notice">
@@ -108,7 +108,7 @@
                         <x-form-field name="business_entity_type" label="Entity type"
                                       :value="$existingApplication?->business_entity_type ?? 'individual'" placeholder="Individual, LLC, Corporation, Nonprofit" />
                     </div>
-                    <div class="eb-grid-3" style="margin-top: 0.75rem;">
+                    <div class="eb-grid-3 eb-mt-3">
                         <div class="eb-field">
                             <label class="eb-label" for="government_id_type">Government-issued ID type</label>
                             <select id="government_id_type" name="government_id_type" class="eb-input">
@@ -122,12 +122,12 @@
                         <x-form-field name="document_expires_at" type="date" label="ID expiration date"
                                       :value="$identityVerification?->document_expires_at?->format('Y-m-d')" />
                     </div>
-                    <div class="eb-field" style="margin-top: 0.75rem;">
+                    <div class="eb-field eb-mt-3">
                         <label class="eb-label" for="identity_document">Government-issued ID document (JPEG, PNG, WebP, or PDF — max 5 MB, encrypted in private storage)</label>
                         <input id="identity_document" type="file" name="identity_document" class="eb-input" accept=".jpg,.jpeg,.png,.webp,.pdf">
                         <p class="eb-help-text" style="margin: 0.25rem 0 0;">Supported documents: Driver's licence, State-issued identification card, Passport, or other compliance-approved government ID. Never publicly accessible.</p>
                     </div>
-                    <div class="eb-grid-2" style="margin-top: 0.75rem;">
+                    <div class="eb-grid-2 eb-mt-3">
                         <x-form-field name="food_handler_permit_number" label="Food-service / health permit # (if applicable)"
                                       :value="$existingApplication?->food_handler_permit_number" placeholder="e.g. FL-DBPR-2026-8841" />
                         <x-form-field name="alcohol_license_number" label="Alcohol / special-event permit # (if applicable)"
@@ -171,7 +171,7 @@
                     </div>
                 </div>
 
-                <p class="eb-help-text" style="margin: 0;">EventBite currently supports events in the United States, priced in US dollars.</p>
+                <p class="eb-help-text eb-m-0">EventBite currently supports events in the United States, priced in US dollars.</p>
                 <div class="eb-cluster" style="justify-content: flex-end;">
                     <x-button variant="ghost" :href="route('attendee.dashboard')">Cancel</x-button>
                     <x-button type="submit" variant="primary">Submit application</x-button>

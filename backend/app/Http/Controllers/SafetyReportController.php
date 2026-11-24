@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Compliance\StoreSafetyReportRequest;
 use App\Models\Compliance\ComplianceSafetyReport;
 use App\Models\Event;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 
 /**
  * Anyone signed in can report a safety issue about an event (food safety, allergens, alcohol, venue safety,
@@ -17,7 +15,7 @@ use Illuminate\Validation\Rule;
  */
 class SafetyReportController extends Controller
 {
-    public function store(\App\Http\Requests\Compliance\StoreSafetyReportRequest $request, string $event): RedirectResponse
+    public function store(StoreSafetyReportRequest $request, string $event): RedirectResponse
     {
         $record = Event::allTenants()->where('status', '!=', 'draft')->findOrFail($event);
         $data = $request->validated();

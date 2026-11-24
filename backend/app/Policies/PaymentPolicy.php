@@ -3,7 +3,6 @@
 namespace App\Policies;
 
 use App\Enums\TenantRole;
-use App\Models\CashPayment;
 use App\Models\OrganizerUser;
 use App\Models\User;
 use App\Services\TenantContext;
@@ -15,6 +14,7 @@ class PaymentPolicy
         if ($user->is_platform_admin ?? false) {
             return true;
         }
+
         return null;
     }
 
@@ -24,9 +24,12 @@ class PaymentPolicy
     public function viewLedger(User $user, ?string $organizerId = null): bool
     {
         $tenantId = $organizerId ?? TenantContext::id();
-        if (!$tenantId) return false;
+        if (! $tenantId) {
+            return false;
+        }
 
         $role = $this->getUserRoleOnTenant($user, $tenantId);
+
         // Food collectors cannot view cash ledgers or revenue totals
         return in_array($role, [TenantRole::EVENT_OWNER, TenantRole::PAYMENT_VERIFIER]);
     }
@@ -37,9 +40,12 @@ class PaymentPolicy
     public function recordCashReceipt(User $user, ?string $organizerId = null): bool
     {
         $tenantId = $organizerId ?? TenantContext::id();
-        if (!$tenantId) return false;
+        if (! $tenantId) {
+            return false;
+        }
 
         $role = $this->getUserRoleOnTenant($user, $tenantId);
+
         return in_array($role, [TenantRole::EVENT_OWNER, TenantRole::PAYMENT_VERIFIER]);
     }
 
@@ -50,9 +56,12 @@ class PaymentPolicy
     public function authorizeReversal(User $user, ?string $organizerId = null): bool
     {
         $tenantId = $organizerId ?? TenantContext::id();
-        if (!$tenantId) return false;
+        if (! $tenantId) {
+            return false;
+        }
 
         $role = $this->getUserRoleOnTenant($user, $tenantId);
+
         return $role === TenantRole::EVENT_OWNER;
     }
 
@@ -63,9 +72,12 @@ class PaymentPolicy
     public function managePaymentSettings(User $user, ?string $organizerId = null): bool
     {
         $tenantId = $organizerId ?? TenantContext::id();
-        if (!$tenantId) return false;
+        if (! $tenantId) {
+            return false;
+        }
 
         $role = $this->getUserRoleOnTenant($user, $tenantId);
+
         return $role === TenantRole::EVENT_OWNER;
     }
 

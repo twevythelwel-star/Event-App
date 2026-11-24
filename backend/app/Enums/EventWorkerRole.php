@@ -155,9 +155,7 @@ enum EventWorkerRole: string
     /**
      * Verify whether a worker holding this role (with optional custom permissions) can perform an action.
      *
-     * @param string $action
-     * @param array<string>|null $customPermissions
-     * @return bool
+     * @param  array<string>|null  $customPermissions
      */
     public function canPerform(string $action, ?array $customPermissions = null): bool
     {
@@ -168,7 +166,7 @@ enum EventWorkerRole: string
 
         // 2. Custom Restricted Worker operates STRICTLY on whitelist
         if ($this === self::CUSTOM_RESTRICTED_WORKER) {
-            return !empty($customPermissions) && in_array($action, $customPermissions, true);
+            return ! empty($customPermissions) && in_array($action, $customPermissions, true);
         }
 
         // 3. Check role's default permissions
@@ -177,7 +175,7 @@ enum EventWorkerRole: string
         }
 
         // 4. Check if custom permissions grant this action (unless prohibited)
-        if (!empty($customPermissions) && in_array($action, $customPermissions, true)) {
+        if (! empty($customPermissions) && in_array($action, $customPermissions, true)) {
             return true;
         }
 
@@ -199,8 +197,8 @@ enum EventWorkerRole: string
      * - Food Station Worker: Strips payment info, customer financial details, prices; filters items to station assignment.
      * - Payment Clerk: Shows order and payment details; strips unrelated organizer configuration.
      *
-     * @param array<string, mixed> $orderData
-     * @param string $stationAssignment 'all' or specific station/category like 'mains', 'drinks'
+     * @param  array<string, mixed>  $orderData
+     * @param  string  $stationAssignment  'all' or specific station/category like 'mains', 'drinks'
      * @return array<string, mixed>
      */
     public function sanitizeOrderForWorker(array $orderData, string $stationAssignment = 'all'): array
@@ -240,15 +238,15 @@ enum EventWorkerRole: string
                 );
 
                 // Filter items to station assignment if specified
-                if ($stationAssignment !== 'all' && !empty($sanitized['items'])) {
+                if ($stationAssignment !== 'all' && ! empty($sanitized['items'])) {
                     $sanitized['items'] = array_values(array_filter(
                         $sanitized['items'],
-                        fn($item) => ($item['station'] ?? 'all') === $stationAssignment || ($item['category'] ?? '') === $stationAssignment
+                        fn ($item) => ($item['station'] ?? 'all') === $stationAssignment || ($item['category'] ?? '') === $stationAssignment
                     ));
                 }
 
                 // Strip individual price per item
-                if (!empty($sanitized['items'])) {
+                if (! empty($sanitized['items'])) {
                     foreach ($sanitized['items'] as &$item) {
                         unset($item['unit_price'], $item['unit_price_cents'], $item['subtotal_cents']);
                     }

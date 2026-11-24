@@ -2,6 +2,8 @@
 
 @section('title', 'Sign In — EventBite')
 
+@section('robots', 'noindex, follow')
+
 @section('content')
 <style>
     /* ==========================================================================
@@ -33,7 +35,7 @@
         left: 0;
         right: 0;
         height: 4px;
-        background: linear-gradient(90deg, var(--color-accent) 0%, #38BDF8 50%, var(--color-purple) 100%);
+        background: linear-gradient(90deg, var(--color-accent) 0%, var(--color-info) 50%, var(--color-purple) 100%);
     }
 
     /* Segmented Top Pill Switcher (Recessed 3D Well) */
@@ -144,7 +146,7 @@
 
     .btn-social:hover {
         background-color: var(--color-surface-elevated);
-        border-color: #496688;
+        border-color: var(--color-border-strong);
         transform: translateY(-1px);
     }
 
@@ -599,7 +601,7 @@
                         class="input-toggle-btn"
                         aria-label="Toggle password visibility"
                         title="Show / hide password"
-                        onclick="togglePasswordVisibility()"
+                        data-csp-click="togglePasswordVisibility"
                     >
                         <svg id="eyeIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
@@ -661,7 +663,7 @@
                         'email' => 'host@islandevents.example',
                         'password' => $demoPassword,
                         'blurb' => 'Kitchen prep, menus & cash receipts',
-                        'color' => '#FBBF24',
+                        'color' => 'var(--color-warning-text)',
                         'bg' => 'rgba(245, 158, 11, 0.12)',
                         'border' => 'rgba(245, 158, 11, 0.35)',
                         'icon' => '🎪'
@@ -672,7 +674,7 @@
                         'email' => 'attendee@islandevents.example',
                         'password' => $demoPassword,
                         'blurb' => 'Orders, active tickets & QR pass',
-                        'color' => '#4ADE80',
+                        'color' => 'var(--color-success-text)',
                         'bg' => 'rgba(34, 197, 94, 0.12)',
                         'border' => 'rgba(34, 197, 94, 0.35)',
                         'icon' => '🎟️'
@@ -683,7 +685,7 @@
                         'email' => 'admin@islandevents.example',
                         'password' => $demoPassword,
                         'blurb' => 'Disputes, host approval & moderation',
-                        'color' => '#7DD3FC',
+                        'color' => 'var(--color-info-text)',
                         'bg' => 'rgba(56, 189, 248, 0.12)',
                         'border' => 'rgba(56, 189, 248, 0.35)',
                         'icon' => '📋'
@@ -694,7 +696,7 @@
                         'email' => config('events.system_admin.email'),
                         'password' => config('events.system_admin.password') ?: $demoPassword,
                         'blurb' => 'Platform health, logs & provisioning',
-                        'color' => '#C4B5FD',
+                        'color' => 'var(--color-purple-text)',
                         'bg' => 'rgba(139, 92, 246, 0.14)',
                         'border' => 'rgba(139, 92, 246, 0.38)',
                         'icon' => '🛡️'
@@ -714,7 +716,8 @@
                     @foreach ($loginPresets as $preset)
                         <button
                             type="button"
-                            onclick="fillCredentials(@js($preset['email']), @js($preset['password']), @js($preset['label']))"
+                            data-csp-click="fillCredentials"
+                            data-csp-args='@json([$preset["email"], $preset["password"], $preset["label"]])'
                             class="demo-preset-card"
                             style="border-color: {{ $preset['border'] }}; background-color: {{ $preset['bg'] }};"
                         >
@@ -745,7 +748,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function fillCredentials(email, password, label) {
     var emailField = document.getElementById('email');
     var passwordField = document.getElementById('password');

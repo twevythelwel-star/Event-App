@@ -73,7 +73,7 @@
         @if(($canSeeUsers ?? false) || ($canSeeEvents ?? false))
             <div class="eb-grid-2">
                 @if($canSeeUsers ?? false)
-                    <section id="user-management" class="eb-panel card ac-card" style="margin: 0;" aria-labelledby="user-management-heading">
+                    <section id="user-management" class="eb-panel card ac-card eb-m-0" aria-labelledby="user-management-heading">
                         <div class="eb-card-header card-header">
                             <div>
                                 <h2 id="user-management-heading" class="eb-card-title card-title">User management</h2>
@@ -106,7 +106,7 @@
                 @endif
 
                 @if($canSeeEvents ?? false)
-                    <section id="event-oversight" class="eb-panel card ac-card" style="margin: 0;" aria-labelledby="event-oversight-heading">
+                    <section id="event-oversight" class="eb-panel card ac-card eb-m-0" aria-labelledby="event-oversight-heading">
                         <div class="eb-card-header card-header">
                             <div>
                                 <h2 id="event-oversight-heading" class="eb-card-title card-title">Event oversight</h2>
@@ -147,7 +147,7 @@
         {{-- 4. Payment Monitoring & 5. Security Activity --}}
         <div class="eb-grid-2">
             @if(($revenue->isNotEmpty() || ($canSeePayments ?? false)) || Gate::allows(\App\Support\AdminAuthorization::PAYMENTS_VIEW))
-                <section id="payment-monitoring" class="eb-panel card ac-card" style="margin: 0;" aria-labelledby="collected-heading">
+                <section id="payment-monitoring" class="eb-panel card ac-card eb-m-0" aria-labelledby="collected-heading">
                     <div class="eb-card-header card-header">
                         <div>
                             <h2 id="collected-heading" class="eb-card-title card-title">Payment monitoring · last {{ $periodDays }} days</h2>
@@ -166,7 +166,7 @@
                                     </div>
                                 </div>
                             @empty
-                                <p class="eb-text-supporting" style="margin: 0;">No verified payments in this period.</p>
+                                <p class="eb-text-supporting eb-m-0">No verified payments in this period.</p>
                             @endforelse
                         </div>
 
@@ -196,7 +196,7 @@
             @endif
 
             @if($canSeeAudit)
-                <section id="security-activity" class="eb-panel card ac-card" style="margin: 0;" aria-labelledby="activity-heading">
+                <section id="security-activity" class="eb-panel card ac-card eb-m-0" aria-labelledby="activity-heading">
                     <div class="eb-card-header card-header">
                         <div>
                             <h2 id="activity-heading" class="eb-card-title card-title">Security &amp; administrative activity</h2>
@@ -214,7 +214,7 @@
                         @foreach($recentActivity as $log)
                             <tr>
                                 <td class="eb-help-text"><time datetime="{{ $log->created_at?->toIso8601String() }}">{{ $log->created_at?->diffForHumans() }}</time></td>
-                                <td style="font-weight: 600;">{{ $log->user?->name ?? 'System' }}</td>
+                                <td class="eb-fw-6">{{ $log->user?->name ?? 'System' }}</td>
                                 <td>
                                     <span style="font-weight: 600; color: var(--color-text-primary);">{{ str_replace('_', ' ', $log->action) }}</span>
                                     <span class="eb-help-text" style="display: block;">{{ $log->target_entity }}</span>
@@ -228,7 +228,7 @@
 
         {{-- 6. Reporting & Platform Governance --}}
         @if(($canSeeReports ?? false) || ($canManageSettings ?? false))
-            <section id="reporting" class="eb-panel card ac-card" style="margin: 0;" aria-labelledby="reporting-heading">
+            <section id="reporting" class="eb-panel card ac-card eb-m-0" aria-labelledby="reporting-heading">
                 <div class="eb-card-header card-header">
                     <div>
                         <h2 id="reporting-heading" class="eb-card-title card-title">Reporting &amp; platform governance</h2>

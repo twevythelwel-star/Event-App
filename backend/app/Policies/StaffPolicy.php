@@ -14,6 +14,7 @@ class StaffPolicy
         if ($user->is_platform_admin ?? false) {
             return true;
         }
+
         return null;
     }
 
@@ -23,9 +24,12 @@ class StaffPolicy
     public function viewRoster(User $user, ?string $organizerId = null): bool
     {
         $tenantId = $organizerId ?? TenantContext::id();
-        if (!$tenantId) return false;
+        if (! $tenantId) {
+            return false;
+        }
 
         $role = $this->getUserRoleOnTenant($user, $tenantId);
+
         // Event owners and payment verifiers can view the team roster
         return in_array($role, [TenantRole::EVENT_OWNER, TenantRole::PAYMENT_VERIFIER]);
     }
@@ -37,9 +41,12 @@ class StaffPolicy
     public function manageStaff(User $user, ?string $organizerId = null): bool
     {
         $tenantId = $organizerId ?? TenantContext::id();
-        if (!$tenantId) return false;
+        if (! $tenantId) {
+            return false;
+        }
 
         $role = $this->getUserRoleOnTenant($user, $tenantId);
+
         return $role === TenantRole::EVENT_OWNER;
     }
 

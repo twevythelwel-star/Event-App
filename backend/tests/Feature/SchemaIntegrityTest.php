@@ -3,11 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\ChargeRule;
+use App\Models\Event;
 use App\Models\NotificationLog;
 use App\Models\Order;
 use Database\Seeders\DemoAccountsSeeder;
 use Database\Seeders\DemoOrdersSeeder;
 use Database\Seeders\FishFryEventsSeeder;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -56,17 +58,17 @@ class SchemaIntegrityTest extends TestCase
             'organizer_id' => $order->organizer_id, 'order_id' => $order->id, 'order_number' => $order->order_number,
             'ticket_code' => $order->ticket_code, 'customer_name' => 'History Guest', 'recipient' => '+13055550100',
             'channel' => 'sms', 'trigger' => 'order_received', 'title' => 'Order received', 'message' => 'Kept', 'status' => 'sent',
-            'idempotency_key' => 'schema-test-' . $order->id,
+            'idempotency_key' => 'schema-test-'.$order->id,
         ]);
 
         // A hard-deleted order leaves its message history, which still names the order.
         DB::table('orders')->where('id', $order->id)->delete();
-        $log = NotificationLog::withoutGlobalScopes()->where('idempotency_key', 'schema-test-' . $order->id)->firstOrFail();
+        $log = NotificationLog::withoutGlobalScopes()->where('idempotency_key', 'schema-test-'.$order->id)->firstOrFail();
         $this->assertNull($log->order_id);
         $this->assertSame($order->order_number, $log->order_number);
 
         // A fee rule cannot point at an organizer that does not exist.
-        $this->expectException(\Illuminate\Database\QueryException::class);
+        $this->expectException(QueryException::class);
         ChargeRule::create(['kind' => 'tax', 'label' => 'Orphan tax', 'method' => 'percent', 'rate_bp' => 500, 'applies_to' => 'all',
             'is_active' => true, 'organizer_id' => '00000000-0000-0000-0000-000000000000']);
     }
@@ -74,7 +76,7 @@ class SchemaIntegrityTest extends TestCase
     public function test_historical_amounts_keep_their_original_currency(): void
     {
         // An order paid in Jamaican dollars before the move to USD...
-        $event = \App\Models\Event::allTenants()->findOrFail('evt-kingston-harbour-fry');
+        $event = Event::allTenants()->findOrFail('evt-kingston-harbour-fry');
         $legacy = Order::withoutGlobalScopes()->create([
             'organizer_id' => $event->organizer_id, 'event_id' => $event->id, 'order_number' => 'ORD-2025-000001', 'ticket_code' => 'SFF-LEGACY01',
             'customer_name' => 'Legacy Guest', 'customer_phone' => '+18765550100', 'method' => 'cash', 'currency' => 'JMD',

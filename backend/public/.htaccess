@@ -23,3 +23,40 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+# Static asset caching: a short cache for unversioned files, one year immutable for versioned
+# ones (?v=…, as every @vasset link and media URL carries). A changed file gets a new version,
+# so browsers and CDNs never serve a stale copy.
+<IfModule mod_headers.c>
+    SetEnvIf Request_URI "\.(css|js|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|webmanifest)$" EB_STATIC_ASSET
+    Header set Cache-Control "public, max-age=86400" env=EB_STATIC_ASSET
+    <If "%{QUERY_STRING} =~ /(^|&)v=/">
+        Header set Cache-Control "public, max-age=31536000, immutable" env=EB_STATIC_ASSET
+    </If>
+    # Media payloads served through the API/media routes are public event imagery;
+    # let shared caches (CDN) keep them briefly while private/auth content stays uncached.
+    Header set X-Content-Type-Options "nosniff"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+    Header set Permissions-Policy "camera=(), microphone=(), geolocation=(self)"
+</IfModule>
+
+# Compression for text payloads: the CSS/JS/JSON/HTML the browser downloads on
+# every page. Images and already-compressed fonts are excluded.
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css text/plain text/xml
+    AddOutputFilterByType DEFLATE application/javascript application/json
+    AddOutputFilterByType DEFLATE application/xml application/xhtml+xml
+    AddOutputFilterByType DEFLATE image/svg+xml
+</IfModule>
+
+# Belt-and-braces expiry rules alongside Cache-Control (some proxies honour
+# Expires when they ignore Cache-Control).
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 1 year"
+    ExpiresByType application/javascript "access plus 1 year"
+    ExpiresByType image/webp "access plus 1 year"
+    ExpiresByType image/avif "access plus 1 year"
+    ExpiresByType font/woff2 "access plus 1 year"
+    ExpiresByType text/html "access plus 0 seconds"
+</IfModule>

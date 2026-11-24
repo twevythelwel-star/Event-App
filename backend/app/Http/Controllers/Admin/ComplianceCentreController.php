@@ -5,30 +5,37 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\HostVerificationStatus;
+use App\Events\Compliance\ComplianceActionRecorded;
+use App\Events\Compliance\PublishingSuspensionChanged;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Compliance\ComplianceReasonRequest;
+use App\Http\Requests\Compliance\SuspendEventRequest;
+use App\Http\Requests\Compliance\SuspendHostRequest;
+use App\Http\Requests\Compliance\UpdateComplianceAccessRequest;
+use App\Http\Requests\Compliance\UpdateSafetyReportRequest;
 use App\Models\AdminPermission;
 use App\Models\Compliance\ComplianceJurisdiction;
 use App\Models\Compliance\ComplianceSafetyReport;
 use App\Models\Compliance\HostPublishingSuspension;
+use App\Models\ComplianceAuditLog;
 use App\Models\Event;
 use App\Models\EventComplianceAcknowledgement;
 use App\Models\EventComplianceEvidence;
 use App\Models\HostIdentityVerification;
+use App\Models\OrganizerUser;
 use App\Models\PolicyAcceptance;
 use App\Models\SecurityAuditLog;
 use App\Models\User;
-use App\Events\Compliance\ComplianceActionRecorded;
-use App\Events\Compliance\PublishingSuspensionChanged;
 use App\Services\Compliance\EventComplianceService;
 use App\Services\Compliance\EventPublicationGates;
+use App\Services\Compliance\PolicyCatalog;
 use App\Services\HostIdentityVerificationService;
 use App\Support\AdminAuthorization as Admin;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 /**
@@ -47,7 +54,7 @@ class ComplianceCentreController extends Controller
     public const EXPIRY_WINDOW_DAYS = 60;
 
     /** Audit actions that belong to the compliance trail. */
-    public const AUDIT_ACTIONS = \App\Models\ComplianceAuditLog::ACTIONS;
+    public const AUDIT_ACTIONS = ComplianceAuditLog::ACTIONS;
 
     public function dashboard(Request $request): View
     {
@@ -137,7 +144,7 @@ class ComplianceCentreController extends Controller
         ]));
     }
 
-    public function suspendEvent(\App\Http\Requests\Compliance\SuspendEventRequest $request, string $event): RedirectResponse
+    public function suspendEvent(SuspendEventRequest $request, string $event): RedirectResponse
     {
         $record = Event::allTenants()->findOrFail($event);
         Gate::authorize(Admin::COMPLIANCE_SUSPEND_EVENT, $record);
@@ -155,12 +162,13 @@ class ComplianceCentreController extends Controller
 
         return back()->with('success', "\"{$record->title}\" is suspended: unpublished, ordering closed, and it cannot be published until reinstated.");
     }
-    public function reinstateEvent(\App\Http\Requests\Compliance\ComplianceReasonRequest $request, string $event): RedirectResponse
+
+    public function reinstateEvent(ComplianceReasonRequest $request, string $event): RedirectResponse
     {
         $record = Event::allTenants()->findOrFail($event);
         Gate::authorize(Admin::COMPLIANCE_SUSPEND_EVENT, $record);
         $data = $request->validated();
-        if (!$record->compliance_suspended_at) {
+        if (! $record->compliance_suspended_at) {
             return back()->with('error', 'This event is not suspended.');
         }
         DB::transaction(function () use ($record, $data, $request) {
@@ -197,7 +205,7 @@ class ComplianceCentreController extends Controller
         return view('admin.compliance-centre.safety', $this->shared($request, compact('items', 'status', 'managers')));
     }
 
-    public function updateSafety(\App\Http\Requests\Compliance\UpdateSafetyReportRequest $request, ComplianceSafetyReport $report): RedirectResponse
+    public function updateSafety(UpdateSafetyReportRequest $request, ComplianceSafetyReport $report): RedirectResponse
     {
         $data = $request->validated();
         $closing = in_array($data['status'], ['resolved', 'dismissed'], true);
@@ -207,7 +215,7 @@ class ComplianceCentreController extends Controller
                 'resolved_at' => $closing ? ($report->resolved_at ?? now()) : null,
             ])->save();
             ComplianceActionRecorded::dispatch('compliance_safety_report_updated', 'compliance_safety_reports', (string) $report->id,
-                "Safety report #{$report->id}: {$report->status}, {$report->priority}" . ($report->resolution ? ". {$report->resolution}" : ''),
+                "Safety report #{$report->id}: {$report->status}, {$report->priority}".($report->resolution ? ". {$report->resolution}" : ''),
                 $request->user(), $report->event?->organizer_id, $report->event_id);
         });
 
@@ -239,7 +247,7 @@ class ComplianceCentreController extends Controller
         return view('admin.compliance-centre.hosts', $this->shared($request, compact('hosts', 'rows', 'search', 'show')));
     }
 
-    public function suspendHost(\App\Http\Requests\Compliance\SuspendHostRequest $request, User $user): RedirectResponse
+    public function suspendHost(SuspendHostRequest $request, User $user): RedirectResponse
     {
         $data = $request->validated();
         if (HostPublishingSuspension::activeFor((int) $user->id)) {
@@ -251,20 +259,21 @@ class ComplianceCentreController extends Controller
             HostPublishingSuspension::create(['user_id' => $user->id, 'reason' => $data['reason'], 'suspended_by' => $request->user()->id,
                 'suspended_at' => now(), 'review_by' => $data['review_by'] ?? null]);
             $unpublished = 0;
-            if (!empty($data['unpublish'])) {
-                $organizers = \App\Models\OrganizerUser::where('user_id', $user->id)->where('is_active', true)->pluck('organizer_id');
+            if (! empty($data['unpublish'])) {
+                $organizers = OrganizerUser::where('user_id', $user->id)->where('is_active', true)->pluck('organizer_id');
                 $unpublished = Event::allTenants()->whereIn('organizer_id', $organizers)->where('status', 'published')
                     ->update(['status' => 'unpublished', 'is_ordering_open' => false]);
             }
             PublishingSuspensionChanged::dispatch(true, $data['reason'], $request->user(), null, $user,
-                "Publishing privileges suspended for {$user->name}" . ($unpublished ? "; {$unpublished} published events unpublished" : '') . ". Reason: {$data['reason']}");
+                "Publishing privileges suspended for {$user->name}".($unpublished ? "; {$unpublished} published events unpublished" : '').". Reason: {$data['reason']}");
 
             return $unpublished;
         });
 
-        return back()->with('success', "{$user->name} can no longer publish events" . ($unpublished ? " and {$unpublished} published " . str('event')->plural($unpublished) . ' were unpublished' : '') . '.');
+        return back()->with('success', "{$user->name} can no longer publish events".($unpublished ? " and {$unpublished} published ".str('event')->plural($unpublished).' were unpublished' : '').'.');
     }
-    public function reinstateHost(\App\Http\Requests\Compliance\ComplianceReasonRequest $request, HostPublishingSuspension $suspension): RedirectResponse
+
+    public function reinstateHost(ComplianceReasonRequest $request, HostPublishingSuspension $suspension): RedirectResponse
     {
         Gate::authorize(Admin::COMPLIANCE_SUSPEND_HOST, $suspension->user);
         $data = $request->validated();
@@ -296,7 +305,7 @@ class ComplianceCentreController extends Controller
             ->whereIn('action', self::AUDIT_ACTIONS)
             ->when($users !== null, fn ($q) => $q->where(fn ($w) => $w->whereIn('user_id', $users)->orWhereIn('target_id', array_map('strval', $users))))
             ->latest('created_at')->paginate(25, ['*'], 'audit')->withQueryString();
-        $policies = app(\App\Services\Compliance\PolicyCatalog::class)->all();
+        $policies = app(PolicyCatalog::class)->all();
 
         return view('admin.compliance-centre.records', $this->shared($request, compact('consents', 'audit', 'search', 'policy', 'policies')));
     }
@@ -312,7 +321,7 @@ class ComplianceCentreController extends Controller
         return view('admin.compliance-centre.access', $this->shared($request, ['admins' => $admins]));
     }
 
-    public function updateAccess(\App\Http\Requests\Compliance\UpdateComplianceAccessRequest $request, User $user): RedirectResponse
+    public function updateAccess(UpdateComplianceAccessRequest $request, User $user): RedirectResponse
     {
         $data = $request->validated();
         DB::transaction(function () use ($user, $data, $request) {

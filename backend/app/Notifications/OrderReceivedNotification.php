@@ -2,8 +2,6 @@
 
 namespace App\Notifications;
 
-use App\Jobs\SendNotificationJob;
-use App\Models\NotificationLog;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -14,6 +12,7 @@ class OrderReceivedNotification extends Notification implements ShouldQueue
     use Queueable;
 
     public array $orderData;
+
     public string $idempotencyKey;
 
     /**
@@ -23,7 +22,7 @@ class OrderReceivedNotification extends Notification implements ShouldQueue
     {
         $this->orderData = $orderData;
         // Deterministic idempotency key: prevents duplicate receipts on job retries
-        $this->idempotencyKey = 'idemp_order_received_' . ($orderData['orderNumber'] ?? uniqid());
+        $this->idempotencyKey = 'idemp_order_received_'.($orderData['orderNumber'] ?? uniqid());
         $this->onQueue(config('queue.names.notifications'));
     }
 
@@ -34,12 +33,13 @@ class OrderReceivedNotification extends Notification implements ShouldQueue
     public function via(object $notifiable): array
     {
         $channels = [];
-        if (!empty($notifiable->email ?? $this->orderData['customerEmail'] ?? null)) {
+        if (! empty($notifiable->email ?? $this->orderData['customerEmail'] ?? null)) {
             $channels[] = 'mail';
         }
-        if (!empty($notifiable->phone ?? $this->orderData['customerPhone'] ?? null)) {
+        if (! empty($notifiable->phone ?? $this->orderData['customerPhone'] ?? null)) {
             $channels[] = 'sms';
         }
+
         return $channels ?: ['mail'];
     }
 
@@ -52,17 +52,17 @@ class OrderReceivedNotification extends Notification implements ShouldQueue
         $orderNumber = $this->orderData['orderNumber'] ?? 'N/A';
         $eventName = $this->orderData['eventName'] ?? 'Island Event';
         $totalFormatted = $this->orderData['totalFormatted'] ?? '$0.00';
-        $trackingUrl = $this->orderData['trackingUrl'] ?? url('/orders/' . $orderNumber);
+        $trackingUrl = $this->orderData['trackingUrl'] ?? url('/orders/'.$orderNumber);
 
         return (new MailMessage)
             ->subject("Order Received: #{$orderNumber} - {$eventName}")
             ->greeting("Hello {$customerName},")
             ->line("We have received your order for **{$eventName}**.")
             ->line("Your order reference is **#{$orderNumber}** with a subtotal of **{$totalFormatted}**.")
-            ->line("Please note: Your order is currently placed. If you chose a manual transfer (Zelle, Cash App, or Bank Transfer), please follow the payment instructions provided.")
+            ->line('Please note: Your order is currently placed. If you chose a manual transfer (Zelle, Cash App, or Bank Transfer), please follow the payment instructions provided.')
             ->action('View Order & Payment Details', $trackingUrl)
             ->line('Thank you for supporting community culinary gatherings!')
-            ->salutation('Warm regards, The ' . $eventName . ' Organizing Team');
+            ->salutation('Warm regards, The '.$eventName.' Organizing Team');
     }
 
     /**
@@ -73,7 +73,7 @@ class OrderReceivedNotification extends Notification implements ShouldQueue
         $orderNumber = $this->orderData['orderNumber'] ?? 'N/A';
         $eventName = $this->orderData['eventName'] ?? 'Island Event';
         $totalFormatted = $this->orderData['totalFormatted'] ?? '$0.00';
-        $trackingUrl = $this->orderData['trackingUrl'] ?? url('/orders/' . $orderNumber);
+        $trackingUrl = $this->orderData['trackingUrl'] ?? url('/orders/'.$orderNumber);
 
         return [
             'to' => $notifiable->phone ?? $this->orderData['customerPhone'],

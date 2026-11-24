@@ -11,7 +11,6 @@ use App\Models\EventComplianceEvidence;
 use App\Models\HostIdentityVerification;
 use App\Models\PolicyAcceptance;
 use App\Models\User;
-use App\Models\UserRole;
 use App\Services\Compliance\EventComplianceService;
 use App\Services\Compliance\EventPublicationGates;
 use App\Services\Compliance\EventRequirementChecklist;
@@ -36,6 +35,7 @@ class ComplianceScenariosTest extends TestCase
     private const EVENT = 'evt-kingston-harbour-fry';
 
     private User $host;
+
     private ComplianceJurisdiction $florida;
 
     protected function setUp(): void

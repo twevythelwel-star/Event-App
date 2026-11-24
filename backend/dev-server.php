@@ -9,6 +9,6 @@
  *
  * Laravel's own router resolves the public directory from the working directory, so switch to it first.
  */
-chdir(__DIR__ . '/public');
+chdir(__DIR__.'/public');
 
-return require __DIR__ . '/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php';
+return require __DIR__.'/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php';

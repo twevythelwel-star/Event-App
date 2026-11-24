@@ -56,6 +56,7 @@ class AdminPermission extends Model
         }
 
         $assigned = $this->assigned_organizer_ids ?? [];
+
         return in_array($organizerId, $assigned);
     }
 }

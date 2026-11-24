@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Events\Compliance\ComplianceActionRecorded;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Compliance\PublishPolicyVersionRequest;
+use App\Http\Requests\Compliance\StorePolicyVersionRequest;
 use App\Models\Compliance\ComplianceJurisdiction;
 use App\Models\Compliance\CompliancePolicyVersion;
+use App\Models\HostIdentityVerification;
 use App\Models\PolicyAcceptance;
-use App\Events\Compliance\ComplianceActionRecorded;
 use App\Services\Compliance\PolicyCatalog;
 use App\Support\AdminAuthorization as Admin;
 use Illuminate\Http\RedirectResponse;
@@ -16,7 +19,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -49,23 +51,23 @@ class CompliancePolicyController extends Controller
             'affected' => ['account' => PolicyCatalog::affectedCount('account'), 'host' => PolicyCatalog::affectedCount('host')],
             'stateFilter' => '',
             'states' => ComplianceJurisdiction::where('type', 'state')->orderBy('name')->get(['code', 'name']),
-            'canIdentity' => Gate::allows('viewAny', \App\Models\HostIdentityVerification::class),
+            'canIdentity' => Gate::allows('viewAny', HostIdentityVerification::class),
             'canRecords' => Gate::allows(Admin::COMPLIANCE_RECORDS),
         ]);
     }
 
-    public function store(\App\Http\Requests\Compliance\StorePolicyVersionRequest $request): RedirectResponse
+    public function store(StorePolicyVersionRequest $request): RedirectResponse
     {
         $current = app(PolicyCatalog::class)->published();
         $data = $request->validated();
 
         // A new version of an existing policy, or a new policy with its own unique identifier.
         $existing = $data['policy_name'] ?? null;
-        if ($existing && !CompliancePolicyVersion::where('policy_name', $existing)->exists()) {
+        if ($existing && ! CompliancePolicyVersion::where('policy_name', $existing)->exists()) {
             return back()->withInput()->withErrors(['policy_name' => 'Choose a policy from the list.']);
         }
-        $name = $existing ?: (($data['identifier'] ?? null) ?: 'policy_' . Str::slug($data['title'], '_'));
-        if (!$existing && CompliancePolicyVersion::where('policy_name', $name)->exists()) {
+        $name = $existing ?: (($data['identifier'] ?? null) ?: 'policy_'.Str::slug($data['title'], '_'));
+        if (! $existing && CompliancePolicyVersion::where('policy_name', $name)->exists()) {
             return back()->withInput()->withErrors(['identifier' => "The identifier \"{$name}\" is already used by another policy. Choose that policy to add a version, or give a new identifier."]);
         }
         $wasPerEvent = $existing && ($current[$existing] ?? null)?->category === PolicyCatalog::PER_EVENT_CATEGORY;
@@ -79,7 +81,7 @@ class CompliancePolicyController extends Controller
 
         $version = CompliancePolicyVersion::create([
             'policy_name' => $name,
-            'policy_group' => in_array('event_host', $roles, true) && !in_array('all', $roles, true) ? 'host' : 'account',
+            'policy_group' => in_array('event_host', $roles, true) && ! in_array('all', $roles, true) ? 'host' : 'account',
             'version' => $data['version'],
             'title' => $data['title'],
             'category' => $data['category'],
@@ -100,7 +102,7 @@ class CompliancePolicyController extends Controller
         return redirect()->route('admin.console.compliance-centre.policies')->with('success', "Draft saved: {$version->title} version {$version->version}. Nothing changes until a system administrator publishes it.");
     }
 
-    public function publish(\App\Http\Requests\Compliance\PublishPolicyVersionRequest $request, CompliancePolicyVersion $version): RedirectResponse
+    public function publish(PublishPolicyVersionRequest $request, CompliancePolicyVersion $version): RedirectResponse
     {
 
         DB::transaction(function () use ($version, $request) {
@@ -115,13 +117,13 @@ class CompliancePolicyController extends Controller
         $catalog = app(PolicyCatalog::class);
         $mustAccept = $version->acknowledgement_mandatory && $version->requires_reacknowledgement;
         $affected = $mustAccept ? $catalog->affectedUsers($version)->count() : 0;
-        $when = $version->effective_at->isFuture() ? 'from ' . $version->effective_at->format('j M Y') : 'now';
+        $when = $version->effective_at->isFuture() ? 'from '.$version->effective_at->format('j M Y') : 'now';
         ComplianceActionRecorded::dispatch('compliance_policy_published', 'compliance_policy_versions', (string) $version->id, "Published {$version->policy_name} version {$version->version} ({$version->title}), in force {$when}; "
-                . ($mustAccept ? "{$affected} people must acknowledge it" : 'no re-acknowledgement required') . ". Changes: {$version->change_summary}",
+                .($mustAccept ? "{$affected} people must acknowledge it" : 'no re-acknowledgement required').". Changes: {$version->change_summary}",
             $request->user());
 
         return back()->with('success', "Published {$version->title} version {$version->version}, in force {$when}. "
-            . ($mustAccept ? "{$affected} " . Str::plural('person', $affected) . ' must acknowledge it at their next visit; restricted actions wait until they do.'
+            .($mustAccept ? "{$affected} ".Str::plural('person', $affected).' must acknowledge it at their next visit; restricted actions wait until they do.'
                 : 'Earlier acknowledgements still count, so nobody has to accept it again.'));
     }
 

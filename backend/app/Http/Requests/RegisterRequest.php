@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use App\Services\SystemAdminProvisioningService;
+use App\Support\Currency;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class RegisterRequest extends FormRequest
 {
@@ -27,7 +29,7 @@ class RegisterRequest extends FormRequest
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'password_confirmation' => ['required', 'string'],
             'phone' => ['nullable', 'string', 'max:32'],
-            'preferred_display_currency' => ['nullable', 'string', \Illuminate\Validation\Rule::in(\App\Support\Currency::supportedCodes())],
+            'preferred_display_currency' => ['nullable', 'string', Rule::in(Currency::supportedCodes())],
             'agree_terms' => ['accepted'],
             'accept_platform_terms' => $policyRule,
             'accept_food_safety_disclaimer' => $policyRule,
@@ -56,7 +58,7 @@ class RegisterRequest extends FormRequest
             $this->boolean('accept_platform_terms')
             && $this->boolean('accept_food_safety_disclaimer')
             && $this->boolean('accept_alcohol_policy')
-            && !$this->has('agree_terms')
+            && ! $this->has('agree_terms')
         ) {
             $this->merge(['agree_terms' => '1']);
         }

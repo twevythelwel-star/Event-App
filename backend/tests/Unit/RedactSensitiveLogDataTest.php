@@ -13,14 +13,19 @@ class RedactSensitiveLogDataTest extends TestCase
 {
     public function test_secrets_are_redacted_and_ordinary_values_kept(): void
     {
-        $handler = new TestHandler();
+        $handler = new TestHandler;
         $monolog = new Logger('test', [$handler]);
         // The tap receives Laravel's logger wrapper, which exposes getLogger().
-        $wrapper = new class ($monolog) {
+        $wrapper = new class($monolog)
+        {
             public function __construct(private Logger $logger) {}
-            public function getLogger(): Logger { return $this->logger; }
+
+            public function getLogger(): Logger
+            {
+                return $this->logger;
+            }
         };
-        (new RedactSensitiveLogData())($wrapper);
+        (new RedactSensitiveLogData)($wrapper);
 
         $monolog->log(Level::Info, 'check', [
             'api_key' => 'abc123',

@@ -67,7 +67,7 @@
 </fieldset>
 
 @once
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     document.addEventListener('DOMContentLoaded', function () {
         document.querySelectorAll('[data-country-picker]').forEach(function (picker) {
             const max = parseInt(picker.dataset.max, 10);

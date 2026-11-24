@@ -67,26 +67,27 @@ class StaffClaimCode extends Model
 
     public function isRedeemed(): bool
     {
-        return $this->status === 'redeemed' || !empty($this->redeemed_at);
+        return $this->status === 'redeemed' || ! empty($this->redeemed_at);
     }
 
     public function isRevoked(): bool
     {
-        return $this->status === 'revoked' || !empty($this->revoked_at);
+        return $this->status === 'revoked' || ! empty($this->revoked_at);
     }
 
     public function isValid(): bool
     {
         return $this->status === 'active'
-            && !$this->isExpired()
-            && !$this->isRevoked()
-            && !$this->isRedeemed();
+            && ! $this->isExpired()
+            && ! $this->isRevoked()
+            && ! $this->isRedeemed();
     }
 
     public function revoke(): bool
     {
         $this->status = 'revoked';
         $this->revoked_at = now();
+
         return $this->save();
     }
 
@@ -96,6 +97,7 @@ class StaffClaimCode extends Model
         $this->redeemed_at = now();
         $this->redeemed_by_host_id = $host->id;
         $this->assigned_event_id = $event->id;
+
         return $this->save();
     }
 
@@ -107,29 +109,31 @@ class StaffClaimCode extends Model
     public function getMaskedOwnerName(): string
     {
         $user = $this->user;
-        if (!$user) {
+        if (! $user) {
             return 'Registered User';
         }
 
         $first = trim((string) ($user->first_name ?? ''));
         $last = trim((string) ($user->last_name ?? ''));
 
-        if (!empty($first) && !empty($last)) {
-            $maskedFirst = mb_substr($first, 0, 1) . str_repeat('*', max(1, min(4, mb_strlen($first) - 1)));
-            $maskedLast = mb_substr($last, 0, 1) . '.';
+        if (! empty($first) && ! empty($last)) {
+            $maskedFirst = mb_substr($first, 0, 1).str_repeat('*', max(1, min(4, mb_strlen($first) - 1)));
+            $maskedLast = mb_substr($last, 0, 1).'.';
+
             return "{$maskedFirst} {$maskedLast}";
         }
 
-        if (!empty($first)) {
-            return mb_substr($first, 0, 1) . '***';
+        if (! empty($first)) {
+            return mb_substr($first, 0, 1).'***';
         }
 
-        if (!empty($user->name)) {
+        if (! empty($user->name)) {
             $parts = explode(' ', trim((string) $user->name));
             if (count($parts) > 1) {
-                return mb_substr($parts[0], 0, 1) . '*** ' . mb_substr($parts[1], 0, 1) . '.';
+                return mb_substr($parts[0], 0, 1).'*** '.mb_substr($parts[1], 0, 1).'.';
             }
-            return mb_substr($parts[0], 0, 1) . '***';
+
+            return mb_substr($parts[0], 0, 1).'***';
         }
 
         return 'Account Holder (Verified)';

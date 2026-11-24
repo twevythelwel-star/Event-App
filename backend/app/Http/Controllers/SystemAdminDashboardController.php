@@ -7,14 +7,13 @@ namespace App\Http\Controllers;
 use App\Enums\AccountType;
 use App\Models\Event;
 use App\Models\Order;
-use App\Models\Organizer;
 use App\Models\SecurityAuditLog;
 use App\Models\SystemPlatformSetting;
 use App\Models\User;
 use App\Models\UserRole;
-use App\Services\AuditLogService;
-use App\Services\CredentialMaskingService;
+use App\Support\Currency;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -23,23 +22,24 @@ class SystemAdminDashboardController extends Controller
     /**
      * System Administrator Dashboard Overview and Health Indicators.
      */
-    public function index(Request $request): JsonResponse|View|\Illuminate\Http\RedirectResponse
+    public function index(Request $request): JsonResponse|View|RedirectResponse
     {
         $user = $request->user();
 
         // Enforce role authorization: strictly System Administrator
-        if (!$user->hasRole(AccountType::SYSTEM_ADMIN)) {
+        if (! $user->hasRole(AccountType::SYSTEM_ADMIN)) {
             if ($request->wantsJson()) {
                 return response()->json([
                     'error' => 'Forbidden',
                     'message' => 'Unauthorized: System Administrator root privileges required.',
                 ], 403);
             }
+
             return redirect()->route('attendee.dashboard')->with('error', 'Unauthorized access: System Administrator privileges required.');
         }
 
         // People use the administration console; this endpoint stays for API clients only.
-        if (!$request->wantsJson()) {
+        if (! $request->wantsJson()) {
             return redirect()->route('admin.console.overview');
         }
 
@@ -52,8 +52,8 @@ class SystemAdminDashboardController extends Controller
             'total_orders' => Order::count(),
             // Paid order volume per currency in minor units; currencies are never added together.
             'paid_volume_minor_by_currency' => array_filter(array_combine(
-                \App\Support\Currency::supportedCodes(),
-                array_map(fn (string $c) => (int) Order::where('currency', $c)->where('status', 'paid')->sum('total_minor'), \App\Support\Currency::supportedCodes()),
+                Currency::supportedCodes(),
+                array_map(fn (string $c) => (int) Order::where('currency', $c)->where('status', 'paid')->sum('total_minor'), Currency::supportedCodes()),
             )),
         ];
 

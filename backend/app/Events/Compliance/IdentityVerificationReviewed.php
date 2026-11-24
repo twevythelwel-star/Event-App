@@ -21,6 +21,5 @@ final class IdentityVerificationReviewed implements ShouldDispatchAfterCommit
         public readonly HostIdentityVerification $verification,
         public readonly User $reviewer,
         public readonly string $previousStatus,
-    ) {
-    }
+    ) {}
 }

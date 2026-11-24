@@ -7,6 +7,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class HostApplication extends Model
 {
@@ -49,7 +50,7 @@ class HostApplication extends Model
         return $this->belongsTo(User::class, 'reviewed_by');
     }
 
-    public function identityVerification(): \Illuminate\Database\Eloquent\Relations\HasOne
+    public function identityVerification(): HasOne
     {
         return $this->hasOne(HostIdentityVerification::class, 'host_application_id')->latestOfMany();
     }

@@ -1,11 +1,16 @@
 {
+    "id": "/",
     "name": "EventBite",
     "short_name": "EventBite",
     "description": "Discover events, order food, and manage EventBite tickets and payments.",
     "start_url": "/",
+    "scope": "/",
     "display": "standalone",
+    "display_override": ["window-controls-overlay", "standalone"],
     "background_color": "#07111F",
     "theme_color": "#07111F",
+    "categories": ["events", "food", "entertainment", "lifestyle"],
+    "orientation": "portrait-primary",
     "icons": [
         {
             "src": "/icons/eventbite-app-192.png",
@@ -24,6 +29,24 @@
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "maskable"
+        }
+    ],
+    "shortcuts": [
+        {
+            "name": "Explore events",
+            "short_name": "Explore",
+            "url": "/events",
+            "icons": [
+                {
+                    "src": "/icons/eventbite-app-192.png",
+                    "sizes": "192x192"
+                }
+            ]
+        },
+        {
+            "name": "Food & experiences",
+            "short_name": "Food",
+            "url": "/mobile/food-experience"
         }
     ]
 }

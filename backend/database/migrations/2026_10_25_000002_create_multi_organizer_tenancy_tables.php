@@ -3,7 +3,6 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
@@ -57,7 +56,7 @@ return new class extends Migration
         // 3. Ensure notification_logs has organizer_id with composite index
         if (Schema::hasTable('notification_logs')) {
             Schema::table('notification_logs', function (Blueprint $table) {
-                if (!Schema::hasColumn('notification_logs', 'organizer_id')) {
+                if (! Schema::hasColumn('notification_logs', 'organizer_id')) {
                     $table->foreignUuid('organizer_id')->nullable()->after('id')->index();
                 }
             });

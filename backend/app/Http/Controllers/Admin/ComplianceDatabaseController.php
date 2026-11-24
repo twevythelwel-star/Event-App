@@ -6,12 +6,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Compliance\ComplianceAuthority;
+use App\Models\Compliance\ComplianceEventRule;
 use App\Models\Compliance\ComplianceJurisdiction;
 use App\Models\Compliance\ComplianceRecordReview;
 use App\Models\Compliance\ComplianceRequirement;
 use App\Services\Compliance\ComplianceReviewWorkflow;
 use App\Support\AdminAuthorization as Admin;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -25,9 +25,7 @@ use Illuminate\View\View;
  */
 class ComplianceDatabaseController extends Controller
 {
-    public function __construct(private readonly ComplianceReviewWorkflow $workflow)
-    {
-    }
+    public function __construct(private readonly ComplianceReviewWorkflow $workflow) {}
 
     public function index(Request $request): View
     {
@@ -52,7 +50,7 @@ class ComplianceDatabaseController extends Controller
             'due' => $this->queue('review_due'),
             'search' => $search,
             'results' => $search === '' ? collect() : ComplianceJurisdiction::with('parent')
-                ->where('name', 'like', '%' . addcslashes($search, '%_') . '%')->orderBy('name')->limit(40)->get(),
+                ->where('name', 'like', '%'.addcslashes($search, '%_').'%')->orderBy('name')->limit(40)->get(),
             'totals' => ComplianceJurisdiction::query()->selectRaw('type, count(*) as total')->groupBy('type')->pluck('total', 'type'),
         ]);
     }
@@ -63,7 +61,7 @@ class ComplianceDatabaseController extends Controller
         $jurisdiction->load(['authorities' => fn ($q) => $q->orderBy('area')->orderBy('name'), 'requirements.authority']);
         $childSearch = trim((string) $request->query('q', ''));
         $children = $jurisdiction->children()
-            ->when($childSearch !== '', fn ($q) => $q->where('name', 'like', '%' . addcslashes($childSearch, '%_') . '%'))
+            ->when($childSearch !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes($childSearch, '%_').'%'))
             ->withCount(['requirements as verified_requirements_count' => fn ($q) => $q->where('status', 'verified')])
             ->orderBy('type')->orderBy('name')->paginate(50)->withQueryString();
         // Authorities a requirement may cite: this jurisdiction's and those above it.
@@ -77,7 +75,7 @@ class ComplianceDatabaseController extends Controller
             'requirements' => $jurisdiction->requirements->keyBy('topic'),
             'citableAuthorities' => ComplianceAuthority::whereIn('jurisdiction_id', $lineageIds)->orderBy('name')->get(),
             'history' => $this->history($jurisdiction),
-            'rules' => \App\Models\Compliance\ComplianceEventRule::where('jurisdiction_id', $jurisdiction->id)->orderByDesc('is_active')->latest()->get(),
+            'rules' => ComplianceEventRule::where('jurisdiction_id', $jurisdiction->id)->orderByDesc('is_active')->latest()->get(),
             // The event form's categories, which rules can be limited to.
             'eventTypes' => ['Community', 'Food', 'Music', 'Culture', 'Sports', 'Fundraiser', 'Market', 'Workshop', 'Other'],
             'canEdit' => Gate::allows(Admin::COMPLIANCE_EDIT),
@@ -120,7 +118,7 @@ class ComplianceDatabaseController extends Controller
         $data = $request->validate($this->rules($type, $record->jurisdiction));
         $this->workflow->edit($record, $this->normalise($request, $data), $request->user());
 
-        return back()->with('success', 'Saved. ' . ($record->status === 'draft' ? 'Submit it for review when the source is confirmed.' : ''));
+        return back()->with('success', 'Saved. '.($record->status === 'draft' ? 'Submit it for review when the source is confirmed.' : ''));
     }
 
     public function transition(Request $request, string $type, int $id, string $action): RedirectResponse

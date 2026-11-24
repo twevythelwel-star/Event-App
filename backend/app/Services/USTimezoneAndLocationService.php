@@ -30,15 +30,15 @@ class USTimezoneAndLocationService
     /**
      * Convert a local date and time string in an event's IANA timezone into an authoritative UTC timestamp.
      *
-     * @param string $localDateTime e.g. "2026-11-20 18:00:00"
-     * @param string $ianaTimezone e.g. "America/New_York", "America/Chicago"
+     * @param  string  $localDateTime  e.g. "2026-11-20 18:00:00"
+     * @param  string  $ianaTimezone  e.g. "America/New_York", "America/Chicago"
      * @return DateTimeImmutable Timestamp in UTC
      */
     public static function toUtc(string $localDateTime, string $ianaTimezone): DateTimeImmutable
     {
-        if (!MarketConfigurationService::isSupportedUSTimezone($ianaTimezone)) {
+        if (! MarketConfigurationService::isSupportedUSTimezone($ianaTimezone)) {
             // Allow other valid IANA timezones if system configured, but ensure valid
-            if (!in_array($ianaTimezone, DateTimeZone::listIdentifiers(), true)) {
+            if (! in_array($ianaTimezone, DateTimeZone::listIdentifiers(), true)) {
                 throw new InvalidArgumentException("Invalid or unsupported IANA timezone: {$ianaTimezone}");
             }
         }
@@ -63,12 +63,14 @@ class USTimezoneAndLocationService
             $dt = new DateTimeImmutable($utcTimestamp, new DateTimeZone('UTC'));
         } elseif ($utcTimestamp instanceof DateTime) {
             $dt = DateTimeImmutable::createFromMutable($utcTimestamp)->setTimezone($tz);
+
             return $dt->format($format);
         } else {
             $dt = $utcTimestamp;
         }
 
         $localDt = $dt->setTimezone($tz);
+
         return $localDt->format($format);
     }
 

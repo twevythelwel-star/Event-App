@@ -25,13 +25,15 @@ use chillerlan\QRCode\QROptions;
 class QrArtworkRenderer
 {
     private const QUIET_ZONE = 4;
+
     private const FRAME = 3;
+
     private const LABEL_SPACE = 2.6;
 
     /**
      * The QR matrix for the data at the design's error-correction level.
      *
-     * @param array<string, mixed> $design
+     * @param  array<string, mixed>  $design
      * @return array{size: int, dark: list<list<bool>>, logo: ?array{x: int, y: int, w: int, h: int}}
      */
     public function matrix(string $data, array $design): array
@@ -95,7 +97,7 @@ class QrArtworkRenderer
      * A print layout: the QR artwork with the event name, date and a short call to action around it.
      * Event text sits outside the QR artwork, so it never touches the scanning region.
      *
-     * @param array<string, mixed> $design
+     * @param  array<string, mixed>  $design
      */
     public function poster(string $data, array $design, string $title, string $dateLine, string $callToAction): string
     {
@@ -112,19 +114,19 @@ class QrArtworkRenderer
         $qr = $this->toSvg($shapes, $qrWidth, $qrHeight, 10, false);
         $title = $this->escape(mb_strimwidth($title, 0, 60, '…'));
 
-        return '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
-            . sprintf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d">', $w, $h, $w, $h)
-            . sprintf('<rect width="%d" height="%d" fill="%s"/>', $w, $h, $frame)
-            . sprintf('<text x="%d" y="170" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-size="68" font-weight="800" fill="%s">%s</text>', $w / 2, $text, $title)
-            . sprintf('<text x="%d" y="250" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-size="38" fill="%s">%s</text>', $w / 2, $text, $this->escape($dateLine))
-            . sprintf('<svg x="%s" y="%d" width="%d" height="%s" viewBox="0 0 %s %s">%s</svg>', $this->n($qrX), $qrY, $qrSize, $this->n($qrSize * $qrHeight / $qrWidth), $this->n($qrWidth), $this->n($qrHeight), $qr)
-            . sprintf('<text x="%d" y="%d" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-size="44" font-weight="700" fill="%s">%s</text>', $w / 2, $h - 110, $text, $this->escape($callToAction))
-            . sprintf('<text x="%d" y="%d" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-size="26" fill="%s" opacity="0.8">EventBite</text>', $w / 2, $h - 55, $text)
-            . '</svg>';
+        return '<?xml version="1.0" encoding="UTF-8"?>'."\n"
+            .sprintf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d">', $w, $h, $w, $h)
+            .sprintf('<rect width="%d" height="%d" fill="%s"/>', $w, $h, $frame)
+            .sprintf('<text x="%d" y="170" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-size="68" font-weight="800" fill="%s">%s</text>', $w / 2, $text, $title)
+            .sprintf('<text x="%d" y="250" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-size="38" fill="%s">%s</text>', $w / 2, $text, $this->escape($dateLine))
+            .sprintf('<svg x="%s" y="%d" width="%d" height="%s" viewBox="0 0 %s %s">%s</svg>', $this->n($qrX), $qrY, $qrSize, $this->n($qrSize * $qrHeight / $qrWidth), $this->n($qrWidth), $this->n($qrHeight), $qr)
+            .sprintf('<text x="%d" y="%d" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-size="44" font-weight="700" fill="%s">%s</text>', $w / 2, $h - 110, $text, $this->escape($callToAction))
+            .sprintf('<text x="%d" y="%d" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-size="26" fill="%s" opacity="0.8">EventBite</text>', $w / 2, $h - 55, $text)
+            .'</svg>';
     }
 
     /**
-     * @param array<string, mixed> $design
+     * @param  array<string, mixed>  $design
      * @return array{float, float, list<array<string, mixed>>}
      */
     private function scene(string $data, array $design): array
@@ -133,7 +135,7 @@ class QrArtworkRenderer
         $size = $m['size'];
         $q = self::QUIET_ZONE;
         $f = self::FRAME;
-        $hasLabel = !empty($design['label']);
+        $hasLabel = ! empty($design['label']);
 
         $width = $size + 2 * $q + 2 * $f;
         $height = $width + ($hasLabel ? self::LABEL_SPACE : 0);
@@ -162,7 +164,7 @@ class QrArtworkRenderer
 
         for ($y = 0; $y < $size; $y++) {
             for ($x = 0; $x < $size; $x++) {
-                if (!$m['dark'][$y][$x] || $inFinder($x, $y)) {
+                if (! $m['dark'][$y][$x] || $inFinder($x, $y)) {
                     continue;
                 }
                 $shapes[] = match ($design['module']) {
@@ -233,7 +235,7 @@ class QrArtworkRenderer
     }
 
     /**
-     * @param array<string, mixed> $design
+     * @param  array<string, mixed>  $design
      * @return list<array<string, mixed>>
      */
     private function border(array $design, float $width, float $height): array
@@ -305,7 +307,7 @@ class QrArtworkRenderer
                     $this->n($s['x']), $this->n($s['y']), $this->n($s['w']), $this->n($s['h']), $this->color($s['color']), $this->n($s['sw']),
                     $s['dash'] ? ' stroke-dasharray="1 0.6"' : ''),
                 'poly' => sprintf('<polygon points="%s" fill="%s"/>',
-                    implode(' ', array_map(fn ($p) => $this->n($p[0]) . ',' . $this->n($p[1]), $s['points'])), $this->color($s['fill'])),
+                    implode(' ', array_map(fn ($p) => $this->n($p[0]).','.$this->n($p[1]), $s['points'])), $this->color($s['fill'])),
                 'text' => sprintf('<text x="%s" y="%s" text-anchor="middle" font-family="%s" font-size="%s" font-weight="600" fill="%s">%s</text>',
                     $this->n($s['x']), $this->n($s['y']), $s['serif'] ? 'Georgia, \'Times New Roman\', serif' : 'Inter, Helvetica, Arial, sans-serif',
                     $this->n($s['size']), $this->color($s['fill']), $this->escape($s['text'])),
@@ -313,14 +315,14 @@ class QrArtworkRenderer
         }
 
         $body = implode('', $out);
-        if (!$standalone) {
+        if (! $standalone) {
             return $body;
         }
 
-        return '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
-            . sprintf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %s %s" width="%d" height="%d" shape-rendering="geometricPrecision">',
+        return '<?xml version="1.0" encoding="UTF-8"?>'."\n"
+            .sprintf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %s %s" width="%d" height="%d" shape-rendering="geometricPrecision">',
                 $this->n($width), $this->n($height), (int) round($width * $scale), (int) round($height * $scale))
-            . $body . '</svg>';
+            .$body.'</svg>';
     }
 
     /** @param list<array<string, mixed>> $shapes */

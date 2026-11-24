@@ -55,7 +55,7 @@ final class PhotoLibrary
     public function forEvent(Event $event): ?LibraryPhoto
     {
         $subject = (string) ($event->photo_subject ?? '');
-        if (!self::isSubject($subject)) {
+        if (! self::isSubject($subject)) {
             return null;
         }
         $photos = $this->approved()->get($subject);

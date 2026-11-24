@@ -15,6 +15,9 @@
             <p class="eb-text-supporting" style="margin: 0 0 var(--space-3);">
                 {{ $order?->items->whereNotNull('ticket_tier_id')->sum('quantity') }} {{ \Illuminate\Support\Str::plural('ticket', $order?->items->whereNotNull('ticket_tier_id')->sum('quantity')) }}
                 for <strong>{{ \App\Models\Event::withoutGlobalScopes()->find($order?->event_id)?->title }}</strong>. Once you accept, they are yours, with a new QR code.</p>
+            @if($transfer->message)
+                <blockquote style="border-left: 3px solid var(--color-accent); margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3); font-style: italic;">“{{ $transfer->message }}”</blockquote>
+            @endif
             <form method="POST" action="{{ route('tickets.transfer.confirm', $token) }}">
                 @csrf
                 <button type="submit" class="eb-btn eb-btn-primary" data-prevent-double-submit="true">Accept the tickets</button>

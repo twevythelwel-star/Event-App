@@ -7,8 +7,8 @@ namespace App\Services\Gateways;
 use App\Contracts\PaymentGatewayInterface;
 use App\Models\Order;
 use App\Services\PriceCalculationService;
+use App\Support\Money;
 use InvalidArgumentException;
-use RuntimeException;
 
 /**
  * ManualPaymentGateway
@@ -47,7 +47,7 @@ class ManualPaymentGateway implements PaymentGatewayInterface
         $order->method = $method;
         $order->status = 'payment_submitted'; // Strictly awaiting verification
 
-        $order->verification_notes = "Payment claim submitted by attendee. Awaiting bank/cash reconciliation. Screenshot: " . ($receiptPath ? 'attached' : 'none');
+        $order->verification_notes = 'Payment claim submitted by attendee. Awaiting bank/cash reconciliation. Screenshot: '.($receiptPath ? 'attached' : 'none');
         $order->save();
 
         return [
@@ -71,7 +71,7 @@ class ManualPaymentGateway implements PaymentGatewayInterface
         $notes = trim((string) ($verificationData['notes'] ?? 'Verified via bank/cash records'));
 
         if ($amountVerifiedMinor <= 0) {
-            throw new InvalidArgumentException("Verified amount must be greater than zero.");
+            throw new InvalidArgumentException('Verified amount must be greater than zero.');
         }
 
         $totalOrderMinor = PriceCalculationService::toMinorUnits((string) $order->total_amount, $order->currency ?: 'USD');
@@ -86,11 +86,11 @@ class ManualPaymentGateway implements PaymentGatewayInterface
             $order->currency ?: 'USD'
         );
 
-        $order->amount_paid = \App\Support\Money::ofMinor($newTotalPaidMinor, $order->currency ?: 'USD')->toDecimalString();
+        $order->amount_paid = Money::ofMinor($newTotalPaidMinor, $order->currency ?: 'USD')->toDecimalString();
         $order->status = $financials['is_fully_paid'] ? 'paid' : 'partially_paid';
         $order->verified_at = now();
         $order->verified_by = $verifierId ?: null;
-        $order->verification_notes = "{$notes} [Verified by {$verifierName} on " . date('Y-m-d H:i:s') . ']';
+        $order->verification_notes = "{$notes} [Verified by {$verifierName} on ".date('Y-m-d H:i:s').']';
         $order->save();
 
         return [

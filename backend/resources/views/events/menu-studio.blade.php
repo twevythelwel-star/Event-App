@@ -11,9 +11,9 @@
 <div class="eb-stack" style="gap: var(--space-5);">
     <div class="eb-section-header" style="flex-wrap: wrap; gap: var(--space-3);">
         <div>
-            <p class="eb-text-supporting" style="margin: 0;"><a href="{{ route('events.edit', $event->id) }}">← {{ $event->title }}</a></p>
-            <h1 class="eb-text-page-title" style="margin: 0;">Menu studio</h1>
-            <p class="eb-text-supporting" style="margin: 0;">Build single items, combine them into meal packages, and see the menu as guests will.</p>
+            <p class="eb-text-supporting eb-m-0"><a href="{{ route('events.edit', $event->id) }}">← {{ $event->title }}</a></p>
+            <h1 class="eb-text-page-title eb-m-0">Menu studio</h1>
+            <p class="eb-text-supporting eb-m-0">Build single items, combine them into meal packages, and see the menu as guests will.</p>
         </div>
     </div>
 
@@ -22,7 +22,7 @@
         <x-alert type="error" title="Not saved: please check the form" id="studio-errors" tabindex="-1">
             <ul style="margin: 4px 0 0; padding-left: 1.1rem;">@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul>
         </x-alert>
-        <script>document.addEventListener('DOMContentLoaded', () => document.getElementById('studio-errors')?.focus());</script>
+        <script nonce="{{ $cspNonce ?? '' }}">document.addEventListener('DOMContentLoaded', () => document.getElementById('studio-errors')?.focus());</script>
     @endif
 
     <nav class="eb-tabs" role="tablist" aria-label="Menu studio">
@@ -34,16 +34,16 @@
 
     {{-- Menu Builder --}}
     <section role="tabpanel" id="panel-menu" aria-labelledby="tab-menu" class="eb-stack" style="gap: var(--space-4);" @if($tab !== 'menu') hidden @endif>
-        <details class="eb-panel" style="margin: 0;" @if($items->isEmpty() || old('item_type_form') === 'new-item') open @endif>
+        <details class="eb-panel eb-m-0" @if($items->isEmpty() || old('item_type_form') === 'new-item') open @endif>
             <summary class="eb-text-card-title">＋ Add a menu item</summary>
             @include('events.partials.menu-item-form', ['item' => null, 'formId' => 'new-item'])
         </details>
         @if($items->count() > 1)
-            <p class="eb-help-text" id="sort-help" style="margin: 0;">Guests see the menu in this order. Drag a row by its handle, or use the arrows. <span data-sort-status role="status" aria-live="polite"></span></p>
+            <p class="eb-help-text eb-m-0" id="sort-help">Guests see the menu in this order. Drag a row by its handle, or use the arrows. <span data-sort-status role="status" aria-live="polite"></span></p>
         @endif
         <ol class="eb-sortable" data-sortable data-order-url="{{ route('events.menu-studio.order', $event->id) }}" aria-describedby="sort-help">
         @forelse($items as $item)
-            <li class="eb-panel eb-studio-row" style="margin: 0;" data-sort-id="{{ $item->id }}">
+            <li class="eb-panel eb-studio-row eb-m-0" data-sort-id="{{ $item->id }}">
                 <div class="eb-studio-row-head">
                     @if($items->count() > 1)
                         <span class="eb-sort-handle" draggable="true" data-sort-handle title="Drag to reorder" aria-hidden="true">⠿</span>
@@ -63,10 +63,10 @@
                         <span class="eb-studio-thumb eb-studio-thumb-empty" aria-hidden="true">No photo</span>
                     @endif
                     <div style="flex: 1; min-width: 0;">
-                        <h2 class="eb-text-card-title" style="margin: 0;">{{ $item->name }} @unless($item->is_active)<span class="eb-badge eb-badge-warning">Hidden</span>@endunless @if($item->is_featured)<span class="eb-badge eb-badge-info">Featured</span>@endif</h2>
-                        <p class="eb-text-supporting" style="margin: 0;">{{ $item->category }} · {{ $fmt($item->priceMinorIn($currency)) }}{{ $item->available_stock !== null ? ' · ' . $item->available_stock . ' left' : '' }}{{ $item->max_per_order ? ' · limit ' . $item->max_per_order . ' per customer' : '' }}</p>
+                        <h2 class="eb-text-card-title eb-m-0">{{ $item->name }} @unless($item->is_active)<span class="eb-badge eb-badge-warning">Hidden</span>@endunless @if($item->is_featured)<span class="eb-badge eb-badge-info">Featured</span>@endif</h2>
+                        <p class="eb-text-supporting eb-m-0">{{ $item->category }} · {{ $fmt($item->priceMinorIn($currency)) }}{{ $item->available_stock !== null ? ' · ' . $item->available_stock . ' left' : '' }}{{ $item->max_per_order ? ' · limit ' . $item->max_per_order . ' per customer' : '' }}</p>
                     </div>
-                    <form method="POST" action="{{ route('events.menu-studio.destroy', [$event->id, $item->id]) }}" onsubmit="return confirm('Remove {{ addslashes($item->name) }} from the menu? Past orders keep it.');">
+                    <form method="POST" action="{{ route('events.menu-studio.destroy', [$event->id, $item->id]) }}" data-confirm="Remove {{ $item->name }} from the menu? Past orders keep it.">
                         @csrf @method('DELETE')
                         <button class="eb-btn eb-btn-ghost eb-btn-sm" type="submit">Remove</button>
                     </form>
@@ -87,14 +87,14 @@
         @if($items->isEmpty())
             <x-alert type="info">Add some menu items first. A package is made from the event's own items, so nothing is entered twice.</x-alert>
         @else
-            <details class="eb-panel" style="margin: 0;" @if($packages->isEmpty() || old('item_type_form') === 'new-package') open @endif>
+            <details class="eb-panel eb-m-0" @if($packages->isEmpty() || old('item_type_form') === 'new-package') open @endif>
                 <summary class="eb-text-card-title">＋ Create a meal package</summary>
                 @include('events.partials.package-form', ['package' => null, 'formId' => 'new-package'])
             </details>
         @endif
         @foreach($packages as $package)
             @php $config = (array) ($package->package_config ?? []); $name = fn ($id) => $items->firstWhere('id', $id)?->name ?? 'Removed item'; @endphp
-            <article class="eb-panel eb-studio-row" style="margin: 0;">
+            <article class="eb-panel eb-studio-row eb-m-0">
                 <div class="eb-studio-row-head">
                     @if($package->display_image_url)
                         <img src="{{ $package->display_image_url }}" alt="" class="eb-studio-thumb" style="object-position: {{ $package->image_position ?: '50% 50%' }};">
@@ -102,13 +102,13 @@
                         <span class="eb-studio-thumb eb-studio-thumb-empty" aria-hidden="true">No photo</span>
                     @endif
                     <div style="flex: 1; min-width: 0;">
-                        <h2 class="eb-text-card-title" style="margin: 0;">{{ $package->name }} <span class="eb-badge eb-badge-purple">Package</span> @unless($package->is_active)<span class="eb-badge eb-badge-warning">Hidden</span>@endunless</h2>
-                        <p class="eb-text-supporting" style="margin: 0;">{{ $fmt($package->priceMinorIn($currency)) }} ·
+                        <h2 class="eb-text-card-title eb-m-0">{{ $package->name }} <span class="eb-badge eb-badge-purple">Package</span> @unless($package->is_active)<span class="eb-badge eb-badge-warning">Hidden</span>@endunless</h2>
+                        <p class="eb-text-supporting eb-m-0">{{ $fmt($package->priceMinorIn($currency)) }} ·
                             {{ collect($config['components'] ?? [])->map(fn ($c) => (($c['quantity'] ?? 1) > 1 ? $c['quantity'] . ' × ' : '') . $name($c['menu_item_id']))->implode(', ') }}
                             @foreach($config['choice_groups'] ?? [] as $g) · {{ $g['title'] }} (choose {{ $g['min'] === $g['max'] ? $g['max'] : $g['min'] . '–' . $g['max'] }})@endforeach
                         </p>
                     </div>
-                    <form method="POST" action="{{ route('events.menu-studio.destroy', [$event->id, $package->id]) }}" onsubmit="return confirm('Remove this package? Past orders keep it.');">
+                    <form method="POST" action="{{ route('events.menu-studio.destroy', [$event->id, $package->id]) }}" data-confirm="Remove this package? Past orders keep it.">
                         @csrf @method('DELETE')
                         <button class="eb-btn eb-btn-ghost eb-btn-sm" type="submit">Remove</button>
                     </form>
@@ -128,14 +128,14 @@
         @if($preview['menu']->isEmpty() && $preview['packages']->isEmpty())
             <p class="eb-text-supporting">Nothing is on the menu yet, or every item is hidden or outside its availability times.</p>
         @else
-            <form onsubmit="return false;" aria-label="Menu preview">
+            <form data-csp-submit="noop" aria-label="Menu preview">
                 @include('checkout._food-builder', $preview + ['event' => $event, 'currency' => $currency])
             </form>
         @endif
     </section>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     // Menu order: drag by the handle, or the arrow buttons (plain forms without JavaScript). Saved at once.
     document.querySelectorAll('[data-sortable]').forEach(function (list) {
         const status = document.querySelector('[data-sort-status]');

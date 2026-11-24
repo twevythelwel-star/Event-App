@@ -5,10 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Event;
 use App\Models\MenuItem;
 use App\Services\EventManagementService;
+use App\Services\Events\EventMediaService;
 use App\Support\Money;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -22,9 +25,10 @@ use Illuminate\View\View;
  */
 class MenuStudioController extends Controller
 {
-    public function __construct(private readonly EventManagementService $events)
-    {
-    }
+    public function __construct(
+        private readonly EventManagementService $events,
+        private readonly EventMediaService $media,
+    ) {}
 
     public function show(Request $request, string $id): View
     {
@@ -56,7 +60,7 @@ class MenuStudioController extends Controller
     public function storeItem(Request $request, string $id): RedirectResponse
     {
         $event = $this->events->findEvent($request->user(), $id);
-        $data = $this->itemData($request, $event, 'item') + ['id' => (string) \Illuminate\Support\Str::uuid()];
+        $data = $this->itemData($request, $event, 'item') + ['id' => (string) Str::uuid()];
 
         return $this->save($request, $event, fn () => $this->events->createMenuItem($request->user(), $event->id, $data), 'menu', "'{$data['name']}' added to the menu.", $data['id']);
     }
@@ -64,7 +68,7 @@ class MenuStudioController extends Controller
     public function storePackage(Request $request, string $id): RedirectResponse
     {
         $event = $this->events->findEvent($request->user(), $id);
-        $data = $this->itemData($request, $event, 'package') + ['id' => (string) \Illuminate\Support\Str::uuid()];
+        $data = $this->itemData($request, $event, 'package') + ['id' => (string) Str::uuid()];
 
         return $this->save($request, $event, fn () => $this->events->createMenuItem($request->user(), $event->id, $data), 'packages', "Package '{$data['name']}' created.", $data['id']);
     }
@@ -97,7 +101,7 @@ class MenuStudioController extends Controller
      * The menu's order: a full list of ids (drag and drop) or one item moved up or down (the buttons, which also
      * work without JavaScript). Answers JSON to the script and redirects for a plain form post.
      */
-    public function reorder(Request $request, string $id): RedirectResponse|\Illuminate\Http\JsonResponse
+    public function reorder(Request $request, string $id): RedirectResponse|JsonResponse
     {
         $event = $this->events->findEvent($request->user(), $id);
         $data = $request->validate([
@@ -110,7 +114,7 @@ class MenuStudioController extends Controller
         $current = MenuItem::withoutGlobalScopes()->where('event_id', $event->id)->whereNull('deleted_at')
             ->orderBy('sort_order')->orderBy('name')->pluck('id')->all();
         $ids = $data['ids'] ?? $current;
-        if (!empty($data['move']) && ($at = array_search($data['move'], $ids, true)) !== false) {
+        if (! empty($data['move']) && ($at = array_search($data['move'], $ids, true)) !== false) {
             $to = ($data['direction'] ?? 'up') === 'up' ? $at - 1 : $at + 1;
             if ($to >= 0 && $to < count($ids)) {
                 [$ids[$at], $ids[$to]] = [$ids[$to], $ids[$at]];
@@ -136,13 +140,13 @@ class MenuStudioController extends Controller
         $done = redirect()->route('events.menu-studio', ['id' => $event->id, 'tab' => $tab]);
         try {
             if ($request->boolean('remove_photo')) {
-                $this->events->removeMenuPhoto($request->user(), $event->id, $itemId);
+                $this->media->removeMenuPhoto($request->user(), $event->id, $itemId);
             } elseif ($request->hasFile('photo')) {
-                $this->events->uploadMenuPhoto($request->user(), $event->id, $itemId, $request->file('photo'));
+                $this->media->uploadMenuPhoto($request->user(), $event->id, $itemId, $request->file('photo'));
             }
         } catch (\InvalidArgumentException $e) {
             // The item itself is saved; only the photo needs another try.
-            return $done->with('error', rtrim($message, '.') . ', but the photo was not: ' . $e->getMessage());
+            return $done->with('error', rtrim($message, '.').', but the photo was not: '.$e->getMessage());
         }
 
         return $done->with('status', $message);
@@ -242,7 +246,7 @@ class MenuStudioController extends Controller
                     'substitutes' => $this->picked((array) ($row['substitutes'] ?? []), 'extra'),
                 ], array_values((array) ($v['components'] ?? []))),
                 'choice_groups' => array_values(array_filter(array_map(fn ($group, $i) => filled($group['title'] ?? null) ? [
-                    'id' => 'g' . ($i + 1),
+                    'id' => 'g'.($i + 1),
                     'title' => $group['title'],
                     'min' => $group['min'] ?? 1,
                     'max' => $group['max'] ?? 1,
@@ -270,7 +274,7 @@ class MenuStudioController extends Controller
     {
         $out = [];
         foreach ($rows as $itemId => $row) {
-            if (!is_array($row) || empty($row['on'])) {
+            if (! is_array($row) || empty($row['on'])) {
                 continue;
             }
             $entry = ['menu_item_id' => (string) $itemId, $priceKey => $row[$priceKey] ?? 0];
@@ -308,7 +312,7 @@ class MenuStudioController extends Controller
             $mode = $group['mode'] ?? 'required';
             $max = in_array($mode, ['multi', 'multi_required'], true) ? max(1, min(count($choices), (int) ($group['max'] ?? count($choices)))) : 1;
             $out[] = [
-                'id' => 'g' . ($i + 1),
+                'id' => 'g'.($i + 1),
                 'title' => mb_substr($title, 0, 100),
                 'required' => in_array($mode, ['required', 'multi_required'], true),
                 'min' => in_array($mode, ['required', 'multi_required'], true) ? 1 : 0,
