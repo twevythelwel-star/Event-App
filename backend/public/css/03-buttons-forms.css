@@ -259,6 +259,14 @@
   border-radius: var(--radius-sm);
 }
 
+@media (pointer: coarse) {
+  .eb-btn-sm,
+  .btn-sm {
+    min-height: 44px;
+    padding: 0.5rem 0.9rem;
+  }
+}
+
 .eb-btn-lg {
   min-height: 50px;
   padding: 0.75rem 1.5rem;

@@ -25,7 +25,7 @@
             'icon' => 'search',
             'href' => route('events.index'),
             'visible' => true,
-            'active' => $active === 'discover' || request()->routeIs('home', 'events.*'),
+            'active' => $active === 'discover' || request()->routeIs('events.*'),
         ],
         [
             'key' => 'tickets',

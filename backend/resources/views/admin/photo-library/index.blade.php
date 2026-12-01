@@ -48,7 +48,7 @@
             <div class="ac-card-head"><h2>Awaiting review ({{ $pending->count() }})</h2></div>
             @foreach($pending as $photo)
                 <article class="ac-card-body" style="border-top:1px solid var(--ac-border,var(--color-surface-elevated));display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:16px">
-                    <img src="{{ $photo->url(['variant' => 'medium', 'format' => 'webp']) }}" alt="{{ $photo->alt_text }}" style="width:100%;height:auto;border-radius:8px;object-fit:cover;object-position:{{ $photo->focal_x }}% {{ $photo->focal_y }}%">
+                    <img src="{{ $photo->url(['variant' => 'medium', 'format' => 'webp']) }}" alt="{{ $photo->alt_text }}" width="{{ $photo->width ?: 480 }}" height="{{ $photo->height ?: 320 }}" loading="lazy" decoding="async" style="width:100%;height:auto;border-radius:8px;object-fit:cover;object-position:{{ $photo->focal_x }}% {{ $photo->focal_y }}%">
                     <div>
                         <strong>{{ $photo->title }}</strong> <span class="ac-badge warning">{{ $photo->subjectLabel() }}</span>
                         <dl class="ac-dl" style="margin-top:8px">
@@ -104,10 +104,10 @@
             <div class="ac-field"><label for="lp-surl">Source link (optional)</label><input id="lp-surl" class="ac-input" type="url" name="source_url" value="{{ old('source_url') }}"></div>
             <div class="ac-field"><label for="lp-licence">Licence</label><input id="lp-licence" class="ac-input" name="licence" value="{{ old('licence') }}" required maxlength="160" placeholder="e.g. Adobe Firefly generated, commercial use permitted"></div>
             <div class="ac-field"><label for="lp-lurl">Licence terms link (optional)</label><input id="lp-lurl" class="ac-input" type="url" name="licence_url" value="{{ old('licence_url') }}"></div>
-            <label><input type="checkbox" name="identifiable_people" value="1" @checked(old('identifiable_people', '1'))> Shows identifiable people</label>
+            <label class="ac-check"><input type="checkbox" name="identifiable_people" value="1" @checked(old('identifiable_people', '1'))> <span>Shows identifiable people</span></label>
             <div class="ac-field"><label for="lp-release">Model release</label>
                 <select id="lp-release" class="ac-select" name="model_release">@foreach(\App\Models\LibraryPhoto::MODEL_RELEASES as $v => $l)<option value="{{ $v }}" @selected(old('model_release') === $v)>{{ $l }}</option>@endforeach</select></div>
-            <label><input type="checkbox" name="rights_confirmed" value="1" required> EventBite may use this photo commercially under its licence</label>
+            <label class="ac-check"><input type="checkbox" name="rights_confirmed" value="1" required> <span>EventBite may use this photo commercially under its licence</span></label>
             <div><button class="ac-btn ac-btn-primary ac-btn-sm" type="submit">Add for review</button></div>
         </form>
     </section>
@@ -120,7 +120,7 @@
             <div class="ac-card-body" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px">
                 @foreach($photos as $photo)
                     <figure class="eb-m-0" id="photo-{{ $photo->id }}">
-                        <img src="{{ $photo->url(['variant' => 'small', 'format' => 'webp']) }}" alt="{{ $photo->alt_text }}" loading="lazy" style="width:100%;aspect-ratio:3/2;object-fit:cover;object-position:{{ $photo->focal_x }}% {{ $photo->focal_y }}%;border-radius:8px">
+                        <img src="{{ $photo->url(['variant' => 'small', 'format' => 'webp']) }}" alt="{{ $photo->alt_text }}" width="360" height="240" loading="lazy" decoding="async" style="width:100%;aspect-ratio:3/2;object-fit:cover;object-position:{{ $photo->focal_x }}% {{ $photo->focal_y }}%;border-radius:8px">
                         <figcaption style="font-size:12px;margin-top:4px">
                             <strong>{{ $photo->title }}</strong><br>{{ $photo->subjectLabel() }} ·
                             <span class="ac-badge {{ ['approved' => 'success', 'rejected' => 'danger', 'pending_review' => 'warning'][$photo->status] ?? '' }}">{{ \App\Models\LibraryPhoto::STATUSES[$photo->status] }}</span>

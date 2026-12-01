@@ -45,6 +45,21 @@ class EventManagementService
 {
     public const STATUSES = ['draft', 'published', 'unpublished', 'cancelled'];
 
+    public const PAYMENT_POLICY_FIELDS = [
+        'payment_policy_submitted',
+        'enable_cash',
+        'enable_zelle',
+        'enable_cashapp',
+        'enable_bank',
+        'zelle_handle',
+        'zelle_instructions',
+        'cashapp_handle',
+        'cash_app_instructions',
+        'bank_transfer_instructions',
+        'require_transfer_reference',
+        'require_sender_name',
+    ];
+
     public function __construct(
         protected MediaStorageService $media
     ) {}
@@ -137,6 +152,9 @@ class EventManagementService
         }
         $menuItems = is_array($data['menu_items'] ?? null) ? $data['menu_items'] : [];
         unset($data['menu_items']);
+        $paymentInputs = Arr::only($data, self::PAYMENT_POLICY_FIELDS);
+        $data = Arr::except($data, self::PAYMENT_POLICY_FIELDS);
+        $this->syncPaymentPolicy($user, $organizerId, $paymentInputs);
 
         $deadlineRaw = $data['advance_order_deadline']
             ?? (isset($defaults?->default_order_deadline_hours)
@@ -404,6 +422,9 @@ class EventManagementService
         $menuItems = is_array($data['menu_items'] ?? null) ? $data['menu_items'] : [];
         $this->assertMenuItemsConsistent($menuItems);
         unset($data['menu_items']);
+        $paymentInputs = Arr::only($data, self::PAYMENT_POLICY_FIELDS);
+        $data = Arr::except($data, self::PAYMENT_POLICY_FIELDS);
+        $this->syncPaymentPolicy($user, (string) $event->organizer_id, $paymentInputs);
         $data = app(LocationAddressNormalizer::class)->normalize(array_merge([
             'street_address' => $event->street_address,
             'venue_building_name' => $event->venue_building_name,
@@ -599,10 +620,84 @@ class EventManagementService
     /** The event form's sections, for linking a readiness problem to where it is fixed. */
     public const READINESS_SECTIONS = [
         'overview' => 'Basics', 'location' => 'When and where', 'contact' => 'Contact', 'menu' => 'Food ordering',
-        'tickets' => 'Tickets', 'policy' => 'Cancellations and refunds', 'compliance' => 'Food, alcohol and legal compliance', 'event-compliance' => 'Event Compliance',
+        'tickets' => 'Tickets', 'payments' => 'Payments', 'policy' => 'Cancellations and refunds', 'compliance' => 'Food, alcohol and legal compliance', 'event-compliance' => 'Event Compliance',
         'identity' => 'Host verification and acknowledgements', 'requirements' => 'Permits and local requirements',
         'branding' => 'Flyer and images', 'publishing' => 'Publishing',
     ];
+
+    /**
+     * Persist Zelle, Cash App, bank/cash switches, and verification rules submitted during event setup or editing
+     * onto the organizer's HostPaymentPolicy so checkout immediately reflects the host's payment configuration.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function syncPaymentPolicy(User $user, string $organizerId, array $data): ?HostPaymentPolicy
+    {
+        $relevant = Arr::except($data, ['payment_policy_submitted']);
+        if (empty($data['payment_policy_submitted']) && $relevant === []) {
+            return null;
+        }
+
+        $policy = HostPaymentPolicy::firstOrNew(['organizer_id' => $organizerId]);
+        $wasNew = ! $policy->exists;
+        $hadZelleDest = filled($policy->zelle_handle) || filled($policy->zelle_instructions);
+        $hadCashAppDest = filled($policy->cashapp_handle) || filled($policy->cash_app_instructions);
+        $hadBankDest = filled($policy->bank_transfer_instructions);
+
+        if ($wasNew) {
+            $policy->enable_cash = true;
+            $policy->require_transfer_reference = true;
+            $policy->require_sender_name = true;
+        }
+
+        foreach (['zelle_handle', 'zelle_instructions', 'cashapp_handle', 'cash_app_instructions', 'bank_transfer_instructions'] as $field) {
+            if (array_key_exists($field, $data)) {
+                $trimmed = trim((string) ($data[$field] ?? ''));
+                $policy->{$field} = $trimmed !== '' ? $trimmed : null;
+            }
+        }
+
+        foreach (['enable_cash', 'enable_zelle', 'enable_cashapp', 'enable_bank', 'require_transfer_reference', 'require_sender_name'] as $flag) {
+            if (array_key_exists($flag, $data) && $data[$flag] !== null) {
+                $policy->{$flag} = (bool) $data[$flag];
+            }
+        }
+
+        // Auto-enable when a host enters a brand-new handle or transfer instructions during setup.
+        if (! $hadZelleDest && (filled($policy->zelle_handle) || filled($policy->zelle_instructions))) {
+            $policy->enable_zelle = true;
+        }
+        if (! $hadCashAppDest && (filled($policy->cashapp_handle) || filled($policy->cash_app_instructions))) {
+            $policy->enable_cashapp = true;
+        }
+        if (! $hadBankDest && filled($policy->bank_transfer_instructions) && ! array_key_exists('enable_bank', $data)) {
+            $policy->enable_bank = true;
+        }
+
+        // Never leave a manual method switched on without any destination.
+        if (! filled($policy->zelle_handle) && ! filled($policy->zelle_instructions)) {
+            $policy->enable_zelle = false;
+        }
+        if (! filled($policy->cashapp_handle) && ! filled($policy->cash_app_instructions)) {
+            $policy->enable_cashapp = false;
+        }
+        if (! filled($policy->bank_transfer_instructions)) {
+            $policy->enable_bank = false;
+        }
+
+        $policy->save();
+
+        AuditLogService::log(
+            action: 'host_payment_policy_updated',
+            targetEntity: 'host_payment_policies',
+            targetId: (string) $policy->id,
+            details: 'Host configured event payment options (Zelle, Cash App, pickup, and verification rules).',
+            actor: $user,
+            organizerId: $organizerId,
+        );
+
+        return $policy;
+    }
 
     /**
      * Everything checked before an event may be published, as a list of problems. A critical problem blocks

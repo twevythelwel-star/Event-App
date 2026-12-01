@@ -252,7 +252,64 @@
     font-size: 10px;
 }
 #events-map .leaflet-control-attribution a { color: var(--color-text-secondary); }
-#events-map .leaflet-popup-content a { color: var(--color-accent); font-weight: 600; }
+#events-map .leaflet-popup-content-wrapper {
+    background: var(--color-surface);
+    color: var(--color-text-primary);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
+}
+#events-map .leaflet-popup-tip { background: var(--color-surface); }
+#events-map .leaflet-popup-content a { color: var(--color-accent); font-weight: 700; text-decoration: none; }
+#events-map .leaflet-popup-content a:hover { text-decoration: underline; }
+.eb-map-popup-meta { margin-top: 3px; font-size: 12px; color: var(--color-text-secondary); }
+.eb-map-popup-actions { margin-top: 6px; font-size: 12px; }
+
+/* Map marker hierarchy: Primary (featured / current-page match) vs Secondary (broader catalog) + clusters */
+.eb-map-pin-wrap,
+.eb-map-cluster-wrap { background: transparent; border: 0; }
+.eb-map-pin {
+    display: block;
+    width: 24px;
+    height: 24px;
+    margin: 2px;
+    border-radius: 50%;
+    border: 2.5px solid #07111F;
+    box-shadow: 0 4px 12px rgba(2, 6, 14, 0.55);
+    transition: transform 0.16s ease;
+}
+.eb-map-pin.is-primary {
+    background: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-accent-subtle), 0 4px 12px rgba(2, 6, 14, 0.6);
+}
+.eb-map-pin.is-secondary {
+    width: 18px;
+    height: 18px;
+    margin: 5px;
+    background: var(--color-purple, #8B5CF6);
+    border-color: #FFFFFF;
+}
+.eb-map-pin-wrap:hover .eb-map-pin { transform: scale(1.15); }
+.eb-map-cluster {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font: 800 12px/1 var(--font-sans);
+    cursor: pointer;
+    border: 2px solid #FFFFFF;
+    box-shadow: 0 6px 16px rgba(2, 6, 14, 0.55);
+}
+.eb-map-cluster.is-primary {
+    background: var(--color-accent);
+    color: var(--color-accent-text);
+}
+.eb-map-cluster.is-secondary {
+    background: var(--color-surface-elevated);
+    color: var(--color-text-primary);
+    border-color: var(--color-accent);
+}
 @media (max-width: 640px) {
     #events-map { height: 420px; }
 }

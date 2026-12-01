@@ -446,14 +446,14 @@
                 </div>
             @endforeach
         </div>
-        <div id="events-map" hidden></div>
+        <div id="events-map" role="region" aria-label="Interactive map of events" data-pins='@json($mapPins ?? [])' hidden></div>
         <noscript><p style="font-size:0.8rem;color:var(--color-legacy-muted);">Map view needs JavaScript; the list above shows every event.</p></noscript>
         <nav aria-label="Event result pages" style="margin: 20px 0;">
             {{ $events->links() }}
         </nav>
 
         <!-- Empty Results State -->
-        <div id="no-events-found" style="display: none; background: var(--color-surface-elevated); border: 1px dashed rgba(255, 255, 255, 0.15); border-radius: 20px; padding: 44px 20px; text-align: center; margin: 20px 0;">
+        <div id="no-events-found" style="display: none; background: var(--color-surface-elevated); border: 1px dashed var(--color-border-strong); border-radius: 20px; padding: 44px 20px; text-align: center; margin: 20px 0;">
             <img src="{{ \App\Support\VisualAssets::emptyState('events') }}" alt="" class="eb-empty-state-art" width="200" height="138" loading="lazy">
             <h3 style="font-size: 1.2rem; font-weight: 700; color: var(--color-legacy-heading); margin-bottom: 6px;">No Events Found</h3>
             <p style="font-size: 0.85rem; color: var(--color-legacy-muted); margin-bottom: 16px;">Try adjusting your search terms or clearing your location and date filters.</p>
@@ -463,44 +463,6 @@
         </div>
     </div>
 
-    <!-- 7. Bottom Navigation (5 navigation items) -->
-    <nav class="discovery-bottom-nav" aria-label="Bottom Navigation">
-        <a href="{{ route('events.index') }}" class="bottom-nav-link active" id="nav-bottom-home">
-            <x-icon name="home" size="lg" />
-            <span>Home</span>
-            <span class="nav-dot"></span>
-        </a>
-        <a href="#events-search-input" data-csp-click="focusSearch" class="bottom-nav-link" id="nav-bottom-explore">
-            <x-icon name="compass" size="lg" />
-            <span>Explore</span>
-        </a>
-        @auth
-            <a href="{{ route('attendee.dashboard') }}" class="bottom-nav-link" id="nav-bottom-tickets">
-                <x-icon name="ticket" size="lg" />
-                <span>Tickets</span>
-            </a>
-        @else
-            <a href="{{ route('login') }}" class="bottom-nav-link" id="nav-bottom-tickets">
-                <x-icon name="ticket" size="lg" />
-                <span>Tickets</span>
-            </a>
-        @endauth
-        <a href="#trending-container" class="bottom-nav-link" id="nav-bottom-food">
-            <x-icon name="utensils" size="lg" />
-            <span>Food</span>
-        </a>
-        @auth
-            <a href="{{ route('attendee.dashboard') }}" class="bottom-nav-link" id="nav-bottom-profile">
-                <x-icon name="profile" size="lg" />
-                <span>Profile</span>
-            </a>
-        @else
-            <a href="{{ route('login') }}" class="bottom-nav-link" id="nav-bottom-profile">
-                <x-icon name="key" size="lg" />
-                <span>Sign In</span>
-            </a>
-        @endauth
-    </nav>
     <script nonce="{{ $cspNonce ?? '' }}">
         document.addEventListener('DOMContentLoaded', () => {
             const bar = document.querySelector('.eb-customer-bottom-nav');
@@ -731,9 +693,46 @@
 
         function initMap() {
             if (map || mapLoading || !mapEl) return;
-            const points = Array.from(document.querySelectorAll('.event-item-card[data-lat][data-lng]'))
-                .map(el => ({ lat: parseFloat(el.dataset.lat), lng: parseFloat(el.dataset.lng), el }))
+            const pageIds = new Set(
+                Array.from(document.querySelectorAll('.event-item-card'))
+                    .filter(el => el.style.display !== 'none')
+                    .map(el => el.dataset.url)
+            );
+            let catalogPins = [];
+            try {
+                catalogPins = JSON.parse(mapEl.dataset.pins || '[]');
+            } catch (e) {
+                catalogPins = [];
+            }
+            const domPoints = Array.from(document.querySelectorAll('.event-item-card[data-lat][data-lng]'))
+                .filter(el => el.style.display !== 'none')
+                .map(el => ({
+                    lat: parseFloat(el.dataset.lat),
+                    lng: parseFloat(el.dataset.lng),
+                    title: el.dataset.title || 'Event',
+                    venue: el.dataset.city ? (el.dataset.city + (el.dataset.state ? ', ' + el.dataset.state : '')) : '',
+                    date: el.dataset.date || '',
+                    url: el.dataset.url || '#',
+                    directions: 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(el.dataset.lat + ',' + el.dataset.lng),
+                    primary: true,
+                }))
                 .filter(p => isFinite(p.lat) && isFinite(p.lng));
+
+            const points = catalogPins.length
+                ? catalogPins
+                    .map(p => ({
+                        lat: parseFloat(p.lat),
+                        lng: parseFloat(p.lng),
+                        title: p.title || 'Event',
+                        venue: p.venue || '',
+                        date: p.date || '',
+                        url: p.url || '#',
+                        directions: p.directions || ('https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(p.lat + ',' + p.lng)),
+                        primary: Boolean(p.featured) || pageIds.has(p.url),
+                    }))
+                    .filter(p => isFinite(p.lat) && isFinite(p.lng))
+                : domPoints;
+
             if (!points.length) {
                 mapEl.innerHTML = '<p style="padding:24px;color:var(--color-legacy-muted);font-size:.85rem;">None of these events have a verified location yet. List and grid views show everything.</p>';
                 return;
@@ -757,14 +756,101 @@
                     maxZoom: 19,
                     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                 }).addTo(map);
-                const bounds = [];
-                points.forEach(p => {
-                    const marker = L.marker([p.lat, p.lng]).addTo(map);
-                    marker.bindPopup('<strong>' + escapeHtml(p.el.dataset.title || 'Event') + '</strong><br><a href="' + escapeHtml(p.el.dataset.url) + '">View event</a>');
-                    bounds.push([p.lat, p.lng]);
-                });
-                if (bounds.length > 1) map.fitBounds(bounds, { padding: [30, 30] });
-                setTimeout(() => map.invalidateSize(), 60);
+
+                const markerLayer = L.layerGroup().addTo(map);
+
+                function renderPopup(p) {
+                    const meta = [p.date, p.venue].filter(Boolean).map(escapeHtml).join(' · ');
+                    return '<div class="eb-map-popup">'
+                        + '<strong>' + escapeHtml(p.title) + '</strong>'
+                        + (meta ? '<div class="eb-map-popup-meta">' + meta + '</div>' : '')
+                        + '<div class="eb-map-popup-actions">'
+                        + '<a href="' + escapeHtml(p.url) + '">View event</a>'
+                        + ' · <a href="' + escapeHtml(p.directions) + '" target="_blank" rel="noopener">Directions ↗</a>'
+                        + '</div></div>';
+                }
+
+                // Viewport-aware pixel clustering with Primary / Secondary marker hierarchy:
+                // groups nearby pins at low zoom levels and expands cleanly when clicked or zoomed in.
+                function renderClusters() {
+                    markerLayer.clearLayers();
+                    const zoom = map.getZoom();
+                    const clusterRadiusPx = zoom >= 14 ? 0 : (zoom >= 10 ? 44 : 58);
+                    const buckets = [];
+
+                    points.forEach(p => {
+                        const px = map.project([p.lat, p.lng], zoom);
+                        let joined = null;
+                        if (clusterRadiusPx > 0) {
+                            for (const b of buckets) {
+                                const dx = px.x - b.cx;
+                                const dy = px.y - b.cy;
+                                if ((dx * dx + dy * dy) <= clusterRadiusPx * clusterRadiusPx) {
+                                    joined = b;
+                                    break;
+                                }
+                            }
+                        }
+                        if (joined) {
+                            const n = joined.items.length;
+                            joined.cx = (joined.cx * n + px.x) / (n + 1);
+                            joined.cy = (joined.cy * n + px.y) / (n + 1);
+                            joined.lat = (joined.lat * n + p.lat) / (n + 1);
+                            joined.lng = (joined.lng * n + p.lng) / (n + 1);
+                            joined.primary = joined.primary || p.primary;
+                            joined.items.push(p);
+                        } else {
+                            buckets.push({ cx: px.x, cy: px.y, lat: p.lat, lng: p.lng, primary: p.primary, items: [p] });
+                        }
+                    });
+
+                    buckets.forEach(b => {
+                        if (b.items.length === 1) {
+                            const p = b.items[0];
+                            const icon = L.divIcon({
+                                className: 'eb-map-pin-wrap',
+                                html: '<span class="eb-map-pin ' + (p.primary ? 'is-primary' : 'is-secondary') + '" aria-hidden="true"></span>',
+                                iconSize: [28, 28],
+                                iconAnchor: [14, 14],
+                                popupAnchor: [0, -14],
+                            });
+                            const marker = L.marker([p.lat, p.lng], { icon, title: p.title, alt: p.title }).addTo(markerLayer);
+                            marker.bindPopup(renderPopup(p));
+                        } else {
+                            const count = b.items.length;
+                            const icon = L.divIcon({
+                                className: 'eb-map-cluster-wrap',
+                                html: '<button type="button" class="eb-map-cluster ' + (b.primary ? 'is-primary' : 'is-secondary') + '" aria-label="' + count + ' events in this area">' + count + '</button>',
+                                iconSize: [38, 38],
+                                iconAnchor: [19, 19],
+                            });
+                            const clusterMarker = L.marker([b.lat, b.lng], { icon, title: count + ' events in this area' }).addTo(markerLayer);
+                            clusterMarker.on('click', () => {
+                                const cBounds = b.items.map(item => [item.lat, item.lng]);
+                                map.fitBounds(cBounds, { padding: [44, 44], maxZoom: Math.min(16, zoom + 3) });
+                            });
+                        }
+                    });
+                }
+
+                const bounds = points.map(p => [p.lat, p.lng]);
+                if (bounds.length === 1) {
+                    map.setView(bounds[0], 14);
+                } else if (bounds.length > 1) {
+                    map.fitBounds(bounds, { padding: [36, 36], maxZoom: 14 });
+                }
+
+                renderClusters();
+                map.on('zoomend', renderClusters);
+                setTimeout(() => {
+                    map.invalidateSize();
+                    if (bounds.length === 1) {
+                        map.setView(bounds[0], 14);
+                    } else if (bounds.length > 1) {
+                        map.fitBounds(bounds, { padding: [36, 36], maxZoom: 14 });
+                    }
+                    renderClusters();
+                }, 60);
             }).catch(() => {
                 mapEl.innerHTML = '<p style="padding:24px;color:var(--color-legacy-muted);font-size:.85rem;">The map could not be loaded. List and grid views show every event.</p>';
             }).finally(() => { mapLoading = false; });

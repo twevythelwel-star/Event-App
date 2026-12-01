@@ -5,7 +5,7 @@
 
 @push('head')
     <link rel="stylesheet" href="@vasset('css/ticket-collection.min.css')">
-    <script src="@vasset('js/ticket-collection.js')" defer></script>
+    <script nonce="{{ $cspNonce ?? '' }}" src="@vasset('js/ticket-collection.js')" defer></script>
 @endpush
 
 @section('content')
@@ -119,7 +119,7 @@
                     $isPhotoCover = $event->hasFlyer() || $ticketCover->illustrative;
                 @endphp
                 @unless($isPhotoCover)
-                    <img src="{{ $ticketCover->src }}" alt="" aria-hidden="true" class="eb-ticket-head-backdrop" loading="lazy" decoding="async">
+                    <img src="{{ $ticketCover->src }}" alt="" aria-hidden="true" class="eb-ticket-head-backdrop" width="{{ $ticketCover->width ?? 1200 }}" height="{{ $ticketCover->height ?? 675 }}" loading="lazy" decoding="async">
                 @endunless
                 <x-responsive-image
                     :image="$ticketCover"
@@ -428,9 +428,16 @@
                 </p>
             @endif
 
+            @if($paymentHandle ?? null)
+                <div class="eb-checkout-instructions eb-cluster" style="justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-3);">
+                    <span>Send {{ \App\Support\PaymentStatusPresenter::methodLabel($order->method) }} to: <strong class="eb-text-ticket-code">{{ $paymentHandle }}</strong></span>
+                    <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-csp-click="copy" data-csp-copy="{{ $paymentHandle }}" data-csp-copied="Copied ✓">Copy {{ $order->method === 'cashapp' ? '$Cashtag' : 'Zelle' }}</button>
+                </div>
+            @endif
+
             @if($instructions)
-                <div class="eb-checkout-instructions">{{ $instructions }}</div>
-            @else
+                <div class="eb-checkout-instructions">{!! nl2br(e($instructions)) !!}</div>
+            @elseif(!($paymentHandle ?? null))
                 <p class="eb-text-supporting eb-m-0">The organizer will send you payment details.</p>
             @endif
 
@@ -441,18 +448,36 @@
                 </div>
                 <div>
                     <span class="eb-text-label">Required memo / description</span>
-                    <strong class="eb-text-ticket-code" style="display: block; font-size: 1.05rem;">{{ $order->ticket_code }}</strong>
+                    <div class="eb-cluster" style="gap: var(--space-2);">
+                        <strong class="eb-text-ticket-code" style="display: block; font-size: 1.05rem;">{{ $order->ticket_code }}</strong>
+                        <button type="button" class="eb-btn eb-btn-ghost eb-btn-sm" data-csp-click="copy" data-csp-copy="{{ $order->ticket_code }}" data-csp-copied="Copied ✓">Copy</button>
+                    </div>
                 </div>
             </div>
 
             <p class="eb-text-supporting eb-m-0">Amount due: <strong>{{ \App\Support\Money::formatMinor($balanceMinor, $currency) }}</strong>. Use <strong>{{ $order->ticket_code }}</strong> as the payment description so it can be matched.</p>
             <p class="eb-help-text" style="margin: 0 0 var(--space-2);">A screenshot or reference is not proof that money arrived: your order stays pending until the organizer confirms the payment.</p>
 
+            @php
+                $ticketRefLabel = match ((string) $order->method) {
+                    'zelle' => 'Zelle confirmation number',
+                    'cashapp' => 'Cash App confirmation or transaction ID',
+                    default => 'Transfer reference',
+                };
+                $ticketRefPlaceholder = match ((string) $order->method) {
+                    'zelle' => 'e.g. Zelle confirmation #',
+                    'cashapp' => 'e.g. Cash App transaction ID',
+                    default => 'e.g. NCB-109284',
+                };
+                $ticketSenderLabel = $order->method === 'cashapp'
+                    ? 'Sender name or $Cashtag on the payment (optional)'
+                    : 'Name on the paying account (optional)';
+            @endphp
             <form method="POST" action="{{ route('tickets.payment-reference', $order) }}" class="eb-stack" style="gap: var(--space-3);">
                 @csrf
-                <x-form-field name="payment_reference" label="Transfer reference" :value="old('payment_reference', $order->payment_reference)"
-                    :required="true" placeholder="e.g. NCB-109284" help="From your bank or app receipt." />
-                <x-form-field name="sender_name" label="Name on the paying account (optional)" :value="old('sender_name', $order->sender_name)" />
+                <x-form-field name="payment_reference" :label="$ticketRefLabel" :value="old('payment_reference', $order->payment_reference)"
+                    :required="true" :placeholder="$ticketRefPlaceholder" help="From your bank or payment app receipt." />
+                <x-form-field name="sender_name" :label="$ticketSenderLabel" :value="old('sender_name', $order->sender_name)" />
                 <div><button type="submit" class="eb-btn eb-btn-primary" data-prevent-double-submit="true">
                     {{ $status === 'payment_submitted' ? 'Update reference' : 'I’ve sent the payment' }}
                 </button></div>

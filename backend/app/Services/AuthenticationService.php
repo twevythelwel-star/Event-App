@@ -98,12 +98,13 @@ class AuthenticationService
             return $user;
         });
 
-        // 4a. Guest orders placed with this email join the new account's order history.
-        // The guest flag and contact snapshot stay on the orders for audit; only user_id is linked.
-        try {
-            app(GuestOrderService::class)->mergeForUser($user);
-        } catch (\Throwable) {
-            // Registration must never fail because a guest-order link could not be written.
+        // 4a. Guest orders placed with this email join the account only once email ownership is verified.
+        if (! empty($user->email_verified_at)) {
+            try {
+                app(GuestOrderService::class)->mergeForUser($user);
+            } catch (\Throwable) {
+                // Registration must never fail because a guest-order link could not be written.
+            }
         }
 
         // 4b. Persist auditable mandatory policy acceptance records (UTC timestamp, IP, user-agent, version, context)

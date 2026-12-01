@@ -100,12 +100,19 @@ class DemoAccountsSeeder extends Seeder
             }
         }
 
-        // The demo host takes bank transfers and cash, so both checkout paths can be tried.
+        // The demo host offers Zelle, Cash App, bank transfer, and cash at pickup so every checkout path can be tried.
         // Placeholder account details: never real banking information.
         if (Organizer::whereKey('org-kingston-youth')->exists()) {
             HostPaymentPolicy::updateOrCreate(['organizer_id' => 'org-kingston-youth'], [
                 'enable_cash' => true,
+                'enable_bank' => true,
                 'bank_transfer_instructions' => 'DEMO ONLY: configure a verified U.S. ACH recipient before accepting transfers.',
+                'enable_zelle' => true,
+                'zelle_handle' => 'payments@islandevents.example',
+                'zelle_instructions' => 'DEMO ONLY: send the exact total and include your order code in the Zelle memo.',
+                'enable_cashapp' => true,
+                'cashapp_handle' => '$KingstonYouthDemo',
+                'cash_app_instructions' => 'DEMO ONLY: include your food or ticket order code in the For note.',
                 'require_transfer_reference' => true,
                 'require_sender_name' => false,
             ]);

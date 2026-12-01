@@ -42,6 +42,7 @@ class GuestOrderController extends Controller
             'event' => $order->event,
             'canCancel' => $this->canCancel($order),
             'instructions' => $order->event ? PaymentOptions::instructionsFor($order->event, (string) $order->method) : null,
+            'paymentHandle' => $order->event ? PaymentOptions::handleFor($order->event, (string) $order->method) : null,
         ]);
     }
 
@@ -55,6 +56,7 @@ class GuestOrderController extends Controller
             'order' => $order,
             'event' => $order->event,
             'instructions' => $order->event ? PaymentOptions::instructionsFor($order->event, (string) $order->method) : null,
+            'paymentHandle' => $order->event ? PaymentOptions::handleFor($order->event, (string) $order->method) : null,
             'payUrl' => PaymentMethods::isProcessor((string) $order->method)
                 ? route('guest.orders.pay', ['order' => $order->id, 'token' => $token]) : null,
             'statusUrl' => PaymentMethods::isProcessor((string) $order->method)
@@ -83,6 +85,8 @@ class GuestOrderController extends Controller
             return redirect()->route('guest.orders.show', ['order' => $order->id, 'token' => $token])
                 ->with('error', 'Card payment is not available right now.');
         }
+
+        $order->loadMissing(['items.menuItem' => fn ($q) => $q->withoutGlobalScopes()]);
 
         return view('checkout.card-pay', [
             'order' => $order,

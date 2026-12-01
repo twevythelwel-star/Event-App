@@ -177,7 +177,7 @@ class GuestCheckoutTest extends TestCase
         $this->assertSame(10, (int) $this->dish->fresh()->available_stock);
     }
 
-    public function test_guest_orders_merge_into_a_new_account_on_registration(): void
+    public function test_guest_orders_merge_into_a_new_account_after_email_verification(): void
     {
         $this->fillGuestCart();
         $this->post(route('guest.checkout.place', $this->event), ['quoted_total_minor' => 560000]);
@@ -185,9 +185,15 @@ class GuestCheckoutTest extends TestCase
         $this->assertNull($order->user_id);
 
         $user = User::create(['name' => 'New Member', 'email' => 'GUEST@example.test', 'password' => bcrypt('password'), 'status' => 'active']);
-        $linked = app(GuestOrderService::class)->mergeForUser($user);
+        // Unverified accounts must never claim guest orders placed with that email.
+        $this->assertSame(0, app(GuestOrderService::class)->mergeForUser($user));
+        $this->assertNull($order->fresh()->user_id);
 
-        $this->assertSame(1, $linked);
+        // Once email ownership is verified, guest orders link automatically.
+        $this->actingAs($user)
+            ->get(route('verification.verify', ['id' => $user->id, 'hash' => sha1($user->email)]))
+            ->assertRedirect(route('attendee.dashboard'));
+
         $order->refresh();
         $this->assertSame($user->id, $order->user_id);
         $this->assertTrue((bool) $order->is_guest_order); // history preserved

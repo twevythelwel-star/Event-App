@@ -9,13 +9,35 @@
     $lines = collect($quote['lines'])->map(fn ($line) => [
         'label' => $line['quantity'] . ' × ' . $line['label'] . ($line['detail'] ? ' (' . $line['detail'] . ')' : ''),
         'amount_minor' => $line['line_total_minor'],
+        'image' => $line['image'] ?? null,
+        'fallback_icon' => $line['fallback_icon'] ?? null,
     ])->all();
     $totals = $quote['totals'];
     $selectedMethod = old('method', count($methods) === 1 ? $methods[0]['value'] : null);
     // Transfer reference fields only apply to manual methods (Zelle, Cash App, bank) — never card or cash.
-    $manualValues = collect($methods)
-        ->filter(fn ($m) => \App\Payments\PaymentMethods::kind($m['value']) === \App\Payments\PaymentMethods::MANUAL)
-        ->pluck('value');
+    $manualMethods = collect($methods)
+        ->filter(fn ($m) => \App\Payments\PaymentMethods::kind($m['value']) === \App\Payments\PaymentMethods::MANUAL);
+    $manualValues = $manualMethods->pluck('value');
+    $requiresRef = $manualMethods->contains(fn ($m) => !empty($m['require_transfer_reference']));
+    $requiresSender = $manualMethods->contains(fn ($m) => !empty($m['require_sender_name']));
+    $manualSelected = $selectedMethod !== null && $manualValues->contains($selectedMethod);
+    $hasZelle = $manualValues->contains('zelle');
+    $hasCashApp = $manualValues->contains('cashapp');
+    $refBaseLabel = match (true) {
+        $hasZelle && $hasCashApp => 'Zelle / Cash App confirmation or transaction number',
+        $hasZelle => 'Zelle confirmation number',
+        $hasCashApp => 'Cash App confirmation or transaction ID',
+        default => 'Transfer reference',
+    };
+    $refPlaceholder = match (true) {
+        $hasZelle && $hasCashApp => 'e.g. Zelle confirmation # or Cash App transaction ID',
+        $hasZelle => 'e.g. Zelle confirmation #',
+        $hasCashApp => 'e.g. Cash App transaction ID',
+        default => 'e.g. NCB-109284',
+    };
+    $senderBaseLabel = $hasCashApp ? 'Sender name or $Cashtag on the payment' : 'Name on the paying account';
+    $senderPlaceholder = $hasCashApp ? 'e.g. Jane Doe or $JaneDoe' : 'e.g. Jane Doe';
+    $manualSummaryNames = $manualMethods->pluck('label')->join(', ', ' or ');
 @endphp
 <div class="eb-checkout">
     @include('checkout._event-header')
@@ -93,32 +115,58 @@
                                 :icon="$method['icon']" :checked="$selectedMethod === $method['value']" required />
                         @endforeach
                     </div>
-                    {{-- Transfer instructions appear as soon as a method with them is picked, so there are no surprises after ordering. --}}
+                    {{-- Transfer destination & instructions appear as soon as Zelle, Cash App, or bank is picked. --}}
                     @foreach($methods as $method)
-                        @if(!empty($method['instructions']))
+                        @if(!empty($method['handle']) || !empty($method['instructions']))
                             <div class="eb-mt-3" data-pay-instructions="{{ $method['value'] }}" @if($selectedMethod !== $method['value']) hidden @endif>
-                                <p class="eb-text-label" style="margin: 0 0 4px;">{{ $method['label'] }} — what to do</p>
-                                <div class="eb-checkout-instructions">{!! nl2br(e($method['instructions'])) !!}</div>
+                                <p class="eb-text-label" style="margin: 0 0 4px;">{{ $method['label'] }} — how to pay</p>
+                                <div class="eb-checkout-instructions eb-stack" style="gap: var(--space-2);">
+                                    <div>Amount to send: <strong>{{ \App\Support\Money::formatMinor($totals->totalMinor(), $currency) }}</strong></div>
+                                    @if(!empty($method['handle']))
+                                        <div class="eb-cluster" style="justify-content: space-between; gap: var(--space-2); flex-wrap: wrap;">
+                                            <span>Send to {{ $method['value'] === 'cashapp' ? 'Cash App $Cashtag' : 'Zelle' }}: <strong class="eb-text-ticket-code">{{ $method['handle'] }}</strong></span>
+                                            <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-csp-click="copy" data-csp-copy="{{ $method['handle'] }}" data-csp-copied="Copied ✓">Copy</button>
+                                        </div>
+                                    @endif
+                                    @if(!empty($method['instructions']))
+                                        <div>{!! nl2br(e($method['instructions'])) !!}</div>
+                                    @endif
+                                </div>
                             </div>
                         @endif
                     @endforeach
-                    <p id="method-help" class="eb-help-text" style="margin: var(--space-2) 0 0;">Your ticket shows Pending until the organizer confirms your payment.</p>
+                    <p id="method-help" class="eb-help-text" style="margin: var(--space-2) 0 0;">Your order shows Pending until the organizer verifies your payment.</p>
                     @error('method')<p class="eb-field-error" role="alert">{{ $message }}</p>@enderror
                 @endif
             </fieldset>
 
             @if($manualValues->isNotEmpty())
-                <details class="eb-checkout-details" data-pay-reference="{{ $manualValues->implode(',') }}"
-                         @if($selectedMethod === null || ! $manualValues->contains($selectedMethod)) hidden @endif
-                         @if(old('payment_reference')) open @endif>
-                    <summary>Already sent a transfer? Add the reference</summary>
-                    <div class="eb-stack" style="gap: var(--space-3); margin-top: var(--space-3);">
-                        <x-form-field name="payment_reference" label="Transfer reference (optional)" :value="old('payment_reference')"
-                            placeholder="e.g. NCB-109284" :error="$errors->first('payment_reference')" />
-                        <x-form-field name="sender_name" label="Name on the paying account (optional)" :value="old('sender_name')"
+                <fieldset class="eb-fieldset eb-mt-4" data-pay-reference="{{ $manualValues->implode(',') }}"
+                          @if(!$manualSelected) hidden @endif>
+                    <legend class="eb-text-label">Payment verification</legend>
+                    <p class="eb-help-text" style="margin-top: 0;">
+                        @if($requiresRef || $requiresSender)
+                            Send {{ \App\Support\Money::formatMinor($totals->totalMinor(), $currency) }} using the organizer's {{ $manualSummaryNames }} details above, then enter your confirmation details below to place your order.
+                        @else
+                            Already sent your {{ $manualSummaryNames }} payment? Add your confirmation details below now, or leave blank and submit them from your order page after placing the order.
+                        @endif
+                    </p>
+                    <div class="eb-stack" style="gap: var(--space-3);">
+                        <x-form-field name="payment_reference"
+                            :label="$requiresRef ? $refBaseLabel : ($refBaseLabel . ' (optional)')"
+                            :value="old('payment_reference')"
+                            :required="$requiresRef && $manualSelected"
+                            :placeholder="$refPlaceholder"
+                            help="Found on your bank or payment app receipt."
+                            :error="$errors->first('payment_reference')" />
+                        <x-form-field name="sender_name"
+                            :label="$requiresSender ? $senderBaseLabel : ($senderBaseLabel . ' (optional)')"
+                            :value="old('sender_name')"
+                            :required="$requiresSender && $manualSelected"
+                            :placeholder="$senderPlaceholder"
                             :error="$errors->first('sender_name')" />
                     </div>
-                </details>
+                </fieldset>
             @endif
 
             <div class="eb-checkout-bar">
@@ -139,7 +187,12 @@
             el.hidden = el.dataset.payInstructions !== e.target.value;
         });
         document.querySelectorAll('[data-pay-reference]').forEach(function (el) {
-            el.hidden = !el.dataset.payReference.split(',').includes(e.target.value);
+            var show = el.dataset.payReference.split(',').includes(e.target.value);
+            el.hidden = !show;
+            var refInput = el.querySelector('[name="payment_reference"]');
+            var senderInput = el.querySelector('[name="sender_name"]');
+            if (refInput) { refInput.required = show && @json($requiresRef); }
+            if (senderInput) { senderInput.required = show && @json($requiresSender); }
         });
     });
 </script>

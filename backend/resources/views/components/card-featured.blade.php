@@ -12,7 +12,7 @@
 <div {{ $attributes->merge(['class' => 'eb-card-featured']) }}>
     @if($image)
         <div class="eb-card-featured-media">
-            <img src="{{ $image }}" alt="{{ $imageAlt }}" loading="lazy">
+            <img src="{{ $image }}" alt="{{ $imageAlt }}" width="640" height="360" loading="lazy" decoding="async">
             @if($badge)
                 <x-badge :variant="$badgeVariant" class="eb-card-featured-badge">{{ $badge }}</x-badge>
             @endif

@@ -6,9 +6,13 @@
     'multiple' => false,
 ])
 
-<div {{ $attributes->merge(['class' => 'eb-filter-group']) }}>
+@php
+    $filterGroupId = 'eb-filter-label-' . \Illuminate\Support\Str::slug($name);
+@endphp
+
+<div {{ $attributes->merge(['class' => 'eb-filter-group']) }} @if($label) role="group" aria-labelledby="{{ $filterGroupId }}" @endif>
     @if($label)
-        <label class="eb-filter-label">{{ $label }}</label>
+        <span id="{{ $filterGroupId }}" class="eb-filter-label">{{ $label }}</span>
     @endif
     <div class="eb-filter-options">
         @foreach($options as $option)

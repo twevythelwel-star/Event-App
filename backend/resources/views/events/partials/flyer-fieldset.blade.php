@@ -1,4 +1,4 @@
-﻿    <fieldset class="eb-fieldset">
+    <fieldset class="eb-fieldset">
         <legend class="eb-text-label">Main Event Flyer</legend>
         <p class="eb-help-text">JPG, PNG or WebP, up to 5 MB, between 300 × 200 and 4500 × 4500 pixels.</p>
         <div class="eb-grid-2" style="align-items: start;">
@@ -18,8 +18,8 @@
         </div>
         <div class="eb-grid-2">
             <x-form-field name="flyer_alt_text" label="Alt text (accessibility)" :value="$e?->flyer_alt_text" placeholder="Describe the flyer for screen readers" />
-            <div class="eb-form-group">
-                <label class="eb-label">Position adjustment (for display)</label>
+            <div class="eb-form-group" role="group" aria-labelledby="flyer-position-group-label">
+                <span id="flyer-position-group-label" class="eb-label">Position adjustment (for display)</span>
                 <div class="eb-grid-2">
                     <input type="range" name="flyer_position_x" id="flyer-position-x" aria-label="Flyer focus, left to right (percent)" min="0" max="100" value="{{ $e?->flyer_position_x ?? 50 }}" style="width: 100%;">
                     <input type="range" name="flyer_position_y" id="flyer-position-y" aria-label="Flyer focus, top to bottom (percent)" min="0" max="100" value="{{ $e?->flyer_position_y ?? 50 }}" style="width: 100%;">

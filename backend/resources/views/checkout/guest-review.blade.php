@@ -9,6 +9,8 @@
     $lines = collect($quote['lines'])->map(fn ($line) => [
         'label' => $line['quantity'] . ' × ' . $line['label'] . ($line['detail'] ? ' (' . $line['detail'] . ')' : ''),
         'amount_minor' => $line['line_total_minor'],
+        'image' => $line['image'] ?? null,
+        'fallback_icon' => $line['fallback_icon'] ?? null,
     ])->all();
     $totals = $quote['totals'];
 @endphp
@@ -71,18 +73,73 @@
             <a href="{{ route('guest.checkout.show', $event) }}" class="eb-text-label" style="display: inline-block; margin-top: var(--space-3);">Edit details</a>
         </section>
 
-        @php $guestMethod = collect($methods)->firstWhere('value', $guest['method']); @endphp
-        @if($guestMethod && !empty($guestMethod['instructions']))
+        @php
+            $guestMethod = collect($methods)->firstWhere('value', $guest['method']);
+            $isManualGuestMethod = $guestMethod && ($guestMethod['kind'] ?? null) === \App\Payments\PaymentMethods::MANUAL;
+            $guestRequiresRef = !empty($guestMethod['require_transfer_reference']);
+            $guestRequiresSender = !empty($guestMethod['require_sender_name']);
+            $guestMethodVal = (string) ($guestMethod['value'] ?? '');
+            $guestRefLabel = match ($guestMethodVal) {
+                'zelle' => 'Zelle confirmation number',
+                'cashapp' => 'Cash App confirmation or transaction ID',
+                default => 'Transfer reference',
+            };
+            $guestRefPlaceholder = match ($guestMethodVal) {
+                'zelle' => 'e.g. Zelle confirmation #',
+                'cashapp' => 'e.g. Cash App transaction ID',
+                default => 'e.g. NCB-109284',
+            };
+            $guestSenderLabel = $guestMethodVal === 'cashapp' ? 'Sender name or $Cashtag on the payment' : 'Name on the paying account';
+            $guestSenderPlaceholder = $guestMethodVal === 'cashapp' ? 'e.g. Jane Doe or $JaneDoe' : 'e.g. Jane Doe';
+        @endphp
+        @if($guestMethod && (!empty($guestMethod['handle']) || !empty($guestMethod['instructions'])))
             <section class="eb-card eb-checkout-body" aria-labelledby="guest-pay-heading">
                 <h2 id="guest-pay-heading" class="eb-text-section-title" style="margin: 0 0 var(--space-3);">How you'll pay — {{ $guestMethod['label'] }}</h2>
-                <div class="eb-checkout-instructions">{!! nl2br(e($guestMethod['instructions'])) !!}</div>
-                <p class="eb-help-text" style="margin: var(--space-3) 0 0;">After you place the order, your tracking page shows the amount due and where to send your reference.</p>
+                <div class="eb-checkout-instructions eb-stack" style="gap: var(--space-2);">
+                    <div>Amount to send: <strong>{{ \App\Support\Money::formatMinor($totals->totalMinor(), $currency) }}</strong></div>
+                    @if(!empty($guestMethod['handle']))
+                        <div class="eb-cluster" style="justify-content: space-between; gap: var(--space-2); flex-wrap: wrap;">
+                            <span>Send to {{ $guestMethod['value'] === 'cashapp' ? 'Cash App $Cashtag' : 'Zelle' }}: <strong class="eb-text-ticket-code">{{ $guestMethod['handle'] }}</strong></span>
+                            <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-csp-click="copy" data-csp-copy="{{ $guestMethod['handle'] }}" data-csp-copied="Copied ✓">Copy</button>
+                        </div>
+                    @endif
+                    @if(!empty($guestMethod['instructions']))
+                        <div>{!! nl2br(e($guestMethod['instructions'])) !!}</div>
+                    @endif
+                </div>
+                <p class="eb-help-text" style="margin: var(--space-3) 0 0;">After you place the order, your tracking page also shows the amount due and your payment verification status.</p>
             </section>
         @endif
 
-        <form method="POST" action="{{ route('guest.checkout.place', $event) }}">
+        <form method="POST" action="{{ route('guest.checkout.place', $event) }}" class="eb-stack" style="gap: var(--space-3);">
             @csrf
             <input type="hidden" name="quoted_total_minor" value="{{ $totals->totalMinor() }}">
+            @if($isManualGuestMethod)
+                <section class="eb-card eb-checkout-body" aria-labelledby="guest-verify-heading">
+                    <h2 id="guest-verify-heading" class="eb-text-section-title" style="margin: 0 0 var(--space-2);">Payment verification</h2>
+                    <p class="eb-help-text" style="margin: 0 0 var(--space-3);">
+                        @if($guestRequiresRef || $guestRequiresSender)
+                            Send {{ \App\Support\Money::formatMinor($totals->totalMinor(), $currency) }} using the organizer's details above, then confirm your transfer reference below before placing the order.
+                        @else
+                            Enter your confirmation number below if you already sent payment, or leave blank and submit it on your tracking page afterward.
+                        @endif
+                    </p>
+                    <div class="eb-stack" style="gap: var(--space-3);">
+                        <x-form-field name="payment_reference"
+                            :label="$guestRequiresRef ? $guestRefLabel : ($guestRefLabel . ' (optional)')"
+                            :value="old('payment_reference', $guest['payment_reference'] ?? '')"
+                            :required="$guestRequiresRef"
+                            :placeholder="$guestRefPlaceholder"
+                            :error="$errors->first('payment_reference')" />
+                        <x-form-field name="sender_name"
+                            :label="$guestRequiresSender ? $guestSenderLabel : ($guestSenderLabel . ' (optional)')"
+                            :value="old('sender_name', $guest['sender_name'] ?? '')"
+                            :required="$guestRequiresSender"
+                            :placeholder="$guestSenderPlaceholder"
+                            :error="$errors->first('sender_name')" />
+                    </div>
+                </section>
+            @endif
             <div class="eb-checkout-bar">
                 <span><span class="eb-text-label" style="display: block;">Total</span><span class="eb-text-price">{{ \App\Support\Money::formatMinor($totals->totalMinor(), $currency) }}</span></span>
                 <button type="submit" class="eb-btn eb-btn-primary" data-prevent-double-submit="true"

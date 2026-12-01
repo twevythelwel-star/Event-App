@@ -91,6 +91,10 @@ class GuestOrderService
      */
     public function mergeForUser(User $user): int
     {
+        if (empty($user->email_verified_at)) {
+            return 0;
+        }
+
         $email = strtolower(trim((string) $user->email));
         if ($email === '') {
             return 0;

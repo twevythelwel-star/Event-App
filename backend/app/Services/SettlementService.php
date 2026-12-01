@@ -180,6 +180,86 @@ class SettlementService
         );
     }
 
+    /**
+     * Reconcile a pending/processing settlement after a partial or full refund. Full refunds
+     * cancel the settlement; partial refunds reduce unsettled gross/fees/net to the remaining
+     * unrefunded balance so payouts never disburse refunded funds.
+     */
+    public function adjustOrCancelForRefund(Payment $payment, int $totalRefundedMinor, string $reason): void
+    {
+        $gross = (int) ($payment->amount_received_minor ?: $payment->amount_minor);
+        $remaining = $gross - max(0, $totalRefundedMinor);
+
+        if ($remaining <= 0) {
+            $this->cancelForPayment($payment, $reason);
+
+            return;
+        }
+
+        DB::transaction(function () use ($payment, $remaining, $reason): void {
+            $settlement = Settlement::withoutGlobalScopes()
+                ->where('payment_id', $payment->id)
+                ->whereIn('status', [Settlement::PENDING, Settlement::PROCESSING])
+                ->whereNull('payout_id')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $settlement) {
+                return;
+            }
+
+            $currency = strtoupper((string) $settlement->currency);
+            [$fees, $breakdowns] = $this->computeFees($remaining, $currency);
+            $net = max(0, $remaining - $fees);
+
+            $settlement->forceFill([
+                'gross_amount_minor' => $remaining,
+                'fees_minor' => $fees,
+                'net_amount_minor' => $net,
+            ])->save();
+
+            $settlement->feeBreakdowns()->delete();
+            foreach ($breakdowns as $line) {
+                FeeBreakdown::create($line + [
+                    'settlement_id' => $settlement->id,
+                    'payment_id' => $payment->id,
+                    'organizer_id' => $payment->organizer_id,
+                    'currency' => $currency,
+                ]);
+            }
+
+            AuditLogService::log(
+                action: 'settlement_adjusted_for_refund',
+                targetEntity: 'settlements',
+                targetId: (string) $settlement->id,
+                details: "Settlement adjusted after partial refund on {$payment->provider_reference}: remaining gross {$remaining}, fees {$fees}, net {$net} minor units ({$reason}).",
+                organizerId: $payment->organizer_id ? (string) $payment->organizer_id : null,
+            );
+        }, 3);
+    }
+
+    /**
+     * Platform application fee in minor units for a Stripe Connect destination charge
+     * (`application_fee_amount`), computed from configured platform + conversion basis points.
+     */
+    public function applicationFeeMinor(int $gross, string $currency): int
+    {
+        if ($gross <= 0) {
+            return 0;
+        }
+
+        $platformBp = max(0, (int) config('payments.settlement.platform_fee_bp', 0));
+        $fee = self::percentOf($gross, $platformBp);
+
+        $settlementCurrency = strtoupper((string) config('payments.settlement.settlement_currency', 'USD'));
+        $conversionBp = max(0, (int) config('payments.settlement.currency_conversion_fee_bp', 0));
+        if ($conversionBp > 0 && strtoupper($currency) !== $settlementCurrency) {
+            $fee += self::percentOf($gross, $conversionBp);
+        }
+
+        return min($fee, $gross);
+    }
+
     private function isSettleable(Payment $payment): bool
     {
         return $payment->status === Payment::SUCCEEDED

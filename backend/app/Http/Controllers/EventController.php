@@ -95,6 +95,7 @@ class EventController extends Controller
             'filters' => $result['filters'],
             'savedEventIds' => $savedEventIds,
             'stock' => $result['stock'] ?? [],
+            'mapPins' => $result['map_pins'] ?? [],
         ]);
     }
 
@@ -403,12 +404,23 @@ class EventController extends Controller
             $draft->load(['menuItems' => fn ($query) => $query->withoutGlobalScopes()->orderBy('sort_order')]);
         }
 
+        $organizerId = isset($draft) ? (string) $draft->organizer_id : ($user ? $this->organizerForNewEvent($request) : null);
+        $paymentPolicy = $organizerId
+            ? HostPaymentPolicy::firstOrNew(['organizer_id' => $organizerId])
+            : new HostPaymentPolicy;
+        if (! $paymentPolicy->exists) {
+            $paymentPolicy->enable_cash = true;
+            $paymentPolicy->require_transfer_reference = true;
+            $paymentPolicy->require_sender_name = true;
+        }
+
         return view('events.create', [
             'states' => UsState::where('is_enabled', true)->orderBy('name')->get(),
             'markets' => TargetMarket::where('is_enabled', true)->orderByDesc('is_featured')->orderBy('discovery_priority')->get(),
             'timezones' => LocationAddressNormalizer::supportedTimezones(),
             'traditions' => (array) config('traditions', []),
             'draft' => isset($draft) ? $draft : null,
+            'paymentPolicy' => $paymentPolicy,
         ]);
     }
 
@@ -438,6 +450,18 @@ class EventController extends Controller
             'advance_order_deadline' => ['nullable', 'date'], 'packaging_fee_usd' => ['nullable', 'numeric', 'min:0'],
             'pickup_instructions' => ['nullable', 'string', 'max:1000'], 'refund_policy_deadline_hours' => ['nullable', 'integer', 'min:0', 'max:720'],
             'refund_policy_notes' => ['nullable', 'string', 'max:2000'],
+            'payment_policy_submitted' => ['nullable', 'boolean'],
+            'enable_cash' => ['nullable', 'boolean'],
+            'enable_zelle' => ['nullable', 'boolean'],
+            'enable_cashapp' => ['nullable', 'boolean'],
+            'enable_bank' => ['nullable', 'boolean'],
+            'zelle_handle' => ['nullable', 'string', 'max:128', 'regex:/^([^\s@]+@[^\s@]+\.[^\s@]+|\+?[0-9][0-9\s().-]{6,})$/'],
+            'zelle_instructions' => ['nullable', 'string', 'max:2000'],
+            'cashapp_handle' => ['nullable', 'string', 'max:64', 'regex:/^\$?[A-Za-z0-9_]{1,20}$/'],
+            'cash_app_instructions' => ['nullable', 'string', 'max:2000'],
+            'bank_transfer_instructions' => ['nullable', 'string', 'max:2000'],
+            'require_transfer_reference' => ['nullable', 'boolean'],
+            'require_sender_name' => ['nullable', 'boolean'],
             'ticket_tiers' => ['nullable', 'array', 'max:20'], 'ticket_tiers.*.name' => ['nullable', 'string', 'max:120'],
             'ticket_tiers.*.price' => ['nullable', 'numeric', 'min:0'], 'ticket_tiers.*.available_stock' => ['nullable', 'integer', 'min:1'],
             'ticket_tiers.*.max_per_customer' => ['nullable', 'integer', 'min:1', 'max:100'],
@@ -470,8 +494,13 @@ class EventController extends Controller
             $eventData['timezone'] = ($eventData['timezone'] ?? null) ?: config('events.market.default_timezone', 'America/New_York');
         }
         $key = $request->input('creation_key');
-        $event = $this->eventForCreationKey($organizerId, is_string($key) ? $key : null)
-            ?? app(EventManagementService::class)->createEvent($user, $eventData + ['creation_key' => is_string($key) ? $key : null]);
+        $existingDraft = $this->eventForCreationKey($organizerId, is_string($key) ? $key : null);
+        if ($existingDraft !== null) {
+            app(EventManagementService::class)->syncPaymentPolicy($user, $organizerId, $data);
+            $event = $existingDraft;
+        } else {
+            $event = app(EventManagementService::class)->createEvent($user, $eventData + ['creation_key' => is_string($key) ? $key : null]);
+        }
 
         return response()->json(['saved' => true, 'event_id' => $event->id, 'resume_url' => route('events.create', ['draft' => $event->id]), 'edit_url' => route('events.edit', $event->id), 'saved_at' => now()->toIso8601String()], 201);
     }
@@ -496,6 +525,13 @@ class EventController extends Controller
         $qr = $qrService->ensureFor($event);
         $qrDestination = $qrService->destinationUrl($qr);
 
+        $paymentPolicy = HostPaymentPolicy::firstOrNew(['organizer_id' => $event->organizer_id]);
+        if (! $paymentPolicy->exists) {
+            $paymentPolicy->enable_cash = true;
+            $paymentPolicy->require_transfer_reference = true;
+            $paymentPolicy->require_sender_name = true;
+        }
+
         return view('events.edit', [
             'event' => $event,
             'qr' => $qr,
@@ -503,6 +539,7 @@ class EventController extends Controller
             'states' => UsState::where('is_enabled', true)->orderBy('name')->get(),
             'markets' => TargetMarket::where('is_enabled', true)->orderByDesc('is_featured')->orderBy('discovery_priority')->get(),
             'timezones' => LocationAddressNormalizer::supportedTimezones(),
+            'paymentPolicy' => $paymentPolicy,
         ]);
     }
 
@@ -723,14 +760,19 @@ class EventController extends Controller
         // Countries come from the picker and live in their own table, not on the event row.
         $countryIds = $request->boolean('country_ids_submitted') ? array_values(array_unique((array) $request->validated('country_ids', []))) : null;
         unset($changes['country_ids'], $changes['country_ids_submitted']);
+        $paymentInputs = array_intersect_key($changes, array_flip(EventManagementService::PAYMENT_POLICY_FIELDS));
+        foreach (EventManagementService::PAYMENT_POLICY_FIELDS as $paymentField) {
+            unset($changes[$paymentField]);
+        }
         // Checked before anything is saved: a material change to the jurisdiction, food or alcohol arrangements
         // of an acknowledged event needs the Event Compliance declarations confirmed again in the same save.
         $compliance = app(EventComplianceService::class);
         try {
             $reacknowledges = $compliance->checkUpdate($event, $changes);
             $ackContext = $compliance->materialChanges($event, $changes) !== [] ? 'event_material_change_reacknowledgement' : 'event_editing';
-            DB::transaction(function () use ($event, $changes, $reacknowledges, $compliance, $request, $ackContext) {
+            DB::transaction(function () use ($event, $changes, $paymentInputs, $reacknowledges, $compliance, $request, $ackContext) {
                 $event->update($changes);
+                app(EventManagementService::class)->syncPaymentPolicy($request->user(), (string) $event->organizer_id, $paymentInputs);
                 if ($event->allergen_disclosure_confirmed && $event->temperature_and_sanitation_confirmed && ! $event->compliance_verified_at) {
                     $event->forceFill(['compliance_verified_at' => now()])->save();
                 }

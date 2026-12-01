@@ -88,7 +88,11 @@ class AccountSettingsController extends Controller
             $user->email_verified_at = null;
         }
         if (isset($validated['phone'])) {
-            $user->phone = $validated['phone'];
+            $newPhone = trim((string) $validated['phone']);
+            if ($newPhone !== (string) $user->phone) {
+                $user->phone = $newPhone;
+                $user->phone_verified_at = null;
+            }
         }
         if (array_key_exists('avatar_url', $validated)) {
             $user->avatar_url = $validated['avatar_url'];
@@ -185,6 +189,15 @@ class AccountSettingsController extends Controller
         if (isset($validated['enable_cash'])) {
             $policies->enable_cash = (bool) $validated['enable_cash'];
         }
+        if (isset($validated['enable_zelle'])) {
+            $policies->enable_zelle = (bool) $validated['enable_zelle'];
+        }
+        if (isset($validated['enable_cashapp'])) {
+            $policies->enable_cashapp = (bool) $validated['enable_cashapp'];
+        }
+        if (isset($validated['enable_bank'])) {
+            $policies->enable_bank = (bool) $validated['enable_bank'];
+        }
         if (isset($validated['zelle_instructions'])) {
             $policies->zelle_instructions = $validated['zelle_instructions'];
         }
@@ -196,6 +209,15 @@ class AccountSettingsController extends Controller
         }
         if (isset($validated['cashapp_handle'])) {
             $policies->cashapp_handle = $validated['cashapp_handle'];
+        }
+        if (! array_key_exists('enable_zelle', $validated) && (filled($policies->zelle_handle) || filled($policies->zelle_instructions))) {
+            $policies->enable_zelle = true;
+        }
+        if (! array_key_exists('enable_cashapp', $validated) && (filled($policies->cashapp_handle) || filled($policies->cash_app_instructions))) {
+            $policies->enable_cashapp = true;
+        }
+        if (! array_key_exists('enable_bank', $validated) && filled($policies->bank_transfer_instructions)) {
+            $policies->enable_bank = true;
         }
         if (isset($validated['bank_transfer_instructions'])) {
             $policies->bank_transfer_instructions = $validated['bank_transfer_instructions'];

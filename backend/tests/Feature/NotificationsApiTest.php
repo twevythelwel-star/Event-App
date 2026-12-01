@@ -216,6 +216,11 @@ class NotificationsApiTest extends TestCase
         $this->assertSame('sent', $failed->fresh()->status);
 
         $this->actingAs($this->user('host'))->postJson("/api/v1/operations/notifications/{$failed->id}/retry")->assertStatus(422);
+
+        // Settled orders keep their message history visible to the host as well.
+        $this->actingAs($this->user('host'))->postJson("/api/v1/operations/orders/{$order['id']}/payment", ['status' => 'paid'])->assertOk();
+        $afterPaid = $this->actingAs($this->user('host'))->getJson('/api/v1/operations/notifications')->assertOk()->json('data');
+        $this->assertTrue(collect($afterPaid)->contains('id', $failed->id));
     }
 
     public function test_event_reminders_go_to_ticket_holders_once_a_day(): void

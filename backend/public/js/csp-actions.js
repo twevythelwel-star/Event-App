@@ -118,14 +118,40 @@
         return obj ? obj[parts[parts.length - 1]] : null;
     }
 
-    function dispatch(attr, ev) {
-        var el = ev.target && ev.target.closest ? ev.target.closest('[' + attr + ']') : null;
-        if (!el) { return; }
+    function runAction(attr, el) {
+        if (!el || !el.getAttribute) { return; }
         var name = el.getAttribute(attr);
         if (!name) { return; }
         var fn = resolve(name);
         if (typeof fn !== 'function') { return; }
         fn.apply(el, argsFor(el));
+    }
+
+    function dispatch(attr, ev) {
+        var el = ev.target && ev.target.closest ? ev.target.closest('[' + attr + ']') : null;
+        if (!el) { return; }
+        runAction(attr, el);
+    }
+
+    // Stylesheets or images that finished loading (from preload, HTTP cache, or service worker)
+    // before this script executed already fired their load/error event — sweep them explicitly.
+    function sweepSettledResources() {
+        document.querySelectorAll('link[data-csp-load]').forEach(function (link) {
+            try {
+                if (link.sheet) { runAction('data-csp-load', link); }
+            } catch (e) {
+                runAction('data-csp-load', link);
+            }
+        });
+        document.querySelectorAll('img[data-csp-load], img[data-csp-error]').forEach(function (img) {
+            if (!img.complete) { return; }
+            if (img.naturalWidth > 0 && img.hasAttribute('data-csp-load')) {
+                runAction('data-csp-load', img);
+            } else if (img.naturalWidth === 0 && img.hasAttribute('data-csp-error') && !img.dataset.cspErrorHandled) {
+                img.dataset.cspErrorHandled = '1';
+                runAction('data-csp-error', img);
+            }
+        });
     }
 
     ['click', 'change', 'input'].forEach(function (type) {
@@ -148,4 +174,10 @@
             dispatch('data-csp-' + type, ev);
         }, true);
     });
+
+    sweepSettledResources();
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', sweepSettledResources, { once: true });
+    }
+    window.addEventListener('load', sweepSettledResources, { once: true });
 })();

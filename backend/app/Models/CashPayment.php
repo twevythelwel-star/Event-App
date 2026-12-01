@@ -30,6 +30,7 @@ class CashPayment extends Model
         'currency',
         'received_at',
         'received_by',
+        'received_by_user_id',
         'notes',
         'original_record_id',
         'reversal_of_id',

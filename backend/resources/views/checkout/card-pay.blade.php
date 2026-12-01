@@ -4,7 +4,7 @@
 @section('page-title', 'Secure card payment')
 
 @push('head')
-    <script src="https://js.stripe.com/v3/" defer></script>
+    <script nonce="{{ $cspNonce ?? '' }}" src="https://js.stripe.com/v3/" defer></script>
 @endpush
 
 @section('content')
@@ -25,6 +25,41 @@
         <p class="eb-text-supporting" style="margin: 0 0 var(--space-4);">
             {{ $event?->title ?? 'Your event' }} · {{ $order->customer_name }}
         </p>
+
+        @php
+            $displayOrderItems = $order->items
+                ->filter(fn ($oi) => $oi->line_type !== \App\Models\OrderItem::COMPONENT)
+                ->values();
+            $cardTicketCover = ($event && $event->hasFlyer()) ? $event->coverImage() : null;
+        @endphp
+        @if($displayOrderItems->isNotEmpty())
+            <div class="eb-checkout-selected-strip" aria-label="Selected items in your order" style="margin-bottom: var(--space-4);">
+                <span class="eb-text-label" style="display: block; margin-bottom: var(--space-2);">Selected items</span>
+                <ul class="eb-checkout-selected-list">
+                    @foreach($displayOrderItems as $oi)
+                        @php
+                            $isTicketLine = $oi->line_type === \App\Models\OrderItem::TICKET || (!$oi->menu_item_id && $oi->ticket_tier_id);
+                            $oiImage = $isTicketLine ? $cardTicketCover : $oi->menuItem?->responsiveImage();
+                            $oiIcon = $isTicketLine
+                                ? 'ticket'
+                                : ($oi->menuItem ? \App\Support\ImageSubjects::menuFallback($oi->menuItem)['icon'] : 'utensils');
+                        @endphp
+                        <li class="eb-checkout-selected-chip">
+                            @if($oiImage)
+                                <span class="eb-checkout-item-media eb-checkout-item-media--sm" aria-hidden="true">
+                                    <x-responsive-image :image="$oiImage" sizes="36px" alt="" class="eb-checkout-item-thumb" />
+                                </span>
+                            @else
+                                <span class="eb-option-thumb-icon eb-checkout-item-icon eb-checkout-item-icon--sm" aria-hidden="true">
+                                    <x-icon :name="$oiIcon" :size="15" />
+                                </span>
+                            @endif
+                            <span class="eb-checkout-selected-chip-label">{{ $oi->quantity }} &times; {{ $oi->name }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
 
         <div id="payment-element" role="region" aria-label="Card payment form" style="margin-bottom: var(--space-4);"></div>
 

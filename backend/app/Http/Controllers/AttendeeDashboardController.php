@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Enums\AccountType;
 use App\Models\Event;
 use App\Models\EventWorkerAssignment;
 use App\Models\HostApplication;
@@ -15,6 +14,7 @@ use App\Models\RewardTransaction;
 use App\Models\StaffClaimCode;
 use App\Services\AccountSettingsService;
 use App\Services\CancellationService;
+use App\Services\OrderPlacementService;
 use App\Services\PointsService;
 use App\Services\ReferralService;
 use App\Services\RewardService;
@@ -34,16 +34,19 @@ class AttendeeDashboardController extends Controller
     {
         $user = $request->user();
 
-        // Scope orders strictly to this attendee: their account, or their verified email / phone.
-        // The user_id condition always applies, so the filter can never be empty.
+        // Scope orders strictly to this attendee: their account, or unlinked orders matching their verified email / phone.
         $orders = Order::withoutGlobalScopes()
             ->where(function ($q) use ($user) {
                 $q->where('user_id', $user->id);
-                if (! empty($user->email)) {
-                    $q->orWhere('email', $user->email);
+                if (! empty($user->email_verified_at) && ! empty($user->email)) {
+                    $q->orWhere(function ($sub) use ($user) {
+                        $sub->whereNull('user_id')->where('email', $user->email);
+                    });
                 }
-                if (! empty($user->phone)) {
-                    $q->orWhere('customer_phone', $user->phone);
+                if (! empty($user->phone_verified_at) && ! empty($user->phone)) {
+                    $q->orWhere(function ($sub) use ($user) {
+                        $sub->whereNull('user_id')->where('customer_phone', $user->phone);
+                    });
                 }
             })
             ->with(['items', 'event' => fn ($q) => $q->withoutGlobalScopes()->with(['mediaItems', 'menuItems'])])
@@ -136,21 +139,26 @@ class AttendeeDashboardController extends Controller
 
         // Recent notifications for this attendee's orders or recipient address
         $orderIds = $orders->pluck('id')->all();
-        $notifications = NotificationLog::withoutGlobalScopes()
-            ->where(function ($q) use ($user, $orderIds) {
-                if ($orderIds !== []) {
-                    $q->whereIn('order_id', $orderIds);
-                }
-                if (! empty($user->email)) {
-                    $q->orWhere('recipient', $user->email);
-                }
-                if (! empty($user->phone)) {
-                    $q->orWhere('recipient', $user->phone);
-                }
-            })
-            ->latest('created_at')
-            ->take(8)
-            ->get();
+        $hasNotificationFilter = $orderIds !== []
+            || (! empty($user->email_verified_at) && ! empty($user->email))
+            || (! empty($user->phone_verified_at) && ! empty($user->phone));
+        $notifications = $hasNotificationFilter
+            ? NotificationLog::withoutGlobalScopes()
+                ->where(function ($q) use ($user, $orderIds) {
+                    if ($orderIds !== []) {
+                        $q->whereIn('order_id', $orderIds);
+                    }
+                    if (! empty($user->email_verified_at) && ! empty($user->email)) {
+                        $q->orWhere('recipient', $user->email);
+                    }
+                    if (! empty($user->phone_verified_at) && ! empty($user->phone)) {
+                        $q->orWhere('recipient', $user->phone);
+                    }
+                })
+                ->latest('created_at')
+                ->take(8)
+                ->get()
+            : collect();
 
         // Profile completion checklist
         $profileChecks = [
@@ -240,10 +248,7 @@ class AttendeeDashboardController extends Controller
 
         $user = $request->user();
         if ($user) {
-            $isOwner = ((int) $order->user_id === (int) $user->id)
-                || (strtolower((string) $order->email) === strtolower((string) $user->email));
-
-            if (! $isOwner && ! $user->hasRole(AccountType::SYSTEM_ADMIN)) {
+            if (! app(OrderPlacementService::class)->isUserAuthorizedForOrder($order, $user)) {
                 return response()->json([
                     'success' => false,
                     'error' => 'Access Denied: You do not have permission to view or retrieve this ticket.',

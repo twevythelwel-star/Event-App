@@ -66,6 +66,7 @@ class ProfilePagesAuditTest extends TestCase
             [$host, '/events/create'],
             [$host, '/events/'.self::EVENT.'/edit'],
             [$host, '/host/events/'.self::EVENT.'/staff'],
+            [$host, '/host/events/'.self::EVENT.'/widget'],
             [$host, '/host/dashboard'],
             [$host, '/settings'],
             [$this->user('attendee@islandevents.example'), '/host/apply'],

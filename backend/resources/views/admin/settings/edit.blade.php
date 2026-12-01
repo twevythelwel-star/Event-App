@@ -17,7 +17,7 @@
             <div class="ac-card-head"><h2 id="brand-heading">Branding and region</h2></div>
             <div class="ac-card-body ac-form-row">
                 <div class="ac-field">
-                    <label>Official EventBite logo</label>
+                    <span class="ac-label">Official EventBite logo</span>
                     <x-brand-logo variant="compact" />
                     <span class="ac-hint">This logo is shared across the platform and sourced from EventBite fork.jpg.</span>
                 </div>

@@ -67,14 +67,9 @@ class OfflineTicketValidator
             $paidOrAuthorized = in_array($order->status, ['paid', 'confirmed'], true)
                 || $order->authorized_unpaid === true;
 
-            try {
-                $admission = $order->ticketAdmissionSummary();
-                $partySize = (int) ($admission['ticket_quantity'] ?? 1);
-                $ticketSummary = (string) ($admission['ticket_summary'] ?? '');
-            } catch (\Throwable) {
-                $partySize = 1;
-                $ticketSummary = '';
-            }
+            $admission = $order->ticketAdmissionSummary();
+            $partySize = (int) ($admission['ticket_quantity'] ?? 1);
+            $ticketSummary = (string) ($admission['ticket_summary'] ?? '');
 
             return [
                 'order_id' => (string) $order->id,

@@ -87,10 +87,8 @@
     .eb-event-card:hover,
     .eb-card-interactive:hover {
         transform: translate3d(0, -3px, 0);
-        border-color: rgba(129, 140, 248, 0.36);
-        box-shadow:
-            0 12px 24px -8px rgba(0, 0, 0, 0.52),
-            inset 0 1px 0 rgba(255, 255, 255, 0.10);
+        border-color: var(--color-accent-border);
+        box-shadow: var(--shadow-elevated);
     }
 
     .eb-event-card:hover .eb-event-card__media img,
@@ -101,19 +99,19 @@
 
     .eb-food-card:hover {
         transform: translate3d(0, -2px, 0);
-        border-color: rgba(16, 185, 129, 0.34);
+        border-color: var(--color-accent-border);
     }
 
     .eb-ticket-pass-card:hover {
         transform: translate3d(0, -2px, 0);
-        border-color: rgba(99, 102, 241, 0.38);
+        border-color: var(--color-accent-border);
     }
 }
 
 .eb-event-card:focus-within,
 .eb-food-card:focus-within,
 .eb-ticket-pass-card:focus-within {
-    border-color: rgba(129, 140, 248, 0.55);
+    border-color: var(--color-border-focus);
     outline: none;
 }
 
@@ -209,7 +207,7 @@ main.ac-content,
 .btn:focus-visible,
 .ac-btn:focus-visible,
 .eb-qty-btn:focus-visible {
-    outline: 2px solid #818cf8;
+    outline: 2px solid var(--color-border-focus);
     outline-offset: 2px;
 }
 
@@ -784,9 +782,14 @@ button[aria-busy="true"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .eb-celebration__icon,
-    .eb-celebration__particle {
+    .eb-celebration__icon {
         animation: none !important;
         opacity: 1;
+    }
+
+    .eb-celebration__particle {
+        animation: none !important;
+        opacity: 0;
+        display: none;
     }
 }

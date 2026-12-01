@@ -12,8 +12,14 @@
     $cap = $package->max_per_order ? min(20, (int) $package->max_per_order) : 20;
     $max = $package->available_stock === null ? $cap : max(0, min($cap, (int) $package->available_stock));
     $initQty = (int) ($entry['quantity'] ?? 0);
+    $pkgImg = $package->responsiveImage();
+    $pkgSample = $pkgImg ? \App\Support\ImageSubjects::sample($pkgImg->src) : null;
+    $pkgSmallWebp = $pkgSample ? \App\Support\ImageSubjects::optimizedPath($pkgSample['file'], 'small', 'webp') : null;
+    $pkgThumbUrl = ($pkgSmallWebp && is_file(public_path($pkgSmallWebp))) ? '/' . $pkgSmallWebp : ($pkgImg?->src ?? '');
+    $pkgFallbackIcon = \App\Support\ImageSubjects::menuFallback($package)['icon'];
 @endphp
-<div data-package-card data-index="{{ $index }}" data-name="{{ $package->name }}" data-base-minor="{{ $package->priceMinorIn($currency) }}">
+<div data-package-card data-index="{{ $index }}" data-name="{{ $package->name }}" data-base-minor="{{ $package->priceMinorIn($currency) }}"
+     data-thumb-url="{{ $pkgThumbUrl }}" data-thumb-pos="{{ $pkgImg?->objectPosition() ?? '50% 50%' }}" data-fallback-icon="{{ $pkgFallbackIcon }}">
     <x-food-card :item="$package" :currency="$currency" layout="row" :class="$initQty > 0 ? 'is-selected' : ''">
         <div class="eb-stack" style="gap: var(--space-3); width: 100%;">
             <input type="hidden" name="{{ $field('menu_item_id') }}" value="{{ $package->id }}">

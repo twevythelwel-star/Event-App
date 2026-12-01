@@ -161,6 +161,9 @@ final class StripeConnectService
 
         $organizer = Organizer::find($order->organizer_id);
         $destination = $organizer?->stripe_account_id;
+        $applicationFee = $destination
+            ? app(SettlementService::class)->applicationFeeMinor($amountMinor, (string) $order->currency)
+            : 0;
 
         $attempt = Payment::where('order_id', $order->id)->where('provider', 'stripe')->count() + 1;
         $payment = Payment::create([
@@ -172,7 +175,11 @@ final class StripeConnectService
             'amount_minor' => $amountMinor,
             'currency' => strtoupper((string) $order->currency),
             'idempotency_key' => 'eb-stripe-'.$order->id.'-'.$attempt,
-            'metadata' => ['attempt' => $attempt],
+            'metadata' => array_filter([
+                'attempt' => $attempt,
+                'destination_account' => $destination ?: null,
+                'application_fee_minor' => $applicationFee > 0 ? $applicationFee : null,
+            ], fn ($v) => $v !== null),
         ]);
 
         $params = [
@@ -186,11 +193,14 @@ final class StripeConnectService
             ],
             'description' => 'EventBite order '.$order->order_number,
         ];
-        // Destination charge: funds settle to the organizer's connected account; Stripe
-        // collects the processing fee. Without a connected account the charge stays on the
-        // platform account and the settlement pipeline still credits the organizer.
+        // Destination charge: funds settle to the organizer's connected account while the platform
+        // retains application_fee_amount. Without a connected account the charge stays on the
+        // platform account and the settlement pipeline credits the organizer.
         if ($destination) {
             $params['transfer_data'] = ['destination' => $destination];
+            if ($applicationFee > 0) {
+                $params['application_fee_amount'] = $applicationFee;
+            }
         }
 
         try {
@@ -287,6 +297,7 @@ final class StripeConnectService
             $result = match ($type) {
                 'payment_intent.succeeded' => $this->applyPaymentIntent($event['data']['object'] ?? [], succeeded: true),
                 'payment_intent.payment_failed', 'payment_intent.canceled' => $this->applyPaymentIntent($event['data']['object'] ?? [], succeeded: false),
+                'charge.refunded' => $this->applyChargeRefunded($event['data']['object'] ?? []),
                 'account.updated' => $this->applyAccountUpdated($event['data']['object'] ?? []),
                 'payout.paid' => $this->applyPayoutEvent($event['data']['object'] ?? [], paid: true),
                 'payout.failed' => $this->applyPayoutEvent($event['data']['object'] ?? [], paid: false),
@@ -421,14 +432,45 @@ final class StripeConnectService
         return 'applied';
     }
 
+    private function applyChargeRefunded(array $charge): string
+    {
+        $intentId = (string) ($charge['payment_intent'] ?? '');
+        $chargeId = (string) ($charge['id'] ?? '');
+        $payment = $intentId !== ''
+            ? Payment::where('provider', 'stripe')->where('provider_reference', $intentId)->first()
+            : null;
+        if (! $payment && $chargeId !== '') {
+            $payment = Payment::where('provider', 'stripe')->where('provider_capture_id', $chargeId)->first();
+        }
+        if (! $payment) {
+            return 'ignored';
+        }
+
+        $amountRefunded = max(0, (int) ($charge['amount_refunded'] ?? 0));
+        if ($amountRefunded <= 0) {
+            return 'ignored';
+        }
+
+        $gross = (int) ($payment->amount_received_minor ?: $payment->amount_minor);
+        $settlements = app(SettlementService::class);
+        if ($amountRefunded >= $gross) {
+            $settlements->cancelForPayment($payment, "Stripe charge.refunded ({$chargeId})");
+        } else {
+            $settlements->adjustOrCancelForRefund($payment, $amountRefunded, "Stripe partial charge.refunded ({$chargeId})");
+        }
+
+        return 'applied';
+    }
+
     // ------------------------------------------------------------------
     // Refunds
     // ------------------------------------------------------------------
 
     /**
      * Refund (part of) a succeeded Stripe payment. Creates the refund on the platform
-     * account; Stripe returns the funds to the original payment method. Returns the
-     * Stripe refund id (re_...) for the audit trail.
+     * account; Stripe returns the funds to the original payment method. When the charge
+     * was routed to a connected account, reverses the transfer and refunds the application
+     * fee proportionally so platform funds are not debited for organizer transfers.
      */
     public function refundPayment(Payment $payment, int $amountMinor, string $reason): string
     {
@@ -442,11 +484,24 @@ final class StripeConnectService
             throw new RuntimeException('Only a succeeded payment can be refunded.');
         }
 
-        $refund = $this->post('/v1/refunds', [
+        $metadata = is_array($payment->metadata) ? $payment->metadata : [];
+        $hasDestination = array_key_exists('destination_account', $metadata)
+            ? ! empty($metadata['destination_account'])
+            : ! empty(Organizer::find($payment->organizer_id)?->stripe_account_id);
+
+        $params = [
             'payment_intent' => $payment->provider_reference,
             'amount' => $amountMinor,
             'metadata' => ['eventbite_order_id' => (string) $payment->order_id, 'reason' => substr($reason, 0, 200)],
-        ], ['Idempotency-Key' => 'eb-refund-'.$payment->id.'-'.$amountMinor.'-'.substr(hash('sha256', $reason), 0, 12)]);
+        ];
+        if ($hasDestination) {
+            $params['reverse_transfer'] = 'true';
+            if ((int) ($metadata['application_fee_minor'] ?? 0) > 0) {
+                $params['refund_application_fee'] = 'true';
+            }
+        }
+
+        $refund = $this->post('/v1/refunds', $params, ['Idempotency-Key' => 'eb-refund-'.$payment->id.'-'.$amountMinor.'-'.substr(hash('sha256', $reason), 0, 12)]);
 
         $refundId = (string) ($refund['id'] ?? '');
         if ($refundId === '') {

@@ -261,7 +261,7 @@
   padding: 2px 8px;
   border-radius: var(--radius-full, 999px);
   background: rgba(7, 17, 31, 0.78);
-  color: var(--color-text-primary);
+  color: #F8FAFC;
   font-size: 0.72rem;
   font-weight: 600;
 }
@@ -470,6 +470,13 @@
   background-color: var(--color-accent-subtle);
   color: var(--color-accent);
   border-color: var(--color-accent-border);
+}
+
+.eb-badge-neutral,
+.badge-neutral {
+  background-color: var(--color-surface-recessed);
+  color: var(--color-text-secondary);
+  border-color: var(--color-border);
 }
 
 /* --------------------------------------------------------------------------

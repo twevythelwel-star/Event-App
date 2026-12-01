@@ -12,10 +12,22 @@
     $tierName = $tiers->pluck('name', 'id');
 @endphp
 <div class="eb-stack" style="gap: var(--space-5);">
-    <div>
-        <p class="eb-text-supporting eb-m-0"><a href="{{ route('events.edit', $event->id) }}">← {{ $event->title }}</a></p>
-        <h1 class="eb-text-page-title eb-m-0">Smarter ticketing</h1>
-        <p class="eb-text-supporting eb-m-0">Prices that change by date or by sales, limited releases, group prices, bundles, codes, promoters, free tickets, transfers and waitlists. Times are in the event's time zone ({{ $tz }}).</p>
+    <div class="eb-cluster" style="justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: var(--space-3);">
+        <div>
+            <p class="eb-text-supporting eb-m-0"><a href="{{ route('events.edit', $event->id) }}">← {{ $event->title }}</a></p>
+            <h1 class="eb-text-page-title eb-m-0">Smarter ticketing</h1>
+            <p class="eb-text-supporting eb-m-0">Prices that change by date or by sales, limited releases, group prices, bundles, codes, promoters, free tickets, transfers and waitlists. Times are in the event's time zone ({{ $tz }}).</p>
+        </div>
+        @php
+            $ticketPaymentMethods = \App\Services\Checkout\PaymentOptions::forEvent($event);
+        @endphp
+        <div class="eb-cluster" style="gap: var(--space-2); align-items: center;">
+            <span class="eb-help-text">
+                Payment options:
+                <strong>{{ $ticketPaymentMethods !== [] ? collect($ticketPaymentMethods)->map(fn ($m) => $m['label'] . (!empty($m['handle']) ? ' (' . $m['handle'] . ')' : ''))->join(' · ') : 'None configured' }}</strong>
+            </span>
+            <a href="{{ route('events.edit', $event->id) }}#studio-payments" class="eb-btn eb-btn-secondary eb-btn-sm">Zelle &amp; Cash App setup</a>
+        </div>
     </div>
     @if($errors->any())
         <x-alert type="error" title="Not saved"><ul style="margin: 4px 0 0; padding-left: 1.1rem;">@foreach($errors->all() as $m)<li>{{ $m }}</li>@endforeach</ul></x-alert>

@@ -56,10 +56,10 @@
     }
     .eb-spotlight-body {
         position: relative; margin-top: auto; padding: 1rem 1.1rem 1.1rem;
-        display: flex; flex-direction: column; gap: 0.45rem; color: var(--color-text-primary);
+        display: flex; flex-direction: column; gap: 0.45rem; color: #F8FAFC;
     }
-    .eb-spotlight-title { font-size: 1.35rem; font-weight: 800; margin: 0; color: var(--color-legacy-heading); }
-    .eb-spotlight-meta { margin: 0; font-size: 0.85rem; color: var(--color-legacy-body); }
+    .eb-spotlight-title { font-size: 1.35rem; font-weight: 800; margin: 0; color: #F8FAFC; }
+    .eb-spotlight-meta { margin: 0; font-size: 0.85rem; color: #CBD5E1; }
     @media (min-width: 768px) {
         .eb-spotlight { min-height: 300px; }
         .eb-spotlight-title { font-size: 1.7rem; }

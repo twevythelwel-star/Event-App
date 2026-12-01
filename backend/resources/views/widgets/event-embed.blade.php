@@ -71,6 +71,6 @@
     </a>
 @endif
 
-<script src="/js/widget.js" data-event="{{ $event->id }}" data-track="{{ $trackUrl }}" async></script>
+<script nonce="{{ $cspNonce ?? '' }}" src="/js/widget.js" data-event="{{ $event->id }}" data-track="{{ $trackUrl }}" async></script>
 </body>
 </html>

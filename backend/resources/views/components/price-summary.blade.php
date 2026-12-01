@@ -47,8 +47,19 @@
     @endif
     <dl class="eb-price-summary">
         @foreach($lines as $line)
-            <div class="eb-price-row">
-                <dt>{{ $line['label'] }}</dt>
+            <div class="eb-price-row {{ !empty($line['image']) || !empty($line['fallback_icon']) ? 'eb-price-row--with-media' : '' }}">
+                <dt class="eb-price-line-dt">
+                    @if(!empty($line['image']))
+                        <span class="eb-checkout-item-media" aria-hidden="true">
+                            <x-responsive-image :image="$line['image']" sizes="44px" alt="" class="eb-checkout-item-thumb" />
+                        </span>
+                    @elseif(!empty($line['fallback_icon']))
+                        <span class="eb-option-thumb-icon eb-checkout-item-icon" aria-hidden="true">
+                            <x-icon :name="$line['fallback_icon']" :size="18" />
+                        </span>
+                    @endif
+                    <span class="eb-price-line-label">{{ $line['label'] }}</span>
+                </dt>
                 <dd>{{ $fmt($line) }}</dd>
             </div>
         @endforeach

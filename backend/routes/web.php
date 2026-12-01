@@ -500,7 +500,7 @@ Route::middleware(['auth', 'active'])->group(function () {
                 ->middleware('throttle:120,1', 'worker.permission:scan_qr_tickets');
             Route::post('/cash', [WorkerTerminalController::class, 'recordCash'])
                 ->name('worker.cash')
-                ->middleware('worker.permission:record_cash_received');
+                ->middleware('throttle:60,1', 'worker.permission:record_cash_received');
             Route::get('/stats', [WorkerTerminalController::class, 'stats'])->name('worker.stats')->middleware('throttle:60,1');
             Route::get('/payments', [WorkerTerminalController::class, 'pendingPayments'])->name('worker.payments')->middleware('throttle:60,1');
             Route::post('/lookup', [WorkerTerminalController::class, 'lookupOrder'])

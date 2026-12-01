@@ -29,32 +29,49 @@
             function focusables(modal) {
                 return Array.prototype.slice.call(modal.querySelectorAll(FOCUSABLE));
             }
-            function topLevel(el) {
-                while (el.parentElement && el.parentElement !== document.body) { el = el.parentElement; }
-                return el;
-            }
-            function setBackgroundInert(modal, inert) {
-                var root = topLevel(modal);
-                Array.prototype.forEach.call(document.body.children, function (el) {
-                    if (el === root) { return; }
-                    if (inert) {
-                        if (!el.hasAttribute('data-modal-inerted')) {
-                            el.setAttribute('data-modal-inerted', '');
-                            el.setAttribute('inert', '');
-                            if (!el.hasAttribute('aria-hidden')) {
-                                el.setAttribute('aria-hidden', 'true');
-                                el.setAttribute('data-modal-aria-hidden', '');
-                            }
-                        }
-                    } else if (el.hasAttribute('data-modal-inerted')) {
-                        el.removeAttribute('data-modal-inerted');
-                        el.removeAttribute('inert');
-                        if (el.hasAttribute('data-modal-aria-hidden')) {
-                            el.removeAttribute('aria-hidden');
-                            el.removeAttribute('data-modal-aria-hidden');
-                        }
+            function clearBackgroundInert() {
+                Array.prototype.forEach.call(document.querySelectorAll('[data-modal-inerted]'), function (el) {
+                    el.removeAttribute('data-modal-inerted');
+                    el.removeAttribute('inert');
+                    if ('inert' in el) { el.inert = false; }
+                    if (el.hasAttribute('data-modal-aria-hidden')) {
+                        el.removeAttribute('aria-hidden');
+                        el.removeAttribute('data-modal-aria-hidden');
                     }
                 });
+            }
+            function setBackgroundInert(modal, inert) {
+                clearBackgroundInert();
+                if (!inert || !modal) {
+                    var remaining = Array.prototype.filter.call(document.querySelectorAll('[data-modal]'), function (m) {
+                        return m !== modal && m.style.display !== 'none';
+                    });
+                    if (remaining.length) {
+                        setBackgroundInert(remaining[remaining.length - 1], true);
+                    }
+                    return;
+                }
+                // Walk up from the modal to document.body and inert every sibling branch at each level,
+                // so dialogs nested inside .eb-app-shell still inert the header, sidebar, footer, and page content.
+                var cur = modal;
+                while (cur && cur !== document.body && cur.parentElement) {
+                    var parent = cur.parentElement;
+                    Array.prototype.forEach.call(parent.children, function (sibling) {
+                        if (sibling === cur) { return; }
+                        if (sibling.tagName === 'SCRIPT' || sibling.tagName === 'STYLE' || sibling.tagName === 'LINK') { return; }
+                        if (sibling.hasAttribute('data-modal') && sibling.style.display !== 'none') { return; }
+                        if (!sibling.hasAttribute('data-modal-inerted')) {
+                            sibling.setAttribute('data-modal-inerted', '');
+                            sibling.setAttribute('inert', '');
+                            if ('inert' in sibling) { sibling.inert = true; }
+                            if (!sibling.hasAttribute('aria-hidden')) {
+                                sibling.setAttribute('aria-hidden', 'true');
+                                sibling.setAttribute('data-modal-aria-hidden', '');
+                            }
+                        }
+                    });
+                    cur = parent;
+                }
             }
             function trapTab(e, modal) {
                 var items = focusables(modal);
@@ -98,6 +115,14 @@
                 var modal = open[open.length - 1];
                 if (e.key === 'Tab') { trapTab(e, modal); return; }
                 if (e.key === 'Escape') { hide(modal); }
+            });
+            document.addEventListener('DOMContentLoaded', function () {
+                var initialOpen = Array.prototype.filter.call(document.querySelectorAll('[data-modal]'), function (m) {
+                    return m.style.display !== 'none';
+                });
+                if (initialOpen.length) {
+                    setBackgroundInert(initialOpen[initialOpen.length - 1], true);
+                }
             });
         })();
     </script>

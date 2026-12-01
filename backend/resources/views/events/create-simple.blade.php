@@ -273,6 +273,74 @@
                 <button type="button" id="wizard-add-tier" class="eb-btn eb-btn-secondary eb-btn-sm">+ Add another ticket type</button>
                 <x-tooltip text="VIP, early-bird and group tickets can wait — add them from the full studio once the event exists." />
             </div>
+
+            @php
+                $wizPay = $paymentPolicy ?? ($e ? \App\Models\HostPaymentPolicy::firstOrNew(['organizer_id' => $e->organizer_id]) : new \App\Models\HostPaymentPolicy());
+                if (! $wizPay->exists) {
+                    $wizPay->enable_cash = true;
+                    $wizPay->require_transfer_reference = true;
+                    $wizPay->require_sender_name = true;
+                }
+                $wizZelle = (bool) old('enable_zelle', $wizPay->enable_zelle || filled($wizPay->zelle_handle) || filled($wizPay->zelle_instructions));
+                $wizCashApp = (bool) old('enable_cashapp', $wizPay->enable_cashapp || filled($wizPay->cashapp_handle) || filled($wizPay->cash_app_instructions));
+                $wizCash = (bool) old('enable_cash', $wizPay->enable_cash ?? true);
+                $wizReqRef = (bool) old('require_transfer_reference', $wizPay->require_transfer_reference ?? true);
+                $wizReqSender = (bool) old('require_sender_name', $wizPay->require_sender_name ?? true);
+            @endphp
+            <fieldset class="eb-fieldset eb-mt-4">
+                <legend class="eb-text-label">Payment options — Zelle, Cash App &amp; pickup</legend>
+                <p class="eb-help-text" style="margin-top: 0;">Guests can use these payment methods to pay for both food orders and tickets, and submit their confirmation details for your verification.</p>
+                <input type="hidden" name="payment_policy_submitted" value="1">
+                <div class="eb-grid-2">
+                    <div class="eb-stack" style="gap: var(--space-2); padding: .75rem; border: 1px solid var(--color-border); border-radius: 10px;">
+                        <input type="hidden" name="enable_zelle" value="0">
+                        <label class="eb-choice-label">
+                            <input type="checkbox" class="eb-checkbox" name="enable_zelle" value="1" data-wiz-pay-toggle="zelle" @checked($wizZelle)>
+                            <span><strong>Accept Zelle</strong> (USD)</span>
+                        </label>
+                        <x-form-field name="zelle_handle" label="Zelle email or U.S. phone"
+                                      :value="old('zelle_handle', $wizPay->zelle_handle)"
+                                      placeholder="e.g. pay@yourorg.org or +1 305 555 0142"
+                                      :error="$errors->first('zelle_handle')" />
+                        <x-form-field name="zelle_instructions" label="Zelle note (optional)"
+                                      :value="old('zelle_instructions', $wizPay->zelle_instructions)"
+                                      placeholder="e.g. Include your order code in memo"
+                                      :error="$errors->first('zelle_instructions')" />
+                    </div>
+                    <div class="eb-stack" style="gap: var(--space-2); padding: .75rem; border: 1px solid var(--color-border); border-radius: 10px;">
+                        <input type="hidden" name="enable_cashapp" value="0">
+                        <label class="eb-choice-label">
+                            <input type="checkbox" class="eb-checkbox" name="enable_cashapp" value="1" data-wiz-pay-toggle="cashapp" @checked($wizCashApp)>
+                            <span><strong>Accept Cash App</strong> (USD)</span>
+                        </label>
+                        <x-form-field name="cashapp_handle" label="Cash App $Cashtag"
+                                      :value="old('cashapp_handle', $wizPay->cashapp_handle)"
+                                      placeholder="e.g. $YourCashtag"
+                                      :error="$errors->first('cashapp_handle')" />
+                        <x-form-field name="cash_app_instructions" label="Cash App note (optional)"
+                                      :value="old('cash_app_instructions', $wizPay->cash_app_instructions)"
+                                      placeholder="e.g. Put order code in 'For' line"
+                                      :error="$errors->first('cash_app_instructions')" />
+                    </div>
+                </div>
+                <div class="eb-stack" style="gap: var(--space-2); margin-top: var(--space-3);">
+                    <input type="hidden" name="enable_cash" value="0">
+                    <label class="eb-choice-label">
+                        <input type="checkbox" class="eb-checkbox" name="enable_cash" value="1" @checked($wizCash)>
+                        <span>Accept Cash at pickup (guests pay staff when collecting food or tickets)</span>
+                    </label>
+                    <input type="hidden" name="require_transfer_reference" value="0">
+                    <label class="eb-choice-label">
+                        <input type="checkbox" class="eb-checkbox" name="require_transfer_reference" value="1" @checked($wizReqRef)>
+                        <span>Require Zelle / Cash App confirmation number at checkout (uncheck to allow submitting after ordering)</span>
+                    </label>
+                    <input type="hidden" name="require_sender_name" value="0">
+                    <label class="eb-choice-label">
+                        <input type="checkbox" class="eb-checkbox" name="require_sender_name" value="1" @checked($wizReqSender)>
+                        <span>Require sender name or $Cashtag used to pay</span>
+                    </label>
+                </div>
+            </fieldset>
             <div class="eb-wizard-nav">
                 <span class="eb-wizard-status" data-step-status role="status" aria-live="polite"></span>
                 <div class="eb-cluster">
@@ -348,6 +416,7 @@
                 <li><span>Where</span><span data-review="where">—</span></li>
                 <li><span>Contact</span><span data-review="contact">—</span></li>
                 <li><span>Tickets</span><span data-review="tickets">—</span></li>
+                <li><span>Payments</span><span data-review="payments">—</span></li>
                 <li><span>Compliance</span><span data-review="compliance">—</span></li>
             </ul>
             <details class="eb-progressive eb-mb-3">
@@ -523,6 +592,17 @@
         refreshDots();
     });
 
+    // Auto-check Zelle / Cash App when typing a handle or note.
+    [['zelle', ['zelle_handle', 'zelle_instructions']], ['cashapp', ['cashapp_handle', 'cash_app_instructions']]].forEach(function ([key, names]) {
+        const box = form.querySelector('[data-wiz-pay-toggle="' + key + '"]');
+        if (!box) { return; }
+        names.forEach(function (n) {
+            form.querySelector('[name="' + n + '"]')?.addEventListener('input', function (ev) {
+                if (ev.target.value.trim() !== '') { box.checked = true; updateReview(); }
+            });
+        });
+    });
+
     // Starter templates: apply values in place (the href fallback prefills server-side).
     const templates = @json($templates);
     document.querySelectorAll('[data-wizard-template]').forEach(function (link) {
@@ -565,6 +645,20 @@
         set('contact', [fieldValue('organizer_name'), fieldValue('organizer_phone')].filter(Boolean).join(' · '));
         const tierNames = Array.from(form.querySelectorAll('[data-wizard-tier-row] [name$="[name]"]')).map(el => el.value.trim()).filter(Boolean);
         set('tickets', tierNames.length ? tierNames.join(', ') : 'No ticket types yet');
+        const payParts = [];
+        const zelleBox = form.querySelector('input[type="checkbox"][name="enable_zelle"]');
+        const cashAppBox = form.querySelector('input[type="checkbox"][name="enable_cashapp"]');
+        const cashBox = form.querySelector('input[type="checkbox"][name="enable_cash"]');
+        if (zelleBox?.checked || fieldValue('zelle_handle')) {
+            payParts.push('Zelle' + (fieldValue('zelle_handle') ? ' (' + fieldValue('zelle_handle') + ')' : ''));
+        }
+        if (cashAppBox?.checked || fieldValue('cashapp_handle')) {
+            payParts.push('Cash App' + (fieldValue('cashapp_handle') ? ' (' + fieldValue('cashapp_handle') + ')' : ''));
+        }
+        if (cashBox?.checked) {
+            payParts.push('Cash at pickup');
+        }
+        set('payments', payParts.length ? payParts.join(' · ') : 'Set in studio');
         const declTotal = form.querySelectorAll('[data-decl-box]').length;
         const declDone = Array.from(form.querySelectorAll('[data-decl-box]')).filter(b => b.checked).length;
         const jur = [fieldValue('compliance_jurisdiction_county'), fieldValue('compliance_jurisdiction_municipality')].filter(Boolean).join(', ');

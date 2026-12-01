@@ -86,6 +86,18 @@ class StoreEventRequest extends FormRequest
             'advance_order_deadline' => "{$needed}|date",
             'refund_policy_deadline_hours' => 'nullable|integer|min:0|max:720',
             'refund_policy_notes' => 'nullable|string|max:2000',
+            'payment_policy_submitted' => 'nullable|boolean',
+            'enable_cash' => 'nullable|boolean',
+            'enable_zelle' => 'nullable|boolean',
+            'enable_cashapp' => 'nullable|boolean',
+            'enable_bank' => 'nullable|boolean',
+            'zelle_handle' => ['nullable', 'string', 'max:128', 'regex:/^([^\s@]+@[^\s@]+\.[^\s@]+|\+?[0-9][0-9\s().-]{6,})$/'],
+            'zelle_instructions' => 'nullable|string|max:2000',
+            'cashapp_handle' => ['nullable', 'string', 'max:64', 'regex:/^\$?[A-Za-z0-9_]{1,20}$/'],
+            'cash_app_instructions' => 'nullable|string|max:2000',
+            'bank_transfer_instructions' => 'nullable|string|max:2000',
+            'require_transfer_reference' => 'nullable|boolean',
+            'require_sender_name' => 'nullable|boolean',
             'refund_policy_mode' => ['nullable', 'in:manual_full_only,manual_full_and_partial,non_refundable'],
             'host_cancellation_policy' => ['nullable', 'in:contact_organizer,manual_refund_if_supported'],
             'postponement_policy' => ['nullable', 'in:tickets_valid_for_new_date,contact_organizer'],
@@ -258,6 +270,31 @@ class StoreEventRequest extends FormRequest
             'ticket_tiers.*.max_per_customer' => 'limit per customer',
             'ticket_tiers.*.sale_start' => 'sales start',
             'ticket_tiers.*.sale_end' => 'sales end',
+            'zelle_handle' => 'Zelle email or phone number',
+            'cashapp_handle' => 'Cash App $Cashtag',
         ];
+    }
+
+    public function withValidator($validator): void
+    {
+        $validator->after(function ($validator) {
+            if (! $this->boolean('payment_policy_submitted')) {
+                return;
+            }
+            if ($this->boolean('enable_zelle')
+                && trim((string) $this->input('zelle_handle', '')) === ''
+                && trim((string) $this->input('zelle_instructions', '')) === '') {
+                $validator->errors()->add('zelle_handle', 'Enter your Zelle email or U.S. phone number (or Zelle instructions) so guests know where to send payment.');
+            }
+            if ($this->boolean('enable_cashapp')
+                && trim((string) $this->input('cashapp_handle', '')) === ''
+                && trim((string) $this->input('cash_app_instructions', '')) === '') {
+                $validator->errors()->add('cashapp_handle', 'Enter your Cash App $Cashtag (or Cash App instructions) so guests know where to send payment.');
+            }
+            if ($this->boolean('enable_bank')
+                && trim((string) $this->input('bank_transfer_instructions', '')) === '') {
+                $validator->errors()->add('bank_transfer_instructions', 'Enter your bank transfer instructions so guests know where to send payment.');
+            }
+        });
     }
 }

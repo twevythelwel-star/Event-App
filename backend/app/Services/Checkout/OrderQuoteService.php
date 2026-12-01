@@ -13,6 +13,7 @@ use App\Services\OrderPlacementException;
 use App\Services\PriceCalculationService;
 use App\Services\Pricing\ChargeCalculator;
 use App\Services\Pricing\OrderTotals;
+use App\Support\ImageSubjects;
 use App\Support\Money;
 
 /**
@@ -71,10 +72,11 @@ final class OrderQuoteService
             }
             // A purchase crossing a price step is priced ticket by ticket (one line per price).
             $priced = TicketPricing::lines((array) $rawTiers->get($tier['id'], []), $currency, $event, $quantity, (int) $tier['sold']);
+            $ticketImage = $event->hasFlyer() ? $event->coverImage() : null;
             foreach ($priced ?: [['quantity' => $quantity, 'unit_price_minor' => (int) $tier['price_minor'], 'label' => null]] as $part) {
                 $detail = implode(' · ', array_filter([$part['label'] ? ucfirst($part['label']) : null, $bundleDetail]));
                 $lines[] = $this->line('ticket', $tier['id'], $tier['name'], $detail ?: null, $part['quantity'], $part['unit_price_minor'], 'Tickets', $currency)
-                    + ['tier_id' => $tier['id']];
+                    + ['tier_id' => $tier['id'], 'image' => $ticketImage, 'fallback_icon' => 'ticket'];
             }
         }
 
@@ -121,7 +123,8 @@ final class OrderQuoteService
             if ($removals !== []) {
                 $detail = trim(($detail ? $detail.' · ' : '').'No '.implode(', no ', $removals));
             }
-            $lines[] = $this->line('food', $item->id, $item->name, $detail, $quantity, (int) $price['final_price_minor'], $item->category, $currency);
+            $lines[] = $this->line('food', $item->id, $item->name, $detail, $quantity, (int) $price['final_price_minor'], $item->category, $currency)
+                + ['image' => $item->responsiveImage(), 'fallback_icon' => ImageSubjects::menuFallback($item)['icon']];
         }
 
         foreach ($cart['packages'] ?? [] as $entry) {
@@ -150,7 +153,7 @@ final class OrderQuoteService
                 $needs[$part['item']->id] = ($needs[$part['item']->id] ?? 0) + $part['quantity'] * $quantity;
             }
             $lines[] = $this->line('food', $package->id, $package->name, implode(' · ', $priced['summary']), $quantity, $priced['unit_minor'], $package->category, $currency)
-                + ['package' => true];
+                + ['package' => true, 'image' => $package->responsiveImage(), 'fallback_icon' => ImageSubjects::menuFallback($package)['icon']];
         }
 
         if ($hasFoodInCart) {

@@ -52,6 +52,11 @@
     <ul class="eb-food-summary-lines" data-summary-lines aria-live="polite">
         <li class="eb-food-summary-empty eb-text-supporting">Nothing chosen yet.</li>
     </ul>
+    <template data-summary-icon-templates>
+        @foreach(['utensils', 'fish', 'cup', 'cake', 'leaf', 'package', 'wheat', 'ticket'] as $summaryIcon)
+            <span data-icon-key="{{ $summaryIcon }}"><x-icon :name="$summaryIcon" :size="16" /></span>
+        @endforeach
+    </template>
 
     {{-- Perforated receipt divider --}}
     <div class="eb-food-summary-divider" aria-hidden="true"></div>

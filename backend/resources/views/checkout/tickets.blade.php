@@ -19,13 +19,27 @@
                 <span class="eb-badge eb-badge-neutral">{{ count($tiers) }} {{ \Illuminate\Support\Str::plural('tier', count($tiers)) }}</span>
             </div>
 
+            @php
+                $ticketPassCover = $event->hasFlyer() ? $event->coverImage() : null;
+                $ticketPassThumbUrl = $ticketPassCover?->src ?? '';
+                $ticketPassThumbPos = $ticketPassCover?->objectPosition() ?? '50% 35%';
+            @endphp
             @foreach($tiers as $tier)
                 @php
                     $rawTier = collect(is_array($event->ticket_tiers) ? $event->ticket_tiers : [])->firstWhere('id', $tier['id']) ?? [];
                     $tierAccent = $rawTier['accentColor'] ?? 'indigo';
                     $tierCategory = $tier['category'] ?? ($rawTier['category'] ?? null);
                 @endphp
-                <div class="eb-checkout-row eb-tier-pass-row" data-accent="{{ $tierAccent }}" @unless($tier['on_sale']) aria-disabled="true" @endunless>
+                <div class="eb-checkout-row eb-tier-pass-row" data-ticket-tier-row data-tier-name="{{ $tier['name'] }}" data-thumb-url="{{ $ticketPassThumbUrl }}" data-thumb-pos="{{ $ticketPassThumbPos }}" data-accent="{{ $tierAccent }}" @unless($tier['on_sale']) aria-disabled="true" @endunless>
+                    @if($ticketPassCover)
+                        <span class="eb-checkout-item-media" aria-hidden="true">
+                            <x-responsive-image :image="$ticketPassCover" sizes="44px" alt="" class="eb-checkout-item-thumb" />
+                        </span>
+                    @else
+                        <span class="eb-option-thumb-icon eb-checkout-item-icon" aria-hidden="true">
+                            <x-icon name="ticket" :size="18" />
+                        </span>
+                    @endif
                     <div class="eb-tier-pass-info" style="min-width: 0; flex: 1;">
                         <div class="eb-cluster" style="gap: var(--space-2); align-items: center;">
                             <h3 class="eb-text-card-title eb-m-0">{{ $tier['name'] }}</h3>
@@ -101,9 +115,20 @@
             @include('checkout._seat-picker')
         @endif
 
+        <div class="eb-checkout-selected-strip" data-selected-tickets-strip aria-live="polite" hidden>
+            <span class="eb-text-label" style="display: block; margin-bottom: var(--space-2);">Selected tickets</span>
+            <ul class="eb-checkout-selected-list" data-selected-tickets-list></ul>
+            <template data-ticket-icon-template><span class="eb-option-thumb-icon eb-checkout-item-icon eb-checkout-item-icon--sm" aria-hidden="true"><x-icon name="ticket" :size="15" /></span></template>
+        </div>
+
         <div class="eb-checkout-bar">
             <p class="eb-text-supporting eb-m-0">Prices are checked again before you pay.</p>
-            <button type="submit" class="eb-btn eb-btn-primary" data-track="checkout_step" data-step="tickets">Continue</button>
+            <div class="eb-cluster" style="gap: var(--space-2);">
+                @if(collect($steps ?? [])->contains(fn ($s) => ($s['label'] ?? '') === 'Food'))
+                    <a href="{{ route('checkout.food', $event) }}" class="eb-btn eb-btn-ghost">Order food only →</a>
+                @endif
+                <button type="submit" class="eb-btn eb-btn-primary" data-track="checkout_step" data-step="tickets">Continue</button>
+            </div>
         </div>
     </form>
     {{-- Waitlist forms sit outside the ticket form (no nested forms); their buttons point here with form="…". --}}
@@ -115,4 +140,58 @@
     @endforeach
     <p class="eb-help-text" style="text-align: center;">Tickets you choose are held for you for {{ $holdMinutes ?? 10 }} minutes while you finish your order.</p>
 </div>
+@once
+<script nonce="{{ $cspNonce ?? '' }}">
+    document.addEventListener('DOMContentLoaded', function () {
+        var strip = document.querySelector('[data-selected-tickets-strip]');
+        var list = document.querySelector('[data-selected-tickets-list]');
+        var iconTpl = document.querySelector('template[data-ticket-icon-template]');
+        if (!strip || !list) { return; }
+        function syncSelectedTickets() {
+            list.innerHTML = '';
+            var total = 0;
+            document.querySelectorAll('[data-ticket-tier-row]').forEach(function (row) {
+                var input = row.querySelector('input[type="number"]');
+                var n = parseInt((input && input.value) || '0', 10);
+                row.classList.toggle('is-selected', n > 0);
+                if (!isFinite(n) || n <= 0) { return; }
+                total += n;
+                var li = document.createElement('li');
+                li.className = 'eb-checkout-selected-chip';
+                if (row.dataset.thumbUrl) {
+                    var wrap = document.createElement('span');
+                    wrap.className = 'eb-checkout-item-media eb-checkout-item-media--sm';
+                    wrap.setAttribute('aria-hidden', 'true');
+                    var img = document.createElement('img');
+                    img.src = row.dataset.thumbUrl;
+                    img.alt = '';
+                    img.width = 36;
+                    img.height = 36;
+                    img.loading = 'lazy';
+                    img.decoding = 'async';
+                    img.className = 'eb-checkout-item-thumb';
+                    img.style.objectPosition = row.dataset.thumbPos || '50% 35%';
+                    wrap.appendChild(img);
+                    li.appendChild(wrap);
+                } else if (iconTpl && iconTpl.content.firstElementChild) {
+                    li.appendChild(iconTpl.content.firstElementChild.cloneNode(true));
+                }
+                var label = document.createElement('span');
+                label.className = 'eb-checkout-selected-chip-label';
+                label.textContent = n + ' × ' + (row.dataset.tierName || 'Ticket');
+                li.appendChild(label);
+                list.appendChild(li);
+            });
+            strip.hidden = total === 0;
+        }
+        document.addEventListener('input', function (e) {
+            if (e.target && e.target.closest('[data-ticket-tier-row]')) { syncSelectedTickets(); }
+        });
+        document.addEventListener('change', function (e) {
+            if (e.target && e.target.closest('[data-ticket-tier-row]')) { syncSelectedTickets(); }
+        });
+        syncSelectedTickets();
+    });
+</script>
+@endonce
 @endsection

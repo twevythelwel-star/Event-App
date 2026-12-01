@@ -105,7 +105,7 @@
         }).join('');
         return '<div class="eb-muted" style="margin-bottom:8px;">Portions: ' + esc(f.collected_portions) + ' / ' + esc(f.total_portions)
             + ' collected — ' + esc(f.remaining_portions) + ' remaining</div>' + bucketHtml
-            + (rows ? '<table class="eb-table" style="width:100%;font-size:.9rem;"><thead><tr><th>Item</th><th>Vendor</th><th>Ordered</th><th>Collected</th><th>Remaining</th><th>Rate</th></tr></thead><tbody>' + rows + '</tbody></table>' : '<p class="eb-muted">No food orders yet.</p>');
+            + (rows ? '<div class="eb-table-wrap"><table class="eb-table" style="width:100%;font-size:.9rem;"><thead><tr><th>Item</th><th>Vendor</th><th>Ordered</th><th>Collected</th><th>Remaining</th><th>Rate</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p class="eb-muted">No food orders yet.</p>');
     }
 
     function renderSales(s) {
@@ -124,9 +124,9 @@
 
     function renderAlerts(alerts) {
         if (!alerts || !alerts.length) return '<p class="eb-muted">No open alerts.</p>';
-        var colors = { critical: '#dc2626', warning: '#d97706', info: '#2563eb' };
+        var colors = { critical: 'var(--color-error)', warning: 'var(--color-warning)', info: 'var(--color-info)' };
         return '<ul style="list-style:none;margin:0;padding:0;">' + alerts.map(function (a) {
-            return '<li style="border-left:4px solid ' + (colors[a.severity] || '#6b7280') + ';padding:6px 10px;margin-bottom:6px;background:#f9fafb;">'
+            return '<li style="border-left:4px solid ' + (colors[a.severity] || 'var(--color-border-strong)') + ';padding:6px 10px;margin-bottom:6px;background:var(--color-surface-recessed);border-radius:var(--radius-sm);">'
                 + '<strong>' + esc(a.severity.toUpperCase()) + '</strong> — ' + esc(a.message)
                 + ' <span class="eb-muted" style="font-size:.8rem;">' + esc(a.type) + '</span></li>';
         }).join('') + '</ul>';

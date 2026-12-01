@@ -61,7 +61,7 @@
     <form action="{{ route('events.update', $event->id) }}" method="POST" enctype="multipart/form-data" class="eb-stack" style="gap: var(--layout-section-gap);">
         @csrf
         @method('PUT')
-        @include('events.partials.form', ['event' => $event])
+        @include('events.partials.form', ['event' => $event, 'paymentPolicy' => $paymentPolicy ?? null])
 
         <div class="eb-cluster" style="justify-content: space-between;">
             <div>

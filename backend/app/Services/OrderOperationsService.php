@@ -121,7 +121,14 @@ class OrderOperationsService
      */
     public function operableOrdersQuery(User $user): Builder
     {
-        $query = Order::withoutGlobalScopes()->with(['items', 'event'])->latest();
+        $query = Order::withoutGlobalScopes()
+            ->with([
+                'items',
+                'event' => fn ($q) => $q->withoutGlobalScopes(),
+                'cancellationRequests',
+                'payments',
+            ])
+            ->latest();
 
         if ($user->hasRole(AccountType::SYSTEM_ADMIN)) {
             return $query;
@@ -511,6 +518,10 @@ class OrderOperationsService
      */
     public function notificationsQuery(User $user): Builder
     {
+        if ($user->hasRole(AccountType::SYSTEM_ADMIN)) {
+            return NotificationLog::withoutGlobalScopes()->latest();
+        }
+
         // Only where the user handles payments: organizer roles that verify payments, or staff assignments that
         // verify payments or take cash. A food station or ticket scanner never sees customers' contact details.
         $organizers = OrganizerUser::where('user_id', $user->id)->where('is_active', true)->get()
@@ -526,7 +537,7 @@ class OrderOperationsService
         $orderIds = Order::withoutGlobalScopes()->whereNull('deleted_at')
             ->where(function (Builder $query) use ($organizers, $events) {
                 $query->whereIn('organizer_id', $organizers)->orWhereIn('event_id', $events);
-            })->whereIn('status', ['payment_submitted', 'under_verification', 'partially_paid', 'awaiting_payment'])
+            })
             ->select('id');
 
         return NotificationLog::withoutGlobalScopes()->whereIn('order_id', $orderIds)->latest();

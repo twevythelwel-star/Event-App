@@ -64,6 +64,10 @@
          from public/css/critical.css (keep it in sync with the bundle modules). --}}
     <style>{!! file_get_contents(public_path('css/critical.css')) !!}</style>
 
+    {{-- CSP-safe delegated handlers (including stylesheet.swap and img.fallback) must
+         register before deferred print-swap stylesheets are parsed. --}}
+    <script nonce="{{ $cspNonce ?? '' }}" src="@vasset('js/csp-actions.js')"></script>
+
     {{-- Modern Sans-Serif Typography with System Fallbacks. The stylesheet is
          non-render-blocking (media=print swap); display=swap keeps text visible
          in the fallback face until the webfonts land. --}}
@@ -79,9 +83,8 @@
     <link rel="preload" as="style" href="@vasset('css/bundle-app.min.css')">
     <link rel="stylesheet" href="@vasset('css/bundle-app.min.css')" media="print" data-csp-load="stylesheet.swap">
     <noscript><link rel="stylesheet" href="@vasset('css/bundle-app.min.css')"></noscript>
-    <script src="@vasset('js/csp-actions.js')"></script>
-<script src="@vasset('js/theme-toggle.js')" defer></script>
-    <script src="@vasset('js/animations.js')" defer></script>
+    <script nonce="{{ $cspNonce ?? '' }}" src="@vasset('js/theme-toggle.js')" defer></script>
+    <script nonce="{{ $cspNonce ?? '' }}" src="@vasset('js/animations.js')" defer></script>
     {{-- Performance monitor config (budgets + sampling) consumed by js/performance-monitor.js --}}
     @php
         $perfConfig = [
@@ -99,9 +102,6 @@
     {{-- Page-specific head tags, such as a preload for the page's main (LCP) image --}}
     @stack('head')
 
-    {{-- Breadcrumbs --}}
-    @stack('breadcrumbs')
-
     {{-- Canonical URL --}}
     @stack('canonical')
     <x-canonical />
@@ -111,7 +111,7 @@
 
     {{-- Branded splash: shows once per browser session while the shell loads, then fades out. --}}
     <div id="ebSplash" class="eb-splash" role="status" aria-label="Loading EventBite">
-        <x-brand-logo variant="loading" alt="EventBite" />
+        <x-brand-logo variant="loading" alt="EventBite" loading="eager" />
         <span class="eb-splash-bar" aria-hidden="true"><span></span></span>
     </div>
     <noscript><style>.eb-splash{display:none}</style></noscript>
@@ -142,7 +142,7 @@
         <aside class="eb-management-sidebar app-sidebar eb-app-sidebar" id="appSidebar" aria-label="Main navigation">
             <a href="{{ route('home') }}" class="eb-sidebar-brand sidebar-brand">
                 <div class="brand-text-wrap eb-brand-text-wrap">
-                    <x-brand-logo variant="compact" />
+                    <x-brand-logo variant="compact" loading="eager" />
                     <span class="brand-subtitle eb-brand-subtitle">Events, tickets &amp; food</span>
                 </div>
             </a>
@@ -193,7 +193,7 @@
             <!-- Top Header -->
             <header class="eb-app-header app-header">
                 <div class="header-left">
-                    <x-brand-logo variant="mobile" :link="true" href="{{ route('home') }}" class="header-mobile-logo" alt="EventBite home" />
+                    <x-brand-logo variant="mobile" :link="true" href="{{ route('home') }}" class="header-mobile-logo" alt="EventBite home" loading="eager" />
                     <button type="button" class="mobile-menu-toggle" id="mobileMenuToggle" data-csp-click="toggleMobileMenu" aria-label="Toggle Navigation Drawer" aria-expanded="false" aria-controls="appSidebar">
                         <x-icon name="menu-bars" size="md" />
                     </button>
@@ -248,6 +248,8 @@
 
             <!-- Main Canvas -->
             <main class="content-canvas" id="main-content" tabindex="-1">
+                {{-- Breadcrumbs belong in the page body; a <nav> in <head> is invalid and lands outside the shell. --}}
+                @stack('breadcrumbs')
                 @foreach(['success', 'status'] as $flashKey)
                     @if(session($flashKey) && is_string(session($flashKey)))
                         <div class="eb-alert eb-alert-success flash-alert flash-success" role="status">
@@ -410,13 +412,13 @@
 
     {{-- Offline service worker (network-first shell, API never cached) and web-vitals monitoring. Both defer and
          no-op gracefully where unsupported; the SW only registers on secure origins. --}}
-    <script src="@vasset('js/service-worker-registration.js')" defer></script>
-    <script src="@vasset('js/performance-optimizer.js')" defer></script>
-    <script src="@vasset('js/performance-monitor.js')" defer></script>
-    <script src="@vasset('js/responsive-utils.js')" defer></script>
+    <script nonce="{{ $cspNonce ?? '' }}" src="@vasset('js/service-worker-registration.js')" defer></script>
+    <script nonce="{{ $cspNonce ?? '' }}" src="@vasset('js/performance-optimizer.js')" defer></script>
+    <script nonce="{{ $cspNonce ?? '' }}" src="@vasset('js/performance-monitor.js')" defer></script>
+    <script nonce="{{ $cspNonce ?? '' }}" src="@vasset('js/responsive-utils.js')" defer></script>
     {{-- Mobile enhancements: dynamic viewport, scroll reveals, haptics, engagement analytics. --}}
-    <script src="@vasset('js/mobile-enhancements.js')" defer></script>
+    <script nonce="{{ $cspNonce ?? '' }}" src="@vasset('js/mobile-enhancements.js')" defer></script>
     {{-- Unified confirmation dialog: intercepts data-confirm on forms/links/buttons. --}}
-    <script src="@vasset('js/confirm-dialog.js')" defer></script>
+    <script nonce="{{ $cspNonce ?? '' }}" src="@vasset('js/confirm-dialog.js')" defer></script>
 </body>
 </html>

@@ -895,18 +895,21 @@ class OrderPlacementService
             return true;
         }
 
-        if (! empty($order->user_id) && (int) $order->user_id === (int) $user->id) {
+        // Once an order is linked to a user account, user_id is authoritative — another account
+        // with a matching unverified or recycled phone/email must never access or hijack it.
+        if (! empty($order->user_id)) {
+            return (int) $order->user_id === (int) $user->id;
+        }
+
+        if (! empty($user->email_verified_at) && ! empty($order->email) && ! empty($user->email)
+            && strtolower(trim((string) $order->email)) === strtolower(trim((string) $user->email))) {
             return true;
         }
 
-        if (! empty($order->email) && ! empty($user->email) && strtolower($order->email) === strtolower($user->email)) {
-            return true;
-        }
-
-        if (! empty($order->customer_phone) && ! empty($user->phone)) {
+        if (! empty($user->phone_verified_at) && ! empty($order->customer_phone) && ! empty($user->phone)) {
             $cleanOrderPhone = preg_replace('/\D/', '', (string) $order->customer_phone);
             $cleanUserPhone = preg_replace('/\D/', '', (string) $user->phone);
-            if ($cleanOrderPhone === $cleanUserPhone) {
+            if ($cleanOrderPhone !== '' && $cleanOrderPhone === $cleanUserPhone) {
                 return true;
             }
         }

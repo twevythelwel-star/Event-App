@@ -33,6 +33,7 @@ class OrderOperationsApiTest extends TestCase
             'method' => 'bank',
             'currency' => 'JMD',
             'payment_reference' => 'JN-0001',
+            'sender_name' => 'Other Guest',
             'items' => [['menu_item_id' => $hellshire->menuItems->firstWhere('pricing_type', 'fixed')->id, 'quantity' => 1]],
         ], $this->user('attendee')));
         $this->otherOrganizerOrder = $result['order'];
@@ -56,6 +57,7 @@ class OrderOperationsApiTest extends TestCase
         $this->assertTrue($orders->every(fn ($o) => $o['organizerId'] === 'org-kingston-youth'));
         $this->assertSame('South Florida Jamaican Fish Fry', $orders->first()['eventTitle']);
         $this->assertTrue($orders->first()['capabilities']['verify']);
+        $this->assertArrayNotHasKey('secureTicketToken', $orders->first());
     }
 
     public function test_attendee_has_no_operable_orders(): void
@@ -123,7 +125,9 @@ class OrderOperationsApiTest extends TestCase
             ->assertJsonPath('data.id', $paid->id)
             ->assertJsonPath('data.capabilities.verify', false)
             ->assertJsonPath('data.capabilities.collect', true);
-        $this->assertArrayNotHasKey('paymentReference', $lookup->json('data'));
+        foreach (['paymentReference', 'senderName', 'customerPhone', 'email', 'refunds', 'refundDetails', 'cancellation', 'secureTicketToken'] as $hiddenField) {
+            $this->assertArrayNotHasKey($hiddenField, $lookup->json('data'), "{$hiddenField} must be withheld from non-verifying staff");
+        }
 
         $pending = $this->kingstonOrder('payment_submitted');
         $this->actingAs($staff)->postJson("/api/v1/operations/orders/{$pending->id}/payment", ['status' => 'paid'])

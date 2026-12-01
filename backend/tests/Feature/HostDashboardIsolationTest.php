@@ -96,4 +96,22 @@ class HostDashboardIsolationTest extends TestCase
             ->assertOk()
             ->assertJson(['total_events' => 0, 'total_orders' => 0, 'cash_receipts_total' => 0]);
     }
+
+    public function test_chart_data_aggregates_daily_orders_and_period_breakdowns_stay_within_100_percent(): void
+    {
+        $mine = $this->organizerWithEvent('charts', 2);
+        Order::withoutGlobalScopes()->where('organizer_id', $mine->id)->firstOrFail()
+            ->forceFill(['created_at' => now()->subDays(30)])->save();
+        $host = $this->host($mine);
+
+        $dashboard = $this->actingAs($host)->getJson('/host/dashboard?days=7')->assertOk()->json();
+        $this->assertSame(1, $dashboard['total_orders']);
+        $this->assertLessThanOrEqual(100, collect($dashboard['order_status_breakdown'])->sum('percent'));
+        $this->assertLessThanOrEqual(100, collect($dashboard['payment_method_breakdown'])->sum('percent'));
+
+        $chart = $this->actingAs($host)->getJson('/host/dashboard/chart-data?days=7')->assertOk()->json();
+        $this->assertSame(1, collect($chart['series'])->sum('orders'));
+        $this->assertSame(100000, collect($chart['series'])->sum('revenue_minor'));
+        $this->assertSame('JMD', $chart['currency']);
+    }
 }

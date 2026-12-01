@@ -10,6 +10,7 @@ use App\Models\Organizer;
 use App\Models\TargetMarket;
 use App\Services\AuditLogService;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -62,7 +63,7 @@ class FishFryEventsSeeder extends Seeder
 
             // Demo events must always be upcoming: a catalog date that has already
             // passed is rolled forward a year at a time so seeded demos never go stale.
-            $eventDate = \Illuminate\Support\Carbon::parse($event['event_date_iso']);
+            $eventDate = Carbon::parse($event['event_date_iso']);
             $yearsAdded = 0;
             while ($eventDate->isBefore(today())) {
                 $eventDate->addYear();
@@ -76,7 +77,7 @@ class FishFryEventsSeeder extends Seeder
                 $event['ticket_tiers'] = array_map(function (array $tier) use ($yearsAdded) {
                     foreach (['saleStartIso', 'saleEndIso'] as $key) {
                         if (! empty($tier[$key])) {
-                            $tier[$key] = \Illuminate\Support\Carbon::parse($tier[$key])->addYears($yearsAdded)->toIso8601String();
+                            $tier[$key] = Carbon::parse($tier[$key])->addYears($yearsAdded)->toIso8601String();
                         }
                     }
 
@@ -94,6 +95,28 @@ class FishFryEventsSeeder extends Seeder
                 'default_currency' => 'USD',
                 'business_location' => 'US',
             ]);
+
+            // Seed demo Zelle & Cash App handles for sample organizers (except org-runaway-events, configured below)
+            // so food and ticket checkouts show Zelle and Cash App options out of the box in local development.
+            if ($organizerId !== 'org-runaway-events' && $organizerId !== 'org-kingston-youth') {
+                $slugTag = preg_replace('/[^A-Za-z0-9]/', '', ucwords(Str::after($organizerId, 'org-'), '-'));
+                $cashtag = '$Demo'.substr($slugTag ?: 'Host', 0, 14);
+                $zelleEmail = 'demo.'.strtolower(Str::after($organizerId, 'org-')).'@eventbite.example';
+                HostPaymentPolicy::firstOrCreate(
+                    ['organizer_id' => $organizerId],
+                    [
+                        'enable_cash' => true,
+                        'enable_zelle' => true,
+                        'zelle_handle' => $zelleEmail,
+                        'zelle_instructions' => 'DEMO ONLY: include your food or ticket order code in the Zelle memo.',
+                        'enable_cashapp' => true,
+                        'cashapp_handle' => $cashtag,
+                        'cash_app_instructions' => 'DEMO ONLY: include your food or ticket order code in the For note.',
+                        'require_transfer_reference' => true,
+                        'require_sender_name' => true,
+                    ]
+                );
+            }
 
             $event['advance_order_deadline'] = now()->addDays((int) $event['deadline_days']);
             unset($event['deadline_days']);

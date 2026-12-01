@@ -114,9 +114,10 @@ class InclusiveIdentityTest extends TestCase
         $this->assertGreaterThanOrEqual(7, collect($events->pluck('traditions')->flatten())->unique()->count());
         $this->assertGreaterThan(0, $events->filter(fn ($e) => ! in_array('caribbean', $e->traditions, true))->count());
 
-        // A photo is only used for the dish it shows.
+        // A photo is only used for the dish it shows; items without a dedicated photo stay null.
         $this->assertSame(['Mango Passion Smoothie'], MenuItem::withoutGlobalScopes()->where('image_url', '/images/tropical_island_smoothie.jpg')->distinct()->pluck('name')->all());
-        $this->assertFalse(MenuItem::withoutGlobalScopes()->where('name', 'Jerk Pork Plate')->whereNotNull('image_url')->exists());
+        $this->assertSame(['/images/jerk_pork.jpg'], MenuItem::withoutGlobalScopes()->where('name', 'Jerk Pork Plate')->distinct()->pluck('image_url')->all());
+        $this->assertFalse(MenuItem::withoutGlobalScopes()->where('name', 'Add-on: Sauce Flight')->whereNotNull('image_url')->exists());
     }
 
     public function test_homepage_presents_every_culture_and_what_eventbite_does(): void

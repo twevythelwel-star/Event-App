@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\GuestOrderService;
 use App\Support\AuthEmails;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -45,6 +46,12 @@ class EmailVerificationController extends Controller
         if (empty($user->email_verified_at)) {
             $user->email_verified_at = now();
             $user->save();
+        }
+
+        try {
+            app(GuestOrderService::class)->mergeForUser($user);
+        } catch (\Throwable) {
+            // Verification must never fail because guest order linking encountered an error.
         }
 
         return redirect()->route('attendee.dashboard')->with('status', 'Your email address has been verified successfully!');

@@ -205,4 +205,15 @@ class BladeComponentsTest extends TestCase
             $this->assertFileExists(base_path('public/css/'.$file));
         }
     }
+
+    public function test_breadcrumbs_render_inside_the_main_content_not_the_head(): void
+    {
+        $event = $this->event();
+
+        $html = $this->get('/events/'.$event->id)->assertOk()->getContent();
+
+        $head = substr($html, 0, (int) strpos($html, '</head>'));
+        $this->assertStringNotContainsString('eb-breadcrumbs', $head);
+        $this->assertGreaterThan(strpos($html, 'id="main-content"'), strpos($html, '<nav class="eb-breadcrumbs"'));
+    }
 }

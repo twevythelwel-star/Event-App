@@ -161,7 +161,8 @@
         "description": "Sweet fried cornmeal dumplings.",
         "priceUSD": 5,
         "priceJMD": 0,
-        "availableStock": 250
+        "availableStock": 250,
+        "imageUrl": "/images/festival.jpg"
       },
       {
         "id": "kgn-bammy",
@@ -182,7 +183,7 @@
         "description": "Coconut rice with kidney beans. Vegetarian.",
         "priceUSD": 5,
         "priceJMD": 0,
-        "imageUrl": null,
+        "imageUrl": "/images/rice_and_peas.jpg",
         "availableStock": 220
       },
       {
@@ -193,7 +194,7 @@
         "description": "Cabbage, carrot and callaloo. Vegan.",
         "priceUSD": 5,
         "priceJMD": 0,
-        "imageUrl": null,
+        "imageUrl": "/images/steamed_fish_veg.jpg",
         "availableStock": 160
       },
       {
@@ -215,7 +216,7 @@
         "description": "Flaky pastry with seasoned beef. Contains gluten.",
         "priceUSD": 4,
         "priceJMD": 0,
-        "imageUrl": null,
+        "imageUrl": "/images/beef_patty.jpg",
         "availableStock": 180
       },
       {
@@ -226,7 +227,8 @@
         "description": "Chilled hibiscus and ginger drink.",
         "priceUSD": 4,
         "priceJMD": 0,
-        "availableStock": 180
+        "availableStock": 180,
+        "imageUrl": "/images/sorrel_drink.jpg"
       }
     ]
   },
@@ -357,7 +359,7 @@
         "description": "Salvadoran vendor: cheese or bean pupusas with curtido. Vegetarian option.",
         "priceUSD": 11,
         "priceJMD": 0,
-        "imageUrl": null,
+        "imageUrl": "/images/pupusas.jpg",
         "availableStock": 100
       },
       {
@@ -368,7 +370,7 @@
         "description": "West African vendor: smoky jollof rice, grilled chicken. Contains no nuts.",
         "priceUSD": 13,
         "priceJMD": 0,
-        "imageUrl": null,
+        "imageUrl": "/images/jollof_rice.jpg",
         "availableStock": 100
       },
       {
@@ -379,7 +381,7 @@
         "description": "Vegan rice bowl with roasted vegetables.",
         "priceUSD": 10,
         "priceJMD": 0,
-        "imageUrl": null,
+        "imageUrl": "/images/vegetable_rice_bowl.jpg",
         "availableStock": 90
       },
       {
@@ -390,7 +392,7 @@
         "description": "Latin American vendor. Contains gluten.",
         "priceUSD": 5,
         "priceJMD": 0,
-        "imageUrl": null,
+        "imageUrl": "/images/empanadas.jpg",
         "availableStock": 160
       },
       {
@@ -401,7 +403,8 @@
         "description": "Chicken tenders, fruit cup and juice box.",
         "priceUSD": 8,
         "priceJMD": 0,
-        "availableStock": 140
+        "availableStock": 140,
+        "imageUrl": "/images/kids_meal.jpg"
       },
       {
         "id": "mfd-lemonade",
@@ -411,7 +414,8 @@
         "description": "Fresh-squeezed lemonade.",
         "priceUSD": 3,
         "priceJMD": 0,
-        "availableStock": 250
+        "availableStock": 250,
+        "imageUrl": "/images/fresh_lemonade.jpg"
       }
     ]
   },
@@ -519,7 +523,8 @@
         "description": "Jerk pork with rice and peas and cabbage.",
         "priceUSD": 17,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/jerk_pork.jpg"
       },
       {
         "id": "bkn-oxtail",
@@ -551,7 +556,7 @@
         "description": "Chickpea and pumpkin curry. Vegan.",
         "priceUSD": 14,
         "priceJMD": 0,
-        "imageUrl": null,
+        "imageUrl": "/images/vegetable_curry.jpg",
         "availableStock": 80
       },
       {
@@ -562,7 +567,8 @@
         "description": "One festival and one bammy.",
         "priceUSD": 7,
         "priceJMD": 0,
-        "availableStock": 200
+        "availableStock": 200,
+        "imageUrl": "/images/festival.jpg"
       },
       {
         "id": "bkn-patty",
@@ -572,7 +578,7 @@
         "description": "Contains gluten.",
         "priceUSD": 4,
         "priceJMD": 0,
-        "imageUrl": null,
+        "imageUrl": "/images/beef_patty.jpg",
         "availableStock": 180
       },
       {
@@ -583,7 +589,8 @@
         "description": "Spicy house ginger beer.",
         "priceUSD": 4,
         "priceJMD": 0,
-        "availableStock": 200
+        "availableStock": 200,
+        "imageUrl": "/images/ginger_beer.jpg"
       }
     ]
   },
@@ -692,7 +699,7 @@
         "description": "Contains gluten.",
         "priceUSD": 4,
         "priceJMD": 0,
-        "imageUrl": null,
+        "imageUrl": "/images/beef_patty.jpg",
         "availableStock": 150
       },
       {
@@ -703,7 +710,8 @@
         "description": "Vegan plantain chips with mango salsa.",
         "priceUSD": 7,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/plantain_chips.jpg"
       },
       {
         "id": "atl-mocktail",
@@ -713,7 +721,8 @@
         "description": "Non-alcoholic fruit punch.",
         "priceUSD": 5,
         "priceJMD": 0,
-        "availableStock": 200
+        "availableStock": 200,
+        "imageUrl": "/images/rum_punch.jpg"
       }
     ]
   },
@@ -832,7 +841,8 @@
         "description": "Fried fish with festival.",
         "priceUSD": 16,
         "priceJMD": 0,
-        "availableStock": 100
+        "availableStock": 100,
+        "imageUrl": "/images/fried_fish.jpg"
       },
       {
         "id": "hfd-veg",
@@ -842,7 +852,7 @@
         "description": "Vegan plate with rice and peas.",
         "priceUSD": 11,
         "priceJMD": 0,
-        "imageUrl": null,
+        "imageUrl": "/images/steamed_vegetable_plate.jpg",
         "availableStock": 80
       },
       {
@@ -864,7 +874,8 @@
         "description": "Hibiscus and ginger.",
         "priceUSD": 4,
         "priceJMD": 0,
-        "availableStock": 200
+        "availableStock": 200,
+        "imageUrl": "/images/sorrel_drink.jpg"
       }
     ]
   },
@@ -986,7 +997,7 @@
         "description": "Ethiopian vendor. Vegan; contains gluten.",
         "priceUSD": 15,
         "priceJMD": 0,
-        "imageUrl": null,
+        "imageUrl": "/images/injera_vegetable.jpg",
         "availableStock": 80
       },
       {
@@ -997,7 +1008,7 @@
         "description": "Vietnamese vendor. Contains gluten; pork or tofu.",
         "priceUSD": 12,
         "priceJMD": 0,
-        "imageUrl": null,
+        "imageUrl": "/images/banh_mi.jpg",
         "availableStock": 100
       },
       {
@@ -1008,7 +1019,7 @@
         "description": "Mexican vendor. Corn tortillas; chicken, beef or mushroom.",
         "priceUSD": 12,
         "priceJMD": 0,
-        "imageUrl": null,
+        "imageUrl": "/images/street_tacos.jpg",
         "availableStock": 120
       },
       {
@@ -1019,7 +1030,7 @@
         "description": "Italian-American vendor. Vegetarian; contains dairy and gluten.",
         "priceUSD": 9,
         "priceJMD": 0,
-        "imageUrl": null,
+        "imageUrl": "/images/arancini.jpg",
         "availableStock": 100
       },
       {
@@ -1041,7 +1052,8 @@
         "description": "Non-alcoholic.",
         "priceUSD": 4,
         "priceJMD": 0,
-        "availableStock": 200
+        "availableStock": 200,
+        "imageUrl": "/images/sorrel_drink.jpg"
       }
     ]
   },
@@ -1152,7 +1164,7 @@
         "description": "Brazilian vendor, with rice. Vegetarian version available.",
         "priceUSD": 14,
         "priceJMD": 0,
-        "imageUrl": null,
+        "imageUrl": "/images/feijoada.jpg",
         "availableStock": 80
       },
       {
@@ -1163,7 +1175,7 @@
         "description": "East Asian vendor. Contains gluten and soy.",
         "priceUSD": 10,
         "priceJMD": 0,
-        "imageUrl": null,
+        "imageUrl": "/images/pork_dumplings.jpg",
         "availableStock": 120
       },
       {
@@ -1174,7 +1186,7 @@
         "description": "Local vendor. Contains shellfish and dairy.",
         "priceUSD": 7,
         "priceJMD": 0,
-        "imageUrl": null,
+        "imageUrl": "/images/clam_chowder.jpg",
         "availableStock": 100
       },
       {
@@ -1185,7 +1197,8 @@
         "description": "Non-alcoholic.",
         "priceUSD": 4,
         "priceJMD": 0,
-        "availableStock": 200
+        "availableStock": 200,
+        "imageUrl": "/images/spiced_cider.jpg"
       }
     ]
   },
@@ -1315,7 +1328,7 @@
         "description": "Trinidadian chickpea sandwiches. Vegan.",
         "priceUSD": 8,
         "priceJMD": 0,
-        "imageUrl": null,
+        "imageUrl": "/images/doubles.jpg",
         "availableStock": 120
       },
       {
@@ -1326,7 +1339,7 @@
         "description": "Vendor C. Vegetarian option available.",
         "priceUSD": 13,
         "priceJMD": 0,
-        "imageUrl": null,
+        "imageUrl": "/images/roti.jpg",
         "availableStock": 100
       },
       {
@@ -1348,7 +1361,8 @@
         "description": "Non-alcoholic.",
         "priceUSD": 4,
         "priceJMD": 0,
-        "availableStock": 200
+        "availableStock": 200,
+        "imageUrl": "/images/sorrel_drink.jpg"
       }
     ]
   },
@@ -1460,7 +1474,7 @@
         "description": "Cuban vendor. Gluten-free.",
         "priceUSD": 15,
         "priceJMD": 0,
-        "imageUrl": null,
+        "imageUrl": "/images/ropa_vieja.jpg",
         "availableStock": 100
       },
       {
@@ -1471,7 +1485,7 @@
         "description": "Thai vendor. Contains peanuts; vegetarian option.",
         "priceUSD": 13,
         "priceJMD": 0,
-        "imageUrl": null,
+        "imageUrl": "/images/pad_thai.jpg",
         "availableStock": 100
       },
       {
@@ -1482,7 +1496,7 @@
         "description": "Middle Eastern vendor. Vegan; contains gluten.",
         "priceUSD": 11,
         "priceJMD": 0,
-        "imageUrl": null,
+        "imageUrl": "/images/falafel_wrap.jpg",
         "availableStock": 100
       },
       {
@@ -1493,7 +1507,7 @@
         "description": "Southern vendor. Contains gluten.",
         "priceUSD": 12,
         "priceJMD": 0,
-        "imageUrl": null,
+        "imageUrl": "/images/bbq_sandwich.jpg",
         "availableStock": 100
       },
       {
@@ -1504,7 +1518,8 @@
         "description": "Non-alcoholic.",
         "priceUSD": 3,
         "priceJMD": 0,
-        "availableStock": 250
+        "availableStock": 250,
+        "imageUrl": "/images/fresh_lemonade.jpg"
       }
     ]
   },
@@ -1592,7 +1607,8 @@
         "description": "Fried whiting with fries and slaw.",
         "priceUSD": 14,
         "priceJMD": 0,
-        "availableStock": 150
+        "availableStock": 150,
+        "imageUrl": "/images/fried_fish.jpg"
       },
       {
         "id": "eo-shrimp",
@@ -1602,7 +1618,7 @@
         "description": "Contains shellfish.",
         "priceUSD": 16,
         "priceJMD": 0,
-        "imageUrl": null,
+        "imageUrl": "/images/fried_shrimp.jpg",
         "availableStock": 100
       },
       {
@@ -1613,7 +1629,7 @@
         "description": "Vegetarian; contains dairy and gluten.",
         "priceUSD": 5,
         "priceJMD": 0,
-        "imageUrl": null,
+        "imageUrl": "/images/mac_and_cheese.jpg",
         "availableStock": 150
       },
       {
@@ -1624,7 +1640,7 @@
         "description": "Vegan.",
         "priceUSD": 4,
         "priceJMD": 0,
-        "imageUrl": null,
+        "imageUrl": "/images/collard_greens.jpg",
         "availableStock": 150
       },
       {
@@ -1635,7 +1651,8 @@
         "description": "Non-alcoholic.",
         "priceUSD": 3,
         "priceJMD": 0,
-        "availableStock": 200
+        "availableStock": 200,
+        "imageUrl": "/images/rum_punch.jpg"
       }
     ]
   },
@@ -1754,7 +1771,8 @@
         "description": "Haitian vendor. Fried pork with pikliz and rice. Gluten-free.",
         "priceUSD": 16,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/griot.jpg"
       },
       {
         "id": "mgd-doubles",
@@ -1764,7 +1782,8 @@
         "description": "Trinidadian vendor. Curried chickpeas in fried bara. Vegan; contains gluten.",
         "priceUSD": 7,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/doubles.jpg"
       },
       {
         "id": "mgd-side",
@@ -1785,7 +1804,8 @@
         "description": "Hibiscus and ginger. Non-alcoholic.",
         "priceUSD": 4,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/sorrel_drink.jpg"
       }
     ]
   },
@@ -1894,7 +1914,8 @@
         "description": "Jamaican vendor. With rice and peas.",
         "priceUSD": 14,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/brown_stew_chicken.jpg"
       },
       {
         "id": "sun-main2",
@@ -1904,7 +1925,8 @@
         "description": "Puerto Rican vendor. Slow-roast pork with arroz con gandules. Gluten-free.",
         "priceUSD": 15,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/pernil.jpg"
       },
       {
         "id": "sun-arepa",
@@ -1914,7 +1936,8 @@
         "description": "Colombian vendor. Corn cakes with melted cheese. Vegetarian; gluten-free; contains dairy.",
         "priceUSD": 9,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/arepas.jpg"
       },
       {
         "id": "sun-kids",
@@ -2044,7 +2067,8 @@
         "description": "Whole fried snapper with festival and slaw. Contains fish; festival contains gluten.",
         "priceUSD": 18,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/fried_snapper.jpg"
       },
       {
         "id": "tam-main2",
@@ -2054,7 +2078,8 @@
         "description": "Sautéed shrimp with rice and salad. Contains shellfish.",
         "priceUSD": 17,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/garlic_shrimp.jpg"
       },
       {
         "id": "tam-fritters",
@@ -2064,7 +2089,8 @@
         "description": "With dipping sauce. Contains shellfish and gluten.",
         "priceUSD": 10,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/conch_fritters.jpg"
       },
       {
         "id": "tam-side",
@@ -2074,7 +2100,8 @@
         "description": "Sweet fried dumplings. Vegetarian; contains gluten.",
         "priceUSD": 4,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/festival.jpg"
       },
       {
         "id": "tam-drink",
@@ -2084,7 +2111,8 @@
         "description": "Non-alcoholic.",
         "priceUSD": 3,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/fresh_lemonade.jpg"
       }
     ]
   },
@@ -2193,7 +2221,8 @@
         "description": "Roast pork, ham, Swiss cheese, pickles and mustard on Cuban bread. Contains gluten and dairy.",
         "priceUSD": 13,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/cuban_sandwich.jpg"
       },
       {
         "id": "tpa-main2",
@@ -2203,7 +2232,8 @@
         "description": "Shredded beef with black beans and rice. Gluten-free.",
         "priceUSD": 16,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/ropa_vieja.jpg"
       },
       {
         "id": "tpa-jerk",
@@ -2224,7 +2254,8 @@
         "description": "With garlic mojo. Vegan.",
         "priceUSD": 6,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/yuca_fries.jpg"
       },
       {
         "id": "tpa-drink",
@@ -2234,7 +2265,8 @@
         "description": "Contains dairy.",
         "priceUSD": 4,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/cafe_con_leche.jpg"
       }
     ]
   },
@@ -2343,7 +2375,8 @@
         "description": "Shrimp, smoked sausage, corn and potatoes. Contains shellfish.",
         "priceUSD": 18,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/low_country_boil.jpg"
       },
       {
         "id": "jax-main2",
@@ -2364,7 +2397,8 @@
         "description": "Contains gluten, dairy and egg.",
         "priceUSD": 14,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/chicken_and_waffle.jpg"
       },
       {
         "id": "jax-side",
@@ -2374,7 +2408,8 @@
         "description": "Slow-cooked with smoked turkey. Gluten-free.",
         "priceUSD": 5,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/collard_greens.jpg"
       },
       {
         "id": "jax-drink",
@@ -2384,7 +2419,8 @@
         "description": "Non-alcoholic.",
         "priceUSD": 3,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/sweet_tea.jpg"
       }
     ]
   },
@@ -2495,7 +2531,8 @@
         "description": "Nepali vendor. Chicken or vegetable. Contains gluten.",
         "priceUSD": 10,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/momo_dumplings.jpg"
       },
       {
         "id": "qns-main2",
@@ -2516,7 +2553,8 @@
         "description": "Venezuelan vendor. Chicken and avocado. Gluten-free.",
         "priceUSD": 10,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/arepas.jpg"
       },
       {
         "id": "qns-veg",
@@ -2526,7 +2564,8 @@
         "description": "Indian vendor. Chickpea curry with rice. Vegan; gluten-free.",
         "priceUSD": 11,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/chana_masala.jpg"
       },
       {
         "id": "qns-drink",
@@ -2536,7 +2575,8 @@
         "description": "Contains dairy.",
         "priceUSD": 5,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/mango_lassi.jpg"
       }
     ]
   },
@@ -2667,7 +2707,8 @@
         "description": "With rice and gravy. Contains gluten.",
         "priceUSD": 15,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/smothered_chicken.jpg"
       },
       {
         "id": "mtv-side",
@@ -2677,7 +2718,8 @@
         "description": "Baked macaroni and cheese. Vegetarian; contains dairy, gluten and egg.",
         "priceUSD": 6,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/mac_and_cheese.jpg"
       },
       {
         "id": "mtv-drink",
@@ -2687,7 +2729,8 @@
         "description": "Non-alcoholic.",
         "priceUSD": 4,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/ginger_beer.jpg"
       }
     ]
   },
@@ -2795,7 +2838,8 @@
         "description": "With fried dumplings. Contains fish; dumplings contain gluten.",
         "priceUSD": 17,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/ackee_saltfish.jpg"
       },
       {
         "id": "hem-main2",
@@ -2816,7 +2860,8 @@
         "description": "Steamed callaloo with cassava bammy. Vegan; gluten-free.",
         "priceUSD": 12,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/bammy.jpg"
       },
       {
         "id": "hem-side",
@@ -2826,7 +2871,8 @@
         "description": "Vegetarian; contains gluten.",
         "priceUSD": 4,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/fried_dumplings.jpg"
       },
       {
         "id": "hem-drink",
@@ -2836,7 +2882,8 @@
         "description": "Traditional recipe with condensed milk. Contains dairy.",
         "priceUSD": 5,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/carrot_juice.jpg"
       }
     ]
   },
@@ -2945,7 +2992,8 @@
         "description": "Brazilian black bean and pork stew with rice. Gluten-free.",
         "priceUSD": 12,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/feijoada.jpg"
       },
       {
         "id": "nwk-main2",
@@ -2955,7 +3003,8 @@
         "description": "Portuguese marinated pork sandwich. Contains gluten.",
         "priceUSD": 11,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/bifana.jpg"
       },
       {
         "id": "nwk-jerk",
@@ -2976,7 +3025,8 @@
         "description": "Brazilian cheese bread. Vegetarian; gluten-free; contains dairy and egg.",
         "priceUSD": 6,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/pao_de_queijo.jpg"
       },
       {
         "id": "nwk-drink",
@@ -2986,7 +3036,8 @@
         "description": "Non-alcoholic. Vegan.",
         "priceUSD": 4,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/passion_fruit_juice.jpg"
       }
     ]
   },
@@ -3096,7 +3147,8 @@
         "description": "West African vendor. Gluten-free.",
         "priceUSD": 15,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/jollof_rice.jpg"
       },
       {
         "id": "brp-main2",
@@ -3117,7 +3169,8 @@
         "description": "South Asian vendor. Vegan; contains gluten.",
         "priceUSD": 7,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/vegetable_samosas.jpg"
       },
       {
         "id": "brp-side",
@@ -3127,7 +3180,8 @@
         "description": "Fried dough bites. Vegetarian; contains gluten.",
         "priceUSD": 5,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/puff_puff.jpg"
       },
       {
         "id": "brp-drink",
@@ -3137,7 +3191,8 @@
         "description": "Hibiscus drink. Non-alcoholic.",
         "priceUSD": 4,
         "priceJMD": 0,
-        "availableStock": 120
+        "availableStock": 120,
+        "imageUrl": "/images/sorrel_drink.jpg"
       }
     ]
   }

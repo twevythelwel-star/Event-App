@@ -5,7 +5,7 @@
 
 @push('head')
     <link rel="stylesheet" href="@vasset('css/ticket-collection.min.css')">
-    <script src="@vasset('js/ticket-collection.js')" defer></script>
+    <script nonce="{{ $cspNonce ?? '' }}" src="@vasset('js/ticket-collection.js')" defer></script>
 @endpush
 
 @section('content')

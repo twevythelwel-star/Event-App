@@ -18,6 +18,7 @@ use App\Services\CashLedgerService;
 use App\Services\EventQr\EventQrService;
 use App\Services\EventWorkerService;
 use App\Services\OrderOperationsService;
+use App\Services\Passes\PassService;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
@@ -94,6 +95,36 @@ class WorkerTerminalController extends Controller
                 'rejection_reason' => $reason,
                 'error' => $reason,
             ], 422);
+        }
+
+        if (str_starts_with($code, PassService::TOKEN_PREFIX)) {
+            $passResult = app(PassService::class)->verifyGate(
+                $code,
+                $event,
+                $user,
+                false,
+                $request->validated('scan_request_id')
+            );
+
+            if (! $passResult['valid'] && ($passResult['rejection_reason'] ?? '') === 'No pass matches that code.') {
+                return response()->json(array_merge($passResult, [
+                    'reason_code' => 'invalid_ticket',
+                    'error' => $passResult['rejection_reason'],
+                ]), 404);
+            }
+
+            if (! empty($passResult['ticket'])) {
+                $passResult['ticket']['customer_name'] ??= $passResult['ticket']['holder_name'] ?? null;
+                $passResult['ticket']['party_size'] ??= 1;
+                $passResult['ticket']['ticket_summary'] ??= '1 × '.($passResult['ticket']['pass_name'] ?? 'Event Pass');
+            }
+
+            if (! $passResult['valid']) {
+                $passResult['reason_code'] ??= ! empty($passResult['already_admitted']) ? 'already_admitted' : 'invalid_pass';
+                $passResult['error'] ??= $passResult['rejection_reason'];
+            }
+
+            return response()->json($passResult);
         }
 
         $isToken = str_starts_with($code, 'tok_');

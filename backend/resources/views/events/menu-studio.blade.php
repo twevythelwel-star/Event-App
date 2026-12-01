@@ -15,6 +15,16 @@
             <h1 class="eb-text-page-title eb-m-0">Menu studio</h1>
             <p class="eb-text-supporting eb-m-0">Build single items, combine them into meal packages, and see the menu as guests will.</p>
         </div>
+        @php
+            $foodPaymentMethods = \App\Services\Checkout\PaymentOptions::forEvent($event);
+        @endphp
+        <div class="eb-cluster" style="gap: var(--space-2); align-items: center;">
+            <span class="eb-help-text">
+                Food payment options:
+                <strong>{{ $foodPaymentMethods !== [] ? collect($foodPaymentMethods)->map(fn ($m) => $m['label'] . (!empty($m['handle']) ? ' (' . $m['handle'] . ')' : ''))->join(' · ') : 'None configured' }}</strong>
+            </span>
+            <a href="{{ route('events.edit', $event->id) }}#studio-payments" class="eb-btn eb-btn-secondary eb-btn-sm">Zelle &amp; Cash App setup</a>
+        </div>
     </div>
 
     {{-- Saved / refused messages come from the layout; field errors are listed here since the forms are folded. --}}
@@ -58,7 +68,7 @@
                         </div>
                     @endif
                     @if($item->display_image_url)
-                        <img src="{{ $item->display_image_url }}" alt="" class="eb-studio-thumb" style="object-position: {{ $item->image_position ?: '50% 50%' }};">
+                        <x-responsive-image :image="$item->responsiveImage()" sizes="72px" alt="" class="eb-studio-thumb" />
                     @else
                         <span class="eb-studio-thumb eb-studio-thumb-empty" aria-hidden="true">No photo</span>
                     @endif
@@ -97,7 +107,7 @@
             <article class="eb-panel eb-studio-row eb-m-0">
                 <div class="eb-studio-row-head">
                     @if($package->display_image_url)
-                        <img src="{{ $package->display_image_url }}" alt="" class="eb-studio-thumb" style="object-position: {{ $package->image_position ?: '50% 50%' }};">
+                        <x-responsive-image :image="$package->responsiveImage()" sizes="72px" alt="" class="eb-studio-thumb" />
                     @else
                         <span class="eb-studio-thumb eb-studio-thumb-empty" aria-hidden="true">No photo</span>
                     @endif

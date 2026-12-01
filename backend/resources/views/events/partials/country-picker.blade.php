@@ -12,8 +12,10 @@
 @endphp
 @if($categories->isNotEmpty())
 @once
-    {{-- Windows does not draw flag emoji; this colour emoji font fills in, and only the flag glyphs used are downloaded. --}}
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&display=swap" rel="stylesheet">
+    {{-- Windows does not draw flag emoji; this colour emoji font fills in non-render-blocking, and only the flag glyphs used are downloaded. --}}
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&display=swap">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&display=swap" rel="stylesheet" media="print" data-csp-load="stylesheet.swap">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&display=swap" rel="stylesheet"></noscript>
 @endonce
 <fieldset class="eb-country-picker" data-country-picker data-max="{{ $maxCountries }}">
     <legend class="eb-text-label" style="padding: 0;">Countries and cuisines</legend>
@@ -47,7 +49,13 @@
                                        data-label="{{ $country->flag_emoji }} {{ $country->name }}" @checked(in_array($country->id, $chosenCountries, true))>
                                 <span class="eb-country-media" aria-hidden="true">
                                     @if(filled($country->cuisine_image_url))
-                                        <img src="{{ $country->cuisine_image_url }}" alt="" loading="lazy" decoding="async">
+                                        @php $countrySources = \App\Support\ImageSubjects::optimizedSources($country->cuisine_image_url); @endphp
+                                        <picture class="eb-picture">
+                                            @foreach($countrySources as $mime => $srcset)
+                                                <source type="{{ $mime }}" srcset="{{ $srcset }}" sizes="48px">
+                                            @endforeach
+                                            <img src="{{ $country->cuisine_image_url }}" alt="" width="48" height="48" loading="lazy" decoding="async">
+                                        </picture>
                                     @endif
                                     <span class="eb-country-flag">{{ $country->flag_emoji }}</span>
                                 </span>

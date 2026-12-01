@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', ($event->title ?? 'Event Details') . ' — EventBite')
 @section('page-title', $event->title ?? 'Event Details')
@@ -66,7 +66,7 @@
              at the size the screen needs and cropped around the host's focal point. Behind a whole flyer, a blurred
              copy of the same artwork fills the full width. --}}
         @unless($isPhoto)
-            <img src="{{ $heroImg }}" alt="" aria-hidden="true" class="detail-hero-backdrop">
+            <img src="{{ $heroImg }}" alt="" aria-hidden="true" class="detail-hero-backdrop" width="{{ $cover->width ?? 1200 }}" height="{{ $cover->height ?? 675 }}" loading="lazy" decoding="async">
         @endunless
         <x-responsive-image :image="$cover" :alt="$event->hasFlyer() ? ($event->flyer_alt_text ?: $event->title) : $cover->alt" class="detail-hero-img" sizes="100vw" :eager="true"
             :fit="$isPhoto ? 'cover' : 'contain'"
@@ -215,11 +215,23 @@
                                 </div>
                             @endif
                             @if($event->latitude !== null && $event->longitude !== null && $event->location_verified_at !== null)
-                                <div style="margin-top: 6px;">
+                                @php
+                                    $mapPreviewUrl = app(\App\Services\Events\MapLocationService::class)->previewUrl((float) $event->latitude, (float) $event->longitude);
+                                    $directionsUrl = \App\Services\Events\MapLocationService::directionsUrl((float) $event->latitude, (float) $event->longitude);
+                                @endphp
+                                <div style="margin-top: 6px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
                                     <a href="https://www.openstreetmap.org/?mlat={{ urlencode((string) $event->latitude) }}&mlon={{ urlencode((string) $event->longitude) }}#map=16/{{ urlencode((string) $event->latitude) }}/{{ urlencode((string) $event->longitude) }}" target="_blank" rel="noopener" style="font-size: 11px; font-weight: 700; color: var(--color-accent); text-decoration: none;">
                                         View verified map location ↗
                                     </a>
+                                    <a href="{{ $directionsUrl }}" target="_blank" rel="noopener" style="font-size: 11px; font-weight: 700; color: var(--color-text-secondary); text-decoration: underline;">
+                                        Get directions ↗
+                                    </a>
                                 </div>
+                                @if($mapPreviewUrl)
+                                    <figure class="eb-map-preview" style="margin-top: 8px;">
+                                        <img src="{{ $mapPreviewUrl }}" alt="Map preview of {{ $event->venue_name ?: $event->title }}" width="640" height="320" loading="lazy">
+                                    </figure>
+                                @endif
                             @endif
                         </div>
                     </div>
@@ -462,9 +474,14 @@
                                         Service hours: <strong style="color: var(--color-legacy-heading);">{{ $event->food_service_start_time }} – {{ $event->food_service_end_time }}</strong>
                                     </p>
                                 @endif
+                                @if(!empty($paymentMethods))
+                                    <p style="font-size: 12px; color: var(--color-text-secondary); margin: 4px 0 0;">
+                                        Pay for food with: <strong style="color: var(--color-legacy-heading);">{{ collect($paymentMethods)->pluck('label')->join(', ') }}</strong>
+                                    </p>
+                                @endif
                             </div>
                             @if($canOrder && $event->supports_food_ordering)
-                                <a href="{{ auth()->check() ? route('checkout.tickets', $event) : route('guest.checkout.show', $event) }}" class="eb-btn eb-btn-primary eb-btn-sm">
+                                <a href="{{ auth()->check() ? route('checkout.food', $event) : route('guest.checkout.show', $event) }}" class="eb-btn eb-btn-primary eb-btn-sm">
                                     Order Food
                                 </a>
                             @endif
@@ -608,21 +625,21 @@
                                     <form method="POST" action="{{ route('events.safety-report', $event->id) }}" style="display: grid; gap: 8px; margin-top: 8px;">
                                         @csrf
                                         <p style="font-size: 12px; color: var(--color-legacy-body); margin: 0;">Your report goes to EventBite's compliance team, not the host. If someone is in danger, call 911.</p>
-                                        <label style="font-size: 12px; color: var(--color-legacy-error);">What kind of issue
+                                        <label style="font-size: 12px; color: var(--color-text-secondary);">What kind of issue
                                             <select name="category" required class="eb-input" style="margin-top: 4px;">
                                                 @foreach(\App\Models\Compliance\ComplianceSafetyReport::CATEGORIES as $value => $label)
                                                     <option value="{{ $value }}" @selected(old('category') === $value)>{{ $label }}</option>
                                                 @endforeach
                                             </select>
                                         </label>
-                                        <label style="font-size: 12px; color: var(--color-legacy-error);">What happened
+                                        <label style="font-size: 12px; color: var(--color-text-secondary);">What happened
                                             <textarea name="description" required minlength="20" maxlength="5000" rows="3" class="eb-input" style="margin-top: 4px;">{{ old('description') }}</textarea>
                                         </label>
                                         @error('description')<p style="font-size: 12px; color: var(--color-legacy-danger); margin: 0;">{{ $message }}</p>@enderror
-                                        <label style="font-size: 12px; color: var(--color-legacy-error);">When it happened (optional)
+                                        <label style="font-size: 12px; color: var(--color-text-secondary);">When it happened (optional)
                                             <input type="date" name="occurred_on" value="{{ old('occurred_on') }}" max="{{ now()->toDateString() }}" class="eb-input" style="margin-top: 4px;">
                                         </label>
-                                        <label style="font-size: 12px; color: var(--color-legacy-error); display: flex; gap: 6px;"><input type="checkbox" name="may_contact" value="1"> EventBite may contact me about this report</label>
+                                        <label style="font-size: 12px; color: var(--color-text-secondary); display: flex; gap: 6px;"><input type="checkbox" name="may_contact" value="1"> EventBite may contact me about this report</label>
                                         <div><button type="submit" class="eb-btn eb-btn-secondary eb-btn-sm">Send report</button></div>
                                     </form>
                                 </details>
@@ -632,7 +649,7 @@
                         @if($eventQr)
                             <div id="event-qr" class="eb-promotional-qr-card" data-qr-type="promotional">
                                 <div class="eb-promotional-qr-well">
-                                    <img src="{{ $eventQr['image'] }}" alt="QR code linking to this event page" width="120" height="120" style="background: var(--color-legacy-heading); border-radius: 8px; padding: 6px; display: block;">
+                                    <img src="{{ $eventQr['image'] }}" alt="QR code linking to this event page" width="120" height="120" style="background: var(--color-qr-surface); border: 1px solid var(--color-border); border-radius: 8px; padding: 6px; display: block;">
                                 </div>
                                 <div style="min-width: 0; flex: 1;">
                                     <span class="eb-badge eb-badge-info" style="margin-bottom: 6px;">Promotional Share Code · Not an Admission Ticket</span>

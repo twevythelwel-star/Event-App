@@ -169,6 +169,14 @@ final class PaymentMethods
             $instructions = $d['instructions'] ? trim((string) ($policy?->{$d['instructions']} ?? '')) : null;
             $handle = $d['handle'] ? trim((string) ($policy?->{$d['handle']} ?? '')) : null;
             $reason = self::unavailableReason($method, $d, $policy, $allowed, $approvals, $currency, $amountMinor, $instructions, $handle);
+            $parts = [];
+            if ($handle !== null && $handle !== '') {
+                $parts[] = 'Send to '.$handle.'.';
+            }
+            if ($instructions !== null && $instructions !== '') {
+                $parts[] = $instructions;
+            }
+            $isManual = $d['kind'] === self::MANUAL;
             $result[$method] = [
                 'method' => $method,
                 'kind' => $d['kind'],
@@ -177,6 +185,9 @@ final class PaymentMethods
                 'icon' => $d['icon'],
                 'instructions' => $instructions !== '' ? $instructions : null,
                 'handle' => $handle !== '' ? $handle : null,
+                'buyer_instructions' => $parts !== [] ? implode("\n\n", $parts) : null,
+                'require_transfer_reference' => $isManual ? (bool) ($policy?->require_transfer_reference ?? true) : false,
+                'require_sender_name' => $isManual ? (bool) ($policy?->require_sender_name ?? true) : false,
                 'available' => $reason === null,
                 'reason' => $reason,
             ];
@@ -188,14 +199,17 @@ final class PaymentMethods
     /**
      * The methods a customer may choose for this event (and amount, when known).
      *
-     * @return list<array{value: string, kind: string, label: string, description: string, icon: string, instructions: ?string, handle: ?string}>
+     * @return list<array{value: string, kind: string, label: string, description: string, icon: string, instructions: ?string, handle: ?string, buyer_instructions: ?string, require_transfer_reference: bool, require_sender_name: bool}>
      */
     public static function availableFor(Event $event, ?int $amountMinor = null): array
     {
         $options = [];
         foreach (self::evaluate($event, $amountMinor) as $method => $m) {
             if ($m['available']) {
-                $options[] = ['value' => $method] + array_intersect_key($m, array_flip(['kind', 'label', 'description', 'icon', 'instructions', 'handle']));
+                $options[] = ['value' => $method] + array_intersect_key($m, array_flip([
+                    'kind', 'label', 'description', 'icon', 'instructions', 'handle',
+                    'buyer_instructions', 'require_transfer_reference', 'require_sender_name',
+                ]));
             }
         }
 

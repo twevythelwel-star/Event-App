@@ -108,7 +108,7 @@ class AccessibilityTest extends TestCase
             ->assertOk()
             ->assertSee('studio-progress-track', false)
             ->assertSee('role="progressbar"', false)
-            ->assertSee('aria-valuemax="12"', false)
+            ->assertSee('aria-valuemax="13"', false)
             ->assertSee('aria-label="Event setup progress"', false);
     }
 

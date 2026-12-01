@@ -49,4 +49,20 @@ final class PaymentOptions
 
         return $parts === [] ? null : implode("\n\n", $parts);
     }
+
+    /**
+     * The structured payout handle (Zelle email/phone or Cash App $Cashtag) for an order's method, if configured.
+     */
+    public static function handleFor(Event $event, string $method): ?string
+    {
+        $handleField = PaymentMethods::handleField($method);
+        if ($handleField === null) {
+            return null;
+        }
+
+        $policy = HostPaymentPolicy::where('organizer_id', $event->organizer_id)->first([$handleField]);
+        $handle = trim((string) ($policy?->{$handleField} ?? ''));
+
+        return $handle !== '' ? $handle : null;
+    }
 }

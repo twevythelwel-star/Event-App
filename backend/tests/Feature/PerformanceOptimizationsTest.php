@@ -45,6 +45,17 @@ class PerformanceOptimizationsTest extends TestCase
         $this->assertStringContainsString('css/bundle-app.min.css?v=', $html);
         $this->assertStringContainsString('media="print"', $html);
         $this->assertStringContainsString('<noscript><link rel="stylesheet"', $html);
+
+        // csp-actions.js registers before the print-swap stylesheets and every external script carries the CSP nonce.
+        $this->assertLessThan(strpos($html, 'data-csp-load="stylesheet.swap"'), strpos($html, 'js/csp-actions.js'));
+        preg_match_all('/<script\b[^>]*\bsrc=/i', $html, $externalScripts);
+        $this->assertNotEmpty($externalScripts[0]);
+        foreach ($externalScripts[0] as $tag) {
+            $this->assertMatchesRegularExpression('/\bnonce="[^"]+"/i', $tag, "External script tag missing CSP nonce: {$tag}");
+        }
+
+        $cspActions = file_get_contents(public_path('js/csp-actions.js'));
+        $this->assertStringContainsString("querySelectorAll('link[data-csp-load]')", (string) $cspActions);
     }
 
     public function test_performance_monitor_script_and_config_are_wired(): void

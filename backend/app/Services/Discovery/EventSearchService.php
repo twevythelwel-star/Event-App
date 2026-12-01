@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\SearchLog;
 use App\Services\Checkout\ListingStock;
 use App\Services\Checkout\TicketTierCatalog;
+use App\Services\Events\MapLocationService;
 use App\Services\PhotoLibrary;
 use App\Support\EventListing;
 use Carbon\CarbonInterface;
@@ -49,11 +50,13 @@ final class EventSearchService
             || in_array($filters['sort'], ['price_asc', 'price_desc'], true);
 
         if ($needsPhp) {
-            $paginator = $this->phpFilteredPaginate(clone $base, $filters, $request);
+            [$paginator, $mapPins] = $this->phpFilteredPaginate(clone $base, $filters, $request);
         } else {
             $query = (clone $base);
             $this->applyFacets($query, $filters);
             $this->applySort($query, $filters);
+
+            $mapPins = $this->collectMapPins(clone $query);
 
             $perPage = min(48, max(12, (int) $request->query('per_page', 24)));
             $paginator = $query->paginate($perPage)->withQueryString();
@@ -68,7 +71,14 @@ final class EventSearchService
         // run availability lookups per event (and again for the price).
         $stock = ListingStock::forEvents($paginator->getCollection(), $request->user()?->id);
 
-        return ['paginator' => $paginator, 'facets' => $facets, 'filters' => $filters, 'sort' => $filters['sort'], 'stock' => $stock];
+        return [
+            'paginator' => $paginator,
+            'facets' => $facets,
+            'filters' => $filters,
+            'sort' => $filters['sort'],
+            'stock' => $stock,
+            'map_pins' => $mapPins,
+        ];
     }
 
     /** The published, public, not-yet-ended catalog every search starts from. */
@@ -240,14 +250,17 @@ final class EventSearchService
      * Price range / "free" / price-sort filtering in PHP. Loads only the columns needed to
      * compute each event's cheapest tier price, filters and orders, then hydrates just the
      * requested page of full models (with menu items) in the computed order.
+     *
+     * @return array{0: LengthAwarePaginator, 1: list<array<string, mixed>>}
      */
-    private function phpFilteredPaginate(Builder $base, array $filters, Request $request): LengthAwarePaginator
+    private function phpFilteredPaginate(Builder $base, array $filters, Request $request): array
     {
         $this->applyFacets($base, $filters);
         $rows = (clone $base)
             ->with(['menuItems' => fn ($q) => $q->where('is_active', true)->select('id', 'event_id', 'name', 'description', 'is_active')])
             ->select(['id', 'ticket_tiers', 'currency', 'is_ordering_open', 'event_date_iso', 'start_time', 'created_at',
-                'title', 'tagline', 'description', 'category', 'traditions'])
+                'title', 'tagline', 'description', 'category', 'traditions', 'city', 'state_code', 'venue_name', 'date_str',
+                'latitude', 'longitude', 'is_featured'])
             ->get();
 
         $priced = $rows->map(function (Event $event) {
@@ -307,10 +320,58 @@ final class EventSearchService
         $ordered = $slice->map(fn (Event $stub) => $models->get($stub->id))->filter()
             ->reject(fn (Event $event) => EventListing::hasEnded($event))->values();
 
-        return new LengthAwarePaginator($ordered, $sorted->count(), $perPage, $page, [
+        $mapPins = $sorted
+            ->filter(fn (Event $e) => $e->latitude !== null && $e->longitude !== null && ! EventListing::hasEnded($e))
+            ->take(500)
+            ->map(fn (Event $e) => $this->formatMapPin($e))
+            ->values()
+            ->all();
+
+        $paginator = new LengthAwarePaginator($ordered, $sorted->count(), $perPage, $page, [
             'path' => $request->url(),
             'query' => $request->query(),
         ]);
+
+        return [$paginator, $mapPins];
+    }
+
+    /**
+     * Lightweight coordinates for every filtered event with a verified pin (beyond the current page slice).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function collectMapPins(Builder $query): array
+    {
+        return $query->withoutEagerLoads()
+            ->whereNotNull('latitude')
+            ->whereNotNull('longitude')
+            ->select(['id', 'title', 'city', 'state_code', 'venue_name', 'date_str', 'event_date_iso', 'start_time', 'ends_at', 'latitude', 'longitude', 'is_featured'])
+            ->limit(500)
+            ->get()
+            ->reject(fn (Event $e) => EventListing::hasEnded($e))
+            ->map(fn (Event $e) => $this->formatMapPin($e))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array{id: string, title: string, venue: string, date: string, lat: float, lng: float, url: string, featured: bool}
+     */
+    private function formatMapPin(Event $event): array
+    {
+        $location = trim(implode(', ', array_filter([$event->venue_name, $event->city, $event->state_code])));
+
+        return [
+            'id' => (string) $event->id,
+            'title' => (string) $event->title,
+            'venue' => $location,
+            'date' => (string) ($event->date_str ?? ''),
+            'lat' => (float) $event->latitude,
+            'lng' => (float) $event->longitude,
+            'url' => route('events.show', $event->id),
+            'directions' => MapLocationService::directionsUrl((float) $event->latitude, (float) $event->longitude),
+            'featured' => (bool) $event->is_featured,
+        ];
     }
 
     /** Cheapest sellable tier price in minor units, or null when the event has no priced tiers. */

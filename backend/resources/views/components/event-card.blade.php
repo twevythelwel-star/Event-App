@@ -63,7 +63,7 @@
             <div class="eb-card-meta">
                 <span class="eb-card-meta-row"><x-icon name="calendar" size="sm" /><span>{{ $event->date_str }}@if($event->time_str) · {{ $event->time_str }}@endif</span></span>
                 @if($venueLine !== '')
-                    <span class="eb-card-meta-row"><x-icon name="events" size="sm" /><span class="eb-clamp-2">{{ $venueLine }}</span></span>
+                    <span class="eb-card-meta-row"><x-icon name="map-pin" size="sm" /><span class="eb-clamp-2">{{ $venueLine }}</span></span>
                 @endif
                 @if($event->organizer_name)
                     <span class="eb-card-meta-row eb-text-supporting"><span class="eb-clamp-2">Hosted by {{ $event->organizer_name }}</span></span>

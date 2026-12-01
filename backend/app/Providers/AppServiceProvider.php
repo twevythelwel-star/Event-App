@@ -115,9 +115,11 @@ class AppServiceProvider extends ServiceProvider
                     'query_fingerprint' => hash('sha256', preg_replace('/\s+/', ' ', trim($query->sql)))]);
             }
         });
-        // Trusted proxies (see bootstrap/app.php): "*" trusts the platform load balancer; a list narrows it.
-        $proxies = (string) config('security.trusted_proxies', '*');
-        TrustProxies::at($proxies === '*' ? '*' : array_values(array_filter(array_map('trim', explode(',', $proxies)))));
+        // Trusted proxies (see bootstrap/app.php): private/explicit proxy CIDRs by default; production forbids "*".
+        $proxies = trim((string) config('security.trusted_proxies', ''));
+        TrustProxies::at($proxies === '*'
+            ? '*'
+            : ($proxies === '' ? [] : array_values(array_filter(array_map('trim', explode(',', $proxies))))));
 
         // The production configuration guard stops the app serving requests, running migrations or working the
         // queue with unsafe settings. It does not run for build steps (composer's package:discover, the cache and
@@ -125,6 +127,9 @@ class AppServiceProvider extends ServiceProvider
         if ($this->app->environment('production') && ! self::isBuildCommand()) {
             if (config('app.env') !== 'production' || config('app.debug') !== false) {
                 throw new RuntimeException('Production requires APP_ENV=production and APP_DEBUG=false.');
+            }
+            if ($proxies === '*') {
+                throw new RuntimeException('Production forbids wildcard TRUSTED_PROXIES="*"; configure explicit load-balancer IPs or private CIDRs.');
             }
             if (! str_starts_with((string) config('app.url'), 'https://')) {
                 throw new RuntimeException('Production requires APP_URL to use HTTPS.');

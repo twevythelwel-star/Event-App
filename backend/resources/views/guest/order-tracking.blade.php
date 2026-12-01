@@ -51,18 +51,43 @@
             </div>
         @endif
 
-        @if($awaitingDetails && $instructions)
-            <x-alert type="info" title="How to pay">{!! nl2br(e($instructions)) !!}</x-alert>
+        @if($awaitingDetails && (($paymentHandle ?? null) || $instructions))
+            <x-alert type="info" :title="'How to pay (' . \App\Support\PaymentStatusPresenter::methodLabel($order->method) . ')'">
+                @if($paymentHandle ?? null)
+                    <div class="eb-cluster" style="justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-2);">
+                        <span>Send to: <strong class="eb-text-ticket-code">{{ $paymentHandle }}</strong> (Memo: <strong>{{ $order->ticket_code }}</strong>)</span>
+                        <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-csp-click="copy" data-csp-copy="{{ $paymentHandle }}" data-csp-copied="Copied ✓">Copy</button>
+                    </div>
+                @endif
+                @if($instructions)
+                    <div>{!! nl2br(e($instructions)) !!}</div>
+                @endif
+            </x-alert>
         @endif
 
         @if($awaitingDetails)
+            @php
+                $guestTrackRefLabel = match ((string) $order->method) {
+                    'zelle' => 'Zelle confirmation number',
+                    'cashapp' => 'Cash App confirmation or transaction ID',
+                    default => 'Transfer reference',
+                };
+                $guestTrackRefPlaceholder = match ((string) $order->method) {
+                    'zelle' => 'e.g. Zelle confirmation #',
+                    'cashapp' => 'e.g. Cash App transaction ID',
+                    default => 'e.g. NCB-109284',
+                };
+                $guestTrackSenderLabel = $order->method === 'cashapp'
+                    ? 'Sender name or $Cashtag on the payment (optional)'
+                    : 'Name on the paying account (optional)';
+            @endphp
             <form method="POST" action="{{ route('guest.orders.payment-reference', ['order' => $order->id, 'token' => request()->route('token')]) }}" class="eb-stack" style="gap: var(--space-3); margin-top: var(--space-4);">
                 @csrf
-                <x-form-field name="payment_reference" label="Transfer reference" :value="old('payment_reference', $order->payment_reference)"
-                    placeholder="e.g. NCB-109284" :required="true" :error="$errors->first('payment_reference')" />
-                <x-form-field name="sender_name" label="Name on the paying account (optional)" :value="old('sender_name', $order->sender_name)"
+                <x-form-field name="payment_reference" :label="$guestTrackRefLabel" :value="old('payment_reference', $order->payment_reference)"
+                    :placeholder="$guestTrackRefPlaceholder" :required="true" :error="$errors->first('payment_reference')" />
+                <x-form-field name="sender_name" :label="$guestTrackSenderLabel" :value="old('sender_name', $order->sender_name)"
                     :error="$errors->first('sender_name')" />
-                <div><button type="submit" class="eb-btn eb-btn-secondary">I've sent the payment</button></div>
+                <div><button type="submit" class="eb-btn eb-btn-secondary">{{ $status === 'payment_submitted' ? 'Update reference' : "I've sent the payment" }}</button></div>
             </form>
         @endif
 

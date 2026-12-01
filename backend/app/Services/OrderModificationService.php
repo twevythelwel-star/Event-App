@@ -123,6 +123,10 @@ class OrderModificationService
             // Re-price the whole order with the same charge rules checkout used.
             [$subtotalBefore, $totalBefore] = [(int) $locked->subtotal_minor, (int) $locked->total_minor];
             $this->reprice($locked, $event);
+            if (in_array((string) $locked->status, ['paid', 'confirmed', 'partially_refunded'], true)
+                && (int) $locked->total_minor > (int) $locked->amount_paid_minor) {
+                throw new OrderPlacementException('A paid order cannot be modified to increase the balance owed. Place a separate order for additional items.');
+            }
             $locked->save();
 
             OrderModification::create([

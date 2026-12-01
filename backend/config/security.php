@@ -9,10 +9,10 @@ return [
 
     /*
     | Proxies whose X-Forwarded-* headers are trusted, so the app knows a request arrived over HTTPS and the
-    | visitor's real IP. "*" trusts the platform's load balancer wherever it is (Laravel Cloud terminates TLS
-    | there); on a self-managed server behind a local NGINX, set the proxy's address, e.g. 127.0.0.1.
+    | visitor's real IP. Defaults to loopback and private RFC-1918 / ULA load-balancer ranges so public internet
+    | clients can never spoof X-Forwarded-For to bypass rate limits. Production forbids "*".
     */
-    'trusted_proxies' => env('TRUSTED_PROXIES', '*'),
+    'trusted_proxies' => env('TRUSTED_PROXIES', '127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7'),
 
     /*
     | Content-Security-Policy mode (App\Http\Middleware\SecurityHeaders):

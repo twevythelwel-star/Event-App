@@ -148,7 +148,11 @@ class SessionController extends Controller
             }
         }
         if (array_key_exists('phone', $validated)) {
-            $user->phone = $validated['phone'];
+            $newPhone = $validated['phone'] !== null ? trim((string) $validated['phone']) : null;
+            if ($newPhone !== $user->phone) {
+                $user->phone = $newPhone;
+                $user->phone_verified_at = null;
+            }
         }
         if (array_key_exists('avatar_url', $validated)) {
             $user->avatar_url = $validated['avatar_url'];
@@ -213,15 +217,17 @@ class SessionController extends Controller
             return response()->json(['error' => 'Unauthenticated.'], 401);
         }
 
-        $userEmail = strtolower(trim($user->email));
-        $userPhone = preg_replace('/[^\d]/', '', $user->phone ?? '');
+        $userEmail = ! empty($user->email_verified_at) ? strtolower(trim($user->email)) : '';
+        $userPhone = ! empty($user->phone_verified_at) ? preg_replace('/[^\d]/', '', $user->phone ?? '') : '';
 
         $logs = NotificationLog::where(function ($q) use ($userEmail, $userPhone, $user) {
-            $q->where('recipient', $userEmail);
-            if ($userPhone) {
+            $q->whereIn('order_id', Order::where('user_id', $user->id)->pluck('id'));
+            if ($userEmail !== '') {
+                $q->orWhere('recipient', $userEmail);
+            }
+            if ($userPhone !== '') {
                 $q->orWhere('recipient', $userPhone);
             }
-            $q->orWhereIn('order_id', Order::where('user_id', $user->id)->pluck('id'));
         })
             ->orderBy('created_at', 'desc')
             ->take(50)
@@ -242,16 +248,18 @@ class SessionController extends Controller
             return response()->json(['error' => 'Unauthenticated.'], 401);
         }
 
-        $userEmail = strtolower(trim($user->email));
-        $userPhone = preg_replace('/[^\d]/', '', $user->phone ?? '');
+        $userEmail = ! empty($user->email_verified_at) ? strtolower(trim($user->email)) : '';
+        $userPhone = ! empty($user->phone_verified_at) ? preg_replace('/[^\d]/', '', $user->phone ?? '') : '';
 
         $log = NotificationLog::where('id', $id)
             ->where(function ($q) use ($userEmail, $userPhone, $user) {
-                $q->where('recipient', $userEmail);
-                if ($userPhone) {
+                $q->whereIn('order_id', Order::where('user_id', $user->id)->pluck('id'));
+                if ($userEmail !== '') {
+                    $q->orWhere('recipient', $userEmail);
+                }
+                if ($userPhone !== '') {
                     $q->orWhere('recipient', $userPhone);
                 }
-                $q->orWhereIn('order_id', Order::where('user_id', $user->id)->pluck('id'));
             })
             ->first();
 
@@ -269,15 +277,17 @@ class SessionController extends Controller
             return response()->json(['error' => 'Unauthenticated.'], 401);
         }
 
-        $userEmail = strtolower(trim($user->email));
-        $userPhone = preg_replace('/[^\d]/', '', $user->phone ?? '');
+        $userEmail = ! empty($user->email_verified_at) ? strtolower(trim($user->email)) : '';
+        $userPhone = ! empty($user->phone_verified_at) ? preg_replace('/[^\d]/', '', $user->phone ?? '') : '';
 
         NotificationLog::where(function ($q) use ($userEmail, $userPhone, $user) {
-            $q->where('recipient', $userEmail);
-            if ($userPhone) {
+            $q->whereIn('order_id', Order::where('user_id', $user->id)->pluck('id'));
+            if ($userEmail !== '') {
+                $q->orWhere('recipient', $userEmail);
+            }
+            if ($userPhone !== '') {
                 $q->orWhere('recipient', $userPhone);
             }
-            $q->orWhereIn('order_id', Order::where('user_id', $user->id)->pluck('id'));
         })
             ->whereNull('read_at')
             ->update(['read_at' => now()]);

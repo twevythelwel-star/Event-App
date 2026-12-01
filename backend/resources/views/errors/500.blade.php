@@ -14,7 +14,7 @@
     <title>Something went wrong · EventBite</title>
     <link rel="stylesheet" href="@vasset('css/admin-console.min.css')">
     <link rel="stylesheet" href="@vasset('css/brand.min.css')">
-    <script src="{{ asset('js/csp-actions.js') }}"></script>
+    <script nonce="{{ $cspNonce ?? '' }}" src="{{ asset('js/csp-actions.js') }}"></script>
 </head>
 <body class="ac-body">
     <main class="ac-content" style="max-width:560px;margin:12vh auto 0">

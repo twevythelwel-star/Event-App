@@ -118,6 +118,34 @@
   color: var(--color-accent-text);
   box-shadow: var(--shadow-btn-primary);
 }
+@media (pointer: coarse) {
+  .eb-qty-btn {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
+/* Avatar component (.eb-avatar) */
+.eb-avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+  font-weight: 700;
+  font-size: 0.875rem;
+  overflow: hidden;
+}
+.eb-avatar-sm { width: 32px; height: 32px; font-size: 0.75rem; }
+.eb-avatar-lg { width: 56px; height: 56px; font-size: 1.125rem; }
+.eb-avatar-xl { width: 80px; height: 80px; font-size: 1.5rem; }
+.eb-avatar-img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .eb-qty-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 /* Touch screens: 44px targets for the steppers */
 @media (pointer: coarse), (max-width: 640px) {
@@ -136,11 +164,75 @@
    -------------------------------------------------------------------------- */
 .eb-price-summary { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; font-variant-numeric: tabular-nums; }
 .eb-price-row { display: flex; justify-content: space-between; gap: var(--space-4); color: var(--color-text-secondary); }
+.eb-price-row--with-media { align-items: center; padding: 4px 0; }
 .eb-price-row dt, .eb-price-row dd { margin: 0; }
+.eb-price-line-dt { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.eb-price-line-label { min-width: 0; color: var(--color-text-primary); font-weight: 500; line-height: 1.35; }
 .eb-price-row dd { color: var(--color-text-primary); font-weight: 600; white-space: nowrap; }
 .eb-price-row-total { padding-top: var(--space-3); border-top: 1px solid var(--color-border); color: var(--color-text-primary); font-weight: 700; }
 .eb-price-row-total dd { font-size: 1.25rem; font-weight: 800; }
 .eb-price-note { margin: var(--space-2) 0 0; font-size: 0.8rem; color: var(--color-text-muted); }
+
+/* Selected item reminder thumbnails across checkout steps */
+.eb-checkout-item-media {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-background-secondary);
+  box-shadow: var(--shadow-subtle);
+  display: inline-flex;
+}
+.eb-checkout-item-media--sm { width: 36px; height: 36px; border-radius: 8px; }
+.eb-checkout-item-thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
+.eb-checkout-item-icon { width: 44px; height: 44px; border-radius: 10px; }
+.eb-checkout-item-icon--sm { width: 36px; height: 36px; border-radius: 8px; }
+.eb-checkout-selected-strip {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-accent-border);
+  box-shadow: var(--shadow-subtle);
+}
+.eb-checkout-selected-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.eb-checkout-selected-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 4px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+  font-size: 0.84375rem;
+  font-weight: 600;
+  max-width: 100%;
+}
+.eb-checkout-selected-chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.eb-guest-item-row {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  transition: border-color var(--duration-fast) var(--ease-standard);
+}
+.eb-guest-item-row.is-selected,
+.eb-tier-pass-row.is-selected {
+  border-color: var(--color-accent-border);
+}
 
 /* --------------------------------------------------------------------------
    Pagination
@@ -270,8 +362,38 @@
 .eb-food-summary-totals div {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: var(--space-3);
   font-size: var(--text-supporting-size);
+}
+.eb-food-summary-line-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.eb-food-summary-line-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.eb-food-summary-line-name {
+  color: var(--color-text-primary);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.eb-food-summary-line-detail {
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+.eb-food-summary-line-amount {
+  color: var(--color-text-primary);
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .eb-food-summary-totals { margin: 0; display: flex; flex-direction: column; gap: var(--space-1); border-top: 1px solid var(--color-border); padding-top: var(--space-3); }
@@ -574,7 +696,22 @@ details.eb-panel[open] > :not(summary), .eb-studio-row details[open] > :not(summ
 .eb-hero-card-0:hover, .eb-hero-card-0:focus-visible { transform: rotate(-1deg) translateY(-6px); }
 .eb-hero-card-0::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.18) 50%, transparent 65%); background-size: 250% 100%; animation: eb-sheen 5s ease-in-out infinite; }
 @keyframes eb-sheen { 0%, 60% { background-position: 150% 0; } 100% { background-position: -50% 0; } }
-.eb-hero-card-label { position: absolute; left: 12px; bottom: 12px; display: inline-flex; gap: 8px; align-items: center; padding: 6px 10px; border-radius: 999px; background: rgba(7, 17, 31, 0.8); color: var(--color-text-primary); font-size: 0.75rem; font-weight: 600; z-index: 1; }
+.eb-hero-card-label { position: absolute; left: 12px; bottom: 12px; display: inline-flex; gap: 8px; align-items: center; padding: 6px 10px; border-radius: 999px; background: rgba(7, 17, 31, 0.82); color: #F8FAFC; font-size: 0.75rem; font-weight: 600; z-index: 1; }
+/* Breadcrumbs (x-breadcrumbs): one quiet line of links, current page last. */
+.eb-breadcrumbs { margin: 0 0 var(--space-3); font-size: var(--text-label-size); color: var(--color-text-muted); }
+.eb-breadcrumbs-list { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin: 0; padding: 0; list-style: none; }
+.eb-breadcrumbs-item { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.eb-breadcrumbs-separator { color: var(--color-text-muted); }
+.eb-breadcrumbs-link { color: var(--color-text-secondary); text-decoration: none; }
+.eb-breadcrumbs-link:hover { color: var(--color-text-primary); text-decoration: underline; }
+.eb-breadcrumbs-link:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; border-radius: 4px; }
+.eb-breadcrumbs-current { color: var(--color-text-primary); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60vw; }
+/* Full-bleed pages pull themselves up into the canvas padding; below a breadcrumb they start after it instead. */
+main.content-canvas > .eb-breadcrumbs + .event-detail-root,
+main.content-canvas > .eb-breadcrumbs + .discovery-root { margin-top: 0; }
+
+/* Badges on the label sit on its dark pill over a photo, so they keep the pill's light text in both themes. */
+.eb-hero-card-label .eb-badge { color: #F8FAFC; background: transparent; border-color: rgba(248, 250, 252, 0.4); }
 
 .eb-step-icon { display: inline-grid; place-items: center; width: 42px; height: 42px; margin-bottom: var(--space-2); border-radius: 12px; background: linear-gradient(145deg, rgba(199, 255, 69, 0.22), rgba(139, 92, 246, 0.2)); color: var(--color-accent); border: 1px solid var(--color-accent-border); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 12px rgba(2, 6, 14, 0.4); }
 .eb-home-steps li::before { display: none !important; }
@@ -613,7 +750,7 @@ details.eb-panel[open] > :not(summary), .eb-studio-row details[open] > :not(summ
 .eb-package-includes li { display: flex; gap: var(--space-2); }
 
 /* A tradition with cuisine artwork: the illustration fills the card, with a scrim under the name */
-.eb-tradition-card.has-art { min-height: 150px; }
+.eb-tradition-card.has-art { min-height: 150px; color: #F8FAFC; }
 .eb-tradition-card.has-art .eb-tradition-art { opacity: 1; background: var(--color-background-secondary); }
 .eb-tradition-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; transition: transform 0.4s ease; }
 .eb-tradition-card.has-art .eb-tradition-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 30%, rgba(7, 17, 31, 0.92) 88%); }
@@ -622,6 +759,8 @@ details.eb-panel[open] > :not(summary), .eb-studio-row details[open] > :not(summ
 .eb-tradition-credit { font-size: 0.7rem; color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .eb-tradition-name { font-weight: 700; }
 .eb-tradition-count { font-size: var(--text-label-size); color: var(--color-text-secondary); }
+.eb-tradition-card.has-art .eb-tradition-count,
+.eb-tradition-card.has-art .eb-tradition-credit { color: #CBD5E1; }
 
 .eb-city-card { display: flex !important; gap: var(--space-3); align-items: center; transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease; }
 .eb-city-card:hover, .eb-city-card:focus-visible { border-color: var(--color-accent-border) !important; transform: translateY(-3px); box-shadow: var(--shadow-card); }
@@ -900,7 +1039,7 @@ details.eb-panel[open] > :not(summary), .eb-studio-row details[open] > :not(summ
   background: rgba(7, 17, 31, 0.84);
   backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 255, 255, 0.14);
-  color: var(--color-text-primary);
+  color: #F8FAFC;
   font-size: 0.72rem;
   font-weight: 600;
 }
@@ -1190,8 +1329,8 @@ details.eb-panel[open] > :not(summary), .eb-studio-row details[open] > :not(summ
   border-radius: 10px;
   display: grid;
   place-items: center;
-  background: linear-gradient(145deg, rgba(199, 255, 69, 0.14), rgba(139, 92, 246, 0.14));
-  border: 1px solid rgba(199, 255, 69, 0.25);
+  background: linear-gradient(145deg, var(--color-accent-subtle), var(--color-purple-surface));
+  border: 1px solid var(--color-accent-border);
   color: var(--color-accent);
 }
 

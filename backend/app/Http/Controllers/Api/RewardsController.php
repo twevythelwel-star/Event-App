@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\AccountType;
 use App\Http\Controllers\Controller;
+use App\Models\Event;
 use App\Models\OrganizerUser;
 use App\Models\Reward;
 use App\Models\RewardCampaign;
@@ -13,6 +14,7 @@ use App\Models\RewardTransaction;
 use App\Services\PointsService;
 use App\Services\RewardService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
@@ -85,7 +87,7 @@ class RewardsController extends Controller
     /**
      * Redeem a catalog reward with the caller's points.
      */
-    public function redeem(Request $request, string $rewardId): JsonResponse
+    public function redeem(Request $request, string $rewardId): JsonResponse|RedirectResponse
     {
         $user = $request->user();
         $reward = Reward::where('id', $rewardId)->where('is_active', true)->first();
@@ -137,7 +139,7 @@ class RewardsController extends Controller
     /**
      * Create a reward campaign (and optionally its first reward).
      */
-    public function storeCampaign(Request $request): JsonResponse
+    public function storeCampaign(Request $request): JsonResponse|RedirectResponse
     {
         $validator = Validator::make($request->all(), [
             'name' => ['required', 'string', 'max:120'],
@@ -146,8 +148,8 @@ class RewardsController extends Controller
             'start_date' => ['nullable', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
             'is_active' => ['nullable', 'boolean'],
-            'organizer_id' => ['nullable', 'uuid'],
-            'event_id' => ['nullable', 'uuid'],
+            'organizer_id' => ['nullable', 'string', 'max:100'],
+            'event_id' => ['nullable', 'string', 'max:100'],
         ]);
 
         if ($validator->fails()) {
@@ -159,8 +161,9 @@ class RewardsController extends Controller
         }
 
         $this->assertHost($request);
+        $validated = $this->authorizeTenantScope($request, $validator->validated());
 
-        $campaign = app(RewardService::class)->createCampaign($request->user(), $validator->validated());
+        $campaign = app(RewardService::class)->createCampaign($request->user(), $validated);
 
         if (! $request->wantsJson()) {
             return redirect()->route('host.reward-campaigns')->with('success', 'Campaign created.');
@@ -172,7 +175,7 @@ class RewardsController extends Controller
     /**
      * Update a campaign owned by the host.
      */
-    public function updateCampaign(Request $request, string $campaignId): JsonResponse
+    public function updateCampaign(Request $request, string $campaignId): JsonResponse|RedirectResponse
     {
         $campaign = $this->findOwnedCampaign($request, $campaignId);
         if (! $campaign) {
@@ -186,8 +189,8 @@ class RewardsController extends Controller
             'start_date' => ['nullable', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
             'is_active' => ['nullable', 'boolean'],
-            'organizer_id' => ['nullable', 'uuid'],
-            'event_id' => ['nullable', 'uuid'],
+            'organizer_id' => ['nullable', 'string', 'max:100'],
+            'event_id' => ['nullable', 'string', 'max:100'],
         ]);
 
         if ($validator->fails()) {
@@ -198,7 +201,8 @@ class RewardsController extends Controller
             return back()->withErrors($validator->errors());
         }
 
-        $campaign = app(RewardService::class)->updateCampaign($campaign, $validator->validated());
+        $validated = $this->authorizeTenantScope($request, $validator->validated());
+        $campaign = app(RewardService::class)->updateCampaign($campaign, $validated);
 
         if (! $request->wantsJson()) {
             return redirect()->route('host.reward-campaigns')->with('success', 'Campaign updated.');
@@ -246,7 +250,7 @@ class RewardsController extends Controller
             'inventory' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
             'campaign_id' => ['nullable', 'uuid'],
-            'organizer_id' => ['nullable', 'uuid'],
+            'organizer_id' => ['nullable', 'string', 'max:100'],
         ]);
 
         if ($validator->fails()) {
@@ -255,7 +259,7 @@ class RewardsController extends Controller
 
         $this->assertHost($request);
 
-        $data = $validator->validated();
+        $data = $this->authorizeTenantScope($request, $validator->validated());
         if (! empty($data['campaign_id'])) {
             // The campaign must belong to this host.
             $owned = RewardCampaign::where('id', $data['campaign_id'])
@@ -289,6 +293,58 @@ class RewardsController extends Controller
             403,
             'Only event hosts can manage reward campaigns.'
         );
+    }
+
+    /**
+     * Verify that any submitted organizer_id or event_id belongs to an organizer the caller manages.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function authorizeTenantScope(Request $request, array $data): array
+    {
+        $user = $request->user();
+        $isAdmin = $user->hasRole(AccountType::SYSTEM_ADMIN);
+        $allowedOrganizers = $isAdmin
+            ? null
+            : OrganizerUser::where('user_id', $user->id)
+                ->where('is_active', true)
+                ->pluck('organizer_id')
+                ->map(fn ($id) => (string) $id)
+                ->all();
+
+        if (! empty($data['organizer_id']) && ! $isAdmin) {
+            abort_unless(
+                in_array((string) $data['organizer_id'], $allowedOrganizers, true),
+                403,
+                'You do not belong to the selected organizer.'
+            );
+        }
+
+        if (! empty($data['event_id'])) {
+            $event = Event::withoutGlobalScopes()->find($data['event_id']);
+            abort_unless($event !== null, 404, 'Event not found.');
+
+            if (! $isAdmin) {
+                abort_unless(
+                    in_array((string) $event->organizer_id, $allowedOrganizers, true),
+                    403,
+                    'You do not manage the selected event.'
+                );
+            }
+
+            if (! empty($data['organizer_id'])) {
+                abort_unless(
+                    (string) $data['organizer_id'] === (string) $event->organizer_id,
+                    422,
+                    'The selected event does not belong to the selected organizer.'
+                );
+            } else {
+                $data['organizer_id'] = (string) $event->organizer_id;
+            }
+        }
+
+        return $data;
     }
 
     /**

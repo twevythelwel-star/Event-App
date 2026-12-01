@@ -421,8 +421,10 @@ html[data-theme="light"] .ac-shell[data-nav-open="true"] .ac-sidebar {
 }
 
 /* --------------------------------------------------------------------------
-   Page-specific chrome (07-page-specific.css): discovery header, glass
-   buttons and the fixed bottom nav carry literal dark surfaces.
+   Page-specific chrome (07-page-specific.css) & component surfaces
+   (04-surfaces-cards.css, 06-components.css, 13-public-discovery.css,
+   animations.css): re-paint literal dark surfaces & pastel badges so every
+   surface/text pair achieves >= 4.5:1 WCAG AA contrast in Light Mode.
    -------------------------------------------------------------------------- */
 html[data-theme="light"] .eb-drawer-backdrop {
   background: rgba(15, 23, 42, 0.55);
@@ -439,13 +441,356 @@ html[data-theme="light"] .discovery-header {
   box-shadow: 0 10px 30px rgba(16, 24, 40, 0.12);
 }
 
-html[data-theme="light"] .discovery-bottom-nav {
-  background-color: rgba(255, 255, 255, 0.95);
-  box-shadow: 0 -4px 20px rgba(16, 24, 40, 0.14);
-}
-
 html[data-theme="light"] .card-navy,
 html[data-theme="light"] .tier-option-card,
 html[data-theme="light"] .gallery-item {
   border-top-color: rgba(15, 23, 42, 0.06);
+}
+
+html[data-theme="light"] .category-btn.active {
+  background-color: var(--color-surface);
+  background-image: linear-gradient(180deg, rgba(63, 98, 18, 0.12) 0%, #FFFFFF 100%);
+}
+
+html[data-theme="light"] .eb-hero-cinematic {
+  background: linear-gradient(135deg, #FFFFFF 0%, #EEF4EA 52%, #E8EEF7 100%) !important;
+  border-top: 1px solid rgba(63, 98, 18, 0.22) !important;
+}
+
+html[data-theme="light"] .eb-step-icon,
+html[data-theme="light"] .eb-city-pin {
+  background: linear-gradient(145deg, rgba(63, 98, 18, 0.14), rgba(124, 58, 237, 0.12));
+  border-color: var(--color-accent-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 4px 10px rgba(16, 24, 40, 0.10);
+}
+
+html[data-theme="light"] .eb-checkout-bar,
+html[data-theme="light"] .eb-buy-bar {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: var(--color-border);
+  box-shadow: 0 -6px 20px rgba(16, 24, 40, 0.10);
+}
+
+/* Food builder & checkout summary surfaces */
+html[data-theme="light"] .eb-food-card-media {
+  background: radial-gradient(circle at 30% 25%, #F1F5F9 0%, #E2E8F0 100%);
+  border-color: var(--color-border);
+}
+
+html[data-theme="light"] .eb-food-card-placeholder {
+  background:
+    radial-gradient(circle at 50% 25%, rgba(63, 98, 18, 0.08), transparent 62%),
+    linear-gradient(145deg, #F8FAFC 0%, #E6EBF2 100%);
+}
+
+html[data-theme="light"] .eb-food-dietary-well,
+html[data-theme="light"] .eb-customization-block,
+html[data-theme="light"] .eb-food-category-nav,
+html[data-theme="light"] .eb-food-summary-line,
+html[data-theme="light"] .eb-food-summary-footer {
+  background: var(--color-surface-recessed);
+  border-color: var(--color-border);
+}
+
+html[data-theme="light"] .eb-food-card-footer,
+html[data-theme="light"] .eb-food-action-bar {
+  border-top-color: var(--color-border);
+}
+
+html[data-theme="light"] .eb-package-include-item {
+  background: var(--color-background-secondary);
+  border-color: var(--color-border);
+}
+
+html[data-theme="light"] .eb-option-tile.is-selected,
+html[data-theme="light"] .eb-option-tile:has(input:checked),
+html[data-theme="light"] .eb-addon-card.is-selected {
+  background: linear-gradient(165deg, rgba(63, 98, 18, 0.12) 0%, #FFFFFF 100%);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent-border), var(--shadow-subtle);
+}
+
+html[data-theme="light"] .eb-food-summary-hero,
+html[data-theme="light"] .eb-price-summary-banner {
+  background:
+    radial-gradient(circle at 15% 20%, rgba(63, 98, 18, 0.10), transparent 60%),
+    var(--color-surface-recessed);
+  border-color: var(--color-border);
+}
+
+html[data-theme="light"] .eb-food-summary-graphic,
+html[data-theme="light"] .eb-price-summary-art {
+  background: var(--color-background-secondary);
+  border-color: var(--color-accent-border);
+  box-shadow: var(--shadow-subtle);
+}
+
+/* Digital passes, ticket cards, tier rows & payment instructions */
+html[data-theme="light"] .eb-digital-pass,
+html[data-theme="light"] .eb-ticket-pass-card {
+  background:
+    radial-gradient(circle at 12% 0%, rgba(63, 98, 18, 0.07), transparent 46%),
+    radial-gradient(circle at 88% 100%, rgba(2, 132, 199, 0.07), transparent 48%),
+    linear-gradient(170deg, #FFFFFF 0%, #F4F7FB 100%);
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-card);
+}
+
+html[data-theme="light"] .eb-ticket-pass-card:hover {
+  border-color: var(--color-accent-border);
+  box-shadow: var(--shadow-elevated);
+}
+
+html[data-theme="light"] .eb-ticket-head-scrim {
+  background: linear-gradient(
+    180deg,
+    rgba(15, 23, 42, 0.14) 0%,
+    rgba(15, 23, 42, 0.38) 52%,
+    #FFFFFF 100%
+  );
+}
+
+html[data-theme="light"] .eb-ticket-admission-pill {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: var(--color-border-strong);
+  color: var(--color-text-primary);
+}
+
+html[data-theme="light"] .eb-ticket-admission-pill--ready {
+  background: rgba(220, 252, 231, 0.96);
+  border-color: rgba(22, 163, 74, 0.45);
+  color: #166534;
+}
+
+html[data-theme="light"] .eb-ticket-admission-pill--checked-in {
+  background: rgba(224, 242, 254, 0.96);
+  border-color: rgba(2, 132, 199, 0.45);
+  color: #075985;
+}
+
+html[data-theme="light"] .eb-ticket-admission-pill--pending {
+  background: rgba(254, 243, 199, 0.96);
+  border-color: rgba(217, 119, 6, 0.45);
+  color: #92400E;
+}
+
+html[data-theme="light"] .eb-ticket-admission-pill--void {
+  background: rgba(254, 226, 226, 0.96);
+  border-color: rgba(220, 38, 38, 0.45);
+  color: #991B1B;
+}
+
+html[data-theme="light"] .eb-ticket-meta-cell,
+html[data-theme="light"] .eb-pass-status-cell {
+  background: var(--color-surface-recessed);
+  border-color: var(--color-border);
+  box-shadow: var(--shadow-3d-inset);
+}
+
+html[data-theme="light"] .eb-pass-status-strip {
+  background: var(--color-background-secondary);
+  border-bottom-color: var(--color-border);
+}
+
+html[data-theme="light"] .eb-ticket-serial-plate {
+  background: var(--color-surface-recessed);
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-3d-inset);
+}
+
+html[data-theme="light"] .eb-ticket-serial-code {
+  text-shadow: none;
+}
+
+html[data-theme="light"] .eb-tier-pass-row {
+  background: var(--color-surface);
+  background-image: var(--gradient-surface-3d);
+  border-color: var(--color-border);
+  box-shadow: var(--shadow-subtle);
+}
+
+html[data-theme="light"] .eb-tier-price-pill {
+  background: var(--color-surface-recessed);
+  border-color: var(--color-accent-border);
+}
+
+html[data-theme="light"] .eb-payment-instructions-card {
+  background: var(--color-surface);
+  background-image: var(--gradient-surface-3d);
+  border-color: var(--color-border);
+}
+
+html[data-theme="light"] .eb-payment-instructions-box {
+  background: var(--color-surface-recessed);
+  border-color: var(--color-border);
+}
+
+/* Dashboard pills, progress charts, notifications & assigned event banners */
+html[data-theme="light"] .eb-dashboard-nav-pills {
+  background: var(--color-surface);
+  background-image: var(--gradient-surface-3d);
+  border-color: var(--color-border);
+  box-shadow: var(--shadow-subtle);
+}
+
+html[data-theme="light"] .eb-dashboard-nav-pill {
+  background: var(--color-background-secondary);
+  border-color: var(--color-border);
+}
+
+html[data-theme="light"] .eb-dashboard-nav-pill:hover,
+html[data-theme="light"] .eb-dashboard-nav-pill:focus-visible {
+  background: var(--color-accent-subtle);
+  border-color: var(--color-accent-border);
+  color: var(--color-text-primary);
+}
+
+html[data-theme="light"] .eb-chart-row,
+html[data-theme="light"] .eb-profile-check-item,
+html[data-theme="light"] .eb-notification-item {
+  background: var(--color-background-secondary);
+  border-color: var(--color-border);
+}
+
+html[data-theme="light"] .eb-progress-track {
+  background: var(--color-surface-recessed);
+  border-color: var(--color-border);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .eb-assigned-event-banner {
+  background:
+    radial-gradient(circle at 12% 0%, rgba(63, 98, 18, 0.08), transparent 48%),
+    linear-gradient(165deg, #FFFFFF, #F1F5F9);
+  border-color: var(--color-border-strong);
+}
+
+/* Badges, dietary/allergen pills & payment method icons (>= 4.5:1 AA on white) */
+html[data-theme="light"] .eb-event-card-tag-food,
+html[data-theme="light"] .eb-food-allergen-pill {
+  background-color: rgba(217, 119, 6, 0.12);
+  border-color: rgba(217, 119, 6, 0.36);
+  color: #92400E;
+}
+
+html[data-theme="light"] .eb-pass-qr-locked-title {
+  color: #92400E;
+}
+
+html[data-theme="light"] .eb-badge-dietary,
+html[data-theme="light"] .eb-addon-dietary-pill {
+  background: rgba(22, 163, 74, 0.12);
+  border-color: rgba(22, 163, 74, 0.36);
+  color: #065F46;
+}
+
+html[data-theme="light"] .eb-badge-keepsake {
+  background: rgba(202, 138, 4, 0.14);
+  border-color: rgba(161, 98, 7, 0.40);
+  color: #854D0E;
+}
+
+html[data-theme="light"] .eb-tier-category-pill,
+html[data-theme="light"] .eb-promotional-qr-badge {
+  background: rgba(2, 132, 199, 0.12);
+  border-color: rgba(2, 132, 199, 0.38);
+  color: #0369A1;
+}
+
+html[data-theme="light"] .eb-payment-icon[data-method="bank"] {
+  background: rgba(2, 132, 199, 0.14);
+  border-color: rgba(2, 132, 199, 0.38);
+  color: #0369A1;
+}
+
+html[data-theme="light"] .eb-payment-icon[data-method="zelle"] {
+  background: rgba(124, 58, 237, 0.14);
+  border-color: rgba(124, 58, 237, 0.38);
+  color: #6D28D9;
+}
+
+html[data-theme="light"] .eb-payment-icon[data-method="cashapp"] {
+  background: rgba(22, 163, 74, 0.14);
+  border-color: rgba(22, 163, 74, 0.38);
+  color: #15803D;
+}
+
+html[data-theme="light"] .eb-payment-icon[data-method="cash"] {
+  background: rgba(63, 98, 18, 0.14);
+  border-color: rgba(63, 98, 18, 0.38);
+  color: var(--color-accent);
+}
+
+/* Map attribution & loading skeletons */
+html[data-theme="light"] #events-map .leaflet-control-attribution {
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--color-text-muted);
+}
+
+html[data-theme="light"] .eb-skeleton,
+html[data-theme="light"] .skeleton,
+html[data-theme="light"] .skeleton-text,
+html[data-theme="light"] .skeleton-title,
+html[data-theme="light"] .skeleton-avatar,
+html[data-theme="light"] .skeleton-card,
+html[data-theme="light"] .skeleton-image {
+  background: linear-gradient(90deg, #E2E8F0 20%, #F1F5F9 50%, #E2E8F0 80%);
+  background-size: 200% 100%;
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .eb-skeleton-card,
+html[data-theme="light"] .eb-skeleton-ticket,
+html[data-theme="light"] .eb-skeleton-metric,
+html[data-theme="light"] .eb-skeleton-table {
+  background: #FFFFFF;
+  border-color: var(--color-border);
+  box-shadow: var(--shadow-subtle);
+}
+
+/* Sync key structural overrides for no-JS prefers-color-scheme: light */
+@media (prefers-color-scheme: light) {
+  html:not([data-theme]) header.eb-app-header,
+  html:not([data-theme]) header.app-header {
+    background-color: rgba(255, 255, 255, 0.92);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0%, rgba(244, 246, 250, 0.55) 100%);
+    box-shadow: inset 0 -1px 0 rgba(15, 23, 42, 0.05), 0 4px 20px rgba(16, 24, 40, 0.10);
+  }
+  html:not([data-theme]) aside.eb-management-sidebar,
+  html:not([data-theme]) aside.app-sidebar {
+    background-image: linear-gradient(180deg, #F8FAFD 0%, #EDF1F6 100%);
+  }
+  html:not([data-theme]) .eb-customer-bottom-nav {
+    background-color: rgba(255, 255, 255, 0.94);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.6) 0%, rgba(234, 238, 244, 0.7) 100%);
+    border-top-color: rgba(15, 23, 42, 0.12);
+  }
+  html:not([data-theme]) .eb-hero-cinematic {
+    background: linear-gradient(135deg, #FFFFFF 0%, #EEF4EA 52%, #E8EEF7 100%) !important;
+    border-top: 1px solid rgba(63, 98, 18, 0.22) !important;
+  }
+  html:not([data-theme]) .discovery-header {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(244, 246, 250, 0.94) 100%);
+  }
+  html:not([data-theme]) .eb-checkout-bar,
+  html:not([data-theme]) .eb-buy-bar {
+    background: rgba(255, 255, 255, 0.95);
+  }
+  html:not([data-theme]) .eb-digital-pass,
+  html:not([data-theme]) .eb-ticket-pass-card {
+    background: linear-gradient(170deg, #FFFFFF 0%, #F4F7FB 100%);
+    border-color: var(--color-border-strong);
+  }
+  html:not([data-theme]) .eb-event-card-tag-food,
+  html:not([data-theme]) .eb-food-allergen-pill {
+    color: #92400E;
+  }
+  html:not([data-theme]) .eb-badge-dietary,
+  html:not([data-theme]) .eb-addon-dietary-pill {
+    color: #065F46;
+  }
+  html:not([data-theme]) .eb-tier-category-pill,
+  html:not([data-theme]) .eb-promotional-qr-badge {
+    color: #0369A1;
+  }
 }

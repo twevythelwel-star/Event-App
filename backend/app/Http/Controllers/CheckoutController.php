@@ -392,6 +392,8 @@ class CheckoutController extends Controller
                 ->with('error', 'Card payment is not available right now. You can still pay another way or contact the organizer.');
         }
 
+        $order->loadMissing(['items.menuItem' => fn ($q) => $q->withoutGlobalScopes()]);
+
         return view('checkout.card-pay', [
             'order' => $order,
             'event' => $order->event()->withoutGlobalScopes()->first(),
@@ -428,6 +430,7 @@ class CheckoutController extends Controller
             'order' => $order,
             'event' => $order->event,
             'instructions' => $order->event ? PaymentOptions::instructionsFor($order->event, (string) $order->method) : null,
+            'paymentHandle' => $order->event ? PaymentOptions::handleFor($order->event, (string) $order->method) : null,
             'payUrl' => PaymentMethods::isProcessor((string) $order->method)
                 ? route('tickets.pay-card', $order) : null,
             'statusUrl' => PaymentMethods::isProcessor((string) $order->method)

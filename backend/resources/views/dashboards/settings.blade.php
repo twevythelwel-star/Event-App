@@ -40,7 +40,7 @@
         <x-settings-form title="Profile" description="Your name, photo, sign-in email and mobile number." :action="route('settings.profile')">
             <div class="eb-cluster" style="gap: var(--space-4); margin-bottom: var(--space-4);">
                 <span id="profile-avatar-preview" class="eb-avatar" style="width:64px;height:64px;font-size:1.25rem;">
-                    @if($user->avatar_url)<img id="profile-avatar-img" src="{{ $user->avatar_url }}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;">@else<span id="profile-avatar-initial">{{ strtoupper(mb_substr($user->name, 0, 1)) }}</span>@endif
+                    @if($user->avatar_url)<img id="profile-avatar-img" src="{{ $user->avatar_url }}" alt="" width="64" height="64" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;">@else<span id="profile-avatar-initial">{{ strtoupper(mb_substr($user->name, 0, 1)) }}</span>@endif
                 </span>
                 <div class="eb-stack" style="gap:2px;">
                     <strong>Your photo</strong>
@@ -128,7 +128,7 @@
                 <div>
                     <h2 class="eb-card-title card-title">Two-factor sign-in</h2>
                     <p class="eb-card-subtitle card-subtitle">
-                        {{ $tfaEnrolled ? 'On — a 6-digit code from your authenticator app is required at every sign-in.' : 'Add a second step at sign-in with an authenticator app. Recommended for hosts and administrators.' }}
+                        {{ $tfaEnrolled ? 'On ï¿½ a 6-digit code from your authenticator app is required at every sign-in.' : 'Add a second step at sign-in with an authenticator app. Recommended for hosts and administrators.' }}
                     </p>
                 </div>
                 <span class="eb-badge {{ $tfaEnrolled ? 'eb-badge-success' : 'eb-badge-secondary' }}">{{ $tfaEnrolled ? 'On' : 'Off' }}</span>
@@ -333,6 +333,8 @@
                 </div>
                 <div class="eb-stack">
                     {!! $toggle('enable_cash', 'Accept cash at the event', (bool) old('enable_cash', $hostPolicy->enable_cash ?? true)) !!}
+                    {!! $toggle('enable_zelle', 'Accept Zelle payments (USD food & ticket orders)', (bool) old('enable_zelle', $hostPolicy->enable_zelle || filled($hostPolicy->zelle_handle) || filled($hostPolicy->zelle_instructions))) !!}
+                    {!! $toggle('enable_cashapp', 'Accept Cash App transfers (USD food & ticket orders)', (bool) old('enable_cashapp', $hostPolicy->enable_cashapp || filled($hostPolicy->cashapp_handle) || filled($hostPolicy->cash_app_instructions))) !!}
                     <div class="eb-grid-2">
                         <x-form-field name="cashapp_handle" label="Cash App $Cashtag" placeholder="$YourCashtag"
                                       :value="old('cashapp_handle', $hostPolicy->cashapp_handle)"

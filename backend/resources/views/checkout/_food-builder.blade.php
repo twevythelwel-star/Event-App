@@ -134,9 +134,15 @@
                                 $cap = $item->max_per_order ? min(20, (int) $item->max_per_order) : 20;
                                 $max = $item->available_stock === null ? $cap : max(0, min($cap, (int) $item->available_stock));
                                 $initItemQty = (int) old('items.' . $item->id . '.quantity', $saved['quantity'] ?? 0);
+                                $itemImg = $item->responsiveImage();
+                                $itemSample = $itemImg ? \App\Support\ImageSubjects::sample($itemImg->src) : null;
+                                $itemSmallWebp = $itemSample ? \App\Support\ImageSubjects::optimizedPath($itemSample['file'], 'small', 'webp') : null;
+                                $itemThumbUrl = ($itemSmallWebp && is_file(public_path($itemSmallWebp))) ? '/' . $itemSmallWebp : ($itemImg?->src ?? '');
+                                $itemFallbackIcon = \App\Support\ImageSubjects::menuFallback($item)['icon'];
                             @endphp
                             <x-food-card :item="$item" :currency="$currency" layout="row" :class="$initItemQty > 0 ? 'is-selected' : ''"
-                                         data-food-line data-name="{{ $item->name }}" data-unit-minor="{{ $item->priceMinorIn($currency) }}">
+                                         data-food-line data-name="{{ $item->name }}" data-unit-minor="{{ $item->priceMinorIn($currency) }}"
+                                         data-thumb-url="{{ $itemThumbUrl }}" data-thumb-pos="{{ $itemImg?->objectPosition() ?? '50% 50%' }}" data-fallback-icon="{{ $itemFallbackIcon }}">
                                 <div class="eb-stack" style="gap: var(--space-3); width: 100%;">
                                     <x-food-item-options
                                         :item="$item"
@@ -307,7 +313,14 @@
                     if (out) out.textContent = money(unit);
                     if (count > 0) {
                         totalCount += count;
-                        rows.push({ title: count + ' × ' + card.dataset.name, amount: unit * count, detail: details.join(' · ') });
+                        rows.push({
+                            title: count + ' × ' + card.dataset.name,
+                            amount: unit * count,
+                            detail: details.join(' · '),
+                            thumbUrl: card.dataset.thumbUrl || '',
+                            thumbPos: card.dataset.thumbPos || '50% 50%',
+                            fallbackIcon: card.dataset.fallbackIcon || 'package',
+                        });
                         items += unit * count;
                     }
                 });
@@ -323,12 +336,20 @@
                         unit += parseInt(o.dataset.extraMinor || '0', 10);
                         if (o.dataset.label) details.push(o.dataset.label);
                     });
-                    rows.push({ title: count + ' × ' + line.dataset.name, amount: unit * count, detail: details.join(' · ') });
+                    rows.push({
+                        title: count + ' × ' + line.dataset.name,
+                        amount: unit * count,
+                        detail: details.join(' · '),
+                        thumbUrl: line.dataset.thumbUrl || '',
+                        thumbPos: line.dataset.thumbPos || '50% 50%',
+                        fallbackIcon: line.dataset.fallbackIcon || 'utensils',
+                    });
                     items += unit * count;
                 });
                 if (countBadge) {
                     countBadge.textContent = totalCount + (totalCount === 1 ? ' item' : ' items');
                 }
+                var iconTemplate = form.querySelector('template[data-summary-icon-templates]');
                 lines.innerHTML = '';
                 if (rows.length === 0) {
                     var empty = document.createElement('li');
@@ -339,6 +360,33 @@
                 rows.forEach(function (row) {
                     var li = document.createElement('li');
                     li.className = 'eb-food-summary-line';
+                    var head = document.createElement('div');
+                    head.className = 'eb-food-summary-line-head';
+                    if (row.thumbUrl) {
+                        var mediaWrap = document.createElement('span');
+                        mediaWrap.className = 'eb-checkout-item-media eb-checkout-item-media--sm';
+                        mediaWrap.setAttribute('aria-hidden', 'true');
+                        var thumbImg = document.createElement('img');
+                        thumbImg.src = row.thumbUrl;
+                        thumbImg.alt = '';
+                        thumbImg.width = 40;
+                        thumbImg.height = 40;
+                        thumbImg.loading = 'lazy';
+                        thumbImg.decoding = 'async';
+                        thumbImg.className = 'eb-checkout-item-thumb';
+                        thumbImg.style.objectPosition = row.thumbPos;
+                        mediaWrap.appendChild(thumbImg);
+                        head.appendChild(mediaWrap);
+                    } else {
+                        var iconWrap = document.createElement('span');
+                        iconWrap.className = 'eb-option-thumb-icon eb-checkout-item-icon eb-checkout-item-icon--sm';
+                        iconWrap.setAttribute('aria-hidden', 'true');
+                        if (iconTemplate) {
+                            var srcIcon = iconTemplate.content.querySelector('[data-icon-key="' + row.fallbackIcon + '"]') || iconTemplate.content.querySelector('[data-icon-key="utensils"]');
+                            if (srcIcon) { iconWrap.appendChild(srcIcon.firstElementChild.cloneNode(true)); }
+                        }
+                        head.appendChild(iconWrap);
+                    }
                     var left = document.createElement('div');
                     left.className = 'eb-food-summary-line-info';
                     var name = document.createElement('span');
@@ -351,10 +399,11 @@
                         sub.textContent = row.detail;
                         left.appendChild(sub);
                     }
+                    head.appendChild(left);
                     var amount = document.createElement('span');
                     amount.className = 'eb-food-summary-line-amount';
                     amount.textContent = money(row.amount);
-                    li.append(left, amount);
+                    li.append(head, amount);
                     lines.appendChild(li);
                 });
                 var fees = 0;

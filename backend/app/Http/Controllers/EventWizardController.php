@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Enums\AccountType;
+use App\Models\HostPaymentPolicy;
 use App\Models\TargetMarket;
 use App\Models\UsState;
 use App\Services\Compliance\EventComplianceService;
 use App\Services\EventManagementService;
 use App\Services\EventWizardService;
 use App\Services\LocationAddressNormalizer;
+use App\Services\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -57,6 +59,19 @@ class EventWizardController extends Controller
             $draft->load(['menuItems' => fn ($query) => $query->withoutGlobalScopes()->orderBy('sort_order')]);
         }
 
+        $manageable = $user ? app(EventManagementService::class)->manageableOrganizerIds($user) : null;
+        $activeOrg = TenantContext::id();
+        $organizerId = $draft?->organizer_id
+            ?? ($activeOrg !== null && ($manageable === null || $manageable->contains($activeOrg)) ? $activeOrg : ($manageable && $manageable->count() === 1 ? (string) $manageable->first() : null));
+        $paymentPolicy = $organizerId
+            ? HostPaymentPolicy::firstOrNew(['organizer_id' => $organizerId])
+            : new HostPaymentPolicy;
+        if (! $paymentPolicy->exists) {
+            $paymentPolicy->enable_cash = true;
+            $paymentPolicy->require_transfer_reference = true;
+            $paymentPolicy->require_sender_name = true;
+        }
+
         return view('events.create-simple', [
             'steps' => $this->wizard->steps(),
             'templates' => $this->wizard->templates(),
@@ -68,6 +83,7 @@ class EventWizardController extends Controller
             'draft' => $draft,
             'template' => $request->query('template'),
             'firstVisit' => $firstVisit,
+            'paymentPolicy' => $paymentPolicy,
         ]);
     }
 

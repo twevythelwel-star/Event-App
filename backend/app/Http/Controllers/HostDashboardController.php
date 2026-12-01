@@ -236,23 +236,23 @@ class HostDashboardController extends Controller
         // Order analytics: status breakdown & payment method distribution
         $totalOrdersCount = max(1, $ordersA->count());
         $orderStatusBreakdown = [
-            ['label' => 'Verified / Paid', 'count' => $orders->whereIn('status', ['paid', 'partially_refunded'])->count(), 'tone' => 'emerald'],
-            ['label' => 'Awaiting verification', 'count' => $orders->whereIn('status', ['payment_submitted', 'under_verification'])->count(), 'tone' => 'amber'],
-            ['label' => 'Pending payment / Partial', 'count' => $orders->whereIn('status', ['pending', 'awaiting_payment', 'partially_paid'])->count(), 'tone' => 'sky'],
-            ['label' => 'Refunded / Cancelled / Rejected', 'count' => $orders->whereIn('status', ['refunded', 'cancelled', 'rejected', 'expired'])->count(), 'tone' => 'neutral'],
+            ['label' => 'Verified / Paid', 'count' => $ordersA->whereIn('status', ['paid', 'partially_refunded'])->count(), 'tone' => 'emerald'],
+            ['label' => 'Awaiting verification', 'count' => $ordersA->whereIn('status', ['payment_submitted', 'under_verification'])->count(), 'tone' => 'amber'],
+            ['label' => 'Pending payment / Partial', 'count' => $ordersA->whereIn('status', ['pending', 'awaiting_payment', 'partially_paid'])->count(), 'tone' => 'sky'],
+            ['label' => 'Refunded / Cancelled / Rejected', 'count' => $ordersA->whereIn('status', ['refunded', 'cancelled', 'rejected', 'expired'])->count(), 'tone' => 'neutral'],
         ];
         foreach ($orderStatusBreakdown as &$sRow) {
-            $sRow['percent'] = $orders->isEmpty() ? 0 : (int) round(($sRow['count'] / $totalOrdersCount) * 100);
+            $sRow['percent'] = $ordersA->isEmpty() ? 0 : (int) round(($sRow['count'] / $totalOrdersCount) * 100);
         }
         unset($sRow);
 
-        $paymentMethodBreakdown = $orders
+        $paymentMethodBreakdown = $ordersA
             ->groupBy(fn ($o) => (string) ($o->method ?: 'other'))
             ->map(fn ($group, $method) => [
                 'method' => $method,
                 'label' => PaymentStatusPresenter::methodLabel($method),
                 'count' => $group->count(),
-                'percent' => (int) round(($group->count() / $totalOrdersCount) * 100),
+                'percent' => $ordersA->isEmpty() ? 0 : (int) round(($group->count() / $totalOrdersCount) * 100),
             ])
             ->values()
             ->all();
@@ -720,12 +720,12 @@ class HostDashboardController extends Controller
         $paid = $orders->whereIn('status', $paidStatuses);
 
         // Daily buckets: orders placed and settled revenue per day.
-        $daily = collect();
+        $defaultCurrency = $paid->first()?->currency ?? $orders->first()?->currency ?? 'USD';
+        $byDay = [];
         for ($i = $days - 1; $i >= 0; $i--) {
             $day = now()->subDays($i)->toDateString();
-            $daily->push(['date' => $day, 'orders' => 0, 'tickets' => 0, 'revenue_minor' => 0, 'currency' => 'USD']);
+            $byDay[$day] = ['date' => $day, 'orders' => 0, 'tickets' => 0, 'revenue_minor' => 0, 'currency' => $defaultCurrency];
         }
-        $byDay = $daily->keyBy('date');
         foreach ($orders as $order) {
             $key = $order->created_at?->toDateString();
             if ($key === null || ! isset($byDay[$key])) {
@@ -737,7 +737,7 @@ class HostDashboardController extends Controller
                 $byDay[$key]['currency'] = $order->currency;
             }
         }
-        $series = $daily->values();
+        $series = collect(array_values($byDay));
 
         // Simple linear forecast on daily settled revenue (least squares over the window).
         $forecast = $this->linearForecast($series->pluck('revenue_minor')->map(fn ($v) => (int) $v)->all(), 7);

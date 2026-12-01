@@ -21,7 +21,8 @@ class CancellationService
 {
     public function statusFor(Order $order): array
     {
-        $event = Event::withoutGlobalScopes()->find($order->event_id);
+        $event = ($order->relationLoaded('event') ? $order->event : null)
+            ?? Event::withoutGlobalScopes()->find($order->event_id);
         $policy = HostPaymentPolicy::where('organizer_id', $order->organizer_id)->first();
         $start = $event?->event_date_iso ?: $event?->date_str;
         if ($start && $event?->start_time) {
@@ -38,7 +39,9 @@ class CancellationService
             }
         }
         $foodHours = $event?->food_order_cancellation_deadline_hours ?? $policy?->food_order_cancellation_deadline_hours;
-        $hasFood = $order->items()->whereNotNull('menu_item_id')->exists();
+        $hasFood = $order->relationLoaded('items')
+            ? $order->items->contains(fn ($item) => $item->menu_item_id !== null)
+            : $order->items()->whereNotNull('menu_item_id')->exists();
         if ($hasFood && $start && $foodHours !== null) {
             try {
                 $foodDeadline = Carbon::parse($start, $event?->timezone ?: config('app.timezone'))->subHours((int) $foodHours);
@@ -49,10 +52,17 @@ class CancellationService
                 // Keep the existing event-wide cutoff if food deadline data is malformed.
             }
         }
-        $latest = CancellationRequest::where('order_id', $order->id)->latest('requested_at')->first();
-        $pending = CancellationRequest::where('order_id', $order->id)->whereIn('status', ['pending', 'approved'])->exists();
+        $requests = $order->relationLoaded('cancellationRequests')
+            ? $order->cancellationRequests->sortBy('requested_at')->values()
+            : CancellationRequest::where('order_id', $order->id)->oldest('requested_at')->get();
+        $latest = $requests->sortByDesc('requested_at')->first();
+        $pending = $requests->contains(fn ($r) => in_array($r->status, ['pending', 'approved'], true));
         $outstandingPaid = max(0, (int) $order->amount_paid_minor - (int) $order->refunded_minor);
-        $providerPaid = $outstandingPaid > 0 && Payment::where('order_id', $order->id)->where('status', Payment::SUCCEEDED)->exists();
+        $providerPaid = $outstandingPaid > 0 && (
+            $order->relationLoaded('payments')
+                ? $order->payments->contains(fn ($p) => $p->status === Payment::SUCCEEDED)
+                : Payment::where('order_id', $order->id)->where('status', Payment::SUCCEEDED)->exists()
+        );
         $refundMode = $event?->refund_policy_mode ?? $policy?->refund_policy_mode ?? 'manual_full_and_partial';
         $nonRefundableCategory = $event ? self::nonRefundableTicketCategory($event, $order) : null;
         $refundBlocked = $outstandingPaid > 0 && ($providerPaid || $refundMode === 'non_refundable' || $nonRefundableCategory !== null);
@@ -75,7 +85,7 @@ class CancellationService
                         ? "The {$nonRefundableCategory} ticket type is non-refundable."
                         : null)),
             'refundHistory' => CashLedgerService::refundEntries($order),
-            'history' => CancellationRequest::where('order_id', $order->id)->oldest('requested_at')->get()->map(fn ($r) => [
+            'history' => $requests->map(fn ($r) => [
                 'id' => $r->id, 'status' => $r->status, 'customerReason' => $r->customer_reason,
                 'reviewReason' => $r->review_reason, 'requestedAt' => $r->requested_at?->toIso8601String(),
                 'reviewedAt' => $r->reviewed_at?->toIso8601String(),

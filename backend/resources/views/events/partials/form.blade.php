@@ -1,4 +1,4 @@
-﻿{{--
+{{--
     The event form, shared by Create and Edit. $event is null when creating.
     Ticket types are rows of ticket_tiers[n][...]; the controller turns them into the stored tier format.
 --}}
@@ -294,16 +294,16 @@
             <div class="studio-menu-row" data-menu-row>
                 <button type="button" class="studio-menu-remove" data-menu-remove aria-label="Remove menu item">Remove ×</button>
                 <div class="eb-grid-3">
-                    <div class="eb-form-group"><label class="eb-label">Item name *</label><input class="eb-input" data-menu-field="name" maxlength="150" placeholder="Jerk chicken plate" required></div>
-                    <div class="eb-form-group"><label class="eb-label">Menu section *</label><select class="eb-input" data-menu-field="category" required><option>Food</option><option>Meals</option><option>Sides</option><option>Drinks</option><option>Desserts</option><option>Combos</option><option>Other</option></select></div>
-                    <div class="eb-form-group"><label class="eb-label">Cuisine</label><select class="eb-input" data-menu-field="cuisine"><option value="">Choose a cuisine</option>@foreach($traditionCatalog as $key => $tradition)<option value="{{ $key }}">{{ $tradition['label'] }}</option>@endforeach</select></div>
+                    <div class="eb-form-group"><label class="eb-label" for="studio-menu-__I__-name">Item name *</label><input class="eb-input" id="studio-menu-__I__-name" data-menu-field="name" maxlength="150" placeholder="Jerk chicken plate" required></div>
+                    <div class="eb-form-group"><label class="eb-label" for="studio-menu-__I__-category">Menu section *</label><select class="eb-input" id="studio-menu-__I__-category" data-menu-field="category" required><option>Food</option><option>Meals</option><option>Sides</option><option>Drinks</option><option>Desserts</option><option>Combos</option><option>Other</option></select></div>
+                    <div class="eb-form-group"><label class="eb-label" for="studio-menu-__I__-cuisine">Cuisine</label><select class="eb-input" id="studio-menu-__I__-cuisine" data-menu-field="cuisine"><option value="">Choose a cuisine</option>@foreach($traditionCatalog as $key => $tradition)<option value="{{ $key }}">{{ $tradition['label'] }}</option>@endforeach</select></div>
                 </div>
                 <div class="eb-grid-3">
-                    <div class="eb-form-group"><label class="eb-label">Price (USD) *</label><input class="eb-input" data-menu-field="price_usd" type="number" min="0" step="0.01" value="0" required></div>
-                    <div class="eb-form-group"><label class="eb-label">Price (JMD)</label><input class="eb-input" data-menu-field="price_jmd" type="number" min="0" step="1" value="0"></div>
-                    <div class="eb-form-group"><label class="eb-label">Pricing style</label><select class="eb-input" data-menu-field="pricing_type"><option value="fixed">Fixed price</option><option value="customizable">Customizable*</option><option value="custom_amount">Custom amount*</option></select></div>
+                    <div class="eb-form-group"><label class="eb-label" for="studio-menu-__I__-price_usd">Price (USD) *</label><input class="eb-input" id="studio-menu-__I__-price_usd" data-menu-field="price_usd" type="number" min="0" step="0.01" value="0" required></div>
+                    <div class="eb-form-group"><label class="eb-label" for="studio-menu-__I__-price_jmd">Price (JMD)</label><input class="eb-input" id="studio-menu-__I__-price_jmd" data-menu-field="price_jmd" type="number" min="0" step="1" value="0"></div>
+                    <div class="eb-form-group"><label class="eb-label" for="studio-menu-__I__-pricing_type">Pricing style</label><select class="eb-input" id="studio-menu-__I__-pricing_type" data-menu-field="pricing_type"><option value="fixed">Fixed price</option><option value="customizable">Customizable*</option><option value="custom_amount">Custom amount*</option></select></div>
                 </div>
-                <div class="eb-grid-2"><div class="eb-form-group"><label class="eb-label">Description</label><input class="eb-input" data-menu-field="description" maxlength="1000" placeholder="What is included?"></div><div class="eb-form-group"><label class="eb-label">Available portions (optional)</label><input class="eb-input" data-menu-field="available_stock" type="number" min="0" placeholder="Leave blank for unlimited"></div></div>
+                <div class="eb-grid-2"><div class="eb-form-group"><label class="eb-label" for="studio-menu-__I__-description">Description</label><input class="eb-input" id="studio-menu-__I__-description" data-menu-field="description" maxlength="1000" placeholder="What is included?"></div><div class="eb-form-group"><label class="eb-label" for="studio-menu-__I__-available_stock">Available portions (optional)</label><input class="eb-input" id="studio-menu-__I__-available_stock" data-menu-field="available_stock" type="number" min="0" placeholder="Leave blank for unlimited"></div></div>
                 <label class="eb-choice-label"><input type="checkbox" class="eb-checkbox" data-menu-field="allow_special_instructions"><span>Allow guest special instructions</span></label>
                 <p class="eb-help-text">* Add customizable choices or custom amount settings from the event menu after creating the event.</p>
             </div>
@@ -630,6 +630,105 @@
     </div>
 </section>
 
+@php
+    $payPolicy = $paymentPolicy ?? ($e ? \App\Models\HostPaymentPolicy::firstOrNew(['organizer_id' => $e->organizer_id]) : new \App\Models\HostPaymentPolicy());
+    if (! $payPolicy->exists) {
+        $payPolicy->enable_cash = true;
+        $payPolicy->require_transfer_reference = true;
+        $payPolicy->require_sender_name = true;
+    }
+    $enableZelleVal = (bool) old('enable_zelle', $payPolicy->enable_zelle || filled($payPolicy->zelle_handle) || filled($payPolicy->zelle_instructions));
+    $enableCashAppVal = (bool) old('enable_cashapp', $payPolicy->enable_cashapp || filled($payPolicy->cashapp_handle) || filled($payPolicy->cash_app_instructions));
+    $enableCashVal = (bool) old('enable_cash', $payPolicy->enable_cash ?? true);
+    $enableBankVal = (bool) old('enable_bank', $payPolicy->enable_bank ?? false);
+    $requireRefVal = (bool) old('require_transfer_reference', $payPolicy->require_transfer_reference ?? true);
+    $requireSenderVal = (bool) old('require_sender_name', $payPolicy->require_sender_name ?? true);
+@endphp
+<section class="eb-panel card studio-section-card eb-m-0" id="studio-payments" data-studio-section="payments">
+    <div class="eb-card-header card-header"><div>
+        <h2 class="eb-card-title card-title">Payments — Zelle, Cash App &amp; pickup</h2>
+        <p class="eb-card-subtitle card-subtitle">Choose how guests can pay for food orders and tickets, add your Zelle and Cash App info, and set payment verification rules.</p>
+    </div></div>
+    <input type="hidden" name="payment_policy_submitted" value="1">
+
+    <fieldset class="eb-fieldset" style="margin-bottom: var(--space-3);">
+        <legend class="eb-text-label">Zelle (USD food &amp; ticket orders)</legend>
+        <input type="hidden" name="enable_zelle" value="0">
+        <label class="eb-choice-label" style="margin-bottom: var(--space-3);">
+            <input type="checkbox" class="eb-checkbox" name="enable_zelle" value="1" data-payment-toggle="zelle" @checked($enableZelleVal)>
+            <span>Accept Zelle payments for food pre-orders and tickets</span>
+        </label>
+        <div class="eb-grid-2">
+            <x-form-field name="zelle_handle" label="Zelle email or U.S. phone number"
+                          :value="old('zelle_handle', $payPolicy->zelle_handle)"
+                          placeholder="e.g. payments@yourorg.org or +1 305 555 0142"
+                          help="Displayed at checkout with a one-click Copy button."
+                          :error="$errors->first('zelle_handle')" />
+            <x-form-field name="zelle_instructions" label="Zelle note for guests (optional)"
+                          :value="old('zelle_instructions', $payPolicy->zelle_instructions)"
+                          placeholder="e.g. Account name: Island Kitchen — include order code in memo"
+                          :error="$errors->first('zelle_instructions')" />
+        </div>
+    </fieldset>
+
+    <fieldset class="eb-fieldset" style="margin-bottom: var(--space-3);">
+        <legend class="eb-text-label">Cash App (USD food &amp; ticket orders)</legend>
+        <input type="hidden" name="enable_cashapp" value="0">
+        <label class="eb-choice-label" style="margin-bottom: var(--space-3);">
+            <input type="checkbox" class="eb-checkbox" name="enable_cashapp" value="1" data-payment-toggle="cashapp" @checked($enableCashAppVal)>
+            <span>Accept Cash App transfers for food pre-orders and tickets</span>
+        </label>
+        <div class="eb-grid-2">
+            <x-form-field name="cashapp_handle" label="Cash App $Cashtag"
+                          :value="old('cashapp_handle', $payPolicy->cashapp_handle)"
+                          placeholder="e.g. $IslandKitchen"
+                          help="Saved with a leading $ automatically."
+                          :error="$errors->first('cashapp_handle')" />
+            <x-form-field name="cash_app_instructions" label="Cash App note for guests (optional)"
+                          :value="old('cash_app_instructions', $payPolicy->cash_app_instructions)"
+                          placeholder="e.g. Put your order code in the 'For' note"
+                          :error="$errors->first('cash_app_instructions')" />
+        </div>
+    </fieldset>
+
+    <fieldset class="eb-fieldset" style="margin-bottom: var(--space-3);">
+        <legend class="eb-text-label">Cash at pickup &amp; bank transfer</legend>
+        <div class="eb-stack" style="gap: var(--space-2); margin-bottom: var(--space-3);">
+            <input type="hidden" name="enable_cash" value="0">
+            <label class="eb-choice-label">
+                <input type="checkbox" class="eb-checkbox" name="enable_cash" value="1" @checked($enableCashVal)>
+                <span>Accept Cash at pickup (guests reserve food or tickets online and pay staff when collecting)</span>
+            </label>
+            <input type="hidden" name="enable_bank" value="0">
+            <label class="eb-choice-label">
+                <input type="checkbox" class="eb-checkbox" name="enable_bank" value="1" data-payment-toggle="bank" @checked($enableBankVal)>
+                <span>Accept Bank transfer</span>
+            </label>
+        </div>
+        <x-form-field name="bank_transfer_instructions" type="textarea" :rows="2" label="Bank transfer instructions (optional)"
+                      :value="old('bank_transfer_instructions', $payPolicy->bank_transfer_instructions)"
+                      placeholder="Bank name, account name, routing/account details, and reference instructions"
+                      :error="$errors->first('bank_transfer_instructions')" />
+    </fieldset>
+
+    <fieldset class="eb-fieldset">
+        <legend class="eb-text-label">Payment verification for Zelle, Cash App &amp; transfers</legend>
+        <p class="eb-help-text" style="margin-top: 0;">Guests send their Zelle or Cash App transfer directly to your handle and provide verification details so you can confirm the payment from your dashboard.</p>
+        <div class="eb-stack" style="gap: var(--space-2);">
+            <input type="hidden" name="require_transfer_reference" value="0">
+            <label class="eb-choice-label">
+                <input type="checkbox" class="eb-checkbox" name="require_transfer_reference" value="1" @checked($requireRefVal)>
+                <span>Require Zelle / Cash App confirmation number at checkout (uncheck to let guests place their food or ticket order first and submit the confirmation number afterward)</span>
+            </label>
+            <input type="hidden" name="require_sender_name" value="0">
+            <label class="eb-choice-label">
+                <input type="checkbox" class="eb-checkbox" name="require_sender_name" value="1" @checked($requireSenderVal)>
+                <span>Require sender name or $Cashtag used on the payment</span>
+            </label>
+        </div>
+    </fieldset>
+</section>
+
 <section class="eb-panel card studio-section-card eb-m-0" id="studio-branding" data-studio-section="branding">
     <div class="eb-card-header card-header"><div>
         <h2 class="eb-card-title card-title">Event Branding</h2>
@@ -713,6 +812,11 @@
                 row.querySelectorAll('[data-menu-field]').forEach(function (field) {
                     const key = field.dataset.menuField;
                     field.name = 'menu_items[' + menuIndex + '][' + key + ']';
+                    field.id = 'studio-menu-' + menuIndex + '-' + key;
+                    const label = field.closest('.eb-form-group')?.querySelector('label.eb-label');
+                    if (label) {
+                        label.htmlFor = field.id;
+                    }
                 });
                 menuIndex++;
                 menuRows.appendChild(fragment);
@@ -769,6 +873,19 @@
             });
             new MutationObserver(() => ticketRows.querySelectorAll('[data-tier-row]').forEach(paint)).observe(ticketRows, { childList: true });
         }
+
+        // Auto-enable Zelle / Cash App / Bank toggles as soon as the host types a handle or instructions
+        [['zelle', ['zelle_handle', 'zelle_instructions']], ['cashapp', ['cashapp_handle', 'cash_app_instructions']], ['bank', ['bank_transfer_instructions']]].forEach(function ([toggleKey, fieldNames]) {
+            const toggle = document.querySelector('[data-payment-toggle="' + toggleKey + '"]');
+            if (!toggle) return;
+            fieldNames.forEach(function (fieldName) {
+                const inputEl = document.querySelector('[name="' + fieldName + '"]');
+                if (!inputEl) return;
+                inputEl.addEventListener('input', function () {
+                    if (inputEl.value.trim() !== '') { toggle.checked = true; }
+                });
+            });
+        });
 
         // Pickup windows
         const windowRows = document.querySelector('[data-window-rows]');

@@ -53,7 +53,7 @@
                 $isPhotoCover = $event->hasFlyer() || $ticketCover->illustrative;
             @endphp
             @unless($isPhotoCover)
-                <img src="{{ $ticketCover->src }}" alt="" aria-hidden="true" class="eb-ticket-head-backdrop" loading="lazy" decoding="async">
+                <img src="{{ $ticketCover->src }}" alt="" aria-hidden="true" class="eb-ticket-head-backdrop" width="{{ $ticketCover->width ?? 1200 }}" height="{{ $ticketCover->height ?? 675 }}" loading="lazy" decoding="async">
             @endunless
             <x-responsive-image
                 :image="$ticketCover"

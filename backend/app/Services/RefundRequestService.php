@@ -230,6 +230,21 @@ final class RefundRequestService
                     }
                     $lockedOrder->save();
 
+                    $paymentGross = (int) ($providerPayment->amount_received_minor ?: $providerPayment->amount_minor);
+                    $settlements = app(SettlementService::class);
+                    if ((int) $lockedOrder->refunded_minor >= $paymentGross) {
+                        $settlements->cancelForPayment(
+                            $providerPayment,
+                            "Approved refund request {$lockedRequest->id} ({$refundId}): {$reason}"
+                        );
+                    } else {
+                        $settlements->adjustOrCancelForRefund(
+                            $providerPayment,
+                            (int) $lockedOrder->refunded_minor,
+                            "Approved partial refund request {$lockedRequest->id} ({$refundId}): {$reason}"
+                        );
+                    }
+
                     $lockedRequest->forceFill([
                         'status' => RefundRequest::COMPLETED,
                         'decision_reason' => $reason,

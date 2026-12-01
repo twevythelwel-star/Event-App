@@ -96,7 +96,7 @@ class CashLedgerService
         }
 
         if ($order) {
-            if (in_array($order->status, ['refunded', 'rejected'], true)) {
+            if (in_array($order->status, ['refunded', 'rejected', 'expired', 'cancelled'], true) || $order->inventory_released_at !== null) {
                 throw new \InvalidArgumentException("Cash cannot be recorded against a {$order->status} order.");
             }
             $balance = Money::ofMinor($order->balanceMinor(), $currency);
@@ -119,6 +119,17 @@ class CashLedgerService
         }
 
         return DB::transaction(function () use ($user, $order, $event, $organizerId, $amount, $currency, $customerName, $customerPhone, $notes, $data) {
+            if ($order) {
+                $order = Order::withoutGlobalScopes()->lockForUpdate()->findOrFail($order->id);
+                if (in_array($order->status, ['refunded', 'rejected', 'expired', 'cancelled'], true) || $order->inventory_released_at !== null) {
+                    throw new \InvalidArgumentException("Cash cannot be recorded against a {$order->status} order.");
+                }
+                $lockedBalance = Money::ofMinor($order->balanceMinor(), $currency);
+                if ($amount->compareTo($lockedBalance) > 0) {
+                    throw new \InvalidArgumentException('Amount exceeds the outstanding balance of '.$lockedBalance->display().'.');
+                }
+            }
+
             $receipt = CashPayment::create([
                 'organizer_id' => $organizerId,
                 'event_id' => $event?->id,
@@ -134,11 +145,11 @@ class CashLedgerService
                 'currency' => $currency,
                 'received_at' => ! empty($data['received_at']) ? $data['received_at'] : now(),
                 'received_by' => $user->name,
+                'received_by_user_id' => $user->id,
                 'notes' => $notes ?: null,
             ]);
 
             if ($order) {
-                $order = Order::withoutGlobalScopes()->lockForUpdate()->find($order->id);
                 $paid = (int) $order->amount_paid_minor + $amount->minor();
                 $wasPaid = $order->status === 'paid';
                 $order->amount_paid_minor = $paid;
@@ -163,7 +174,7 @@ class CashLedgerService
     /**
      * @return array{reversal: CashPayment, order: ?Order}
      */
-    public function reverseReceipt(User $user, string $receiptId, float|int|string $amount, string $reason): array
+    public function reverseReceipt(User $user, string $receiptId, float|int|string $amount, string $reason, ?string $refundReference = null): array
     {
         $receipt = $this->ledgerQuery($user)->whereKey($receiptId)->first();
         if (! $receipt) {
@@ -180,33 +191,41 @@ class CashLedgerService
         if ($reason === '') {
             throw new \InvalidArgumentException('A reason is required for a cash reversal.');
         }
+        $refundReference = trim((string) $refundReference);
+        $referenceSuffix = $refundReference !== '' ? " (Ref: {$refundReference})" : '';
 
         $amount = Money::parse($amount, $receipt->currency);
-        $alreadyReversed = abs((int) CashPayment::withoutGlobalScopes()->where('original_record_id', $receipt->id)->sum('amount_minor'));
-        $reversible = (int) $receipt->amount_minor - $alreadyReversed;
-        if (! $amount->isPositive() || $amount->minor() > $reversible) {
-            throw new \InvalidArgumentException('Reversal must be more than zero and at most '.Money::formatMinor(max(0, $reversible), $receipt->currency)." ({$receipt->currency}).");
+        if (! $amount->isPositive()) {
+            throw new \InvalidArgumentException('Reversal must be more than zero.');
         }
 
-        return DB::transaction(function () use ($user, $receipt, $amount, $reason) {
+        return DB::transaction(function () use ($user, $receipt, $amount, $reason, $referenceSuffix) {
+            $lockedReceipt = CashPayment::withoutGlobalScopes()->lockForUpdate()->findOrFail($receipt->id);
+            $alreadyReversed = abs((int) CashPayment::withoutGlobalScopes()->where('original_record_id', $lockedReceipt->id)->sum('amount_minor'));
+            $reversible = (int) $lockedReceipt->amount_minor - $alreadyReversed;
+            if ($amount->minor() > $reversible) {
+                throw new \InvalidArgumentException('Reversal must be more than zero and at most '.Money::formatMinor(max(0, $reversible), $lockedReceipt->currency)." ({$lockedReceipt->currency}).");
+            }
+
             $reversal = CashPayment::create([
-                'organizer_id' => $receipt->organizer_id,
-                'event_id' => $receipt->event_id,
-                'order_id' => $receipt->order_id,
+                'organizer_id' => $lockedReceipt->organizer_id,
+                'event_id' => $lockedReceipt->event_id,
+                'order_id' => $lockedReceipt->order_id,
                 'transaction_type' => 'reversal',
                 'receipt_number' => $this->nextReceiptNumber('REV'),
-                'customer_name' => $receipt->customer_name,
-                'customer_phone' => $receipt->customer_phone,
-                'event_name' => $receipt->event_name,
-                'order_number' => $receipt->order_number,
-                'ticket_code' => $receipt->ticket_code,
+                'customer_name' => $lockedReceipt->customer_name,
+                'customer_phone' => $lockedReceipt->customer_phone,
+                'event_name' => $lockedReceipt->event_name,
+                'order_number' => $lockedReceipt->order_number,
+                'ticket_code' => $lockedReceipt->ticket_code,
                 'amount_minor' => -$amount->minor(),
-                'currency' => $receipt->currency,
+                'currency' => $lockedReceipt->currency,
                 'received_at' => now(),
-                'received_by' => $receipt->received_by,
-                'notes' => "Reversal of {$receipt->receipt_number}: {$reason}",
-                'original_record_id' => $receipt->id,
-                'reversal_of_id' => $receipt->id,
+                'received_by' => $lockedReceipt->received_by,
+                'received_by_user_id' => $user->id,
+                'notes' => "Reversal of {$lockedReceipt->receipt_number}: {$reason}{$referenceSuffix}",
+                'original_record_id' => $lockedReceipt->id,
+                'reversal_of_id' => $lockedReceipt->id,
                 'reversal_reason' => $reason,
                 'reversal_authorized_by' => $user->name,
             ]);
@@ -220,12 +239,12 @@ class CashLedgerService
                     if ($order->status !== 'refunded') {
                         $order->status = $paid <= 0 ? 'awaiting_payment' : ($paid >= (int) $order->total_minor ? 'paid' : 'partially_paid');
                     }
-                    $order->verification_notes = "Reversal {$reversal->receipt_number} applied by {$user->name}: {$reason}";
+                    $order->verification_notes = "Reversal {$reversal->receipt_number} applied by {$user->name}: {$reason}{$referenceSuffix}";
                     $order->save();
                 }
             }
 
-            $this->audit($user, 'cash_receipt_reversed', $reversal->id, "Reversal {$reversal->receipt_number} of {$receipt->receipt_number}: {$amount->display()} ({$receipt->currency}). Reason: {$reason}");
+            $this->audit($user, 'cash_receipt_reversed', $reversal->id, "Reversal {$reversal->receipt_number} of {$receipt->receipt_number}: {$amount->display()} ({$receipt->currency}). Reason: {$reason}{$referenceSuffix}");
 
             return ['reversal' => $reversal, 'order' => $order?->fresh(['items', 'event'])];
         });

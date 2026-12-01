@@ -17,6 +17,7 @@ use App\Services\OrderPlacementException;
 use App\Services\OrderPlacementService;
 use App\Services\Payments\StripeConnectService;
 use App\Services\PriceCalculationService;
+use App\Support\ImageSubjects;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -195,11 +196,24 @@ class GuestCheckoutController extends Controller
         if ($redirect = $this->guard($request, $event)) {
             return $redirect;
         }
-        $data = $request->validate(['quoted_total_minor' => ['required', 'integer']]);
+        $data = $request->validate([
+            'quoted_total_minor' => ['required', 'integer'],
+            'payment_reference' => ['nullable', 'string', 'max:100'],
+            'sender_name' => ['nullable', 'string', 'max:120'],
+        ]);
         $guest = $this->guestDetails($request, $event);
         if ($guest === null) {
             return redirect()->route('guest.checkout.show', $event)
                 ->with('error', 'Your guest details expired. Please enter them again.');
+        }
+        if ($request->has('payment_reference') || $request->has('sender_name')) {
+            if ($request->has('payment_reference')) {
+                $guest['payment_reference'] = trim((string) $request->input('payment_reference', '')) ?: null;
+            }
+            if ($request->has('sender_name')) {
+                $guest['sender_name'] = trim((string) $request->input('sender_name', '')) ?: null;
+            }
+            $request->session()->put($this->detailsKey($event), $guest);
         }
 
         $cart = $this->cart($request);
@@ -337,6 +351,8 @@ class GuestCheckoutController extends Controller
                     'available_stock' => $item->available_stock,
                     'max_per_order' => (int) ($item->max_per_order ?? 0),
                     'instructions' => (bool) $item->allow_special_instructions,
+                    'image' => $item->responsiveImage(),
+                    'fallback_icon' => ImageSubjects::menuFallback($item)['icon'],
                 ];
             })
             ->filter(fn (array $row) => $row['price_minor'] !== null)

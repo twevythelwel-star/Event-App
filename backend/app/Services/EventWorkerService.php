@@ -201,9 +201,9 @@ class EventWorkerService
             $rejectionReason = "Event association mismatch: Ticket belongs to event {$order->event_id}, not {$expectedEventId}.";
         }
 
-        // 3. Validity period check
+        // 3. Validity period check (completed food handover must never invalidate gate admission)
         $isPeriodValid = true;
-        if ($order->status === 'expired' || ($order->closed_at && $order->all_handed_over)) {
+        if ($order->status === 'expired') {
             $isPeriodValid = false;
             $reasonCode = $reasonCode ?? 'ticket_expired';
             $rejectionReason = $rejectionReason ?? 'Ticket validity window has expired or event is closed.';
@@ -243,7 +243,7 @@ class EventWorkerService
                 : "Invalid ticket status: {$order->status}. This ticket is no longer valid for entry.");
         }
 
-        $isStatusValid = $isNotRevoked && in_array($order->status, ['paid', 'confirmed'], true);
+        $isStatusValid = $isNotRevoked && $order->isSettledForAdmission();
         if (! $isStatusValid) {
             $reasonCode = $reasonCode ?? 'payment_pending';
             $rejectionReason = $rejectionReason ?? "Invalid ticket status: {$order->status}. Must be confirmed or paid.";
@@ -308,14 +308,9 @@ class EventWorkerService
         }
 
         // Party size and tier summary for the gate: how many guests this pass admits.
-        try {
-            $admission = $order->ticketAdmissionSummary();
-            $partySize = (int) ($admission['ticket_quantity'] ?? 1);
-            $ticketSummary = (string) ($admission['ticket_summary'] ?? '');
-        } catch (\Throwable) {
-            $partySize = 1;
-            $ticketSummary = '';
-        }
+        $admission = $order->ticketAdmissionSummary();
+        $partySize = (int) ($admission['ticket_quantity'] ?? 1);
+        $ticketSummary = (string) ($admission['ticket_summary'] ?? '');
 
         // Prepare raw order array
         $orderData = [

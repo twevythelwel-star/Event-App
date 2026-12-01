@@ -29,8 +29,18 @@ use Illuminate\Validation\Rule;
  */
 class OrderOperationsController extends Controller
 {
-    /** Payment fields withheld from staff who cannot verify payments (e.g. ticket checkers, food stations). */
-    private const PAYMENT_FIELDS = ['paymentReference', 'senderName', 'email', 'verifiedBy', 'rejectionReason', 'refunds'];
+    /** Payment and contact fields withheld from staff who cannot verify payments (e.g. ticket checkers, food stations). */
+    private const PAYMENT_FIELDS = [
+        'customerPhone',
+        'email',
+        'paymentReference',
+        'senderName',
+        'verifiedBy',
+        'rejectionReason',
+        'refunds',
+        'refundDetails',
+        'cancellation',
+    ];
 
     public function __construct(
         protected OrderOperationsService $operations,
@@ -42,9 +52,15 @@ class OrderOperationsController extends Controller
         $user = $request->user();
         $orders = $this->operations->operableOrdersQuery($user)
             ->paginate(min(100, max(10, (int) $request->query('per_page', 50))))->withQueryString();
+        $capabilityCache = [];
 
         return response()->json([
-            'data' => $orders->getCollection()->map(fn (Order $order) => $this->present($user, $order, $request))->values(),
+            'data' => $orders->getCollection()->map(function (Order $order) use ($user, $request, &$capabilityCache) {
+                $key = $order->organizer_id.'|'.$order->event_id;
+                $capabilities = $capabilityCache[$key] ??= $this->operations->capabilities($user, $order);
+
+                return $this->present($user, $order, $request, $capabilities);
+            })->values(),
             'pagination' => ['current_page' => $orders->currentPage(), 'last_page' => $orders->lastPage(), 'per_page' => $orders->perPage(), 'total' => $orders->total()],
         ]);
     }
@@ -211,11 +227,11 @@ class OrderOperationsController extends Controller
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'min:0.01'],
             'reason' => ['required', 'string', 'max:500'],
-            'refund_reference' => ['sometimes', 'string', 'max:128'],
+            'refund_reference' => ['sometimes', 'nullable', 'string', 'max:128'],
         ]);
 
         return $this->runMoney($request, function (User $user) use ($data, $receiptId, $request) {
-            $result = $this->cash->reverseReceipt($user, $receiptId, (string) $data['amount'], $data['reason']);
+            $result = $this->cash->reverseReceipt($user, $receiptId, (string) $data['amount'], $data['reason'], $data['refund_reference'] ?? null);
 
             return [
                 'reversal' => $this->presentCash($result['reversal']),
@@ -240,14 +256,36 @@ class OrderOperationsController extends Controller
     public function cancellationRequests(Request $request, CancellationService $cancellations): JsonResponse
     {
         $user = $request->user();
-        $orders = $this->operations->operableOrdersQuery($user)->get()->filter(function (Order $order) use ($user) {
-            return $this->operations->capabilities($user, $order)['refund']
-                || ($user->hasRole(AccountType::ADMINISTRATOR)
-                    && AdminAuthorization::organizerInScope($user, $order->organizer_id)
-                    && Gate::forUser($user)->allows(AdminAuthorization::PAYMENTS_VIEW));
-        })->pluck('id');
-        $rows = CancellationRequest::with(['order.event', 'requester'])->whereIn('order_id', $orders)
-            ->where('status', $request->query('status', 'pending'))->latest('requested_at')->limit(500)->get();
+        $capabilityCache = [];
+        $orderIdsSubquery = $this->operations->operableOrdersQuery($user)->reorder()->select('orders.id');
+        $rows = CancellationRequest::with([
+            'order' => fn ($q) => $q->withoutGlobalScopes()->with([
+                'event' => fn ($eq) => $eq->withoutGlobalScopes(),
+                'items',
+                'cancellationRequests',
+                'payments',
+                'adjustments' => fn ($aq) => $aq->where('type', OrderAdjustment::TYPE_REFUND)->oldest('occurred_at'),
+            ]),
+            'requester',
+        ])
+            ->whereIn('order_id', $orderIdsSubquery)
+            ->where('status', (string) $request->query('status', 'pending'))
+            ->latest('requested_at')
+            ->limit(500)
+            ->get()
+            ->filter(function (CancellationRequest $row) use ($user, &$capabilityCache) {
+                if (! $row->order) {
+                    return false;
+                }
+                $key = $row->order->organizer_id.'|'.$row->order->event_id;
+                $caps = $capabilityCache[$key] ??= $this->operations->capabilities($user, $row->order);
+
+                return $caps['refund']
+                    || ($user->hasRole(AccountType::ADMINISTRATOR)
+                        && AdminAuthorization::organizerInScope($user, $row->order->organizer_id)
+                        && Gate::forUser($user)->allows(AdminAuthorization::PAYMENTS_VIEW));
+            })
+            ->values();
 
         return response()->json(['data' => $rows->map(fn ($row) => [
             'id' => $row->id, 'status' => $row->status, 'customerReason' => $row->customer_reason,
@@ -256,8 +294,7 @@ class OrderOperationsController extends Controller
                 'eventTitle' => $row->order->event?->title, 'customerName' => $row->order->customer_name,
                 'status' => $row->order->status, 'totalMinor' => (int) $row->order->total_minor,
                 'amountPaidMinor' => (int) $row->order->amount_paid_minor, 'refundedMinor' => (int) $row->order->refunded_minor,
-                'currency' => $row->order->currency, 'refunds' => OrderAdjustment::where('order_id', $row->order->id)
-                    ->where('type', OrderAdjustment::TYPE_REFUND)->oldest('occurred_at')->get()
+                'currency' => $row->order->currency, 'refunds' => $row->order->adjustments
                     ->map(fn ($adjustment) => ['amountMinor' => (int) $adjustment->amount_minor, 'currency' => $adjustment->currency,
                         'reason' => $adjustment->reason, 'reference' => $adjustment->metadata['manual_refund_reference'] ?? null,
                         'refundedAt' => $adjustment->occurred_at?->toIso8601String(), 'refundedBy' => $adjustment->actor_name])->values(),
@@ -347,10 +384,11 @@ class OrderOperationsController extends Controller
         return response()->json(['data' => $this->present($user, $updated, $request)]);
     }
 
-    private function present(User $user, Order $order, Request $request): array
+    private function present(User $user, Order $order, Request $request, ?array $capabilities = null): array
     {
-        $capabilities = $this->operations->capabilities($user, $order);
+        $capabilities ??= $this->operations->capabilities($user, $order);
         $data = (new OrderResource($order))->resolve($request);
+        unset($data['secureTicketToken']);
 
         if (! $capabilities['verify']) {
             foreach (self::PAYMENT_FIELDS as $field) {

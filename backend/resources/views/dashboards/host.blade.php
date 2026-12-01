@@ -439,14 +439,14 @@
         </div>
         <p id="review-result" role="status" aria-live="polite" class="eb-help-text" hidden></p>
         <x-data-table caption="Payments to review" :columns="['Order', 'Event', 'Customer', 'Method and reference', ['label' => 'Amount', 'numeric' => true], 'Status', ['label' => 'Decision', 'numeric' => true]]"
-                      :empty="collect($review_orders ?? [])->isEmpty()" empty-title="Nothing to review" empty-text="Bank transfer and Zelle confirmations that customers submit appear here.">
+                      :empty="collect($review_orders ?? [])->isEmpty()" empty-title="Nothing to review" empty-text="Zelle, Cash App, and bank transfer confirmations that customers submit appear here.">
             @foreach($review_orders ?? [] as $order)
                 <tr>
                     <td style="font-family: var(--font-mono);">{{ $order->order_number }}</td>
                     <td>{{ $eventTitles[$order->event_id] ?? '—' }}</td>
                     <td>{{ $order->customer_name }}</td>
                     <td>
-                        <div>{{ ucwords(str_replace('_', ' ', (string) $order->method)) }}</div>
+                        <div>{{ \App\Support\PaymentStatusPresenter::methodLabel((string) $order->method) }}</div>
                         <div class="eb-help-text">
                             {{ $order->payment_reference ? 'Ref. ' . $order->payment_reference : 'No reference given' }}{{ $order->sender_name ? ' · from ' . $order->sender_name : '' }}
                         </div>
@@ -704,7 +704,7 @@
 </div>
 
 @push('scripts')
-<script src="{{ asset('js/charts.js') }}" defer></script>
+<script nonce="{{ $cspNonce ?? '' }}" src="{{ asset('js/charts.js') }}" defer></script>
 @endpush
 
 <script nonce="{{ $cspNonce ?? '' }}">

@@ -59,25 +59,27 @@
     <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('icons/eventbite-app-180.png') }}">
     <link rel="manifest" href="{{ asset('site.webmanifest') }}">
     <title>@yield('title', 'Administration') · EventBite Admin</title>
+    <script nonce="{{ $cspNonce ?? '' }}" src="@vasset('js/csp-actions.js')"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" media="print" data-csp-load="stylesheet.swap">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
     {{-- Same design system as layouts.app (one concatenated, minified, versioned bundle per layout) --}}
     <link rel="stylesheet" href="@vasset('css/bundle-admin.min.css')">
-    <script src="@vasset('js/csp-actions.js')"></script>
-<script src="@vasset('js/theme-toggle.js')" defer></script>
-    <script src="@vasset('js/confirm-dialog.js')" defer></script>
-    <script src="@vasset('js/animations.js')" defer></script>
-    <script src="@vasset('js/performance-optimizer.js')" defer></script>
-    <script src="@vasset('js/responsive-utils.js')" defer></script>
+    <script nonce="{{ $cspNonce ?? '' }}" src="@vasset('js/theme-toggle.js')" defer></script>
+    <script nonce="{{ $cspNonce ?? '' }}" src="@vasset('js/confirm-dialog.js')" defer></script>
+    <script nonce="{{ $cspNonce ?? '' }}" src="@vasset('js/animations.js')" defer></script>
+    <script nonce="{{ $cspNonce ?? '' }}" src="@vasset('js/performance-optimizer.js')" defer></script>
+    <script nonce="{{ $cspNonce ?? '' }}" src="@vasset('js/responsive-utils.js')" defer></script>
 </head>
 <body class="ac-body">
-<a class="sr-only" href="#ac-main">Skip to content</a>
+<a class="skip-link ac-skip-link" href="#ac-main">Skip to main content</a>
 <div class="ac-shell" id="acShell" data-nav-open="false">
     <aside class="ac-sidebar" aria-label="Administration">
         <a class="ac-brand" href="{{ route('admin.console.overview') }}">
             <span>
-                <x-brand-logo variant="compact" />
+                <x-brand-logo variant="compact" loading="eager" />
                 <span class="ac-brand-sub">Administration</span>
             </span>
         </a>
@@ -180,6 +182,13 @@
                 var open = shell.getAttribute('data-nav-open') !== 'true';
                 shell.setAttribute('data-nav-open', open ? 'true' : 'false');
                 toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            });
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && shell.getAttribute('data-nav-open') === 'true') {
+                    shell.setAttribute('data-nav-open', 'false');
+                    toggle.setAttribute('aria-expanded', 'false');
+                    toggle.focus();
+                }
             });
         }
         // One submission per form: stops double-posting a status change or payment decision.
