@@ -51,6 +51,13 @@ class UpdateHostSettingsRequest extends FormRequest
             'stations' => ['nullable', 'string', 'max:500'],
             'enforce_anti_duplicate_redemption' => ['nullable', 'boolean'],
             'allow_partial_collection' => ['nullable', 'boolean'],
+            'organizer_bio' => ['nullable', 'string', 'max:2000'],
+            'organizer_website' => ['nullable', 'string', 'max:255'],
+            'organizer_instagram' => ['nullable', 'string', 'max:255'],
+            'organizer_facebook' => ['nullable', 'string', 'max:255'],
+            'organizer_x' => ['nullable', 'string', 'max:255'],
+            'organizer_tiktok' => ['nullable', 'string', 'max:255'],
+            'organizer_youtube' => ['nullable', 'string', 'max:255'],
         ];
     }
 }

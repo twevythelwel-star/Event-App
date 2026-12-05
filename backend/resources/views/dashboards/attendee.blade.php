@@ -189,7 +189,52 @@
         </section>
     @endif
 
-    {{-- 0. Discover events first: what attendees come here to do --}}
+    {{-- 1. Ticket Collection Visuals (Promoted above Discover so bought passes sit immediately above the fold) --}}
+    <section id="passes" class="eb-stack" aria-labelledby="passes-heading">
+        <div class="eb-section-header">
+            <div>
+                <h2 id="passes-heading" class="eb-text-section-title eb-m-0">Active QR Event &amp; Food Passes</h2>
+                <p class="eb-text-supporting eb-m-0">Present your digital pass to the Gate Checker and Food Station on event day. Tap any pass in your wallet stack to unfold it, or open it for its scannable QR code.</p>
+            </div>
+            <div class="eb-cluster">
+                <span class="eb-badge eb-badge-success">{{ $ordersList->count() }} Passes Active</span>
+                <x-button variant="secondary" icon="tickets" :href="route('tickets.collection')">My Tickets</x-button>
+            </div>
+        </div>
+
+        @if($ordersList->isNotEmpty())
+            <x-wallet-stack :entries="$ordersList" id="attendee-wallet-stack" />
+        @else
+            <x-empty-state
+                icon="tickets"
+                illustration="tickets"
+                title="No ticket passes found"
+                description="You do not currently have any active event passes or advance meal orders under this account.">
+                <x-button variant="primary" icon="events" :href="route('events.index')">Explore upcoming events</x-button>
+            </x-empty-state>
+        @endif
+    </section>
+
+    @if(collect($recommendedEvents ?? [])->isNotEmpty())
+        <section id="recommended" class="eb-stack" aria-labelledby="recommended-heading">
+            <div class="eb-section-header">
+                <div>
+                    <h2 id="recommended-heading" class="eb-text-section-title eb-m-0">Recommended for you</h2>
+                    <p class="eb-text-supporting eb-m-0">Picked from organizers you follow and events you have booked or saved.</p>
+                </div>
+            </div>
+            <div class="eb-grid-4">
+                @foreach($recommendedEvents as $pick)
+                    <div class="eb-stack" style="gap: var(--space-1);">
+                        <x-event-card :event="$pick['event']" />
+                        <p class="eb-help-text eb-m-0">{{ $pick['reason'] }}</p>
+                    </div>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
+    {{-- 2. Discover events --}}
     <section id="discover" class="eb-stack" aria-labelledby="discover-heading">
         <div class="eb-section-header">
             <div>
@@ -258,36 +303,6 @@
                 title="No upcoming events to discover"
                 description="New events are published by hosts across the country. Check back soon.">
                 <x-button variant="primary" icon="events" :href="route('events.index')">Explore the catalog</x-button>
-            </x-empty-state>
-        @endif
-    </section>
-
-    {{-- 1. Ticket Collection Visuals --}}
-    <section id="passes" class="eb-stack" aria-labelledby="passes-heading">
-        <div class="eb-section-header">
-            <div>
-                <h2 id="passes-heading" class="eb-text-section-title eb-m-0">Active QR Event &amp; Food Passes</h2>
-                <p class="eb-text-supporting eb-m-0">Present your digital pass to the Gate Checker and Food Station on event day. Open any pass for its scannable admission QR code.</p>
-            </div>
-            <div class="eb-cluster">
-                <span class="eb-badge eb-badge-success">{{ $ordersList->count() }} Passes Active</span>
-                <x-button variant="secondary" icon="tickets" :href="route('tickets.collection')">My Tickets</x-button>
-            </div>
-        </div>
-
-        @if($ordersList->isNotEmpty())
-            <div class="eb-grid-2">
-                @foreach($ordersList as $order)
-                    <x-ticket-card :order="$order" :href="route('tickets.show', $order)" />
-                @endforeach
-            </div>
-        @else
-            <x-empty-state
-                icon="tickets"
-                illustration="tickets"
-                title="No ticket passes found"
-                description="You do not currently have any active event passes or advance meal orders under this account.">
-                <x-button variant="primary" icon="events" :href="route('events.index')">Explore upcoming events</x-button>
             </x-empty-state>
         @endif
     </section>
@@ -369,13 +384,28 @@
                     $remaining = max(0, (int) $fItem->quantity - (int) $fItem->collected_quantity);
                     $collectedAll = $remaining === 0 && (int) $fItem->quantity > 0;
                     $optionsSummary = is_array($fItem->selected_options_summary) ? implode(', ', array_filter($fItem->selected_options_summary)) : (string) ($fItem->selected_options_summary ?? '');
+                    $fItemImg = $fItem->menuItem?->responsiveImage();
+                    $fItemIcon = $fItem->menuItem ? \App\Support\ImageSubjects::menuFallback($fItem->menuItem)['icon'] : 'utensils';
                 @endphp
                 <tr>
                     <td>
-                        <div style="font-weight: 700; color: var(--color-text-primary);">{{ $fItem->name }}</div>
-                        @if($optionsSummary !== '')
-                            <div class="eb-help-text">{{ $optionsSummary }}</div>
-                        @endif
+                        <div class="eb-cluster" style="gap: 10px; align-items: center; flex-wrap: nowrap;">
+                            @if($fItemImg)
+                                <span class="eb-checkout-item-media eb-checkout-item-media--sm" aria-hidden="true">
+                                    <x-responsive-image :image="$fItemImg" sizes="36px" alt="" class="eb-checkout-item-thumb" />
+                                </span>
+                            @else
+                                <span class="eb-option-thumb-icon eb-checkout-item-icon eb-checkout-item-icon--sm" aria-hidden="true">
+                                    <x-icon :name="$fItemIcon" :size="15" />
+                                </span>
+                            @endif
+                            <div style="min-width: 0;">
+                                <div style="font-weight: 700; color: var(--color-text-primary);">{{ $fItem->name }}</div>
+                                @if($optionsSummary !== '')
+                                    <div class="eb-help-text">{{ $optionsSummary }}</div>
+                                @endif
+                            </div>
+                        </div>
                     </td>
                     <td>{{ $row['event_title'] }}</td>
                     <td>

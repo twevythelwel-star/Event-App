@@ -122,11 +122,88 @@ final class TicketingStudioService
         });
     }
 
-    public function saveSettings(User $user, string $eventId, bool $transfers, bool $waitlist): void
+    public function saveSettings(User $user, string $eventId, bool $transfers, bool $waitlist, ?array $questions = null, ?string $waiverText = null, ?array $faqs = null): void
     {
         $event = $this->events->findEvent($user, $eventId);
-        $event->forceFill(['allow_ticket_transfers' => $transfers, 'waitlist_enabled' => $waitlist])->save();
+        $event->forceFill([
+            'allow_ticket_transfers' => $transfers,
+            'waitlist_enabled' => $waitlist,
+            'registration_questions' => $questions === null ? $event->registration_questions : $this->sanitizeQuestions($questions),
+            'waiver_text' => $waiverText === null ? $event->waiver_text : $this->sanitizeWaiver($waiverText),
+            'faqs' => $faqs === null ? $event->faqs : $this->sanitizeFaqs($faqs),
+        ])->save();
         $this->audit($user, $event, 'ticketing_settings_saved', 'events', (string) $event->id, 'transfers '.($transfers ? 'on' : 'off').', waitlist '.($waitlist ? 'on' : 'off'));
+    }
+
+    /**
+     * Keep only well-formed questions: non-empty label, known type, bounded options.
+     *
+     * @param  array<int, array<string, mixed>>  $questions
+     * @return array<int, array{id: string, label: string, type: string, required: bool, options?: array<int, string>}>
+     */
+    private function sanitizeQuestions(array $questions): array
+    {
+        $clean = [];
+        foreach (array_slice($questions, 0, 20) as $i => $question) {
+            if (! is_array($question)) {
+                continue;
+            }
+            $label = trim((string) ($question['label'] ?? ''));
+            if (mb_strlen($label) < 2 || mb_strlen($label) > 200) {
+                continue;
+            }
+            $type = in_array($question['type'] ?? 'text', ['text', 'textarea', 'select'], true) ? $question['type'] : 'text';
+            $entry = [
+                'id' => 'q'.($i + 1),
+                'label' => $label,
+                'type' => $type,
+                'required' => filter_var($question['required'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            ];
+            if ($type === 'select') {
+                $options = collect(preg_split('/\r\n|\r|\n/', (string) ($question['options'] ?? '')) ?: [])
+                    ->map(fn ($o) => trim((string) $o))
+                    ->filter(fn ($o) => $o !== '' && mb_strlen($o) <= 120)
+                    ->unique()
+                    ->take(30)
+                    ->values()
+                    ->all();
+                $entry['options'] = $options;
+            }
+            $clean[] = $entry;
+        }
+
+        return $clean;
+    }
+
+    private function sanitizeWaiver(?string $text): ?string
+    {
+        $text = trim((string) $text);
+
+        return $text === '' ? null : mb_substr($text, 0, 10000);
+    }
+
+    /**
+     * Keep only complete FAQ pairs: non-empty question and answer.
+     *
+     * @param  array<int, array<string, mixed>>  $faqs
+     * @return array<int, array{question: string, answer: string}>
+     */
+    private function sanitizeFaqs(array $faqs): array
+    {
+        $clean = [];
+        foreach (array_slice($faqs, 0, 20) as $faq) {
+            if (! is_array($faq)) {
+                continue;
+            }
+            $question = trim((string) ($faq['question'] ?? ''));
+            $answer = trim((string) ($faq['answer'] ?? ''));
+            if (mb_strlen($question) < 3 || mb_strlen($question) > 300 || mb_strlen($answer) < 1 || mb_strlen($answer) > 2000) {
+                continue;
+            }
+            $clean[] = ['question' => $question, 'answer' => $answer];
+        }
+
+        return $clean;
     }
 
     // ---- Discount codes -------------------------------------------------------------------------------------------

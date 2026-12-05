@@ -49,6 +49,9 @@ class StoreEventRequest extends FormRequest
     {
         $needed = $this->savingDraft() ? 'nullable' : 'required';
 
+        $isVirtual = $this->input('event_format') === 'virtual';
+        $venueNeeded = $isVirtual ? 'nullable' : $needed;
+
         return [
             'creation_key' => 'nullable|uuid',
             // Only read for system administrators; everyone else's events belong to their own organizer.
@@ -56,13 +59,16 @@ class StoreEventRequest extends FormRequest
             'title' => 'required|string|min:3|max:255',
             'slug' => 'nullable|string|max:128|regex:/^[a-z0-9-]+$/',
             'tagline' => 'nullable|string|max:255',
+            'event_format' => ['nullable', 'in:in_person,virtual,hybrid'],
+            'virtual_url' => ['nullable', 'url:http,https', 'max:2000'],
+            'virtual_access_instructions' => ['nullable', 'string', 'max:2000'],
             // The kind of event (photo library subject), chosen by the host; never inferred from the title.
             'photo_subject' => ['nullable', Rule::in(array_keys(PhotoLibrary::subjects()))],
             // Written from the schedule when left empty (EventDetails).
             'date_str' => 'nullable|string|max:128',
             'time_str' => 'nullable|string|max:128',
             'timezone' => ['nullable', Rule::in(LocationAddressNormalizer::supportedTimezones())],
-            'venue_name' => "{$needed}|string|max:255",
+            'venue_name' => "{$venueNeeded}|string|max:255",
             'venue_address' => 'nullable|string|max:500',
             'street_address' => 'nullable|string|max:255',
             'venue_building_name' => 'nullable|string|max:180',
@@ -221,6 +227,9 @@ class StoreEventRequest extends FormRequest
             'ticket_tiers.*.is_active' => 'nullable|boolean',
             'ticket_tiers.*.sale_start' => 'nullable|date',
             'ticket_tiers.*.sale_end' => 'nullable|date|after_or_equal:ticket_tiers.*.sale_start',
+            // Timed-entry admission slot: tickets of this type admit only inside this window.
+            'ticket_tiers.*.entry_start' => 'nullable|date',
+            'ticket_tiers.*.entry_end' => 'nullable|date|after:ticket_tiers.*.entry_start',
             // Menu items are created in the same event submission so hosts can publish a complete experience.
             'menu_items' => 'nullable|array|max:50',
             'menu_items.*.name' => 'required|string|min:2|max:150',

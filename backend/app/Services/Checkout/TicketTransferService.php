@@ -6,6 +6,7 @@ namespace App\Services\Checkout;
 
 use App\Models\Event;
 use App\Models\Order;
+use App\Models\Ticket;
 use App\Models\TicketTransfer;
 use App\Models\User;
 use App\Services\AuditLogService;
@@ -26,8 +27,12 @@ final class TicketTransferService
 {
     public const HOURS = 72;
 
-    /** @return array{transfer: TicketTransfer, link: string} the transfer and the link to give the recipient */
-    public function start(User $owner, Order $order, string $email, ?string $message = null): array
+    /**
+     * @param  string|null  $ticketId  When set, only that individual ticket moves;
+     *                                 the rest of the order stays with the sender.
+     * @return array{transfer: TicketTransfer, link: string} the transfer and the link to give the recipient
+     */
+    public function start(User $owner, Order $order, string $email, ?string $message = null, ?string $ticketId = null): array
     {
         $email = mb_strtolower(trim($email));
         if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -40,17 +45,46 @@ final class TicketTransferService
             throw new OrderPlacementException('These tickets are already yours.');
         }
         $this->assertTransferable($order);
-        if (TicketTransfer::where('order_id', $order->id)->where('status', 'pending')->where('expires_at', '>', now())->exists()) {
-            throw new OrderPlacementException('A transfer of these tickets is already waiting to be accepted. Cancel it first.');
+
+        $ticket = null;
+        if ($ticketId !== null) {
+            $ticket = Ticket::withoutGlobalScopes()
+                ->where('order_id', $order->id)->whereKey($ticketId)->first();
+            if (! $ticket) {
+                throw new OrderPlacementException('That ticket is not part of this order.');
+            }
+            if ($ticket->isAdmitted()) {
+                throw new OrderPlacementException('That ticket has already been used at the gate.');
+            }
+            if ($ticket->holder_user_id !== null && (int) $ticket->holder_user_id !== (int) $owner->id) {
+                throw new OrderPlacementException('That ticket was already transferred to someone else.');
+            }
+        }
+
+        $pendingQuery = TicketTransfer::where('order_id', $order->id)
+            ->where('status', 'pending')->where('expires_at', '>', now());
+        if ($ticket !== null) {
+            // A pending whole-order transfer blocks everything; a pending ticket
+            // transfer only blocks that same ticket (or a new whole-order offer).
+            $pendingQuery->where(fn ($q) => $q->whereNull('ticket_id')->orWhere('ticket_id', $ticket->id));
+        }
+        if ($pendingQuery->exists()) {
+            throw new OrderPlacementException($ticket === null
+                ? 'A transfer of these tickets is already waiting to be accepted. Cancel it first.'
+                : 'A transfer of that ticket is already waiting to be accepted. Cancel it first.');
         }
 
         $token = Str::random(48);
         $transfer = TicketTransfer::create([
-            'order_id' => $order->id, 'from_user_id' => $owner->id, 'to_email' => $email,
+            'order_id' => $order->id, 'ticket_id' => $ticket?->id, 'from_user_id' => $owner->id, 'to_email' => $email,
             'message' => filled($message) ? mb_substr(trim($message), 0, 500) : null,
             'token_hash' => hash('sha256', $token), 'status' => 'pending', 'expires_at' => now()->addHours(self::HOURS),
         ]);
-        $this->audit($owner, $order, 'ticket_transfer_started', "Transfer of {$order->ticket_code} offered to {$email}.");
+        $this->audit($owner, $order, 'ticket_transfer_started',
+            $ticket === null
+                ? "Transfer of {$order->ticket_code} offered to {$email}."
+                : "Transfer of ticket #{$ticket->serial} ({$order->ticket_code}) offered to {$email}.",
+            $ticket);
 
         return ['transfer' => $transfer, 'link' => route('tickets.transfer.accept', ['token' => $token])];
     }
@@ -82,6 +116,31 @@ final class TicketTransferService
             }
             $this->assertTransferable($order);
 
+            // Individual ticket transfer: only that ticket changes hands — its QR
+            // token rotates so the sender's copy dies, and the order itself stays put.
+            if ($transfer->ticket_id !== null) {
+                $ticket = Ticket::withoutGlobalScopes()
+                    ->where('order_id', $order->id)->whereKey($transfer->ticket_id)->lockForUpdate()->first();
+                if (! $ticket || $ticket->isAdmitted()) {
+                    throw new OrderPlacementException('That ticket is no longer available to transfer.');
+                }
+
+                $newTicketToken = Order::generateSecureTicketToken();
+                $ticket->forceFill([
+                    'token_hash' => Order::hashTicketToken($newTicketToken),
+                    'token_encrypted' => $newTicketToken,
+                    'holder_user_id' => $recipient->id,
+                    'holder_email' => mb_strtolower((string) $recipient->email),
+                    'holder_name' => $recipient->name,
+                    'transferred_at' => now(),
+                ])->save();
+                $transfer->forceFill(['status' => 'accepted', 'to_user_id' => $recipient->id, 'accepted_at' => now()])->save();
+                $this->audit($recipient, $order, 'ticket_transfer_accepted',
+                    "Ticket #{$ticket->serial} ({$order->ticket_code}) transferred to {$recipient->email}.", $ticket);
+
+                return $order;
+            }
+
             $newToken = Order::generateSecureTicketToken();
             $order->forceFill([
                 'user_id' => $recipient->id,
@@ -95,6 +154,25 @@ final class TicketTransferService
                 'token_version' => max(1, (int) $order->token_version) + 1,
                 'token_reissued_at' => now(),
             ])->save();
+
+            // Per-ticket credentials rotate with the order token, so the sender's
+            // individual QR screenshots die too. Tickets already admitted, or held
+            // by a third party from an earlier individual transfer, keep theirs.
+            Ticket::withoutGlobalScopes()->where('order_id', $order->id)
+                ->whereNull('checked_in_at')
+                ->where(fn ($q) => $q->whereNull('holder_user_id')->orWhere('holder_user_id', $transfer->from_user_id))
+                ->get()->each(function (Ticket $t) use ($recipient) {
+                    $ticketToken = Order::generateSecureTicketToken();
+                    $t->forceFill([
+                        'token_hash' => Order::hashTicketToken($ticketToken),
+                        'token_encrypted' => $ticketToken,
+                        'holder_user_id' => $recipient->id,
+                        'holder_email' => mb_strtolower((string) $recipient->email),
+                        'holder_name' => $recipient->name,
+                        'transferred_at' => now(),
+                    ])->save();
+                });
+
             $transfer->forceFill(['status' => 'accepted', 'to_user_id' => $recipient->id, 'accepted_at' => now()])->save();
             $this->audit($recipient, $order, 'ticket_transfer_accepted', "Tickets {$order->ticket_code} transferred to {$recipient->email}.");
 
@@ -122,9 +200,10 @@ final class TicketTransferService
         }
     }
 
-    private function audit(User $actor, Order $order, string $action, string $details): void
+    private function audit(User $actor, Order $order, string $action, string $details, ?Ticket $ticket = null): void
     {
-        AuditLogService::log(action: $action, targetEntity: 'orders', targetId: (string) $order->id, details: $details,
+        AuditLogService::log(action: $action, targetEntity: $ticket !== null ? 'tickets' : 'orders',
+            targetId: (string) ($ticket?->id ?? $order->id), details: $details,
             actor: $actor, organizerId: (string) $order->organizer_id, eventId: (string) $order->event_id);
     }
 }

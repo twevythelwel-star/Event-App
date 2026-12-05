@@ -56,6 +56,7 @@ final class PaymentStatusPresenter
     public static function methodLabel(?string $method): string
     {
         return match ($method) {
+            'free' => 'Free registration',
             'bank' => 'Bank transfer',
             'cash' => 'Cash',
             'card' => 'Card',

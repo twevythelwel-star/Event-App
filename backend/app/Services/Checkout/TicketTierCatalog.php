@@ -7,6 +7,7 @@ namespace App\Services\Checkout;
 use App\Models\Event;
 use App\Support\Currency;
 use App\Support\Money;
+use Illuminate\Support\Carbon;
 
 /**
  * Reads the host-configured ticket types stored in events.ticket_tiers.
@@ -220,9 +221,37 @@ final class TicketTierCatalog
                 'group_discounts' => TicketPricing::groupDiscounts($tier),
                 'bundle_items' => TicketPricing::bundleItems($tier),
                 'sold' => $tierSold,
+                // Timed-entry admission slot, shown so buyers pick the slot they can make.
+                'entry_window' => self::entryWindowLabel(
+                    $tier['entryStartIso'] ?? $tier['entry_start_iso'] ?? null,
+                    $tier['entryEndIso'] ?? $tier['entry_end_iso'] ?? null,
+                    (string) ($event->timezone ?: config('app.timezone')),
+                ),
             ];
         }
 
         return $tiers;
+    }
+
+    /**
+     * A timed-entry slot in words, in the event's time zone: "Sat, Dec 12 · 10:00 AM – 10:30 AM EST".
+     * Null when the ticket type has no entry window.
+     */
+    public static function entryWindowLabel(mixed $start, mixed $end, string $timezone): ?string
+    {
+        try {
+            $from = filled($start) ? Carbon::parse((string) $start)->setTimezone($timezone) : null;
+            $until = filled($end) ? Carbon::parse((string) $end)->setTimezone($timezone) : null;
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return match (true) {
+            $from !== null && $until !== null => $from->format('D, M j · g:i A').' – '
+                .($from->isSameDay($until) ? $until->format('g:i A T') : $until->format('D, M j · g:i A T')),
+            $from !== null => 'From '.$from->format('D, M j · g:i A T'),
+            $until !== null => 'Until '.$until->format('D, M j · g:i A T'),
+            default => null,
+        };
     }
 }

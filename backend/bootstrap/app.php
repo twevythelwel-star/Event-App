@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CaptureAttribution;
 use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\EnsureAccountType;
 use App\Http\Middleware\EnsureTenantAccess;
@@ -33,7 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(
             headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_HOST | Request::HEADER_X_FORWARDED_PORT | Request::HEADER_X_FORWARDED_PROTO,
         );
-        $middleware->web(append: SecurityHeaders::class);
+        $middleware->web(append: [SecurityHeaders::class, CaptureAttribution::class]);
         $middleware->append(LogSlowRequests::class);
         // Material policy changes are acknowledged at the next interaction; restricted actions wait until they are.
         $middleware->web(append: RequirePolicyAcknowledgement::class);

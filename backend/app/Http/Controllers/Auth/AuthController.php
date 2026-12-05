@@ -10,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Services\AuthenticationService;
+use App\Services\SocialAuthService;
 use App\Services\TwoFactorService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,6 +34,13 @@ class AuthController extends Controller
     {
         try {
             $result = AuthenticationService::register($request->validated());
+
+            // A verified social profile waiting in the session links to the
+            // new account now that explicit policy acceptances are recorded.
+            $pendingSocial = $request->session()->pull(SocialAuthService::pendingKey());
+            if (is_array($pendingSocial)) {
+                SocialAuthService::attachPending($result['user'], $pendingSocial);
+            }
 
             // Authenticate user session
             if (function_exists('auth') && auth()->guard()) {

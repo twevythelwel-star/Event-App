@@ -51,25 +51,14 @@
     {{-- Upcoming tickets --}}
     <section class="eb-panel card" aria-labelledby="tickets-heading">
         <div class="eb-card-header card-header"><div><h2 id="tickets-heading" class="eb-card-title card-title">Upcoming tickets</h2>
-        <p class="eb-card-subtitle card-subtitle">Paid tickets for events that haven't ended yet.</p></div></div>
-        <x-data-table caption="Upcoming tickets" :columns="['Event', 'Tickets', 'Status', 'Order', '']">
-            @forelse($upcoming as $o)
-                @php $qty = $ticketQty($o); @endphp
-                @if($qty > 0)
-                    <tr>
-                        <td><strong>{{ $o->event?->title ?? 'Event' }}</strong><br><span class="eb-help-text">{{ $o->event?->event_date_iso ? \Illuminate\Support\Carbon::parse($o->event->event_date_iso)->format('M j, Y') : '' }}</span></td>
-                        <td>{{ $qty }}</td>
-                        <td><x-status-indicator :status="$o->status" /></td>
-                        <td class="eb-help-text">{{ $o->order_number }}</td>
-                        <td><x-button variant="ghost" size="sm" :href="route('tickets.show', $o->id)">View</x-button></td>
-                    </tr>
-                @endif
-            @empty
-                <tr><td colspan="5"><x-empty-state icon="ticket" title="No upcoming tickets" description="Tickets you buy will appear here." /></td></tr>
-            @endforelse
-        </x-data-table>
-        @if($upcoming->contains(fn ($o) => $ticketQty($o) === 0))
-            <p class="eb-help-text eb-mt-2">Some upcoming orders are food-only — see Food orders below.</p>
+        <p class="eb-card-subtitle card-subtitle">Paid and active passes for events that haven't ended yet — tap any pass in the stack to unfold its details.</p></div></div>
+        @if($upcoming->isNotEmpty())
+            <x-wallet-stack :entries="$upcoming" id="universal-wallet-upcoming-stack" />
+            @if($upcoming->contains(fn ($o) => $ticketQty($o) === 0))
+                <p class="eb-help-text eb-mt-2">Some upcoming orders are food-only — see Food orders below.</p>
+            @endif
+        @else
+            <x-empty-state icon="ticket" title="No upcoming tickets" description="Tickets you buy will appear here." />
         @endif
     </section>
 
@@ -79,9 +68,27 @@
         <p class="eb-card-subtitle card-subtitle">What you ordered, what's been handed over, and your pickup window.</p></div></div>
         <x-data-table caption="Food orders" :columns="['Item', 'Event', 'Qty', 'Collected', 'Pickup', 'Order']">
             @forelse($foodLines as $line)
-                @php $o = $line['order']; $i = $line['item']; @endphp
+                @php
+                    $o = $line['order'];
+                    $i = $line['item'];
+                    $wImg = $i->menuItem?->responsiveImage();
+                    $wIcon = $i->menuItem ? \App\Support\ImageSubjects::menuFallback($i->menuItem)['icon'] : 'utensils';
+                @endphp
                 <tr>
-                    <td>{{ $i->name }}</td>
+                    <td>
+                        <div class="eb-cluster" style="gap: 8px; align-items: center; flex-wrap: nowrap;">
+                            @if($wImg)
+                                <span class="eb-checkout-item-media eb-checkout-item-media--sm" aria-hidden="true">
+                                    <x-responsive-image :image="$wImg" sizes="36px" alt="" class="eb-checkout-item-thumb" />
+                                </span>
+                            @else
+                                <span class="eb-option-thumb-icon eb-checkout-item-icon eb-checkout-item-icon--sm" aria-hidden="true">
+                                    <x-icon :name="$wIcon" :size="15" />
+                                </span>
+                            @endif
+                            <span>{{ $i->name }}</span>
+                        </div>
+                    </td>
                     <td>{{ $o->event?->title ?? 'Event' }}</td>
                     <td>{{ $i->quantity }}</td>
                     <td>{{ $i->collected_quantity }}/{{ $i->quantity }}</td>
@@ -136,21 +143,11 @@
     <section class="eb-panel card" aria-labelledby="past-heading">
         <div class="eb-card-header card-header"><div><h2 id="past-heading" class="eb-card-title card-title">Past events</h2>
         <p class="eb-card-subtitle card-subtitle">Keepsakes from events you've attended — they no longer admit anyone.</p></div></div>
-        <x-data-table caption="Past tickets" :columns="['Event', 'Tickets', 'Order', '']">
-            @forelse($past as $o)
-                @php $qty = $ticketQty($o); @endphp
-                @if($qty > 0)
-                    <tr>
-                        <td>{{ $o->event?->title ?? 'Event' }}</td>
-                        <td>{{ $qty }}</td>
-                        <td class="eb-help-text">{{ $o->order_number }}</td>
-                        <td><x-button variant="ghost" size="sm" :href="route('tickets.show', $o->id)">View</x-button></td>
-                    </tr>
-                @endif
-            @empty
-                <tr><td colspan="4"><x-empty-state icon="events" title="No past events yet" /></td></tr>
-            @endforelse
-        </x-data-table>
+        @if($past->isNotEmpty())
+            <x-wallet-stack :entries="$past" id="universal-wallet-past-stack" />
+        @else
+            <x-empty-state icon="events" title="No past events yet" />
+        @endif
     </section>
 </div>
 @endsection

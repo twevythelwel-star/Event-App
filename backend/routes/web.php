@@ -27,12 +27,15 @@ use App\Http\Controllers\Api\SupportRequestsController;
 use App\Http\Controllers\AttendeeDashboardController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\EmailVerificationController;
+use App\Http\Controllers\Auth\MagicLinkController;
 use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\CalendarFeedController;
 use App\Http\Controllers\CalendarIntegrationController;
 use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\CspReportController;
 use App\Http\Controllers\EventController;
+use App\Http\Controllers\EventInquiryController;
 use App\Http\Controllers\EventLocationController;
 use App\Http\Controllers\EventPassController;
 use App\Http\Controllers\EventPhotosController;
@@ -56,6 +59,7 @@ use App\Http\Controllers\HostInsightsController;
 use App\Http\Controllers\HostInventoryController;
 use App\Http\Controllers\HostPassController;
 use App\Http\Controllers\HostPaymentSettingsController;
+use App\Http\Controllers\HostTaxSummaryController;
 use App\Http\Controllers\HostTranslationsController;
 use App\Http\Controllers\LegalPageController;
 use App\Http\Controllers\MenuController;
@@ -65,10 +69,12 @@ use App\Http\Controllers\MobileController;
 use App\Http\Controllers\NotificationWebhookController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OrganizerFollowController;
+use App\Http\Controllers\OrganizerStorefrontController;
 use App\Http\Controllers\PartnersStudioController;
 use App\Http\Controllers\PaymentWebhookController;
 use App\Http\Controllers\PerformanceVitalsController;
 use App\Http\Controllers\PolicyAcknowledgementController;
+use App\Http\Controllers\ReadinessController;
 use App\Http\Controllers\RefundRequestController;
 use App\Http\Controllers\RoleSwitchController;
 use App\Http\Controllers\SafetyReportController;
@@ -115,6 +121,8 @@ Route::post('/csp-report', [CspReportController::class, 'store'])
     ->withoutMiddleware([PreventRequestForgery::class])
     ->name('csp.report')->middleware('throttle:60,1');
 Route::get('/events', [EventController::class, 'index'])->name('events.index');
+// Public organizer storefront: /organizers/{slug} lists their published public events.
+Route::get('/organizers/{slug}', [OrganizerStorefrontController::class, 'show'])->name('organizers.show')->middleware('throttle:60,1');
 Route::get('/locations', [LocationCatalogController::class, 'index'])->name('locations.catalog');
 
 // robots.txt lives in public/ for production web servers; serve it through the app as well so the
@@ -134,6 +142,9 @@ Route::get('/robots.txt', function () {
 })->name('robots.txt');
 
 // Sitemap routes (public, rate-limited)
+// Readiness probe (database, cache, queue, scheduler heartbeat); liveness stays at /up.
+Route::get('/health/ready', ReadinessController::class)->name('health.ready')->middleware('throttle:60,1');
+
 Route::get('/sitemap.xml', [SitemapController::class, '__invoke'])->name('sitemap.index')->middleware('throttle:60,1');
 Route::get('/sitemap-main.xml', [SitemapController::class, 'main'])->name('sitemap.main')->middleware('throttle:60,1');
 Route::get('/sitemap-events.xml', [SitemapController::class, 'events'])->name('sitemap.events')->middleware('throttle:60,1');
@@ -181,6 +192,9 @@ Route::get('/certificates/{code}', [CertificateController::class, 'verify'])->na
 // Discovery search type-ahead suggestions (public JSON; must precede the /events/{id} wildcard).
 Route::get('/events/suggest', [EventController::class, 'suggest'])->name('events.suggest')->middleware('throttle:60,1');
 
+// Pre-purchase "Contact the organizer" relay (rate-limited, honeypot-guarded).
+Route::post('/events/{event}/inquiries', [EventInquiryController::class, 'store'])->name('events.inquiries.store')->middleware('throttle:5,10');
+
 // Embeddable event widgets: the public embed page and the anonymous interaction beacon.
 // The beacon is CSRF-exempt because it is sent cross-origin via sendBeacon/fetch.
 Route::get('/widgets/{event}/embed', [WidgetController::class, 'embed'])->name('widgets.embed')->middleware('throttle:120,1');
@@ -209,6 +223,18 @@ Route::middleware(['guest'])->group(function () {
 
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
+
+    // Passwordless sign-in: email a single-use link, then consume it.
+    Route::post('/login/magic-link', [MagicLinkController::class, 'send'])->name('magic-link.send')->middleware('throttle:5,1');
+    Route::get('/login/magic-link/verify', [MagicLinkController::class, 'verify'])->name('magic-login.verify')->middleware('throttle:10,1');
+
+    // Social sign-in (Google/Apple) — enabled per-provider via services.* config.
+    Route::get('/login/{provider}', [SocialAuthController::class, 'redirect'])->name('social.redirect')->whereIn('provider', ['google', 'apple']);
+    Route::get('/login/{provider}/callback', [SocialAuthController::class, 'callback'])->name('social.callback')->whereIn('provider', ['google', 'apple']);
+    // Apple posts its callback (form_post) from appleid.apple.com, which cannot carry a CSRF token.
+    Route::post('/login/apple/callback', [SocialAuthController::class, 'appleFormPost'])
+        ->withoutMiddleware([PreventRequestForgery::class])
+        ->name('social.apple.form-post')->middleware('throttle:20,1');
 
     Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])->name('password.request');
     Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])->name('password.email')->middleware('throttle:3,1');
@@ -404,6 +430,8 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/host/live', [HostDashboardController::class, 'liveDashboard'])->name('host.live');
     Route::get('/host/live/staff', [HostDashboardController::class, 'staffPerformance'])->name('host.live.staff');
     Route::get('/host/settlements', [HostDashboardController::class, 'settlements'])->name('host.settlements');
+    Route::get('/host/tax-summary', [HostTaxSummaryController::class, 'index'])->name('host.tax-summary');
+    Route::get('/host/tax-summary/export', [HostTaxSummaryController::class, 'export'])->name('host.tax-summary.export')->middleware('throttle:20,1');
     // Analytics chart data (JSON) + CSV export (?format=csv) for the dashboard charts.
     Route::get('/host/dashboard/chart-data', [HostDashboardController::class, 'chartData'])->name('host.dashboard.chart-data');
     // GDPR attendee data export page; downloads go through the rate-limited API endpoint.
@@ -532,9 +560,11 @@ Route::prefix('api/v1')->group(function () {
     Route::get('/media/sponsors/{sponsorId}/logo', [MediaController::class, 'sponsorLogo'])->name('api.media.sponsor-logo');
 
     Route::middleware(['auth', 'active'])->group(function () {
-        Route::post('/admin/cultural-catalog/{type}', [AdminCulturalCatalogController::class, 'store'])->name('api.admin.cultural-catalog.store');
-        Route::put('/admin/cultural-catalog/{type}/{id}', [AdminCulturalCatalogController::class, 'update'])->name('api.admin.cultural-catalog.update');
-        Route::delete('/admin/cultural-catalog/{type}/{id}', [AdminCulturalCatalogController::class, 'deactivate'])->name('api.admin.cultural-catalog.deactivate');
+        Route::middleware(['two-factor.enrolled', 'throttle:60,1'])->group(function () {
+            Route::post('/admin/cultural-catalog/{type}', [AdminCulturalCatalogController::class, 'store'])->name('api.admin.cultural-catalog.store');
+            Route::put('/admin/cultural-catalog/{type}/{id}', [AdminCulturalCatalogController::class, 'update'])->name('api.admin.cultural-catalog.update');
+            Route::delete('/admin/cultural-catalog/{type}/{id}', [AdminCulturalCatalogController::class, 'deactivate'])->name('api.admin.cultural-catalog.deactivate');
+        });
         Route::delete('/session', [SessionController::class, 'destroy'])->name('api.session.destroy');
         Route::put('/profile', [SessionController::class, 'updateProfile'])->name('api.profile.update');
         Route::put('/profile/password', [SessionController::class, 'updatePassword'])->name('api.profile.password')->middleware('throttle:10,1');

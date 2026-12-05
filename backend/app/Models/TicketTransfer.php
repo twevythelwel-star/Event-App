@@ -11,13 +11,24 @@ class TicketTransfer extends Model
 {
     use HasUuids;
 
-    protected $fillable = ['order_id', 'from_user_id', 'to_email', 'to_user_id', 'token_hash', 'status', 'expires_at', 'accepted_at', 'message'];
+    protected $fillable = ['order_id', 'ticket_id', 'from_user_id', 'to_email', 'to_user_id', 'token_hash', 'status', 'expires_at', 'accepted_at', 'message'];
 
     protected $casts = ['expires_at' => 'datetime', 'accepted_at' => 'datetime'];
 
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class)->withoutGlobalScopes();
+    }
+
+    /** Null means the transfer covers the whole order (the original behavior). */
+    public function ticket(): BelongsTo
+    {
+        return $this->belongsTo(Ticket::class, 'ticket_id');
+    }
+
+    public function isTicketScoped(): bool
+    {
+        return $this->ticket_id !== null;
     }
 
     public function isOpen(): bool

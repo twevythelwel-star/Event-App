@@ -51,9 +51,31 @@ class AccountSettingsController extends Controller
         // A host who owns an organizer edits that organizer's saved defaults, payment instructions and refund policy.
         $organizerId = $user->hasRole(AccountType::EVENT_HOST) ? self::ownedOrganizerId($user) : null;
 
+        $walletOrders = Order::withoutGlobalScopes()
+            ->where(function ($q) use ($user) {
+                $q->where('user_id', $user->id);
+                if (! empty($user->email_verified_at) && ! empty($user->email)) {
+                    $q->orWhere(function ($sub) use ($user) {
+                        $sub->whereNull('user_id')->where('email', $user->email);
+                    });
+                }
+                if (! empty($user->phone_verified_at) && ! empty($user->phone)) {
+                    $q->orWhere(function ($sub) use ($user) {
+                        $sub->whereNull('user_id')->where('customer_phone', $user->phone);
+                    });
+                }
+            })
+            ->with([
+                'items.menuItem' => fn ($q) => $q->withoutGlobalScopes(),
+                'event' => fn ($q) => $q->withoutGlobalScopes(),
+            ])
+            ->orderByDesc('created_at')
+            ->get();
+
         return view('dashboards.settings', [
             'settings' => $settings,
             'user' => $user,
+            'walletOrders' => $walletOrders,
             'hostOrganizer' => $organizerId ? Organizer::find($organizerId) : null,
             'hostDefaults' => $organizerId ? HostEventSetting::firstOrNew(['organizer_id' => $organizerId]) : null,
             'hostPolicy' => $organizerId ? HostPaymentPolicy::firstOrNew(['organizer_id' => $organizerId]) : null,
@@ -270,6 +292,26 @@ class AccountSettingsController extends Controller
         }
         if ($ruleAttributes !== []) {
             HostOperationalRule::updateOrCreate(['organizer_id' => $tenantId], $ruleAttributes);
+        }
+
+        // Public storefront profile: bio + social links shown on /organizers/{slug}.
+        if (array_key_exists('organizer_bio', $validated) || collect($validated)->keys()->contains(fn ($k) => str_starts_with((string) $k, 'organizer_') && $k !== 'organizer_bio')) {
+            $social = [];
+            foreach (['website', 'instagram', 'facebook', 'x', 'tiktok', 'youtube'] as $network) {
+                $key = 'organizer_'.$network;
+                if (array_key_exists($key, $validated)) {
+                    $url = trim((string) ($validated[$key] ?? ''));
+                    if ($url !== '') {
+                        $social[$network] = preg_match('#^https?://#i', $url) ? $url : 'https://'.ltrim($url, '/');
+                    }
+                }
+            }
+            $profile = [];
+            if (array_key_exists('organizer_bio', $validated)) {
+                $profile['bio'] = trim((string) ($validated['organizer_bio'] ?? '')) ?: null;
+            }
+            $profile['social_links'] = $social === [] ? null : $social;
+            Organizer::whereKey($tenantId)->update($profile);
         }
 
         AuditLogService::log(

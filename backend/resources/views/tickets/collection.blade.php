@@ -36,15 +36,7 @@
                  data-collection-panel="{{ $key }}" @if($current !== $key) hidden @endif>
             <p class="eb-help-text eb-m-0">{{ $meta['hint'] }}</p>
             @if($tabs[$key]->isNotEmpty())
-                <div class="eb-collectible-grid">
-                    @foreach($tabs[$key] as $entry)
-                        @if($key === 'transferred')
-                            @if($entry->order)<x-ticket-collectible :order="$entry->order" :transfer="$entry" />@endif
-                        @else
-                            <x-ticket-collectible :order="$entry" />
-                        @endif
-                    @endforeach
-                </div>
+                <x-wallet-stack :entries="$tabs[$key]" :transferred="$key === 'transferred'" :id="'collection-wallet-stack-' . $key" />
             @else
                 <x-empty-state icon="tickets" illustration="tickets"
                     :title="match ($key) {

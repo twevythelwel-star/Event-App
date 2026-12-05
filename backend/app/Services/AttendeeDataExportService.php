@@ -64,6 +64,8 @@ class AttendeeDataExportService
             'Pickup Window',
             'Delivery Location',
             'Complimentary',
+            'Waiver Accepted',
+            'Registration Answers',
         ];
     }
 
@@ -231,6 +233,14 @@ class AttendeeDataExportService
 
         [$name, $email, $phone] = $this->contactFields($order, $anonymize);
 
+        $intakeText = '';
+        if (! $anonymize && is_array($order->registration_answers) && $order->registration_answers !== []) {
+            $intakeText = collect($order->registration_answers)
+                ->filter(fn ($a) => is_array($a) && filled($a['label'] ?? null) && filled($a['answer'] ?? null))
+                ->map(fn ($a) => $a['label'].': '.$a['answer'])
+                ->implode('; ');
+        }
+
         return [
             $order->order_number,
             $order->ticket_code,
@@ -254,6 +264,8 @@ class AttendeeDataExportService
             (string) ($order->pickup_window ?? ''),
             (string) ($order->delivery_location ?? ''),
             $order->is_complimentary ? 'yes' : 'no',
+            $order->waiver_accepted_at?->toDateTimeString() ?? '',
+            $intakeText,
         ];
     }
 
@@ -397,7 +409,7 @@ class AttendeeDataExportService
             'order_status', 'attendance_status', 'checked_in_at', 'order_date',
             'total', 'currency', 'payment_method', 'food_items',
             'dietary_requirements', 'fulfillment_method', 'pickup_window',
-            'delivery_location', 'is_complimentary',
+            'delivery_location', 'is_complimentary', 'waiver_accepted_at', 'registration_answers',
         ];
     }
 

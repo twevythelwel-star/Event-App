@@ -86,6 +86,14 @@ class Order extends Model
         'pickup_window_id',
         'delivery_location',
         'dietary_requirements',
+        'registration_answers',
+        'waiver_accepted_at',
+        'utm_source',
+        'utm_medium',
+        'utm_campaign',
+        'utm_content',
+        'referrer_host',
+        'hold_reminder_sent_at',
     ];
 
     protected $hidden = [
@@ -133,6 +141,9 @@ class Order extends Model
         'is_guest_order' => 'boolean',
         'guest_token_expires_at' => 'datetime',
         'dietary_requirements' => 'array',
+        'registration_answers' => 'array',
+        'waiver_accepted_at' => 'datetime',
+        'hold_reminder_sent_at' => 'datetime',
         'token_version' => 'integer',
         'token_reissued_at' => 'datetime',
         'token_revoked_at' => 'datetime',
@@ -662,6 +673,11 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class, 'order_id');
+    }
+
+    public function tickets(): HasMany
+    {
+        return $this->hasMany(Ticket::class, 'order_id');
     }
 
     public function cashPayments(): HasMany

@@ -1,4 +1,9 @@
-﻿            <div class="card-navy" id="host-information">
+            @php
+                $hostOrganizer = $event->organizer_id
+                    ? \App\Models\Organizer::whereKey($event->organizer_id)->where('status', 'active')->first(['id', 'slug', 'name'])
+                    : null;
+            @endphp
+            <div class="card-navy" id="host-information">
                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 14px;">
                     <div style="display: flex; align-items: center; gap: 14px;">
                         <div style="width: 48px; height: 48px; border-radius: 14px; background: linear-gradient(135deg, rgba(199, 255, 69, 0.22) 0%, rgba(139, 92, 246, 0.28) 100%); border: 1px solid var(--color-accent-border); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 12px rgba(2, 6, 14, 0.4); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900; color: var(--color-accent);">
@@ -6,10 +11,19 @@
                         </div>
                         <div>
                             <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-muted); font-weight: 700;">Host Information</div>
-                            <h2 class="eb-text-section-title" style="margin: 2px 0 0;">{{ $event->organizer_name ?? 'EventBite Host' }}</h2>
+                            <h2 class="eb-text-section-title" style="margin: 2px 0 0;">
+                                @if($hostOrganizer && $hostOrganizer->slug)
+                                    <a href="{{ route('organizers.show', $hostOrganizer->slug) }}" style="color: inherit; text-decoration: none;">{{ $event->organizer_name ?? $hostOrganizer->name }}</a>
+                                @else
+                                    {{ $event->organizer_name ?? 'EventBite Host' }}
+                                @endif
+                            </h2>
                             <div style="font-size: 11px; color: var(--color-text-secondary); font-weight: 600;">Event organizer</div>
                         </div>
                     </div>
+                    @if($hostOrganizer && $hostOrganizer->slug)
+                        <a href="{{ route('organizers.show', $hostOrganizer->slug) }}" class="eb-btn eb-btn-ghost eb-btn-sm">View organizer profile →</a>
+                    @endif
                 </div>
 
                 <div class="eb-cluster" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
@@ -46,3 +60,5 @@
                     @endif
                 </div>
             </div>
+
+            @include('events.partials.inquiry-form')

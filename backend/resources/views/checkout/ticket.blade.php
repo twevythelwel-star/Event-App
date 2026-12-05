@@ -99,6 +99,22 @@
     @auth<a href="{{ $keepsake ? route('tickets.collection', ['tab' => 'past']) : route('tickets.collection') }}" class="eb-help-text" style="text-decoration: none;" data-no-print>← My Tickets</a>@endauth
     <x-alert :type="$nextTone" :title="$nextTitle">{{ $nextDetail }}</x-alert>
 
+    @if($food->isNotEmpty() && !$void && !$keepsake)
+        @php
+            $fulfillmentStatus = (string) ($order->fulfillment_status ?? 'unprepared');
+            $fulfillmentLabel = \App\Http\Controllers\Api\OrderStatusController::FULFILLMENT_LABELS[$fulfillmentStatus] ?? ucwords(str_replace('_', ' ', $fulfillmentStatus));
+        @endphp
+        <section class="eb-card" style="padding: var(--space-3); margin-bottom: var(--space-3);" data-food-status-panel data-food-status="{{ $fulfillmentStatus }}" aria-labelledby="food-status-heading">
+            <div class="eb-cluster" style="justify-content: space-between; gap: var(--space-2); flex-wrap: wrap;">
+                <strong id="food-status-heading">Your food</strong>
+                <span class="eb-badge {{ $fulfillmentStatus === 'ready_for_pickup' ? 'eb-badge-success' : 'eb-badge-neutral' }}" data-food-stage>{{ $fulfillmentLabel }}</span>
+            </div>
+            <p class="eb-help-text" style="margin: var(--space-1) 0 0;" data-food-hint>
+                {{ $fulfillmentStatus === 'ready_for_pickup' ? 'Ready now — show this page at the food station.' : 'This updates live; you will also get a message when it is ready.' }}
+            </p>
+        </section>
+    @endif
+
     {{-- One-shot celebration when the payment is confirmed and the pass is live. --}}
     <x-celebration :show="$settled && !$checkedIn" :title="$keepsake ? 'Your keepsake is ready' : 'You\'re all set'"
                    :detail="$keepsake ? 'This event has ended — your ticket is saved in your collection.' : 'Payment confirmed. Show your QR code at the gate.'" />
@@ -218,6 +234,27 @@
                 </div>
             @endif
 
+            @php
+                $intakeAnswers = collect(is_array($order->registration_answers) ? $order->registration_answers : [])
+                    ->filter(fn ($a) => is_array($a) && filled($a['label'] ?? null) && filled($a['answer'] ?? null))
+                    ->values();
+                $waiverAccepted = $order->waiver_accepted_at !== null;
+            @endphp
+            @if(!$void && ($intakeAnswers->isNotEmpty() || $waiverAccepted))
+                <div class="eb-pass-seat-banner" style="flex-direction: column; align-items: stretch; gap: var(--space-2);">
+                    <span class="eb-text-label"><x-icon name="clipboard" size="sm" /> Your answers for the host</span>
+                    @foreach($intakeAnswers as $answer)
+                        <div>
+                            <span class="eb-help-text" style="display: block;">{{ $answer['label'] }}</span>
+                            <span style="white-space: pre-line;">{{ $answer['answer'] }}</span>
+                        </div>
+                    @endforeach
+                    @if($waiverAccepted)
+                        <span class="eb-help-text">Waiver accepted {{ $order->waiver_accepted_at->format('M j, Y \a\t g:i A') }}.</span>
+                    @endif
+                </div>
+            @endif
+
             @if($status === 'refunded')
                 <img src="{{ \App\Support\VisualAssets::illustration('refund')['url'] }}" alt="" width="180" height="135" style="display: block; margin: 0 auto; max-width: 60%; height: auto;">
             @endif
@@ -239,15 +276,67 @@
                             </svg>
                             <span>Official Attendee Admission Pass · Scan at Gate</span>
                         </div>
-                        {{-- High-contrast, unobstructed QR well: pure white quiet zone, zero decorative graphics over QR modules --}}
-                        <div class="eb-ticket-qr-frame">
-                            <div class="eb-ticket-qr-well" data-qr-type="admission">
-                                {!! \App\Support\QrCode::svg($order->secure_ticket_token, 220, 'QR code for ticket ' . $order->ticket_code) !!}
+                        @php
+                            $recipientOnly = (bool) ($isTicketRecipientOnly ?? false);
+                            $viewerUserId = auth()->id() !== null ? (int) auth()->id() : null;
+                            $orderTickets = $order->tickets->sortBy('serial')
+                                ->when($recipientOnly && $viewerUserId !== null, fn ($c) => $c->filter(fn ($qt) => (int) ($qt->holder_user_id ?? 0) === $viewerUserId))
+                                ->values();
+                        @endphp
+                        @if($orderTickets->isNotEmpty())
+                            {{-- Individual admission credentials: one QR per ticket, each admits one guest. --}}
+                            <div class="eb-stack" style="gap: var(--space-4);">
+                                @foreach($orderTickets as $qt)
+                                    @php
+                                        $movedAwayFromBuyer = !$recipientOnly && $qt->holder_user_id !== null && (int) $qt->holder_user_id !== (int) ($order->user_id ?? 0);
+                                    @endphp
+                                    <div class="eb-ticket-unit" style="border: 1px solid var(--color-border, #e5e7eb); border-radius: var(--radius-md, 12px); padding: var(--space-3);">
+                                        <div class="eb-cluster" style="justify-content: space-between; gap: var(--space-2); flex-wrap: wrap;">
+                                            <strong>Ticket #{{ $qt->serial }}@if($qt->orderItem) · {{ $qt->orderItem->name }}@endif</strong>
+                                            <span class="eb-help-text">
+                                                @if($qt->venueSeat) Seat {{ $qt->venueSeat->spokenName() }}@endif
+                                                @if($qt->holder_name) · for {{ $qt->holder_name }}@endif
+                                            </span>
+                                        </div>
+                                        @php
+                                            $slot = collect((array) $qt->restrictions)->first(fn ($r) => is_array($r) && ($r['type'] ?? null) === 'time_window');
+                                            $slotLabel = $slot ? \App\Services\Checkout\TicketTierCatalog::entryWindowLabel($slot['value']['start'] ?? null, $slot['value']['end'] ?? null, $tz) : null;
+                                        @endphp
+                                        @if($slotLabel)
+                                            <p class="eb-help-text" style="margin: var(--space-1) 0 0;"><x-icon name="clock" size="sm" /> Entry slot: {{ $slotLabel }}</p>
+                                        @endif
+                                        @if($movedAwayFromBuyer)
+                                            <p class="eb-badge eb-badge-neutral" style="margin: var(--space-2) 0 0;">
+                                                Transferred to {{ $qt->holder_email ?: ($qt->holder_name ?: 'recipient') }}
+                                            </p>
+                                        @elseif($qt->isAdmitted())
+                                            <p class="eb-badge eb-badge-success eb-badge-icon" style="margin: var(--space-2) 0 0;">
+                                                <x-icon name="check" size="sm" /> Admitted {{ $qt->checked_in_at?->copy()->setTimezone($tz)->format('M j, g:i A') }}
+                                            </p>
+                                        @else
+                                            <div class="eb-ticket-qr-frame" style="margin-top: var(--space-2);">
+                                                <div class="eb-ticket-qr-well" data-qr-type="admission">
+                                                    {!! \App\Support\QrCode::svg((string) $qt->token_encrypted, 180, 'QR code for ticket ' . $order->ticket_code . ' seat ' . $qt->serial) !!}
+                                                </div>
+                                            </div>
+                                        @endif
+                                    </div>
+                                @endforeach
                             </div>
-                        </div>
-                        <p class="eb-help-text" style="margin: var(--space-2) 0 0; text-align: center;">
-                            Single-use admission QR{{ $admissionWindow ? ' · valid ' . $admissionWindow : '' }}. Food items are collected separately by event staff.
-                        </p>
+                            <p class="eb-help-text" style="margin: var(--space-2) 0 0; text-align: center;">
+                                Each QR admits one guest{{ $admissionWindow ? ' · valid ' . $admissionWindow : '' }}. Food items are collected separately by event staff.
+                            </p>
+                        @elseif(!$recipientOnly)
+                            {{-- High-contrast, unobstructed QR well: pure white quiet zone, zero decorative graphics over QR modules --}}
+                            <div class="eb-ticket-qr-frame">
+                                <div class="eb-ticket-qr-well" data-qr-type="admission">
+                                    {!! \App\Support\QrCode::svg($order->secure_ticket_token, 220, 'QR code for ticket ' . $order->ticket_code) !!}
+                                </div>
+                            </div>
+                            <p class="eb-help-text" style="margin: var(--space-2) 0 0; text-align: center;">
+                                Single-use admission QR{{ $admissionWindow ? ' · valid ' . $admissionWindow : '' }}. Food items are collected separately by event staff.
+                            </p>
+                        @endif
                     @else
                         <img src="{{ \App\Support\VisualAssets::illustration('payment')['url'] }}" alt="" width="180" height="135" style="display: block; margin: 0 auto var(--space-2); max-width: 60%; height: auto;">
                         <p class="eb-text-supporting eb-m-0">Your ticket QR code appears here once your payment is confirmed.</p>
@@ -270,9 +359,11 @@
                             @endif
                         </div>
                         <div class="eb-ticket-serial-actions" data-no-print>
-                            <button type="button" class="eb-btn eb-btn-ghost eb-btn-sm" data-csp-click="copy" data-csp-copy="{{ $order->ticket_code }}" data-csp-copied="Copied ✓">
-                                Copy code
-                            </button>
+                            @unless($recipientOnly ?? false)
+                                <button type="button" class="eb-btn eb-btn-ghost eb-btn-sm" data-csp-click="copy" data-csp-copy="{{ $order->ticket_code }}" data-csp-copied="Copied ✓">
+                                    Copy code
+                                </button>
+                            @endunless
                             @if($event && ($event->starts_at || $event->event_date_iso))
                                 <a class="eb-btn eb-btn-ghost eb-btn-sm" href="{{ route('tickets.calendar', $order) }}" download data-confirm-text="Added to calendar"><span data-confirm-label>Add to calendar</span></a>
                             @endif
@@ -295,15 +386,17 @@
                                 <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-csp-click="print">
                                     Print ticket
                                 </button>
-                                <form method="POST" action="{{ route('tickets.reissue', $order) }}" style="display: inline-block; margin: 0;">
-                                    @csrf
-                                    <button type="submit" class="eb-btn eb-btn-ghost eb-btn-sm" data-loading-text="Replacing QR…">
-                                        Replace QR code
-                                    </button>
-                                </form>
+                                @unless($recipientOnly ?? false)
+                                    <form method="POST" action="{{ route('tickets.reissue', $order) }}" style="display: inline-block; margin: 0;">
+                                        @csrf
+                                        <button type="submit" class="eb-btn eb-btn-ghost eb-btn-sm" data-loading-text="Replacing QR…">
+                                            Replace QR code
+                                        </button>
+                                    </form>
+                                @endunless
                             @endif
                         </div>
-                        @if($settled && !$checkedIn)
+                        @if($settled && !$checkedIn && !($recipientOnly ?? false))
                             <p class="eb-help-text" style="margin: var(--space-2) 0 0; font-size: 0.78rem;" data-no-print>
                                 One-time admission pass: screenshots can be copied, and only the first scan at the gate is admitted. If your QR was shared by mistake, click <strong>Replace QR code</strong> to deactivate the old code immediately.
                             </p>
@@ -313,14 +406,50 @@
                 </div>
             @endunless
 
+            {{-- Online / hybrid access: the meeting link is a credential. It is never printed;
+                 the join route re-checks the ticket on every click before redirecting. --}}
+            @if($settled && !$keepsake && !empty($joinUrl) && $event && in_array($event->event_format, ['virtual', 'hybrid'], true) && filled($event->virtual_url))
+                <div class="eb-pass-qr-section">
+                    <div class="eb-pass-qr-kicker">
+                        <x-icon name="globe" size="sm" />
+                        <span>Join online{{ $event->event_format === 'hybrid' ? ' (hybrid event)' : '' }}</span>
+                    </div>
+                    <p style="margin: var(--space-2) 0;">
+                        <a class="eb-btn eb-btn-primary" href="{{ $joinUrl }}" target="_blank" rel="noopener noreferrer">Join online event</a>
+                    </p>
+                    @if(filled($event->virtual_access_instructions))
+                        <p class="eb-help-text" style="margin: 0; white-space: pre-line;">{{ $event->virtual_access_instructions }}</p>
+                    @endif
+                </div>
+            @endif
+
             <div class="eb-ticket-card-tear" aria-hidden="true">
                 <span class="eb-ticket-notch eb-ticket-notch-left"></span>
                 <span class="eb-ticket-notch eb-ticket-notch-right"></span>
             </div>
 
             {{-- 6. Financial Breakdown & Receipt --}}
+            @php
+                $passFlyerThumb = ($event && $event->hasFlyer()) ? $event->coverImage() : null;
+                $passSummaryLines = $order->items
+                    ->reject(fn ($item) => $item->line_type === \App\Models\OrderItem::COMPONENT)
+                    ->map(function ($item) use ($passFlyerThumb) {
+                        $isTicketLine = $item->line_type === \App\Models\OrderItem::TICKET || $item->category === 'Tickets' || (!$item->menu_item_id && $item->ticket_tier_id);
+
+                        return [
+                            'label' => $item->quantity . ' × ' . $item->name,
+                            'amount_minor' => (int) $item->line_total_minor,
+                            'image' => $isTicketLine ? $passFlyerThumb : $item->menuItem?->responsiveImage(),
+                            'fallback_icon' => $isTicketLine
+                                ? 'ticket'
+                                : ($item->menuItem ? \App\Support\ImageSubjects::menuFallback($item->menuItem)['icon'] : 'utensils'),
+                        ];
+                    })
+                    ->values()
+                    ->all();
+            @endphp
             <x-price-summary
-                :lines="$order->items->map(fn ($item) => ['label' => $item->quantity . ' × ' . $item->name, 'amount_minor' => (int) $item->line_total_minor])->all()"
+                :lines="$passSummaryLines"
                 :charges="$order->charges->map(fn ($c) => ['kind' => $c->kind, 'label' => $c->label, 'amount_minor' => (int) $c->amount_minor])->all()"
                 :subtotal-minor="(int) $order->subtotal_minor"
                 :total-minor="(int) $order->total_minor"
@@ -344,7 +473,7 @@
             </p>
             <p class="eb-help-text eb-m-0">Order {{ $order->order_number }} · placed {{ $local($order->created_at) }}</p>
 
-            @php $refundUrl = $refundUrl ?? (auth()->check() ? route('tickets.refund-request', $order) : null); @endphp
+            @php $refundUrl = ($recipientOnly ?? false) ? null : ($refundUrl ?? (auth()->check() ? route('tickets.refund-request', $order) : null)); @endphp
             @if((($settled || $partlyPaid) && !$void) && $refundUrl)
                 <p class="eb-help-text eb-m-0"><a href="{{ $refundUrl }}">Plans changed? Request a refund</a> — the organizer reviews every request.</p>
             @endif
@@ -368,30 +497,56 @@
     @php
         $transferable = false;
         try { app(\App\Services\Checkout\TicketTransferService::class)->assertTransferable($order); $transferable = (int) $order->user_id === (int) auth()->id(); } catch (\App\Services\OrderPlacementException) {}
-        $pendingTransfer = \App\Models\TicketTransfer::where('order_id', $order->id)->where('status', 'pending')->where('expires_at', '>', now())->first();
+        $pendingTransfers = \App\Models\TicketTransfer::where('order_id', $order->id)->where('status', 'pending')->where('expires_at', '>', now())->get();
+        // Tickets that can still change hands individually: not yet admitted, not already moved away.
+        $transferableTickets = $transferable
+            ? $order->tickets->filter(fn ($t) => ! $t->isAdmitted() && ($t->holder_user_id === null || (int) $t->holder_user_id === (int) auth()->id()))->sortBy('serial')->values()
+            : collect();
     @endphp
     @if($order->is_complimentary)
         <p class="eb-help-text" style="text-align: center;">Complimentary ticket from {{ $event?->organizer_name ?: 'the host' }}.</p>
     @endif
-    @if($transferable || $pendingTransfer)
+    @if($transferable || $pendingTransfers->isNotEmpty())
         <section class="eb-card eb-checkout-body" aria-labelledby="transfer-heading">
-            <h2 id="transfer-heading" class="eb-text-section-title" style="margin: 0 0 var(--space-2);">Transfer these tickets</h2>
+            <h2 id="transfer-heading" class="eb-text-section-title" style="margin: 0 0 var(--space-2);">Transfer tickets</h2>
             @if(session('transfer_link'))
                 <x-alert type="success" title="Send this link to the new holder">
                     <p style="margin: 0 0 4px;">They open it and sign in with the email you entered. Only you see this link.</p>
                     <input class="eb-input" readonly value="{{ session('transfer_link') }}" data-csp-click="select" aria-label="Transfer link">
                 </x-alert>
             @endif
-            @if($pendingTransfer)
+            @foreach($pendingTransfers as $pendingTransfer)
                 <form method="POST" action="{{ route('tickets.transfer.cancel', $pendingTransfer->id) }}" class="eb-cluster">
                     @csrf
-                    <span>Waiting for {{ $pendingTransfer->to_email }} to accept (until {{ $pendingTransfer->expires_at->copy()->setTimezone($tz)->format('M j, g:i A') }}).</span>
+                    <span>Waiting for {{ $pendingTransfer->to_email }} to accept{{ $pendingTransfer->ticket_id ? ' ticket #' . ($pendingTransfer->ticket?->serial ?? '?') : ' all tickets' }} (until {{ $pendingTransfer->expires_at->copy()->setTimezone($tz)->format('M j, g:i A') }}).</span>
                     <button class="eb-btn eb-btn-ghost eb-btn-sm" type="submit">Cancel transfer</button>
                 </form>
-            @else
-                <p class="eb-text-supporting" style="margin: 0 0 var(--space-3);">The new holder gets a new QR code; this one stops working once they accept.</p>
+            @endforeach
+            @if($pendingTransfers->isEmpty())
+                <p class="eb-text-supporting" style="margin: 0 0 var(--space-3);">The new holder gets a new QR code; the old one stops working once they accept.</p>
                 <form method="POST" action="{{ route('tickets.transfer.start', $order) }}" class="eb-stack" style="gap: var(--space-2);">
                     @csrf
+                    @if($transferableTickets->isNotEmpty() && $transferableTickets->count() < $order->tickets->count())
+                        <div class="eb-form-group eb-m-0">
+                            <label class="eb-label" for="transfer-ticket">Which tickets</label>
+                            <select class="eb-input" id="transfer-ticket" name="ticket_id">
+                                <option value="">All tickets ({{ $transferableTickets->count() }} transferable)</option>
+                                @foreach($transferableTickets as $qt)
+                                    <option value="{{ $qt->id }}">Ticket #{{ $qt->serial }}@if($qt->orderItem) — {{ $qt->orderItem->name }}@endif</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @elseif($transferableTickets->count() > 1)
+                        <div class="eb-form-group eb-m-0">
+                            <label class="eb-label" for="transfer-ticket">Which tickets</label>
+                            <select class="eb-input" id="transfer-ticket" name="ticket_id">
+                                <option value="">All {{ $transferableTickets->count() }} tickets</option>
+                                @foreach($transferableTickets as $qt)
+                                    <option value="{{ $qt->id }}">Only ticket #{{ $qt->serial }}@if($qt->orderItem) — {{ $qt->orderItem->name }}@endif</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endif
                     <div class="eb-form-group eb-m-0">
                         <label class="eb-label" for="transfer-email">Their EventBite email</label>
                         <input class="eb-input" type="email" id="transfer-email" name="email" required maxlength="190">
@@ -400,7 +555,7 @@
                         <label class="eb-label" for="transfer-message">Gift message (optional)</label>
                         <input class="eb-input" type="text" id="transfer-message" name="message" maxlength="500" placeholder="e.g. Happy birthday! See you there.">
                     </div>
-                    <div><button class="eb-btn eb-btn-secondary" type="submit" data-confirm="Transfer these tickets? Your QR code will stop working once they accept.">Transfer or gift</button></div>
+                    <div><button class="eb-btn eb-btn-secondary" type="submit" data-confirm="Transfer these tickets? Their QR codes will stop working once they accept.">Transfer or gift</button></div>
                 </form>
                 @error('transfer')<div class="eb-field-error" role="alert"><span>{{ $message }}</span></div>@enderror
             @endif
@@ -487,6 +642,36 @@
 
     <p style="text-align: center;"><a href="{{ route('attendee.dashboard') }}" class="eb-text-label">All my tickets</a></p>
 </div>
+
+@if(($streamUrl ?? null) && !$void && !$keepsake)
+    {{-- Live order status: payment confirmed or food stage changes arrive without a refresh. --}}
+    <script nonce="{{ $cspNonce ?? '' }}">
+    (function () {
+        if (!('EventSource' in window)) return;
+        var initialStatus = @json((string) $order->status);
+        var panel = document.querySelector('[data-food-status-panel]');
+        var live = document.getElementById('ticket-live-status');
+        var source = new EventSource(@json($streamUrl));
+        source.addEventListener('order.status', function (message) {
+            var data;
+            try { data = JSON.parse(message.data); } catch (e) { return; }
+            // A payment confirmation (or cancellation) changes the whole pass: reload it.
+            if (data.status && data.status !== initialStatus) { source.close(); window.location.reload(); return; }
+            if (!panel || !data.fulfillment_status || data.fulfillment_status === panel.dataset.foodStatus) return;
+            panel.dataset.foodStatus = data.fulfillment_status;
+            var stage = panel.querySelector('[data-food-stage]');
+            var hint = panel.querySelector('[data-food-hint]');
+            var ready = data.fulfillment_status === 'ready_for_pickup';
+            stage.textContent = data.fulfillment_label || data.fulfillment_status;
+            stage.classList.toggle('eb-badge-success', ready);
+            stage.classList.toggle('eb-badge-neutral', !ready);
+            if (ready) hint.textContent = 'Ready now — show this page at the food station.';
+            if (live) live.textContent = 'Food order status: ' + stage.textContent;
+            if (data.fulfillment_status === 'collected') source.close();
+        });
+    })();
+    </script>
+@endif
 
 @if(($statusUrl ?? null) && !$settled && !$void)
     {{-- A card payment may still be settling (3DS redirect return, slow webhook): poll until it lands. --}}

@@ -13,6 +13,7 @@ use App\Models\Event;
 use App\Models\EventWorkerAssignment;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Ticket;
 use App\Services\AuditLogService;
 use App\Services\CashLedgerService;
 use App\Services\EventQr\EventQrService;
@@ -128,6 +129,47 @@ class WorkerTerminalController extends Controller
         }
 
         $isToken = str_starts_with($code, 'tok_');
+
+        // Individual ticket credentials admit exactly one guest. Resolve them before
+        // the order-level lookup so a per-ticket QR never falls through to the
+        // whole-order pass.
+        if ($isToken) {
+            $ticketCredential = Ticket::findByRawToken($code);
+            if ($ticketCredential !== null) {
+                $credentialOrder = $ticketCredential->order;
+                if ($credentialOrder === null || (string) $credentialOrder->event_id !== (string) $event->id) {
+                    AuditLogService::log(
+                        action: 'ticket_redemption_rejected',
+                        targetEntity: 'events',
+                        targetId: (string) $event->id,
+                        details: "Individual ticket credential for another event rejected at gate by {$user->email}.",
+                        actor: $user,
+                        organizerId: (string) $event->organizer_id,
+                        eventId: (string) $event->id
+                    );
+
+                    return response()->json([
+                        'success' => false,
+                        'valid' => false,
+                        'already_admitted' => false,
+                        'reason_code' => 'invalid_ticket',
+                        'error' => 'No ticket for this event matches that code.',
+                    ], 404);
+                }
+
+                try {
+                    return response()->json(EventWorkerService::scanAndValidateTicketUnit(
+                        $user,
+                        $ticketCredential,
+                        (string) $event->id,
+                        $request->validated('scan_request_id')
+                    ));
+                } catch (SecurityException $e) {
+                    return response()->json(['success' => false, 'reason_code' => 'unauthorized_scanner', 'error' => $e->getMessage()], 403);
+                }
+            }
+        }
+
         if (! $isToken && $assignment->worker_role !== EventWorkerRole::EVENT_SUPERVISOR) {
             AuditLogService::log(
                 action: 'ticket_redemption_rejected',
@@ -174,8 +216,9 @@ class WorkerTerminalController extends Controller
         }
 
         try {
+            $admitQty = $request->validated('admit_quantity') !== null ? (int) $request->validated('admit_quantity') : null;
             $scanResult = EventWorkerService::scanAndValidateTicket($user, $order, (string) $event->id,
-                manual: ! $isToken, requestId: $request->validated('scan_request_id'));
+                manual: ! $isToken, requestId: $request->validated('scan_request_id'), admitQuantity: $admitQty);
 
             return response()->json($scanResult);
         } catch (SecurityException $e) {

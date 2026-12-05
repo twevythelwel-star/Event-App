@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Enums\AccountType;
 use App\Models\Event;
 use App\Models\User;
+use App\Services\EventWorkerService;
 use App\Support\AdminAuthorization;
 use Illuminate\Auth\Access\HandlesAuthorization;
 use Illuminate\Support\Facades\Gate;
@@ -18,12 +19,12 @@ class EventPolicy
      */
     public function view(User $user, Event $event): bool
     {
-        // Published events are viewable by all authenticated users
-        if ($event->is_published) {
+        // Published public events are viewable by all authenticated users
+        if ($event->status === 'published' && ($event->visibility ?? 'public') === 'public') {
             return true;
         }
 
-        // Unpublished events require host or admin access
+        // Unpublished or private events require host or admin access
         if ($user->hasRole(AccountType::SYSTEM_ADMIN)) {
             return true;
         }
@@ -34,7 +35,7 @@ class EventPolicy
         }
 
         if ($user->hasRole(AccountType::EVENT_HOST)) {
-            return $event->organizer_id === $user->organizer_id;
+            return EventWorkerService::actsWithoutAssignment($user, $event);
         }
 
         return false;
@@ -56,7 +57,7 @@ class EventPolicy
         }
 
         if ($user->hasRole(AccountType::EVENT_HOST)) {
-            return $event->organizer_id === $user->organizer_id;
+            return EventWorkerService::actsWithoutAssignment($user, $event);
         }
 
         return false;
@@ -87,7 +88,7 @@ class EventPolicy
         }
 
         if ($user->hasRole(AccountType::EVENT_HOST)) {
-            return $event->organizer_id === $user->organizer_id;
+            return EventWorkerService::actsWithoutAssignment($user, $event);
         }
 
         return false;
@@ -109,7 +110,7 @@ class EventPolicy
         }
 
         if ($user->hasRole(AccountType::EVENT_HOST)) {
-            return $event->organizer_id === $user->organizer_id;
+            return EventWorkerService::actsWithoutAssignment($user, $event);
         }
 
         return false;
@@ -132,7 +133,7 @@ class EventPolicy
         }
 
         if ($user->hasRole(AccountType::EVENT_HOST)) {
-            return $event->organizer_id === $user->organizer_id;
+            return EventWorkerService::actsWithoutAssignment($user, $event);
         }
 
         // Workers cannot change prices (prohibited)

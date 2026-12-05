@@ -7,8 +7,10 @@
     $user = Auth::user();
     $isSystemAdmin = $user->hasRole(\App\Enums\AccountType::SYSTEM_ADMIN);
     $isAdmin = $user->hasRole(\App\Enums\AccountType::ADMINISTRATOR);
+    $profileTickets = collect($walletOrders ?? []);
     $sections = array_filter([
         'profile' => 'Profile',
+        'tickets' => 'My Tickets (' . $profileTickets->count() . ')',
         'appearance' => 'Appearance',
         'security' => 'Security',
         'notifications' => 'Notifications',
@@ -16,6 +18,7 @@
         'activity' => 'Activity',
         'privacy' => 'Privacy & support',
         'host' => $hostOrganizer ? 'Event defaults' : null,
+        'storefront' => $hostOrganizer ? 'Public page' : null,
         'access' => ($isAdmin || $isSystemAdmin) ? 'Administration access' : null,
     ]);
     $timezones = ['America/New_York' => 'Eastern', 'America/Chicago' => 'Central', 'America/Denver' => 'Mountain',
@@ -83,6 +86,28 @@
                 <form id="avatar-remove-form" action="{{ route('settings.avatar.remove') }}" method="POST">
                     @csrf @method('DELETE')
                 </form>
+            @endif
+        </div>
+    </section>
+
+    <section id="tickets" aria-labelledby="profile-tickets-heading">
+        <div class="eb-panel card settings-card" style="margin-bottom: var(--space-6);">
+            <div class="eb-card-header card-header">
+                <div>
+                    <h2 id="profile-tickets-heading" class="eb-card-title card-title">My Tickets &amp; Digital Passes</h2>
+                    <p class="eb-card-subtitle card-subtitle">Passes you have bought under your profile. Tap any stacked pass to unfold its event artwork, purchased items, and ticket link.</p>
+                </div>
+                <div class="eb-cluster" style="gap: var(--space-2);">
+                    <x-button variant="secondary" size="sm" icon="tickets" :href="route('tickets.collection')">Full collection</x-button>
+                    <x-button variant="ghost" size="sm" icon="wallet" :href="route('wallet.index')">Wallet</x-button>
+                </div>
+            </div>
+            @if($profileTickets->isNotEmpty())
+                <x-wallet-stack :entries="$profileTickets" id="profile-settings-wallet-stack" />
+            @else
+                <x-empty-state icon="tickets" illustration="tickets" title="No tickets bought yet" description="Passes and advance food orders you purchase appear right here in your profile wallet stack.">
+                    <x-button variant="primary" size="sm" icon="events" :href="route('events.index')">Browse events</x-button>
+                </x-empty-state>
             @endif
         </div>
     </section>
@@ -322,6 +347,33 @@
                 <x-form-field name="default_pickup_instructions" type="textarea" label="Pickup instructions" :rows="3"
                               :value="old('default_pickup_instructions', $hostDefaults->default_pickup_instructions)"
                               help="Shown to customers on the event page and their ticket." />
+            </section>
+
+            <section id="storefront" class="eb-panel card eb-m-0">
+                <div class="eb-card-header card-header">
+                    <div>
+                        <h2 class="eb-card-title card-title">Public organizer page</h2>
+                        <p class="eb-card-subtitle card-subtitle">Shown on <a href="{{ route('organizers.show', $hostOrganizer->slug) }}" target="_blank" rel="noopener">{{ route('organizers.show', $hostOrganizer->slug) }}</a> — your bio, social links, follower count and attendee reviews.</p>
+                    </div>
+                </div>
+                <x-form-field name="organizer_bio" type="textarea" label="About {{ $hostOrganizer->name }}" :rows="4"
+                              :value="old('organizer_bio', $hostOrganizer->bio)"
+                              help="A short public bio: who you are, what you throw, where you're based." />
+                <div class="eb-grid-3">
+                    <x-form-field name="organizer_website" label="Website" placeholder="https://…"
+                                  :value="old('organizer_website', ($hostOrganizer->social_links['website'] ?? ''))" />
+                    <x-form-field name="organizer_instagram" label="Instagram" placeholder="https://instagram.com/…"
+                                  :value="old('organizer_instagram', ($hostOrganizer->social_links['instagram'] ?? ''))" />
+                    <x-form-field name="organizer_facebook" label="Facebook" placeholder="https://facebook.com/…"
+                                  :value="old('organizer_facebook', ($hostOrganizer->social_links['facebook'] ?? ''))" />
+                    <x-form-field name="organizer_x" label="X (Twitter)" placeholder="https://x.com/…"
+                                  :value="old('organizer_x', ($hostOrganizer->social_links['x'] ?? ''))" />
+                    <x-form-field name="organizer_tiktok" label="TikTok" placeholder="https://tiktok.com/@…"
+                                  :value="old('organizer_tiktok', ($hostOrganizer->social_links['tiktok'] ?? ''))" />
+                    <x-form-field name="organizer_youtube" label="YouTube" placeholder="https://youtube.com/@…"
+                                  :value="old('organizer_youtube', ($hostOrganizer->social_links['youtube'] ?? ''))" />
+                </div>
+                <p class="eb-help-text eb-m-0">Only links that start with http:// or https:// (or a plain domain) are shown publicly.</p>
             </section>
 
             <section id="payments" class="eb-panel card eb-m-0">

@@ -7,8 +7,10 @@ namespace App\Services\Checkout;
 use App\Models\Event;
 use App\Models\MenuItem;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Services\AuditLogService;
+use App\Services\Inventory\IngredientStockService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -76,10 +78,16 @@ final class InventoryReservationExpiryService
                     }
                     $menuItem = MenuItem::withoutGlobalScopes()->whereKey($item->menu_item_id)
                         ->where('event_id', $event->id)->lockForUpdate()->first();
-                    // Uncapped items are not decremented during checkout and need no restoration.
-                    if ($menuItem && $menuItem->available_stock !== null) {
-                        $menuItem->available_stock = (int) $menuItem->available_stock + (int) $item->quantity;
-                        $menuItem->save();
+                    if ($menuItem) {
+                        // Uncapped items are not decremented during checkout and need no available_stock restoration.
+                        if ($menuItem->available_stock !== null) {
+                            $menuItem->available_stock = (int) $menuItem->available_stock + (int) $item->quantity;
+                            $menuItem->save();
+                        }
+                        // Package headers do not consume ingredients directly (their component lines do).
+                        if ($item->line_type !== OrderItem::PACKAGE) {
+                            app(IngredientStockService::class)->restoreForUnits($menuItem, (int) $item->quantity, (string) $order->id);
+                        }
                     }
                 }
 

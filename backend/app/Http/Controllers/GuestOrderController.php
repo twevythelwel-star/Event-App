@@ -15,11 +15,15 @@ use App\Services\Notifications\NotificationService;
 use App\Services\OrderPlacementException;
 use App\Services\Payments\StripeConnectService;
 use App\Services\RefundRequestService;
+use App\Support\OrderDocuments;
+use App\Support\OrderStatusStream;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Guest order pages reached through the private tracking link emailed at checkout
@@ -35,9 +39,14 @@ class GuestOrderController extends Controller
     public function show(Request $request, Order $order, string $token): View
     {
         $order = $this->authorize($order, $token);
-        $order->load(['items', 'charges', 'event' => fn ($q) => $q->withoutGlobalScopes()->with('mediaItems')]);
+        $order->load([
+            'items.menuItem' => fn ($q) => $q->withoutGlobalScopes(),
+            'charges',
+            'event' => fn ($q) => $q->withoutGlobalScopes()->with('mediaItems'),
+        ]);
 
         return view('guest.order-tracking', [
+            'joinUrl' => route('guest.orders.join', ['order' => $order->id, 'token' => $token]),
             'order' => $order,
             'event' => $order->event,
             'canCancel' => $this->canCancel($order),
@@ -50,7 +59,13 @@ class GuestOrderController extends Controller
     public function ticket(Request $request, Order $order, string $token): View
     {
         $order = $this->authorize($order, $token);
-        $order->load(['items', 'charges', 'event' => fn ($q) => $q->withoutGlobalScopes()->with('mediaItems')]);
+        $order->load([
+            'items.menuItem' => fn ($q) => $q->withoutGlobalScopes(),
+            'charges',
+            'tickets.orderItem',
+            'tickets.venueSeat',
+            'event' => fn ($q) => $q->withoutGlobalScopes()->with('mediaItems'),
+        ]);
 
         return view('checkout.ticket', [
             'order' => $order,
@@ -61,9 +76,53 @@ class GuestOrderController extends Controller
                 ? route('guest.orders.pay', ['order' => $order->id, 'token' => $token]) : null,
             'statusUrl' => PaymentMethods::isProcessor((string) $order->method)
                 ? route('guest.orders.payment-status', ['order' => $order->id, 'token' => $token]) : null,
+            'invoiceUrl' => route('guest.orders.invoice', ['order' => $order->id, 'token' => $token]),
+            'printPassesUrl' => route('guest.orders.print-passes', ['order' => $order->id, 'token' => $token]),
+            'streamUrl' => route('guest.orders.stream', ['order' => $order->id, 'token' => $token]),
+            'joinUrl' => route('guest.orders.join', ['order' => $order->id, 'token' => $token]),
             'refundUrl' => in_array($order->status, ['paid', 'partially_refunded'], true)
                 ? route('guest.orders.refund-request', ['order' => $order->id, 'token' => $token]) : null,
         ]);
+    }
+
+    /** Printable tax invoice & receipt for a guest order. */
+    public function invoice(Request $request, Order $order, string $token): View|SymfonyResponse
+    {
+        $order = $this->authorize($order, $token);
+        if ($request->query('format') === 'pdf') {
+            return OrderDocuments::invoicePdf($order);
+        }
+        $order->load(['items', 'charges', 'event' => fn ($q) => $q->withoutGlobalScopes()]);
+
+        return view('checkout.invoice', [
+            'order' => $order,
+            'event' => $order->event,
+            'backUrl' => route('guest.orders.ticket', ['order' => $order->id, 'token' => $token]),
+        ]);
+    }
+
+    /** Printable A4/Letter multi-pass sheet for a guest order. */
+    public function printPasses(Request $request, Order $order, string $token): View|SymfonyResponse
+    {
+        $order = $this->authorize($order, $token);
+        $order->load(['tickets.orderItem', 'tickets.venueSeat', 'event' => fn ($q) => $q->withoutGlobalScopes()]);
+
+        if ($request->query('format') === 'pdf' && OrderDocuments::passesArePrintable($order, $order->event)) {
+            return OrderDocuments::passesPdf($order, false, null);
+        }
+
+        return view('checkout.print-passes', [
+            'order' => $order,
+            'event' => $order->event,
+            'isTicketRecipientOnly' => false,
+            'backUrl' => route('guest.orders.ticket', ['order' => $order->id, 'token' => $token]),
+        ]);
+    }
+
+    /** Server-Sent Events status stream for live kitchen / payment updates on guest orders. */
+    public function statusStream(Request $request, Order $order, string $token): StreamedResponse
+    {
+        return OrderStatusStream::response($this->authorize($order, $token));
     }
 
     /** Guest card-pay page: same Stripe PaymentIntent flow as the signed-in checkout. */

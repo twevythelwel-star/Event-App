@@ -39,6 +39,11 @@
             <input type="text" id="ticket_input" class="eb-input" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus required
                 style="font-family: var(--font-mono); font-size: 1.25rem; min-height: 60px;">
         </div>
+        <div class="eb-form-group eb-m-0" style="max-width: 22rem;">
+            <label class="eb-label" for="admit_quantity_input">Guests entering now <span class="eb-help-text">(group QR only)</span></label>
+            <input type="number" id="admit_quantity_input" class="eb-input" min="1" max="100" step="1" inputmode="numeric" placeholder="Whole party">
+            <p class="eb-help-text eb-m-0" style="margin-top: 0.25rem;">Leave blank to admit everyone on the order. The rest of the party's tickets stay valid for later.</p>
+        </div>
         <div>
             <button type="submit" id="scan_submit" class="eb-btn eb-btn-primary" style="min-height: 60px; padding: 0 1.75rem; font-size: 1.05rem;">
                 <x-icon name="qr" size="sm" />

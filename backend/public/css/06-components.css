@@ -2864,3 +2864,383 @@ main.content-canvas > .eb-breadcrumbs + .discovery-root { margin-top: 0; }
 @media (forced-colors: active) { .eb-ticket-theme .eb-ticket-card-head::after { background: CanvasText; } }
 /* Keepsake: a past event's ticket (App\Support\TicketLifecycle). */
 .eb-badge-keepsake { background: rgba(231, 200, 115, 0.14); color: #E7C873; border: 1px solid rgba(231, 200, 115, 0.45); }
+
+/* --------------------------------------------------------------------------
+   WalletStack (SwiftPieces WalletStack-inspired interactive pass deck)
+   -------------------------------------------------------------------------- */
+.eb-wallet-stack-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.eb-wallet-stack-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.eb-wallet-stack-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  color: var(--color-text-secondary);
+}
+.eb-wallet-stack-hint strong { color: var(--color-text-primary); }
+
+.eb-wallet-view-toggle {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-recessed);
+  border: 1px solid var(--color-border);
+}
+
+.eb-wallet-view-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 11px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.eb-wallet-view-btn.is-active {
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-subtle);
+}
+.eb-wallet-view-btn:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .eb-wallet-view-btn { min-height: 44px; padding: 0 14px; }
+}
+
+.eb-wallet-stack-deck {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.eb-wallet-pass {
+  position: relative;
+  z-index: calc(1 + var(--stack-index, 0));
+  border-radius: 20px;
+  overflow: hidden;
+  background:
+    radial-gradient(110% 80% at 0% 0%, color-mix(in srgb, var(--tt-accent, var(--color-accent)) 14%, transparent), transparent 62%),
+    var(--gradient-surface-3d);
+  background-color: var(--color-surface);
+  border: 1px solid color-mix(in srgb, var(--tt-accent, var(--color-accent)) 28%, var(--color-border-strong));
+  box-shadow:
+    inset 0 1px 0 var(--rim-light-strong),
+    0 -8px 22px rgba(2, 6, 14, 0.34),
+    var(--shadow-card);
+}
+
+.eb-wallet-pass::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 5px;
+  z-index: 4;
+  background: linear-gradient(90deg, var(--tt-accent, var(--color-accent)), var(--tt-accent-2, var(--color-purple)));
+}
+
+[data-wallet-stack][data-layout="stack"] .eb-wallet-pass:not(.is-expanded) {
+  min-height: 118px;
+}
+
+[data-wallet-stack][data-layout="stack"] .eb-wallet-pass + .eb-wallet-pass {
+  margin-top: -42px;
+}
+
+[data-wallet-stack][data-layout="stack"] .eb-wallet-pass:last-child:not(.is-expanded) {
+  min-height: 92px;
+}
+
+[data-wallet-stack][data-layout="stack"] .eb-wallet-pass.is-expanded {
+  margin-top: var(--space-3);
+  margin-bottom: var(--space-4);
+  z-index: 25;
+  border-color: color-mix(in srgb, var(--tt-accent, var(--color-accent)) 58%, var(--color-border-strong));
+  box-shadow: var(--shadow-elevated);
+}
+
+[data-wallet-stack][data-layout="stack"] .eb-wallet-pass:first-child.is-expanded {
+  margin-top: 0;
+}
+
+[data-wallet-stack][data-layout="stack"] .eb-wallet-pass.is-expanded + .eb-wallet-pass {
+  margin-top: 0;
+}
+
+.eb-wallet-pass-trigger {
+  width: 100%;
+  min-height: 78px;
+  padding: 15px 18px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.eb-wallet-pass-peek-code {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.eb-wallet-pass-trigger:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: -3px;
+  border-radius: 16px;
+}
+
+.eb-wallet-pass-peek-media {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 11px;
+  overflow: hidden;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-background-secondary);
+  display: inline-flex;
+}
+
+.eb-wallet-pass-peek-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.eb-wallet-pass-peek-title {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eb-wallet-pass-peek-sub {
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eb-wallet-pass-peek-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.eb-wallet-pass-stamp {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  background: var(--color-accent-subtle);
+  color: var(--color-accent);
+  border: 1px solid var(--color-accent-border);
+}
+.eb-wallet-pass.is-active .eb-wallet-pass-stamp {
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+  border-color: var(--color-success-border);
+}
+.eb-wallet-pass.is-pending .eb-wallet-pass-stamp {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+  border-color: var(--color-warning-border);
+}
+.eb-wallet-pass.is-keepsake .eb-wallet-pass-stamp {
+  background: var(--color-purple-surface);
+  color: var(--color-purple-text);
+  border-color: var(--color-purple-border);
+}
+.eb-wallet-pass.is-void .eb-wallet-pass-stamp {
+  background: var(--color-error-bg);
+  color: var(--color-error-text);
+  border-color: var(--color-error-border);
+}
+
+.eb-wallet-pass-chevron {
+  display: inline-flex;
+  color: var(--color-text-muted);
+}
+.eb-wallet-pass.is-expanded .eb-wallet-pass-chevron {
+  transform: rotate(180deg);
+  color: var(--color-text-primary);
+}
+
+.eb-wallet-pass-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.eb-wallet-pass.is-expanded .eb-wallet-pass-collapse,
+[data-wallet-stack][data-layout="grid"] .eb-wallet-pass-collapse {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.eb-wallet-pass-face {
+  overflow: hidden;
+  min-height: 0;
+  border-top: 1px solid var(--color-border);
+  background-image: var(--tt-motif, none);
+  background-repeat: no-repeat;
+}
+
+.eb-wallet-pass-art {
+  position: relative;
+  aspect-ratio: 16 / 7;
+  background: var(--color-background-secondary);
+  overflow: hidden;
+}
+.eb-wallet-pass-art picture,
+.eb-wallet-pass-art img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.eb-wallet-pass.is-keepsake .eb-wallet-pass-art img { filter: sepia(0.2) saturate(0.88); }
+.eb-wallet-pass.is-void .eb-wallet-pass-art img { filter: grayscale(0.82) brightness(0.76); }
+
+.eb-wallet-pass-kicker {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  z-index: 2;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(7, 17, 31, 0.78);
+  color: #F8FAFC;
+  border: 1px solid rgba(248, 250, 252, 0.18);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.eb-wallet-pass-details {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.eb-wallet-pass-meta-grid {
+  display: grid;
+  gap: var(--space-2) var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+}
+
+.eb-wallet-pass-items {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+}
+.eb-wallet-pass-items-heading {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.eb-wallet-pass-stub {
+  margin: 0;
+  display: grid;
+  gap: var(--space-2) var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  align-items: end;
+}
+
+.eb-wallet-pass-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-top: var(--space-1);
+}
+
+/* Grid mode: side-by-side cards, all unfolded */
+[data-wallet-stack][data-layout="grid"] .eb-wallet-stack-deck {
+  display: grid;
+  max-width: none;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  align-items: start;
+}
+[data-wallet-stack][data-layout="grid"] .eb-wallet-pass + .eb-wallet-pass { margin-top: 0; }
+[data-wallet-stack][data-layout="grid"] .eb-wallet-pass-trigger { cursor: default; }
+[data-wallet-stack][data-layout="grid"] .eb-wallet-pass-chevron { display: none; }
+
+@media (max-width: 520px) {
+  .eb-wallet-pass-peek-end .eb-wallet-pass-stamp {
+    font-size: 0.66rem;
+    padding: 2px 8px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .eb-wallet-pass {
+    transition:
+      margin 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 240ms ease,
+      border-color 220ms ease;
+  }
+  [data-wallet-stack][data-layout="stack"] .eb-wallet-pass:not(.is-expanded):hover {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--tt-accent, var(--color-accent)) 42%, var(--color-border-strong));
+  }
+  .eb-wallet-pass-collapse {
+    transition:
+      grid-template-rows 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 220ms ease;
+  }
+  .eb-wallet-pass-chevron {
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}

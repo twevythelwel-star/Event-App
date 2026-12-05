@@ -202,6 +202,31 @@ class ProfilePagesAuditTest extends TestCase
         $this->assertSame('General admission', Event::allTenants()->findOrFail(self::EVENT)->ticket_tiers[0]['name']);
     }
 
+    public function test_hosts_set_timed_entry_slots_that_buyers_see_and_tickets_carry(): void
+    {
+        $tiers = [
+            ['name' => '10:00 entry', 'price' => '12', 'available_stock' => 50, 'max_per_customer' => 4,
+                'entry_start' => '2026-12-12T10:00', 'entry_end' => '2026-12-12T10:30'],
+        ];
+        $this->actingAs($this->host())
+            ->put('/events/'.self::EVENT, $this->eventForm(['ticket_tiers_submitted' => '1', 'ticket_tiers' => $tiers]))
+            ->assertSessionHasNoErrors();
+
+        $event = Event::allTenants()->findOrFail(self::EVENT);
+        $tier = $event->ticket_tiers[0];
+        $this->assertStringStartsWith('2026-12-12T10:00:00', $tier['entryStartIso']);
+        $this->assertStringStartsWith('2026-12-12T10:30:00', $tier['entryEndIso']);
+
+        // The edit form shows the saved slot; buyers see it beside the ticket type.
+        $this->actingAs($this->host())->get('/events/'.self::EVENT.'/edit')->assertOk()->assertSee('value="2026-12-12T10:00"', false);
+        $this->assertStringStartsWith('Sat, Dec 12 · 10:00 AM – 10:30 AM', TicketTierCatalog::sellable($event)[0]['entry_window']);
+
+        // An end before the start is rejected.
+        $this->actingAs($this->host())->put('/events/'.self::EVENT, $this->eventForm(['ticket_tiers_submitted' => '1', 'ticket_tiers' => [
+            ['name' => 'Bad slot', 'price' => '12', 'available_stock' => 5, 'max_per_customer' => 2, 'entry_start' => '2026-12-12T11:00', 'entry_end' => '2026-12-12T10:00'],
+        ]]))->assertSessionHasErrors('ticket_tiers.0.entry_end');
+    }
+
     public function test_event_form_rejects_a_flyer_that_is_not_an_image(): void
     {
         $file = UploadedFile::fake()->create('flyer.php', 10, 'application/x-php');

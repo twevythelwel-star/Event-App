@@ -15,6 +15,7 @@ use App\Services\Compliance\PolicyCatalog;
 use App\Services\Discovery\HomeSections;
 use App\Services\MediaStorageService;
 use App\Services\PhotoLibrary;
+use App\Services\SocialProviders\AppleProvider;
 use App\Services\Wallet\WalletPassService;
 use App\Support\AdminAuthorization;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -30,6 +31,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Socialite\Facades\Socialite;
 use RuntimeException;
 
 class AppServiceProvider extends ServiceProvider
@@ -62,6 +64,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Socialite has no Apple driver of its own.
+        Socialite::extend('apple', fn ($app) => Socialite::buildProvider(AppleProvider::class, (array) config('services.apple')));
+
         // Apple Wallet passes follow their ticket: a change the pass shows marks it modified and tells its devices.
         // Only when passes exist (the table is created by a migration, so guard for fresh installs mid-migrate).
         Order::updated(function (Order $order): void {

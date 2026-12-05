@@ -26,7 +26,7 @@ use Illuminate\Support\Carbon;
 class OrderStatusController extends Controller
 {
     /** Customer-facing names for the kitchen statuses (placed → confirmed → preparing → ready → picked up). */
-    private const FULFILLMENT_LABELS = [
+    public const FULFILLMENT_LABELS = [
         'unprepared' => 'Placed',
         'accepted' => 'Confirmed',
         'preparing' => 'Preparing',

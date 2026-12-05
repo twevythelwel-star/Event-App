@@ -48,10 +48,10 @@ Route::middleware(['auth', 'active', 'can:'.Admin::ACCESS, 'two-factor.enrolled'
         Route::post('/roles/administrators/{user}', [RoleController::class, 'updateAdministrator'])->name('roles.administrators.update')->middleware('throttle:20,1');
 
         Route::get('/events', [EventOversightController::class, 'index'])->name('events.index');
+        // Discovery search analytics (top terms, zero-result queries) — must precede /events/{event}.
+        Route::get('/events/search-analytics', [EventController::class, 'searchAnalytics'])->name('events.search-analytics');
         Route::get('/events/{event}', [EventOversightController::class, 'show'])->name('events.show');
         Route::post('/events/{event}/moderate', [EventOversightController::class, 'moderate'])->name('events.moderate')->middleware('throttle:20,1');
-        // Discovery search analytics (top terms, zero-result queries).
-        Route::get('/events/search-analytics', [EventController::class, 'searchAnalytics'])->name('events.search-analytics');
         Route::post('/events/{event}/images', [EventOversightController::class, 'moderateImage'])->name('events.images.moderate')->middleware('throttle:30,1');
 
         Route::get('/orders', [OrderOversightController::class, 'index'])->name('orders.index');

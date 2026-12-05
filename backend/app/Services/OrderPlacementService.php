@@ -27,6 +27,7 @@ use App\Services\Pricing\ChargeCalculator;
 use App\Services\Pricing\OrderTotals;
 use App\Support\Money;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -282,6 +283,13 @@ class OrderPlacementService
                 // Determine safe initial payment status
                 // RULE: Do not mark an order paid merely because it was submitted!
                 $method = $payload['method'] ?? 'cash';
+                // Zero-dollar checkout (free ticket types, 100% discounts): nothing is
+                // owed, so the order is confirmed immediately with method 'free' —
+                // the same settled state comp orders reach, minus the comp flag.
+                $isFreeOrder = $totals->totalMinor() <= 0;
+                if ($isFreeOrder) {
+                    $method = 'free';
+                }
                 $paymentRef = trim($payload['payment_reference'] ?? '');
                 $senderName = trim($payload['sender_name'] ?? '');
                 $hasTransferProof = $paymentRef !== '' || $senderName !== '';
@@ -300,7 +308,10 @@ class OrderPlacementService
                     }
                 }
 
-                if ($method === 'cash') {
+                if ($isFreeOrder) {
+                    $initialStatus = 'paid';
+                    $authorizedUnpaid = false;
+                } elseif ($method === 'cash') {
                     $initialStatus = 'awaiting_payment';
                     $authorizedUnpaid = true;
                 } elseif ($hasTransferProof) {
@@ -310,6 +321,11 @@ class OrderPlacementService
                     $initialStatus = 'awaiting_payment';
                     $authorizedUnpaid = false;
                 }
+
+                // Host-defined intake: custom registration questions must be answered
+                // (required ones at least), and a waiver text must be accepted. Both
+                // are frozen onto the order — later edits to the event never rewrite them.
+                [$registrationAnswers, $waiverAcceptedAt] = $this->registrationIntake($event, $payload);
 
                 // Six random digits, re-drawn on collision so the unique indexes never reject checkout
                 $year = date('Y');
@@ -353,16 +369,21 @@ class OrderPlacementService
                     'authorized_unpaid' => $authorizedUnpaid,
                     // Cash at pickup is paid to staff at the event, so its tickets and food are held until the host
                     // records the cash or cancels the order, not on the short timer for orders awaiting payment.
-                    'reservation_expires_at' => $authorizedUnpaid ? null : now()->addMinutes(max(1, (int) config('commerce.reservation_minutes', 15))),
+                    'reservation_expires_at' => ($authorizedUnpaid || $isFreeOrder) ? null : now()->addMinutes(max(1, (int) config('commerce.reservation_minutes', 15))),
+                    'verified_at' => $isFreeOrder ? now() : null,
                     'secure_ticket_token' => $secureToken,
                     'all_handed_over' => false,
                     'idempotency_key' => $idempotencyKey !== '' ? $idempotencyKey : null,
                     'notes' => trim((string) ($payload['notes'] ?? '')) ?: null,
                     'dietary_requirements' => $this->dietaryRequirements($payload['dietary_requirements'] ?? null),
+                    'registration_answers' => $registrationAnswers,
+                    'waiver_accepted_at' => $waiverAcceptedAt,
                     // The promoter whose link brought the buyer (only one of this event's active promoters), or the
                     // promoter a code belongs to; and the code used.
                     'affiliate_id' => $this->affiliateFor($event, $payload['affiliate_id'] ?? null, $discountCode),
                     'discount_code_id' => $discountCode?->id,
+                    // Campaign attribution captured on the buyer's first visit (UTM params + external referrer).
+                    ...$this->attribution($payload['attribution'] ?? null),
                     ...$food,
                 ]);
 
@@ -373,6 +394,10 @@ class OrderPlacementService
                     $line->id = $itemData['id'];
                     $line->save();
                 }
+
+                // Each unit of a ticket line becomes an individual Ticket credential
+                // with its own QR token, enabling partial check-in and transfers.
+                app(TicketIssuanceService::class)->issueForOrder($order);
 
                 // Each fee, tax and discount line is frozen with the order; later rule changes never alter it.
                 foreach ($totals->charges as $charge) {
@@ -676,6 +701,73 @@ class OrderPlacementService
         ), fn (string $tag) => in_array($tag, $valid, true))));
 
         return $tags === [] ? null : $tags;
+    }
+
+    /**
+     * Sanitize campaign attribution captured by CaptureAttribution middleware.
+     *
+     * @return array<string, ?string>
+     */
+    private function attribution(mixed $raw): array
+    {
+        if (! is_array($raw)) {
+            return [];
+        }
+        $clean = [];
+        foreach (['utm_source' => 120, 'utm_medium' => 120, 'utm_campaign' => 160, 'utm_content' => 160] as $key => $max) {
+            $value = trim((string) ($raw[$key] ?? ''));
+            if ($value !== '') {
+                $clean[$key] = mb_substr($value, 0, $max);
+            }
+        }
+        $referrer = trim((string) ($raw['referrer_host'] ?? ''));
+        if ($referrer !== '' && mb_strlen($referrer) <= 190) {
+            $clean['referrer_host'] = $referrer;
+        }
+
+        return $clean;
+    }
+
+    /**
+     * Validate the buyer's answers to the event's registration questions and its
+     * waiver acceptance. Returns [answers-array-or-null, waiver-accepted-at-or-null].
+     * Answers are keyed by question id and capped; unknown question ids are dropped.
+     *
+     * @return array{0: ?array<int, array{id: string, label: string, answer: string}>, 1: ?Carbon}
+     */
+    private function registrationIntake(Event $event, array $payload): array
+    {
+        $questions = collect(is_array($event->registration_questions) ? $event->registration_questions : [])
+            ->filter(fn ($q) => is_array($q) && filled($q['id'] ?? null) && filled($q['label'] ?? null))
+            ->values();
+
+        $submitted = (array) ($payload['registration_answers'] ?? []);
+        $answers = [];
+        foreach ($questions as $question) {
+            $id = (string) $question['id'];
+            $raw = $submitted[$id] ?? null;
+            if (is_array($raw)) {
+                $raw = implode(', ', array_filter(array_map('strval', $raw)));
+            }
+            $value = trim((string) ($raw ?? ''));
+            if ($value === '' && (bool) ($question['required'] ?? false)) {
+                throw new OrderPlacementException('Please answer: '.(string) $question['label'].'.');
+            }
+            if ($value !== '') {
+                // Snapshot the label too, so answers stay readable if the host edits the questions later.
+                $answers[] = ['id' => $id, 'label' => (string) $question['label'], 'answer' => mb_substr($value, 0, 2000)];
+            }
+        }
+
+        $waiverAcceptedAt = null;
+        if (filled($event->waiver_text)) {
+            if (! filter_var($payload['waiver_accepted'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+                throw new OrderPlacementException('You must accept the event waiver to place this order.');
+            }
+            $waiverAcceptedAt = now();
+        }
+
+        return [$questions->isNotEmpty() && $answers !== [] ? $answers : ($questions->isNotEmpty() ? [] : null), $waiverAcceptedAt];
     }
 
     /** The order's promoter: the link's promoter if active for this event, else the promoter a code belongs to. */

@@ -19,6 +19,8 @@ class Organizer extends Model
         'status',
         'default_currency',
         'business_location',
+        'bio',
+        'social_links',
         'flyer_storage_prefix',
         'payment_settings',
         'branding',
@@ -32,6 +34,7 @@ class Organizer extends Model
     protected $casts = [
         'payment_settings' => 'array',
         'branding' => 'array',
+        'social_links' => 'array',
         'stripe_connect_updated_at' => 'datetime',
         'business_suite_enabled' => 'boolean',
         'business_suite_since' => 'datetime',

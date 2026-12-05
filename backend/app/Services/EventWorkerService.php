@@ -14,8 +14,10 @@ use App\Models\EventWorkerAssignment;
 use App\Models\Order;
 use App\Models\OrganizerUser;
 use App\Models\StaffClaimCode;
+use App\Models\Ticket;
 use App\Models\User;
 use App\Support\TicketLifecycle;
+use App\Support\TicketRestrictionEvaluator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -115,35 +117,15 @@ class EventWorkerService
         Order $order,
         ?string $expectedEventId = null,
         bool $manual = false,
-        ?string $requestId = null
+        ?string $requestId = null,
+        ?int $admitQuantity = null
     ): array {
         // 6. Authorized redemption check
-        $scanningEventId = $expectedEventId ?? $order->event_id;
-        $assignment = EventWorkerAssignment::where('user_id', $worker->id)
-            ->where('organizer_id', (string) $order->organizer_id)
-            ->where(fn ($q) => $q->where('event_id', $scanningEventId)->orWhereNull('event_id'))
-            ->where('is_active', true)
-            ->first();
-
-        // Any host account used to pass here, whichever organizer it belonged to; now only this event's organizer.
-        $canScan = $worker->hasRole(AccountType::SYSTEM_ADMIN) ||
-            self::managesOrganizer($worker, (string) $order->organizer_id) ||
-            ($assignment && $assignment->canPerform('scan_qr_tickets'));
-
-        if (! $canScan) {
-            AuditLogService::log(
-                action: 'ticket_redemption_rejected',
-                targetEntity: 'orders',
-                targetId: (string) $order->id,
-                details: "Unauthorized redemption attempt by worker {$worker->email} on ticket {$order->ticket_code}.",
-                actor: $worker
-            );
-            throw new SecurityException("Unauthorized: Worker {$worker->email} is not permitted to scan tickets.");
-        }
+        $assignment = self::scannerAssignment($worker, $order, $expectedEventId);
 
         // The check and the admission run on the order row locked for update, so two scanners reading the
         // same ticket at the same moment cannot both admit it: the second waits and then sees the check-in.
-        return DB::transaction(function () use ($worker, $order, $expectedEventId, $manual, $assignment, $requestId) {
+        return DB::transaction(function () use ($worker, $order, $expectedEventId, $manual, $assignment, $requestId, $admitQuantity) {
             $locked = Order::query()->withoutGlobalScopes()->where('id', $order->id)->lockForUpdate()->first();
             if ($locked !== null && $locked !== $order) {
                 $order->checked_in_at = $locked->checked_in_at;
@@ -171,8 +153,88 @@ class EventWorkerService
                         'ticket_summary' => (string) ($replayAdmission['ticket_summary'] ?? '')]];
             }
 
-            return self::admitLockedTicket($worker, $locked, $order, $expectedEventId, $manual, $assignment, $requestId);
+            return self::admitLockedTicket($worker, $locked, $order, $expectedEventId, $manual, $assignment, $requestId, null, $admitQuantity);
         });
+    }
+
+    /**
+     * Scan an individual ticket credential (one unit of a multi-ticket order).
+     * Shares every admission rule with the order-level scan; only this ticket's own
+     * flag gates entry, so a group can be admitted one person at a time.
+     *
+     * @return array{success: bool, valid: bool, already_admitted: bool, replayed?: bool, reason_code: ?string, rejection_reason: ?string, ticket: array}
+     */
+    public static function scanAndValidateTicketUnit(
+        User $worker,
+        Ticket $ticket,
+        ?string $expectedEventId = null,
+        ?string $requestId = null
+    ): array {
+        $order = $ticket->order()->withoutGlobalScopes()->whereNull('deleted_at')->first();
+
+        if ($order === null) {
+            return [
+                'success' => false, 'valid' => false, 'already_admitted' => false, 'replayed' => false,
+                'reason_code' => 'invalid_ticket', 'rejection_reason' => 'No ticket for this event matches that code.',
+                'ticket' => [],
+            ];
+        }
+
+        $assignment = self::scannerAssignment($worker, $order, $expectedEventId);
+
+        return DB::transaction(function () use ($worker, $ticket, $order, $expectedEventId, $assignment, $requestId) {
+            // Lock the order first, then the ticket row — the same order the
+            // order-level path takes — so the two paths cannot deadlock.
+            $lockedOrder = Order::query()->withoutGlobalScopes()->where('id', $order->id)->lockForUpdate()->first() ?? $order;
+            $lockedTicket = Ticket::withoutGlobalScopes()->where('id', $ticket->id)->lockForUpdate()->first() ?? $ticket;
+
+            if ($requestId !== null && $lockedTicket->check_in_request_id !== null
+                && hash_equals((string) $lockedTicket->check_in_request_id, (string) $requestId)
+                && (int) $lockedTicket->checked_in_by === (int) $worker->id && $lockedTicket->checked_in_at !== null) {
+                return ['success' => true, 'already_admitted' => false, 'valid' => true, 'replayed' => true,
+                    'reason_code' => null, 'rejection_reason' => null,
+                    'ticket' => ['order_number' => $lockedOrder->order_number,
+                        'ticket_code' => $lockedOrder->ticket_code, 'customer_name' => $lockedOrder->customer_name,
+                        'status' => $lockedOrder->status, 'checked_in_at' => $lockedTicket->checked_in_at?->format('Y-m-d H:i:s'),
+                        'party_size' => 1, 'ticket_summary' => 'Individual ticket #'.(int) $lockedTicket->serial,
+                        'admission_scope' => 'ticket', 'ticket_serial' => (int) $lockedTicket->serial,
+                        'tickets_remaining' => app(TicketIssuanceService::class)->outstandingCount($lockedOrder)]];
+            }
+
+            return self::admitLockedTicket($worker, $lockedOrder, $order, $expectedEventId, false, $assignment, $requestId, $lockedTicket);
+        });
+    }
+
+    /**
+     * Resolve the worker's assignment on the order's organizer/event and enforce the
+     * scan permission. Returns the assignment (null for hosts/admins) or throws.
+     */
+    private static function scannerAssignment(User $worker, Order $order, ?string $expectedEventId): ?EventWorkerAssignment
+    {
+        $scanningEventId = $expectedEventId ?? $order->event_id;
+        $assignment = EventWorkerAssignment::where('user_id', $worker->id)
+            ->where('organizer_id', (string) $order->organizer_id)
+            ->where(fn ($q) => $q->where('event_id', $scanningEventId)->orWhereNull('event_id'))
+            ->where('is_active', true)
+            ->first();
+
+        // Any host account used to pass here, whichever organizer it belonged to; now only this event's organizer.
+        $canScan = $worker->hasRole(AccountType::SYSTEM_ADMIN) ||
+            self::managesOrganizer($worker, (string) $order->organizer_id) ||
+            ($assignment && $assignment->canPerform('scan_qr_tickets'));
+
+        if (! $canScan) {
+            AuditLogService::log(
+                action: 'ticket_redemption_rejected',
+                targetEntity: 'orders',
+                targetId: (string) $order->id,
+                details: "Unauthorized redemption attempt by worker {$worker->email} on ticket {$order->ticket_code}.",
+                actor: $worker
+            );
+            throw new SecurityException("Unauthorized: Worker {$worker->email} is not permitted to scan tickets.");
+        }
+
+        return $assignment;
     }
 
     /**
@@ -186,7 +248,9 @@ class EventWorkerService
         ?string $expectedEventId,
         bool $manual,
         ?EventWorkerAssignment $assignment,
-        ?string $requestId
+        ?string $requestId,
+        ?Ticket $ticketUnit = null,
+        ?int $admitQuantity = null
     ): array {
         // 1. Authenticity check: Genuine ticket code & order number must exist
         $isAuthentic = ! empty($order->ticket_code) && ! empty($order->order_number);
@@ -257,23 +321,100 @@ class EventWorkerService
             $rejectionReason = $rejectionReason ?? 'This event has ended; admission is closed.';
         }
 
-        // 5. Duplicate-redemption prevention check
-        $isAlreadyAdmitted = ! empty($order->checked_in_at);
+        // 5. Duplicate-redemption prevention check — per-ticket for individual
+        // credentials, per-order for the group credential.
+        $admittedAt = $ticketUnit !== null ? $ticketUnit->checked_in_at : $order->checked_in_at;
+        $isAlreadyAdmitted = $ticketUnit !== null ? $ticketUnit->isAdmitted() : ! empty($order->checked_in_at);
         if ($isAlreadyAdmitted) {
-            $checkInStr = $order->checked_in_at instanceof \DateTimeInterface
-                ? $order->checked_in_at->format('Y-m-d H:i:s')
-                : (string) $order->checked_in_at;
+            $checkInStr = $admittedAt instanceof \DateTimeInterface
+                ? $admittedAt->format('Y-m-d H:i:s')
+                : (string) $admittedAt;
             $reasonCode = $reasonCode ?? 'already_admitted';
             $rejectionReason = $rejectionReason ?? "Duplicate redemption prevented: Ticket was already admitted at {$checkInStr}.";
         }
 
+        // 5b. Entry restrictions: per-ticket windows (timed-entry slots frozen at
+        // issuance) apply to an individual credential; order-level restrictions apply
+        // to the group credential. Group scans additionally skip tickets whose own
+        // window is closed inside admitAdmittable().
+        $restrictionFailure = null;
+        $restrictionCandidates = array_merge(
+            is_array($ticketUnit?->restrictions) ? $ticketUnit->restrictions : [],
+            is_array($order->ticket_restrictions) ? $order->ticket_restrictions : [],
+        );
+        foreach ($restrictionCandidates as $restriction) {
+            if (is_array($restriction) && isset($restriction['type'], $restriction['value'])) {
+                $restrictionFailure = TicketRestrictionEvaluator::failureReason($restriction);
+                if ($restrictionFailure) {
+                    break;
+                }
+            }
+        }
+        if ($restrictionFailure) {
+            $isPeriodValid = false;
+            $reasonCode = $reasonCode ?? 'entry_window';
+            $rejectionReason = $rejectionReason ?? $restrictionFailure;
+        }
+
+        // Group credential on a ticketed order: when every outstanding ticket sits
+        // outside its own entry window, reject rather than silently admit nobody.
+        if ($ticketUnit === null && $isPeriodValid && $isStatusValid && ! $isAlreadyAdmitted) {
+            $groupIssuance = app(TicketIssuanceService::class);
+            if ($groupIssuance->orderHasTickets($order)
+                && $groupIssuance->outstandingCount($order) > 0
+                && $groupIssuance->admittableOutstandingCount($order) === 0) {
+                $isPeriodValid = false;
+                $reasonCode = $reasonCode ?? 'entry_window';
+                $rejectionReason = $rejectionReason ?? 'None of this order\'s tickets are inside their admission window right now.';
+            }
+        }
+
         $isSuccess = $isAuthentic && $isEventMatched && $isPeriodValid && $isStatusValid && ! $isAlreadyAdmitted;
 
+        $admittedNow = 0;
         if ($isSuccess) {
-            $locked->checked_in_at = now();
-            $locked->checked_in_by = $worker->id;
-            $locked->check_in_request_id = $requestId;
-            $locked->save();
+            $issuance = app(TicketIssuanceService::class);
+
+            if ($ticketUnit !== null) {
+                // Individual credential: admit only this ticket. The order-level
+                // check-in completes once its last outstanding ticket is admitted.
+                $ticketUnit->checked_in_at = now();
+                $ticketUnit->checked_in_by = $worker->id;
+                $ticketUnit->check_in_request_id = $requestId;
+                $ticketUnit->save();
+                $admittedNow = 1;
+
+                if ($issuance->outstandingCount($locked) === 0 && $locked->checked_in_at === null) {
+                    $locked->checked_in_at = now();
+                    $locked->checked_in_by = $worker->id;
+                    $locked->check_in_request_id = $requestId;
+                    $locked->save();
+                }
+            } elseif ($admitQuantity !== null && $issuance->orderHasTickets($locked)) {
+                // Partial group check-in: admit up to $admitQuantity remaining seats now;
+                // leave the order open until its final seat is admitted.
+                $admittedNow = $issuance->admitAdmittable($locked, $admitQuantity, (int) $worker->id, $requestId);
+                if ($issuance->outstandingCount($locked) === 0 && $locked->checked_in_at === null) {
+                    $locked->checked_in_at = now();
+                    $locked->checked_in_by = $worker->id;
+                    $locked->check_in_request_id = $requestId;
+                    $locked->save();
+                }
+            } else {
+                $locked->checked_in_at = now();
+                $locked->checked_in_by = $worker->id;
+                $locked->check_in_request_id = $requestId;
+                $locked->save();
+
+                // Orders with per-ticket credentials admit every outstanding ticket,
+                // so the group credential still works as a whole-order pass.
+                if ($issuance->orderHasTickets($locked)) {
+                    $admittedNow = $issuance->admitAdmittable($locked, null, (int) $worker->id, $requestId);
+                } else {
+                    $admittedNow = (int) ($locked->ticketAdmissionSummary()['ticket_quantity'] ?? 1);
+                }
+            }
+
             if ($locked !== $order) {
                 $order->checked_in_at = $locked->checked_in_at;
                 $order->checked_in_by = $locked->checked_in_by;
@@ -282,35 +423,44 @@ class EventWorkerService
 
             AuditLogService::log(
                 action: 'ticket_redemption_verified',
-                targetEntity: 'orders',
-                targetId: (string) $order->id,
-                details: "Ticket {$order->ticket_code} (Order #{$order->order_number}) successfully verified and redeemed by {$worker->email}"
+                targetEntity: $ticketUnit !== null ? 'tickets' : 'orders',
+                targetId: (string) ($ticketUnit?->id ?? $order->id),
+                details: ($ticketUnit !== null
+                        ? "Individual ticket #{$ticketUnit->serial} for Order #{$order->order_number}"
+                        : "Ticket {$order->ticket_code} (Order #{$order->order_number})")
+                    ." successfully verified and redeemed by {$worker->email}"
                     .($manual ? ' using a typed code (manual check).' : ' by QR.'),
                 actor: $worker
             );
 
-            // Loyalty: attendance points (idempotent per order).
-            try {
-                app(PointsService::class)->awardForAttendance($order->fresh(['user', 'event']) ?? $order);
-            } catch (\Throwable $e) {
-                Log::warning('rewards.attendance_award_failed', [
-                    'order_id' => $order->id, 'error' => $e->getMessage(),
-                ]);
+            // Loyalty: attendance points (idempotent per order) — a per-ticket scan
+            // only earns them once the order's last ticket is admitted.
+            if ($ticketUnit === null || $locked->checked_in_at !== null) {
+                try {
+                    app(PointsService::class)->awardForAttendance($order->fresh(['user', 'event']) ?? $order);
+                } catch (\Throwable $e) {
+                    Log::warning('rewards.attendance_award_failed', [
+                        'order_id' => $order->id, 'error' => $e->getMessage(),
+                    ]);
+                }
             }
         } else {
             AuditLogService::log(
                 action: 'ticket_redemption_rejected',
-                targetEntity: 'orders',
-                targetId: (string) $order->id,
+                targetEntity: $ticketUnit !== null ? 'tickets' : 'orders',
+                targetId: (string) ($ticketUnit?->id ?? $order->id),
                 details: "Ticket {$order->ticket_code} redemption rejected by {$worker->email}. Reason: {$rejectionReason}",
                 actor: $worker
             );
         }
 
-        // Party size and tier summary for the gate: how many guests this pass admits.
+        // Party size and tier summary for the gate: an individual credential admits
+        // exactly one guest; the group credential admits the order's full party.
         $admission = $order->ticketAdmissionSummary();
-        $partySize = (int) ($admission['ticket_quantity'] ?? 1);
-        $ticketSummary = (string) ($admission['ticket_summary'] ?? '');
+        $partySize = $ticketUnit !== null ? 1 : (int) ($admission['ticket_quantity'] ?? 1);
+        $ticketSummary = $ticketUnit !== null
+            ? 'Individual ticket #'.(int) $ticketUnit->serial
+            : (string) ($admission['ticket_summary'] ?? '');
 
         // Prepare raw order array
         $orderData = [
@@ -322,9 +472,15 @@ class EventWorkerService
             'status' => $order->status,
             'payment_method' => $order->method,
             'total_cents' => (int) $order->total_minor,
-            'checked_in_at' => $order->checked_in_at?->format('Y-m-d H:i:s'),
+            'checked_in_at' => ($ticketUnit !== null ? $ticketUnit->checked_in_at : $order->checked_in_at)?->format('Y-m-d H:i:s'),
             'party_size' => $partySize,
             'ticket_summary' => $ticketSummary,
+            'admission_scope' => $ticketUnit !== null ? 'ticket' : 'order',
+            'ticket_serial' => $ticketUnit?->serial !== null ? (int) $ticketUnit->serial : null,
+            'admitted_now' => $isSuccess ? $admittedNow : 0,
+            'tickets_remaining' => $isSuccess && ($ticketUnit !== null || app(TicketIssuanceService::class)->orderHasTickets($locked))
+                ? app(TicketIssuanceService::class)->outstandingCount($locked)
+                : null,
         ];
 
         // Sanitize strictly based on worker role!

@@ -7,6 +7,7 @@ use App\Http\Controllers\EventReviewController;
 use App\Http\Controllers\GoogleWalletController;
 use App\Http\Controllers\GuestCheckoutController;
 use App\Http\Controllers\GuestOrderController;
+use App\Http\Controllers\OnlineEventAccessController;
 use App\Http\Controllers\RefundRequestController;
 use App\Http\Controllers\TicketCalendarController;
 use App\Http\Controllers\TicketCollectionController;
@@ -31,6 +32,10 @@ Route::prefix('events/{event}/order/guest')->name('guest.checkout.')->group(func
 Route::prefix('guest/orders/{order}/{token}')->name('guest.orders.')->group(function () {
     Route::get('/', [GuestOrderController::class, 'show'])->name('show')->middleware('throttle:60,1');
     Route::get('/ticket', [GuestOrderController::class, 'ticket'])->name('ticket')->middleware('throttle:60,1');
+    Route::get('/invoice', [GuestOrderController::class, 'invoice'])->name('invoice')->middleware('throttle:60,1');
+    Route::get('/print-passes', [GuestOrderController::class, 'printPasses'])->name('print-passes')->middleware('throttle:60,1');
+    Route::get('/stream', [GuestOrderController::class, 'statusStream'])->name('stream')->middleware('throttle:120,1');
+    Route::get('/join', [OnlineEventAccessController::class, 'guest'])->name('join')->middleware('throttle:30,1');
     Route::post('/cancel', [GuestOrderController::class, 'cancel'])->name('cancel')->middleware('throttle:10,1');
     Route::post('/payment-reference', [GuestOrderController::class, 'submitReference'])->name('payment-reference')->middleware('throttle:10,1');
     // Guest refund requests: token-gated like every other guest order action.
@@ -64,6 +69,11 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/wallet', [WalletController::class, 'index'])->name('wallet.index');
     Route::get('/calendar/my-events.ics', [CalendarFeedController::class, 'mine'])->name('calendar.mine')->middleware('throttle:30,1');
     Route::get('/tickets/{order}', [CheckoutController::class, 'ticket'])->name('tickets.show');
+    Route::get('/tickets/{order}/invoice', [CheckoutController::class, 'invoice'])->name('tickets.invoice');
+    Route::get('/tickets/{order}/print-passes', [CheckoutController::class, 'printPasses'])->name('tickets.print-passes');
+    // Protected online/hybrid access: re-checks the ticket on every click, then redirects to the stream.
+    Route::get('/tickets/{order}/stream', [CheckoutController::class, 'statusStream'])->name('tickets.stream')->middleware('throttle:120,1');
+    Route::get('/tickets/{order}/join', [OnlineEventAccessController::class, 'member'])->name('tickets.join')->middleware('throttle:30,1');
     // Card payment (Stripe PaymentIntent) and its poll endpoint; wallet passes next.
     Route::get('/tickets/{order}/pay/card', [CheckoutController::class, 'payCard'])->name('tickets.pay-card');
     Route::get('/tickets/{order}/payment-status', [CheckoutController::class, 'paymentStatus'])->name('tickets.payment-status')->middleware('throttle:120,1');

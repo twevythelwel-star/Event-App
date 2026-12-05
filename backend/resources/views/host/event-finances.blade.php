@@ -112,7 +112,7 @@
         @empty
             <x-empty-state icon="chart" title="No financial activity yet" description="Revenue and expenses appear here once orders settle or you record expenses." />
         @endforelse
-        <p class="eb-help-text">Sales tax is reported from the tax charges recorded on each order — use the export for filing support. Settlements and payout timing are on the <a href="{{ route('host.settlements') }}">settlements page</a>.</p>
+        <p class="eb-help-text">Sales tax is reported from the tax charges recorded on each order — use the export for filing support, or the <a href="{{ route('host.tax-summary') }}">sales &amp; tax summary</a> for the year across all your events. Settlements and payout timing are on the <a href="{{ route('host.settlements') }}">settlements page</a>.</p>
     </section>
 
     {{-- Vendor sales --}}

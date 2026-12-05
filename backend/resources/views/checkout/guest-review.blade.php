@@ -62,20 +62,24 @@
     </section>
 
     @unless($quote['empty'])
+        @php
+            $isFreeGuestOrder = $totals->totalMinor() === 0;
+            $effectiveGuestMethod = $isFreeGuestOrder ? 'free' : (string) ($guest['method'] ?? '');
+        @endphp
         <section class="eb-card eb-checkout-body" aria-labelledby="guest-details-heading">
             <h2 id="guest-details-heading" class="eb-text-section-title" style="margin: 0 0 var(--space-3);">Your details</h2>
             <dl class="eb-stack" style="gap: var(--space-2); margin: 0;">
                 <div><dt class="eb-text-label" style="display: inline;">Name:</dt> <dd style="display: inline; margin: 0;">{{ $guest['name'] }}</dd></div>
                 <div><dt class="eb-text-label" style="display: inline;">Email:</dt> <dd style="display: inline; margin: 0;">{{ $guest['email'] }}</dd></div>
                 <div><dt class="eb-text-label" style="display: inline;">Phone:</dt> <dd style="display: inline; margin: 0;">{{ $guest['phone'] }}</dd></div>
-                <div><dt class="eb-text-label" style="display: inline;">Payment:</dt> <dd style="display: inline; margin: 0;">{{ \App\Support\PaymentStatusPresenter::methodLabel((string) $guest['method']) }}</dd></div>
+                <div><dt class="eb-text-label" style="display: inline;">Payment:</dt> <dd style="display: inline; margin: 0;">{{ \App\Support\PaymentStatusPresenter::methodLabel($effectiveGuestMethod) }}</dd></div>
             </dl>
             <a href="{{ route('guest.checkout.show', $event) }}" class="eb-text-label" style="display: inline-block; margin-top: var(--space-3);">Edit details</a>
         </section>
 
         @php
-            $guestMethod = collect($methods)->firstWhere('value', $guest['method']);
-            $isManualGuestMethod = $guestMethod && ($guestMethod['kind'] ?? null) === \App\Payments\PaymentMethods::MANUAL;
+            $guestMethod = $isFreeGuestOrder ? null : collect($methods)->firstWhere('value', $guest['method']);
+            $isManualGuestMethod = !$isFreeGuestOrder && $guestMethod && ($guestMethod['kind'] ?? null) === \App\Payments\PaymentMethods::MANUAL;
             $guestRequiresRef = !empty($guestMethod['require_transfer_reference']);
             $guestRequiresSender = !empty($guestMethod['require_sender_name']);
             $guestMethodVal = (string) ($guestMethod['value'] ?? '');
@@ -140,11 +144,13 @@
                     </div>
                 </section>
             @endif
+            @include('checkout._intake-fields')
+
             <div class="eb-checkout-bar">
                 <span><span class="eb-text-label" style="display: block;">Total</span><span class="eb-text-price">{{ \App\Support\Money::formatMinor($totals->totalMinor(), $currency) }}</span></span>
                 <button type="submit" class="eb-btn eb-btn-primary" data-prevent-double-submit="true"
                         data-track="checkout_step" data-step="place"
-                        @disabled($methods === [] || $quote['problems'] !== [])>Place order</button>
+                        @disabled((!$isFreeGuestOrder && $methods === []) || $quote['problems'] !== [])>{{ $isFreeGuestOrder ? 'Complete registration' : 'Place order' }}</button>
             </div>
             <p class="eb-help-text" style="text-align: center; margin: var(--space-2) 0 0;">
                 No account needed — we'll email your order link for tracking and your ticket.

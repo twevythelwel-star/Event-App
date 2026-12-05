@@ -302,4 +302,27 @@ class FoodCommercePhase1Test extends TestCase
         $this->assertSame(18, (int) $this->chicken->fresh()->available_stock);
         $this->assertSame(50, (int) $this->rice->fresh()->available_stock, 'Removed dish stock returned.');
     }
+
+    public function test_ticket_page_shows_food_status_and_streams_live_updates_to_the_buyer_only(): void
+    {
+        $result = $this->place([['menu_item_id' => $this->rice->id, 'quantity' => 1]], ['food' => ['pickup_window' => '19:00-20:00']]);
+        $this->assertTrue($result['success'], $result['error'] ?? '');
+        $order = $result['order'];
+
+        $this->actingAs($this->buyer)->get(route('tickets.show', $order))
+            ->assertOk()
+            ->assertSee('Your food')
+            ->assertSee(json_encode(route('tickets.stream', $order)), false);
+
+        $order->forceFill(['fulfillment_status' => 'ready_for_pickup'])->save();
+        $stream = $this->actingAs($this->buyer)->get(route('tickets.stream', $order));
+        $stream->assertOk()->assertHeader('Content-Type', 'text/event-stream; charset=UTF-8');
+        $body = $stream->streamedContent();
+        $this->assertStringContainsString('event: order.status', $body);
+        $this->assertStringContainsString('"fulfillment_status":"ready_for_pickup"', $body);
+        $this->assertStringContainsString('"fulfillment_label":"Ready for pickup"', $body);
+
+        $other = User::create(['name' => 'Nosy', 'email' => 'nosy-stream@example.test', 'phone' => '+13055550667', 'password' => bcrypt('x'), 'status' => 'active']);
+        $this->actingAs($other)->get(route('tickets.stream', $order))->assertNotFound();
+    }
 }

@@ -14,6 +14,7 @@ use App\Models\RewardTransaction;
 use App\Models\StaffClaimCode;
 use App\Services\AccountSettingsService;
 use App\Services\CancellationService;
+use App\Services\Discovery\EventRecommendations;
 use App\Services\OrderPlacementService;
 use App\Services\PointsService;
 use App\Services\ReferralService;
@@ -49,7 +50,10 @@ class AttendeeDashboardController extends Controller
                     });
                 }
             })
-            ->with(['items', 'event' => fn ($q) => $q->withoutGlobalScopes()->with(['mediaItems', 'menuItems'])])
+            ->with([
+                'items.menuItem' => fn ($q) => $q->withoutGlobalScopes(),
+                'event' => fn ($q) => $q->withoutGlobalScopes()->with(['mediaItems', 'menuItems']),
+            ])
             ->orderByDesc('created_at')
             ->get();
 
@@ -116,6 +120,10 @@ class AttendeeDashboardController extends Controller
             ->get()
             ->reject(fn (Event $event) => EventListing::hasEnded($event))
             ->values();
+
+        // Personalized picks from follows, past orders and saved events (empty for brand-new accounts).
+        $recommendedEvents = app(EventRecommendations::class)
+            ->forUser($user, $upcomingBookedEvents->pluck('id')->map('strval')->all());
 
         // Quick discovery links into the public catalog, one per event kind group.
         $discoverGroups = collect((array) config('photo_library.groups', []))
@@ -209,6 +217,7 @@ class AttendeeDashboardController extends Controller
             'hostApplication' => $hostApplication,
             'upcomingBookedEvents' => $upcomingBookedEvents,
             'upcomingDiscoverEvents' => $upcomingDiscoverEvents,
+            'recommendedEvents' => $recommendedEvents,
             'discoverGroups' => $discoverGroups,
             'foodOrderLines' => $foodOrderLines,
             'notifications' => $notifications,

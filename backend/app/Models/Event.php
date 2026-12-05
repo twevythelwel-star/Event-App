@@ -33,6 +33,17 @@ class Event extends Model
             || (is_string($value) && preg_match('/^evt-[a-z0-9]+(?:-[a-z0-9]+)*$/', $value) === 1 && strlen($value) <= 64);
     }
 
+    protected $hidden = [
+        'virtual_url',
+        'virtual_access_instructions',
+        'food_permit_number',
+        'alcohol_permit_number',
+        'compliance_acknowledgement_id',
+        'compliance_suspended_by',
+        'compliance_suspension_reason',
+        'creation_key',
+    ];
+
     protected $fillable = [
         'organizer_id',
         'event_series_id',
@@ -49,6 +60,12 @@ class Event extends Model
         'dress_code',
         'accessibility_information',
         'languages',
+        'faqs',
+        'show_attendee_count',
+        'has_free_tier',
+        'min_ticket_price_minor',
+        'registration_questions',
+        'waiver_text',
         'visibility',
         'is_featured',
         'virtual_url',
@@ -203,6 +220,10 @@ class Event extends Model
         'traditions' => 'array',
         'event_types' => 'array',
         'languages' => 'array',
+        'faqs' => 'array',
+        'show_attendee_count' => 'boolean',
+        'has_free_tier' => 'boolean',
+        'registration_questions' => 'array',
         'is_featured' => 'boolean',
         'expected_attendance' => 'integer',
         'payment_methods' => 'array',

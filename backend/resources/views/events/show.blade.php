@@ -126,6 +126,11 @@
                                 <span aria-hidden="true">✓</span> Taking orders
                             </span>
                         @endif
+                        @if(in_array($event->event_format, ['virtual', 'hybrid'], true))
+                            <span class="eb-badge eb-badge-info">
+                                {{ $event->event_format === 'hybrid' ? 'Hybrid · Venue + Livestream' : 'Online Event' }}
+                            </span>
+                        @endif
                     </div>
 
                     <h1 style="font-size: clamp(1.6rem, 2.5vw, 2.1rem); font-weight: 900; color: var(--color-legacy-heading); line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em;">
@@ -148,11 +153,17 @@
                         </p>
                     @endif
 
-                    @if(($ratingSummary['count'] ?? 0) > 0)
+                    @if(($ratingSummary['count'] ?? 0) > 0 || ($attendeeCount ?? 0) > 0)
                         <p style="font-size: 13px; color: var(--color-text-secondary); margin: 8px 0 0;">
-                            <strong style="color: var(--color-warning-text, #f59e0b);">★ {{ number_format($ratingSummary['average'], 1) }}</strong>
-                            · {{ $ratingSummary['count'] }} {{ \Illuminate\Support\Str::plural('review', $ratingSummary['count']) }}
-                            · <a href="#reviews" style="color: var(--color-accent);">Read reviews</a>
+                            @if(($ratingSummary['count'] ?? 0) > 0)
+                                <strong style="color: var(--color-warning-text, #f59e0b);">★ {{ number_format($ratingSummary['average'], 1) }}</strong>
+                                · {{ $ratingSummary['count'] }} {{ \Illuminate\Support\Str::plural('review', $ratingSummary['count']) }}
+                                · <a href="#reviews" style="color: var(--color-accent);">Read reviews</a>
+                            @endif
+                            @if(($attendeeCount ?? 0) > 0)
+                                @if(($ratingSummary['count'] ?? 0) > 0)·@endif
+                                <strong>{{ number_format($attendeeCount) }}</strong> {{ \Illuminate\Support\Str::plural('person', $attendeeCount) }} going
+                            @endif
                         </p>
                     @endif
                 </div>
@@ -212,6 +223,11 @@
                             @if($venueTypeLabel)
                                 <div style="font-size: 11px; color: var(--color-text-muted); margin-top: 3px;">
                                     {{ $venueTypeLabel }}
+                                </div>
+                            @endif
+                            @if(in_array($event->event_format, ['virtual', 'hybrid'], true))
+                                <div style="font-size: 12px; color: var(--color-accent); font-weight: 600; margin-top: 4px;">
+                                    Joining link unlocked on your ticket after registration
                                 </div>
                             @endif
                             @if($event->latitude !== null && $event->longitude !== null && $event->location_verified_at !== null)
@@ -815,6 +831,22 @@
             </div>
         </div>
     </div>
+
+    {{-- FAQs: host-defined questions and answers --}}
+    @php $eventFaqs = collect(is_array($event->faqs ?? null) ? $event->faqs : [])->filter(fn ($f) => is_array($f) && filled($f['question'] ?? null))->values(); @endphp
+    @if($eventFaqs->isNotEmpty())
+        <section class="eb-card eb-checkout-body" aria-labelledby="event-faqs-heading" style="margin-top: var(--space-5);">
+            <h2 id="event-faqs-heading" class="eb-text-section-title" style="margin: 0 0 var(--space-3);">Frequently asked questions</h2>
+            <div class="eb-stack" style="gap: var(--space-2);">
+                @foreach($eventFaqs as $faq)
+                    <details>
+                        <summary style="cursor: pointer; font-weight: 600;">{{ $faq['question'] }}</summary>
+                        <p class="eb-text-supporting" style="margin: var(--space-2) 0 0; white-space: pre-line;">{{ $faq['answer'] }}</p>
+                    </details>
+                @endforeach
+            </div>
+        </section>
+    @endif
 
     {{-- Reviews: aggregate + latest visible reviews + post-purchase review form --}}
     @include('events.partials.reviews')

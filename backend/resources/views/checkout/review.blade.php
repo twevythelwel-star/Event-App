@@ -104,76 +104,88 @@
                 :value="old('customer_phone', auth()->user()->phone)" :required="true" placeholder="+1 305 555 0142"
                 help="We text order and payment updates here." :error="$errors->first('customer_phone')" />
 
-            <fieldset style="border: 0; padding: 0; margin: var(--space-5) 0 0;" aria-describedby="method-help">
-                <legend class="eb-text-section-title eb-mb-3">Payment method</legend>
-                @if($methods === [])
-                    <x-alert type="error">The organizer hasn't set up a way to pay yet, so orders can't be placed. Please check back later.</x-alert>
-                @else
-                    <div class="eb-stack" style="gap: var(--space-2);">
-                        @foreach($methods as $method)
-                            <x-payment-method :value="$method['value']" :label="$method['label']" :description="$method['description']"
-                                :icon="$method['icon']" :checked="$selectedMethod === $method['value']" required />
-                        @endforeach
-                    </div>
-                    {{-- Transfer destination & instructions appear as soon as Zelle, Cash App, or bank is picked. --}}
-                    @foreach($methods as $method)
-                        @if(!empty($method['handle']) || !empty($method['instructions']))
-                            <div class="eb-mt-3" data-pay-instructions="{{ $method['value'] }}" @if($selectedMethod !== $method['value']) hidden @endif>
-                                <p class="eb-text-label" style="margin: 0 0 4px;">{{ $method['label'] }} — how to pay</p>
-                                <div class="eb-checkout-instructions eb-stack" style="gap: var(--space-2);">
-                                    <div>Amount to send: <strong>{{ \App\Support\Money::formatMinor($totals->totalMinor(), $currency) }}</strong></div>
-                                    @if(!empty($method['handle']))
-                                        <div class="eb-cluster" style="justify-content: space-between; gap: var(--space-2); flex-wrap: wrap;">
-                                            <span>Send to {{ $method['value'] === 'cashapp' ? 'Cash App $Cashtag' : 'Zelle' }}: <strong class="eb-text-ticket-code">{{ $method['handle'] }}</strong></span>
-                                            <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-csp-click="copy" data-csp-copy="{{ $method['handle'] }}" data-csp-copied="Copied ✓">Copy</button>
-                                        </div>
-                                    @endif
-                                    @if(!empty($method['instructions']))
-                                        <div>{!! nl2br(e($method['instructions'])) !!}</div>
-                                    @endif
-                                </div>
-                            </div>
-                        @endif
-                    @endforeach
-                    <p id="method-help" class="eb-help-text" style="margin: var(--space-2) 0 0;">Your order shows Pending until the organizer verifies your payment.</p>
-                    @error('method')<p class="eb-field-error" role="alert">{{ $message }}</p>@enderror
-                @endif
-            </fieldset>
+            @include('checkout._intake-fields')
 
-            @if($manualValues->isNotEmpty())
-                <fieldset class="eb-fieldset eb-mt-4" data-pay-reference="{{ $manualValues->implode(',') }}"
-                          @if(!$manualSelected) hidden @endif>
-                    <legend class="eb-text-label">Payment verification</legend>
-                    <p class="eb-help-text" style="margin-top: 0;">
-                        @if($requiresRef || $requiresSender)
-                            Send {{ \App\Support\Money::formatMinor($totals->totalMinor(), $currency) }} using the organizer's {{ $manualSummaryNames }} details above, then enter your confirmation details below to place your order.
-                        @else
-                            Already sent your {{ $manualSummaryNames }} payment? Add your confirmation details below now, or leave blank and submit them from your order page after placing the order.
-                        @endif
-                    </p>
-                    <div class="eb-stack" style="gap: var(--space-3);">
-                        <x-form-field name="payment_reference"
-                            :label="$requiresRef ? $refBaseLabel : ($refBaseLabel . ' (optional)')"
-                            :value="old('payment_reference')"
-                            :required="$requiresRef && $manualSelected"
-                            :placeholder="$refPlaceholder"
-                            help="Found on your bank or payment app receipt."
-                            :error="$errors->first('payment_reference')" />
-                        <x-form-field name="sender_name"
-                            :label="$requiresSender ? $senderBaseLabel : ($senderBaseLabel . ' (optional)')"
-                            :value="old('sender_name')"
-                            :required="$requiresSender && $manualSelected"
-                            :placeholder="$senderPlaceholder"
-                            :error="$errors->first('sender_name')" />
-                    </div>
+            @php $isFreeOrder = $totals->totalMinor() === 0; @endphp
+            @if($isFreeOrder)
+                <input type="hidden" name="method" value="free">
+                <div class="eb-mt-5">
+                    <x-alert type="info" title="No payment needed">
+                        This registration is free — confirm below and your admission QR pass is issued right away.
+                    </x-alert>
+                </div>
+            @else
+                <fieldset style="border: 0; padding: 0; margin: var(--space-5) 0 0;" aria-describedby="method-help">
+                    <legend class="eb-text-section-title eb-mb-3">Payment method</legend>
+                    @if($methods === [])
+                        <x-alert type="error">The organizer hasn't set up a way to pay yet, so orders can't be placed. Please check back later.</x-alert>
+                    @else
+                        <div class="eb-stack" style="gap: var(--space-2);">
+                            @foreach($methods as $method)
+                                <x-payment-method :value="$method['value']" :label="$method['label']" :description="$method['description']"
+                                    :icon="$method['icon']" :checked="$selectedMethod === $method['value']" required />
+                            @endforeach
+                        </div>
+                        {{-- Transfer destination & instructions appear as soon as Zelle, Cash App, or bank is picked. --}}
+                        @foreach($methods as $method)
+                            @if(!empty($method['handle']) || !empty($method['instructions']))
+                                <div class="eb-mt-3" data-pay-instructions="{{ $method['value'] }}" @if($selectedMethod !== $method['value']) hidden @endif>
+                                    <p class="eb-text-label" style="margin: 0 0 4px;">{{ $method['label'] }} — how to pay</p>
+                                    <div class="eb-checkout-instructions eb-stack" style="gap: var(--space-2);">
+                                        <div>Amount to send: <strong>{{ \App\Support\Money::formatMinor($totals->totalMinor(), $currency) }}</strong></div>
+                                        @if(!empty($method['handle']))
+                                            <div class="eb-cluster" style="justify-content: space-between; gap: var(--space-2); flex-wrap: wrap;">
+                                                <span>Send to {{ $method['value'] === 'cashapp' ? 'Cash App $Cashtag' : 'Zelle' }}: <strong class="eb-text-ticket-code">{{ $method['handle'] }}</strong></span>
+                                                <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-csp-click="copy" data-csp-copy="{{ $method['handle'] }}" data-csp-copied="Copied ✓">Copy</button>
+                                            </div>
+                                        @endif
+                                        @if(!empty($method['instructions']))
+                                            <div>{!! nl2br(e($method['instructions'])) !!}</div>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endif
+                        @endforeach
+                        <p id="method-help" class="eb-help-text" style="margin: var(--space-2) 0 0;">Your order shows Pending until the organizer verifies your payment.</p>
+                        @error('method')<p class="eb-field-error" role="alert">{{ $message }}</p>@enderror
+                    @endif
                 </fieldset>
+
+                @if($manualValues->isNotEmpty())
+                    <fieldset class="eb-fieldset eb-mt-4" data-pay-reference="{{ $manualValues->implode(',') }}"
+                              @if(!$manualSelected) hidden @endif>
+                        <legend class="eb-text-label">Payment verification</legend>
+                        <p class="eb-help-text" style="margin-top: 0;">
+                            @if($requiresRef || $requiresSender)
+                                Send {{ \App\Support\Money::formatMinor($totals->totalMinor(), $currency) }} using the organizer's {{ $manualSummaryNames }} details above, then enter your confirmation details below to place your order.
+                            @else
+                                Already sent your {{ $manualSummaryNames }} payment? Add your confirmation details below now, or leave blank and submit them from your order page after placing the order.
+                            @endif
+                        </p>
+                        <div class="eb-stack" style="gap: var(--space-3);">
+                            <x-form-field name="payment_reference"
+                                :label="$requiresRef ? $refBaseLabel : ($refBaseLabel . ' (optional)')"
+                                :value="old('payment_reference')"
+                                :required="$requiresRef && $manualSelected"
+                                :placeholder="$refPlaceholder"
+                                help="Found on your bank or payment app receipt."
+                                :error="$errors->first('payment_reference')" />
+                            <x-form-field name="sender_name"
+                                :label="$requiresSender ? $senderBaseLabel : ($senderBaseLabel . ' (optional)')"
+                                :value="old('sender_name')"
+                                :required="$requiresSender && $manualSelected"
+                                :placeholder="$senderPlaceholder"
+                                :error="$errors->first('sender_name')" />
+                        </div>
+                    </fieldset>
+                @endif
             @endif
 
             <div class="eb-checkout-bar">
                 <span><span class="eb-text-label" style="display: block;">Total</span><span class="eb-text-price">{{ \App\Support\Money::formatMinor($totals->totalMinor(), $currency) }}</span></span>
                 <button type="submit" class="eb-btn eb-btn-primary" data-prevent-double-submit="true"
                         data-track="checkout_step" data-step="place"
-                        @disabled($methods === [] || $quote['problems'] !== [])>Place order</button>
+                        @disabled((!$isFreeOrder && $methods === []) || $quote['problems'] !== [])>{{ $isFreeOrder ? 'Complete registration' : 'Place order' }}</button>
             </div>
         </form>
     @endunless

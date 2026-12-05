@@ -32,6 +32,20 @@ class AuthEmails
         }
     }
 
+    public static function sendMagicLoginLink(string $email, string $plainToken): void
+    {
+        try {
+            Mail::send('emails.magic-login', [
+                'email' => $email,
+                'loginUrl' => route('magic-login.verify', ['email' => $email, 'token' => $plainToken]),
+            ], function ($message) use ($email) {
+                $message->to($email)->subject('Your EventBite sign-in link');
+            });
+        } catch (\Throwable $e) {
+            Log::warning('Magic login email failed', ['error' => $e->getMessage()]);
+        }
+    }
+
     public static function sendPasswordReset(string $email, string $plainToken): void
     {
         try {

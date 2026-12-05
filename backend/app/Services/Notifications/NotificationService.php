@@ -39,6 +39,7 @@ class NotificationService
         'ticket_revoked',        // "Your ticket QR was deactivated"
         'order_status_update',   // "Your order is confirmed / being prepared / picked up"
         'host_announcement',     // Host-published event update (feed post) pushed to buyers
+        'checkout_reminder',     // "Your tickets are waiting — complete payment"
     ];
 
     /** Messages that say money was received. They are only ever sent for an order whose payment is settled. */
@@ -341,6 +342,12 @@ class NotificationService
                 "EventBite: {$event} — ".($context['title'] ?? 'Update from the organizer')
                     .(filled($context['body'] ?? null) ? ' — '.mb_strimwidth((string) $context['body'], 0, 300, '…') : '')
                     .'.',
+            ],
+            'checkout_reminder' => [
+                'Your tickets are waiting',
+                "EventBite: your order {$number} for {$event} ({$total}) is still waiting for payment. "
+                    ."Tickets are not held forever — complete payment by {$method} to secure ticket {$code}. "
+                    .'Guests: use the tracking link from your confirmation email.',
             ],
             'ticket_revoked' => [
                 'Ticket QR deactivated',

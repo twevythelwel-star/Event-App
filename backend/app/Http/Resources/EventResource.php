@@ -2,9 +2,11 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\AccountType;
 use App\Services\Checkout\TicketTierCatalog;
 use App\Services\Events\EventSchedule;
 use App\Services\Events\MapLocationService;
+use App\Services\EventWorkerService;
 use App\Services\LegalComplianceService;
 use App\Services\MediaStorageService;
 use App\Services\PhotoLibrary;
@@ -109,8 +111,10 @@ class EventResource extends JsonResource
             'languages' => $this->languages ?? [],
             'visibility' => $this->visibility ?? 'public',
             'isFeatured' => (bool) $this->is_featured,
-            'virtualUrl' => $this->virtual_url ?? '',
-            'virtualAccessInstructions' => $this->virtual_access_instructions ?? '',
+            // The meeting link is a credential, not catalog data: only the organizer's
+            // own managers see it here. Attendees receive it on their ticket page.
+            'virtualUrl' => $this->viewerManagesOrganizer() ? ($this->virtual_url ?? '') : '',
+            'virtualAccessInstructions' => $this->viewerManagesOrganizer() ? ($this->virtual_access_instructions ?? '') : '',
             'culturalCategoryIds' => $this->culturalCategories()->pluck('cultural_categories.id')->all(),
             'countryIds' => $this->countries()->pluck('countries.id')->all(),
             'selectedDishes' => $this->dishes->map(fn ($dish) => [
@@ -314,6 +318,22 @@ class EventResource extends JsonResource
 
         return ['kind' => 'artwork', 'url' => "/api/v1/media/events/{$this->id}/artwork.svg",
             'alt' => "Artwork for {$title}: the host has not uploaded a flyer yet", 'label' => 'Event artwork · no flyer uploaded yet'];
+    }
+
+    /**
+     * Whether the requesting user manages this event's organizer (or is a system
+     * admin). Guest catalog traffic short-circuits on the null user, so the public
+     * listing never pays for the membership lookup.
+     */
+    private function viewerManagesOrganizer(): bool
+    {
+        $user = request()->user();
+        if ($user === null) {
+            return false;
+        }
+
+        return $user->hasRole(AccountType::SYSTEM_ADMIN)
+            || EventWorkerService::managesOrganizer($user, (string) $this->organizer_id);
     }
 
     /** A versioned link to one stored variant (size and format) of an image, or null when it was not made. */

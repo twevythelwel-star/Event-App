@@ -67,4 +67,30 @@ return [
             : env('GOOGLE_WALLET_SERVICE_ACCOUNT'),
     ],
 
+    /*
+     * Social sign-in (Google/Apple via Socialite). Buttons stay hidden until
+     * client id + secret are configured. Redirect URIs must match the provider
+     * console exactly: {APP_URL}/login/{provider}/callback.
+     */
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI', env('APP_URL').'/login/google/callback'),
+    ],
+
+    'apple' => [
+        'client_id' => env('APPLE_CLIENT_ID'),
+        'client_secret' => env('APPLE_CLIENT_SECRET'),
+        'redirect' => env('APPLE_REDIRECT_URI', env('APP_URL').'/login/apple/callback'),
+    ],
+
+    /*
+     * Marketing pixels rendered on public pages when configured. IDs only —
+     * nothing is loaded until the matching env var is set.
+     */
+    'marketing' => [
+        'facebook_pixel_id' => env('FACEBOOK_PIXEL_ID'),
+        'google_analytics_id' => env('GOOGLE_ANALYTICS_ID'),
+    ],
+
 ];

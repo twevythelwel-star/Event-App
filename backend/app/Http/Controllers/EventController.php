@@ -17,6 +17,7 @@ use App\Models\Organizer;
 use App\Models\OrganizerFollow;
 use App\Models\SavedEvent;
 use App\Models\TargetMarket;
+use App\Models\Ticket;
 use App\Models\UsState;
 use App\Services\AuditLogService;
 use App\Services\Checkout\DiscountService;
@@ -204,10 +205,15 @@ class EventController extends Controller
         }
 
         if ($request->wantsJson()) {
+            $managing = $this->canManage($request, $event);
+            if (! $managing && $event->relationLoaded('mediaItems')) {
+                $event->setRelation('mediaItems', $event->mediaItems->reject(fn ($media) => $media->isHidden())->values());
+            }
+
             return response()->json([
                 'success' => true,
                 'data' => [
-                    'event' => $event,
+                    'event' => $managing ? $event->makeVisible(['virtual_url', 'virtual_access_instructions']) : $event,
                     'is_ordering_allowed' => $event->isOrderingAllowed(),
                 ],
             ]);
@@ -286,6 +292,14 @@ class EventController extends Controller
                 ->where('organizer_id', $event->organizer_id)->exists();
         }
 
+        // Social proof: how many tickets are held for settled orders, when the host shows it.
+        $attendeeCount = $event->show_attendee_count
+            ? Ticket::whereHas('order', fn ($q) => $q->allTenants()
+                ->where('event_id', $event->id)
+                ->whereIn('status', ['paid', 'partially_paid', 'confirmed', 'completed', 'partially_refunded']))
+                ->count()
+            : null;
+
         // Fundraising progress: donation (custom-amount) line totals on settled orders.
         $fundraising = null;
         if ($event->fundraising_goal_minor) {
@@ -321,7 +335,7 @@ class EventController extends Controller
         return view('events.show', compact('event', 'tiers', 'menu', 'currency', 'availability', 'fromPriceText', 'canOrder',
             'paymentMethods', 'chargeRules', 'packagingFeeMinor', 'policy', 'eventQr', 'relatedEvents',
             'ratingSummary', 'visibleReviews', 'reviewData', 'followingOrganizer', 'fundraising', 'parkingAreas',
-            'activeLang', 'availableTranslations'));
+            'activeLang', 'availableTranslations', 'attendeeCount'));
     }
 
     private function canManage(Request $request, Event $event): bool
@@ -1139,6 +1153,13 @@ class EventController extends Controller
             }
             $tier['saleStartIso'] = ! empty($row['sale_start']) ? Carbon::parse($row['sale_start'], $tz)->toIso8601String() : null;
             $tier['saleEndIso'] = ! empty($row['sale_end']) ? Carbon::parse($row['sale_end'], $tz)->toIso8601String() : null;
+            // Timed-entry slot, frozen onto each ticket at issuance and enforced at the gate. Only
+            // touched when the form sent the fields, so forms without them keep an existing slot.
+            foreach (['entry_start' => 'entryStartIso', 'entry_end' => 'entryEndIso'] as $formKey => $tierKey) {
+                if (array_key_exists($formKey, $row)) {
+                    $tier[$tierKey] = ! empty($row[$formKey]) ? Carbon::parse($row[$formKey], $tz)->toIso8601String() : null;
+                }
+            }
 
             return $tier;
         })->all();

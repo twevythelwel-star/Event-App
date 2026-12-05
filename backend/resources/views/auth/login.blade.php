@@ -544,6 +544,24 @@
             </div>
         @endif
 
+        {{-- Social sign-in: rendered only for providers with credentials configured --}}
+        @php $enabledProviders = collect(\App\Services\SocialAuthService::PROVIDERS)->filter(fn ($p) => \App\Services\SocialAuthService::providerEnabled($p)); @endphp
+        @if($enabledProviders->isNotEmpty())
+            <div class="social-auth-grid">
+                @foreach($enabledProviders as $provider)
+                    <a href="{{ route('social.redirect', $provider) }}" class="btn-social">
+                        @if($provider === 'google')
+                            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1Z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23Z"/><path fill="#FBBC05" d="M5.84 14.1a6.6 6.6 0 0 1 0-4.2V7.06H2.18a11 11 0 0 0 0 9.88l3.66-2.84Z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1A11 11 0 0 0 2.18 7.06l3.66 2.84C6.71 7.3 9.14 5.38 12 5.38Z"/></svg>
+                        @else
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.05 12.54c-.03-2.89 2.36-4.27 2.47-4.34-1.35-1.97-3.44-2.24-4.18-2.27-1.78-.18-3.47 1.05-4.37 1.05-.9 0-2.29-1.02-3.77-1-1.94.03-3.72 1.13-4.72 2.86-2.01 3.49-.51 8.66 1.45 11.49.96 1.39 2.1 2.95 3.6 2.89 1.45-.06 2-.94 3.75-.94s2.24.94 3.77.91c1.56-.03 2.55-1.41 3.5-2.81 1.1-1.61 1.55-3.17 1.58-3.25-.04-.02-3.02-1.16-3.05-4.59ZM14.16 4.06c.8-.97 1.34-2.32 1.19-3.66-1.15.05-2.55.77-3.38 1.74-.74.86-1.39 2.23-1.22 3.55 1.29.1 2.6-.65 3.41-1.63Z"/></svg>
+                        @endif
+                        <span>{{ $provider === 'google' ? 'Google' : 'Apple' }}</span>
+                    </a>
+                @endforeach
+            </div>
+            <div class="auth-divider"><span>or sign in with email</span></div>
+        @endif
+
         {{-- Main Sign-In Form --}}
         <form method="POST" action="{{ route('login') }}" id="loginForm">
             @csrf
@@ -643,6 +661,28 @@
                 <span>Sign In to Account</span>
             </button>
         </form>
+
+        {{-- Passwordless sign-in: email a single-use link --}}
+        <details style="margin-top: 1.25rem;">
+            <summary style="cursor: pointer; font-size: 0.84rem; font-weight: 600; color: var(--color-text-secondary); text-align: center;">
+                Sign in without a password
+            </summary>
+            <form method="POST" action="{{ route('magic-link.send') }}" style="margin-top: 0.75rem;">
+                @csrf
+                <div class="form-group" style="margin-bottom: 0.75rem;">
+                    <label for="magic_email" class="form-label">Email Address</label>
+                    <input type="email" id="magic_email" name="email" required autocomplete="email"
+                           placeholder="name@example.com" class="auth-input">
+                </div>
+                <button type="submit" class="btn-social" style="width: 100%;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+                    </svg>
+                    <span>Email me a sign-in link</span>
+                </button>
+                <p style="font-size: 0.74rem; color: var(--color-text-muted); text-align: center; margin: 0.6rem 0 0;">The link works once and expires in 15 minutes.</p>
+            </form>
+        </details>
 
         <!-- Notification pill when demo credentials clicked -->
         <div id="fillNotification" class="fill-notification" role="status">

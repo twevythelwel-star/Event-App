@@ -11,9 +11,9 @@ class TicketHold extends Model
 {
     use HasUuids;
 
-    protected $fillable = ['event_id', 'ticket_tier_id', 'quantity', 'user_id', 'source', 'expires_at'];
+    protected $fillable = ['event_id', 'ticket_tier_id', 'quantity', 'user_id', 'source', 'expires_at', 'recovery_sent_at'];
 
-    protected $casts = ['quantity' => 'integer', 'expires_at' => 'datetime'];
+    protected $casts = ['quantity' => 'integer', 'expires_at' => 'datetime', 'recovery_sent_at' => 'datetime'];
 
     public function scopeActive(Builder $query): Builder
     {

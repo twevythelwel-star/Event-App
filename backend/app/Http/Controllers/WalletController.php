@@ -33,14 +33,18 @@ class WalletController extends Controller
         $orders = Order::withoutGlobalScopes()
             ->where(function ($q) use ($user) {
                 $q->where('user_id', $user->id);
-                if (! empty($user->email)) {
-                    $q->orWhere('email', $user->email);
+                if (! empty($user->email) && ! empty($user->email_verified_at)) {
+                    $q->orWhere(fn ($sub) => $sub->whereNull('user_id')->where('email', $user->email));
                 }
-                if (! empty($user->phone)) {
-                    $q->orWhere('customer_phone', $user->phone);
+                if (! empty($user->phone) && ! empty($user->phone_verified_at)) {
+                    $q->orWhere(fn ($sub) => $sub->whereNull('user_id')->where('customer_phone', $user->phone));
                 }
+                $q->orWhereHas('tickets', fn ($tq) => $tq->where('holder_user_id', $user->id));
             })
-            ->with(['items', 'event' => fn ($q) => $q->withoutGlobalScopes()])
+            ->with([
+                'items.menuItem' => fn ($q) => $q->withoutGlobalScopes(),
+                'event' => fn ($q) => $q->withoutGlobalScopes(),
+            ])
             ->orderByDesc('created_at')
             ->get();
 

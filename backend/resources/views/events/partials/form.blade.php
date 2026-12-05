@@ -35,6 +35,8 @@
             'is_active' => $tier['isActive'] ?? true,
             'sale_start' => $toLocal($tier['saleStartIso'] ?? $tier['sale_start_iso'] ?? null),
             'sale_end' => $toLocal($tier['saleEndIso'] ?? $tier['sale_end_iso'] ?? null),
+            'entry_start' => $toLocal($tier['entryStartIso'] ?? $tier['entry_start_iso'] ?? null),
+            'entry_end' => $toLocal($tier['entryEndIso'] ?? $tier['entry_end_iso'] ?? null),
         ])->values()->all());
     $traditionCatalog = (array) ($traditions ?? config('traditions', []));
 @endphp
@@ -145,9 +147,19 @@
     </fieldset>
 
     <fieldset class="eb-fieldset">
-        <legend class="eb-text-label">Venue</legend>
+        <legend class="eb-text-label">Venue &amp; format</legend>
         <div class="eb-grid-2">
-            <x-form-field name="venue_name" label="Venue name" :value="$e?->venue_name" :required="true" />
+            <x-form-field name="event_format" type="select" label="Event format" :value="$e?->event_format ?? 'in_person'"
+                          :options="['in_person' => 'In-person venue', 'virtual' => 'Online / livestream only', 'hybrid' => 'Hybrid (in-person + online stream)']"
+                          help="Online and hybrid events unlock the joining link exclusively on confirmed tickets." />
+            <x-form-field name="virtual_url" type="url" label="Online stream / meeting URL (online &amp; hybrid)" :value="$e?->virtual_url"
+                          placeholder="https://zoom.us/j/... or https://youtube.com/live/..."
+                          help="Hidden on public pages — revealed only to confirmed ticket holders." />
+        </div>
+        <x-form-field name="virtual_access_instructions" type="textarea" label="Online joining instructions (optional)" :value="$e?->virtual_access_instructions" :rows="2"
+                      placeholder="Passcode, waiting-room details, or when the stream opens." />
+        <div class="eb-grid-2">
+            <x-form-field name="venue_name" label="Venue name" :value="$e?->venue_name" :required="($e?->event_format ?? 'in_person') !== 'virtual'" />
             <x-form-field name="venue_type" type="select" label="Venue type" :value="$e?->venue_type" placeholder="Choose a type"
                           tip="Shown to guests on the event page and used in search filters." :options="\App\Models\Event::VENUE_TYPES" />
         </div>

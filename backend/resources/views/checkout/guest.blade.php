@@ -194,9 +194,18 @@
         <x-form-field name="guest_phone" type="tel" label="Phone or WhatsApp" :value="old('guest_phone', $details['phone'] ?? '')" :required="true"
             placeholder="+1 305 555 0142" autocomplete="tel" help="We text order and payment updates here." :error="$errors->first('guest_phone')" />
 
+        @php
+            $hasFreeGuestOption = collect($tiers)->contains(fn ($t) => (int) ($t['price_minor'] ?? 1) === 0)
+                || $food->contains(fn ($f) => (int) ($f['price_minor'] ?? 1) === 0);
+        @endphp
         <fieldset style="border: 0; padding: 0; margin: var(--space-5) 0 0;" aria-describedby="guest-method-help">
             <legend class="eb-text-section-title eb-mb-3">Payment method</legend>
-            @if($methods === [])
+            @if($methods === [] && $hasFreeGuestOption)
+                <input type="hidden" name="method" value="free">
+                <x-alert type="info" title="Free registration available">
+                    Free tickets don't need a payment method — continue to review and get your QR pass right away.
+                </x-alert>
+            @elseif($methods === [])
                 <x-alert type="error">The organizer hasn't set up a way to pay yet, so orders can't be placed. Please check back later.</x-alert>
             @else
                 <div class="eb-stack" style="gap: var(--space-2);">
@@ -258,7 +267,7 @@
             <span class="eb-text-label" style="display: block;">No account needed</span>
             <button type="submit" class="eb-btn eb-btn-primary" data-prevent-double-submit="true"
                     data-track="checkout_step" data-step="guest_details"
-                    @disabled($methods === [])>Review order</button>
+                    @disabled($methods === [] && !$hasFreeGuestOption)>Review order</button>
         </div>
     </form>
 </div>

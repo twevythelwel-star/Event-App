@@ -113,7 +113,27 @@ class TicketingStudioController extends Controller
 
     public function saveSettings(Request $request, string $id): RedirectResponse
     {
-        return $this->run($id, 'settings', fn () => $this->ticketing->saveSettings($request->user(), $id, $request->boolean('allow_ticket_transfers'), $request->boolean('waitlist_enabled')), 'Ticketing settings saved.');
+        $data = $request->validate([
+            'allow_ticket_transfers' => ['nullable'],
+            'waitlist_enabled' => ['nullable'],
+            'registration_questions' => ['nullable', 'array', 'max:20'],
+            'registration_questions.*.label' => ['nullable', 'string', 'max:200'],
+            'registration_questions.*.type' => ['nullable', 'in:text,textarea,select'],
+            'registration_questions.*.required' => ['nullable'],
+            'registration_questions.*.options' => ['nullable', 'string', 'max:3000'],
+            'waiver_text' => ['nullable', 'string', 'max:10000'],
+            'faqs' => ['nullable', 'array', 'max:20'],
+            'faqs.*.question' => ['nullable', 'string', 'max:300'],
+            'faqs.*.answer' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        return $this->run($id, 'settings', fn () => $this->ticketing->saveSettings(
+            $request->user(), $id,
+            $request->boolean('allow_ticket_transfers'), $request->boolean('waitlist_enabled'),
+            $request->has('registration_questions') && is_array($data['registration_questions'] ?? null) ? $data['registration_questions'] : null,
+            $request->has('waiver_text') ? ($data['waiver_text'] ?? null) : null,
+            $request->has('faqs') && is_array($data['faqs'] ?? null) ? $data['faqs'] : null,
+        ), 'Ticketing settings saved.');
     }
 
     private function run(string $id, string $tab, callable $change, string $message): RedirectResponse

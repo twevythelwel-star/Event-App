@@ -19,9 +19,10 @@ class TicketTransferController extends Controller
         $data = $request->validate([
             'email' => ['required', 'email', 'max:190'],
             'message' => ['nullable', 'string', 'max:500'],
+            'ticket_id' => ['nullable', 'uuid'],
         ]);
         try {
-            $result = $this->transfers->start($request->user(), $order, $data['email'], $data['message'] ?? null);
+            $result = $this->transfers->start($request->user(), $order, $data['email'], $data['message'] ?? null, $data['ticket_id'] ?? null);
         } catch (OrderPlacementException $e) {
             return back()->withErrors(['transfer' => $e->getMessage()]);
         }
@@ -52,10 +53,24 @@ class TicketTransferController extends Controller
 
     public function accept(Request $request, string $token): RedirectResponse
     {
+        $transfer = $this->transfers->findByToken($token);
+        $ticketScoped = $transfer?->isTicketScoped() ?? false;
+
         try {
             $order = $this->transfers->accept($request->user(), $token);
         } catch (OrderPlacementException $e) {
             return back()->with('error', $e->getMessage());
+        }
+
+        // A single transferred ticket does not move the order, so the recipient
+        // cannot open "My tickets" for it — show its fresh QR once, right here.
+        if ($ticketScoped) {
+            $ticket = $transfer?->ticket()->first();
+
+            return redirect()->route('tickets.transfer.accept', ['token' => $token])
+                ->with('status', 'Ticket accepted — it is yours now.')
+                ->with('ticket_qr', $ticket ? (string) $ticket->token_encrypted : null)
+                ->with('ticket_serial', $ticket?->serial);
         }
 
         return redirect()->route('tickets.show', $order)->with('status', 'The tickets are now yours. This QR code is your ticket.');

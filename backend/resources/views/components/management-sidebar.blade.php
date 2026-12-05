@@ -102,6 +102,10 @@
                     <x-icon name="payment" size="md" />
                     <span>Settlements &amp; payouts</span>
                 </a>
+                <a href="{{ route('host.tax-summary') }}" class="{{ $link(request()->routeIs('host.tax-summary')) }}" @if(request()->routeIs('host.tax-summary')) aria-current="page" @endif>
+                    <x-icon name="reports" size="md" />
+                    <span>Sales &amp; tax summary</span>
+                </a>
                 <a href="{{ $dash }}#finances" class="eb-sidebar-link"><x-icon name="chart" size="md" /><span>Finances</span></a>
                 <a href="{{ $dash }}#analytics" class="eb-sidebar-link"><x-icon name="reports" size="md" /><span>Analytics</span></a>
 

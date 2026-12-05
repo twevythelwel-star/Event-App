@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\HostIdentityVerificationService;
+use App\Support\Readiness;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -9,6 +10,8 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+// Scheduler heartbeat for the /health/ready probe: a stale beat means cron stopped running.
+Schedule::call(fn () => Readiness::beat())->everyMinute()->name('ops:scheduler-heartbeat')->onOneServer();
 Schedule::command('queue:prune-failed --hours=336')->dailyAt('03:20')->withoutOverlapping()->onOneServer();
 Schedule::command('commerce:expire-reservations --batch=200')->everyMinute()->withoutOverlapping()->onOneServer();
 Schedule::command('payments:reconcile-stripe --limit=100 --stale-minutes=5')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
@@ -17,6 +20,9 @@ Schedule::command('settlements:process')->everyFifteenMinutes()->withoutOverlapp
 Schedule::command('tickets:offer-waitlist')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 // "Your event is tomorrow" reminders for paid/authorized ticket holders (opt-out honored).
 Schedule::command('tickets:send-event-reminders')->hourly()->withoutOverlapping()->onOneServer();
+// Abandoned-checkout recovery: unpaid orders are reminded while their reservation is still open,
+// and signed-in buyers whose checkout hold lapsed without an order get one "finish checking out" email.
+Schedule::command('orders:send-checkout-reminders')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 
 Artisan::command('compliance:purge-expired-id-documents', function () {
     $result = HostIdentityVerificationService::enforceRetentionAndExpirationPolicy();

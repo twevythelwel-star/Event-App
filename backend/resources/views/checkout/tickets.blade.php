@@ -54,6 +54,9 @@
                         @if($tier['description'])
                             <p class="eb-text-supporting eb-clamp-2" style="margin: 4px 0 0;">{{ $tier['description'] }}</p>
                         @endif
+                        @if(!empty($tier['entry_window']))
+                            <p class="eb-help-text" style="margin: 4px 0 0;"><x-icon name="clock" size="sm" /> Entry slot: {{ $tier['entry_window'] }}</p>
+                        @endif
 
                         <div class="eb-tier-price-row" style="margin: 8px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
                             <span class="eb-food-price-pill">

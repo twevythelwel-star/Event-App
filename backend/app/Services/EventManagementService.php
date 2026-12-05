@@ -734,12 +734,15 @@ class EventManagementService
             $add('location', 'Add an end time so guests can plan their evening.', false);
         }
 
-        // Location (or the online link for a virtual event)
+        // Location (or the online link for virtual / hybrid events)
         if ($event->event_format === 'virtual') {
             if ($blank($event->virtual_url)) {
                 $add('location', 'Add the link guests use to join the online event.');
             }
         } else {
+            if ($event->event_format === 'hybrid' && $blank($event->virtual_url)) {
+                $add('location', 'Add the livestream link for online guests of this hybrid event.');
+            }
             if ($blank($event->venue_name)) {
                 $add('location', 'Name the venue.');
             }

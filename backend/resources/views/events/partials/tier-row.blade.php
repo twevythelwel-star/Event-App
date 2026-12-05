@@ -58,6 +58,15 @@
             <input class="eb-input @if($err('sale_end')) eb-input-error @endif" id="{{ $id('sale_end') }}" type="datetime-local" name="{{ $field('sale_end') }}" value="{{ $row['sale_end'] }}">
             @if($err('sale_end'))<p class="eb-field-error">{{ $err('sale_end') }}</p>@endif
         </div>
+        <div class="eb-form-group">
+            <label class="eb-label" for="{{ $id('entry_start') }}">Entry opens</label>
+            <input class="eb-input" id="{{ $id('entry_start') }}" type="datetime-local" name="{{ $field('entry_start') }}" value="{{ $row['entry_start'] ?? '' }}">
+            <p class="eb-help-text">Timed entry: this ticket type only admits inside its window. Leave empty for the event's normal admission hours.</p>
+        </div>
+        <div class="eb-form-group">
+            <label class="eb-label" for="{{ $id('entry_end') }}">Entry closes</label>
+            <input class="eb-input" id="{{ $id('entry_end') }}" type="datetime-local" name="{{ $field('entry_end') }}" value="{{ $row['entry_end'] ?? '' }}">
+        </div>
     </div>
     <div class="eb-grid-4">
         <div class="eb-form-group">

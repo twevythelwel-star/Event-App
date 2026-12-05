@@ -105,6 +105,11 @@
     {{-- Canonical URL --}}
     @stack('canonical')
     <x-canonical />
+
+    {{-- Marketing pixels: rendered only on public (non-authenticated) pages and only when configured --}}
+    @guest
+        @include('partials.marketing-pixels')
+    @endguest
 </head>
 <body>
     <a href="#main-content" class="skip-link">Skip to main content</a>

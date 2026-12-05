@@ -12,6 +12,7 @@ use App\Models\UserRole;
 use App\Support\AuthEmails;
 use App\Support\Currency;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class AuthenticationService
@@ -228,6 +229,54 @@ class AuthenticationService
     }
 
     /**
+     * Create a single-use passwordless sign-in token (15-minute expiry).
+     * Returns the plain token for the emailed link; only its hash is stored.
+     */
+    public static function createMagicLoginToken(string $email): ?string
+    {
+        $normalizedEmail = strtolower(trim($email));
+        $user = User::where('email', $normalizedEmail)->first();
+        if (! $user || $user->isSuspended() || $user->isDeactivated()) {
+            return null;
+        }
+
+        $plainToken = bin2hex(random_bytes(32));
+        DB::table('magic_login_tokens')->updateOrInsert(
+            ['email' => $normalizedEmail],
+            ['token' => hash('sha256', $plainToken), 'created_at' => now()]
+        );
+
+        return $plainToken;
+    }
+
+    /**
+     * Consume a magic-login token: valid hash + inside the 15-minute window,
+     * then deleted so the link works exactly once.
+     */
+    public static function consumeMagicLoginToken(string $email, string $plainToken): ?User
+    {
+        $normalizedEmail = strtolower(trim($email));
+        $record = DB::table('magic_login_tokens')->where('email', $normalizedEmail)->first();
+        if (! $record) {
+            return null;
+        }
+
+        DB::table('magic_login_tokens')->where('email', $normalizedEmail)->delete();
+
+        $createdAt = $record->created_at instanceof \DateTimeInterface
+            ? $record->created_at
+            : new \DateTime((string) $record->created_at);
+        if ((time() - $createdAt->getTimestamp()) / 60 > 15) {
+            return null;
+        }
+        if (! hash_equals((string) $record->token, hash('sha256', $plainToken))) {
+            return null;
+        }
+
+        return User::where('email', $normalizedEmail)->first();
+    }
+
+    /**
      * Reset user password using token hash with expiry check (60 minutes).
      *
      * @return array{success: bool, error?: string, message?: string}
@@ -284,9 +333,13 @@ class AuthenticationService
         }
 
         $user->password = password_hash($newPassword, PASSWORD_DEFAULT);
+        $user->remember_token = Str::random(60);
         $user->save();
 
         DB::table('password_reset_tokens')->where('email', $normalizedEmail)->delete();
+        if (Schema::hasTable('sessions')) {
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+        }
 
         // Audit password reset event
         SecurityAuditLog::create([

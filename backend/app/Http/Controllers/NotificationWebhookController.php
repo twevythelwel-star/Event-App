@@ -72,13 +72,25 @@ class NotificationWebhookController extends Controller
      */
     public function handleEmailWebhook(Request $request): JsonResponse
     {
-        $messageId = $request->input('MessageID') ?? $request->input('event-data.message.headers.message-id');
+        $messageId = trim((string) ($request->input('MessageID') ?? $request->input('event-data.message.headers.message-id') ?? ''));
+        $idempotencyKey = trim((string) ($request->header('X-Idempotency-Key') ?? ''));
         $event = strtolower($request->input('RecordType') ?? $request->input('event') ?? '');
+
+        if ($messageId === '' && $idempotencyKey === '') {
+            return response()->json(['status' => 'not_found'], 404);
+        }
 
         Log::info("[EmailWebhook] Event '{$event}' for Message ID: {$messageId}");
 
-        $log = NotificationLog::where('provider_message_id', $messageId)
-            ->orWhere('idempotency_key', $request->header('X-Idempotency-Key'))
+        $log = NotificationLog::query()
+            ->where(function ($query) use ($messageId, $idempotencyKey) {
+                if ($messageId !== '') {
+                    $query->where('provider_message_id', $messageId);
+                }
+                if ($idempotencyKey !== '') {
+                    $query->orWhere('idempotency_key', $idempotencyKey);
+                }
+            })
             ->first();
 
         if (! $log) {

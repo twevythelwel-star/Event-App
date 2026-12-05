@@ -666,7 +666,12 @@ async function validateTicket() {
     details.textContent = '';
 
     try {
-        const { ok, status, data } = await postJson(form.dataset.url, { ticket_code: code, scan_request_id: scanRequestId });
+        // Partial group check-in: only part of the party is at the gate; the rest stay valid.
+        const admitInput = document.getElementById('admit_quantity_input');
+        const admitQuantity = admitInput ? parseInt(admitInput.value, 10) : NaN;
+        const payload = { ticket_code: code, scan_request_id: scanRequestId };
+        if (Number.isInteger(admitQuantity) && admitQuantity > 0) payload.admit_quantity = admitQuantity;
+        const { ok, status, data } = await postJson(form.dataset.url, payload);
         if (status < 500) { try { sessionStorage.removeItem(`eventbite:scan:${EVENT_ID}`); } catch (_) {} }
         const admitted = ok && data.success === true;
         box.dataset.scanState = admitted ? 'admitted' : 'rejected';
@@ -676,8 +681,13 @@ async function validateTicket() {
             verdict.textContent = data.replayed ? '✓ ADMIT (confirmed retry)' : '✓ ADMIT';
             const t = data.ticket || {};
             const party = t.party_size ? `Party of ${t.party_size}` : '';
-            details.textContent = [t.customer_name, t.order_number, party, t.ticket_summary].filter(Boolean).join(' • ');
-            addScanLog('admit', [t.customer_name || code, t.order_number, party].filter(Boolean).join(' • '));
+            const admittedNow = Number.isInteger(t.admitted_now) && t.admitted_now > 0 ? `${t.admitted_now} admitted now` : '';
+            const remaining = Number.isInteger(t.tickets_remaining) && t.tickets_remaining > 0
+                ? `${t.tickets_remaining} ${t.tickets_remaining === 1 ? 'ticket' : 'tickets'} still valid for later`
+                : '';
+            if (remaining) verdict.textContent += ` — ${admittedNow || 'partial'}`;
+            details.textContent = [t.customer_name, t.order_number, party, remaining, t.ticket_summary].filter(Boolean).join(' • ');
+            addScanLog('admit', [t.customer_name || code, t.order_number, admittedNow || party, remaining].filter(Boolean).join(' • '));
         } else if (data.promotional_qr_rejected) {
             verdict.textContent = '✕ PROMOTIONAL EVENT QR — DO NOT ADMIT';
             details.textContent = data.rejection_reason || 'Public event QR codes are for event discovery only and cannot admit guests.';
@@ -706,7 +716,12 @@ async function validateTicket() {
     } finally {
         button.disabled = false;
         const admittedNow = verdict.textContent.startsWith('✓ ADMIT');
-        if (navigator.onLine && admittedNow) input.value = '';
+        if (navigator.onLine && admittedNow) {
+            input.value = '';
+            // Each scan defaults back to the whole party.
+            const admitInput = document.getElementById('admit_quantity_input');
+            if (admitInput) admitInput.value = '';
+        }
         input.focus();
     }
 }

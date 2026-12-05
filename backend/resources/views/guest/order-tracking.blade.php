@@ -31,10 +31,30 @@
             @if($order->created_at) · Placed {{ $order->created_at->copy()->setTimezone($event?->timezone ?: config('app.timezone'))->format('M j, Y g:i A') }} @endif
         </p>
 
+        @php
+            $trackFlyerThumb = ($event && $event->hasFlyer()) ? $event->coverImage() : null;
+            $trackLines = $items->reject(fn ($item) => $item->line_type === \App\Models\OrderItem::COMPONENT);
+        @endphp
         <ul class="eb-stack" style="gap: var(--space-2); margin: 0 0 var(--space-4); padding: 0; list-style: none;">
-            @foreach($items as $item)
-                <li class="eb-cluster" style="justify-content: space-between; gap: var(--space-3);">
-                    <span>{{ $item->quantity }} × {{ $item->name }}</span>
+            @foreach($trackLines as $item)
+                @php
+                    $isTrackTicket = $item->line_type === \App\Models\OrderItem::TICKET || $item->category === 'Tickets' || (!$item->menu_item_id && $item->ticket_tier_id);
+                    $trackImg = $isTrackTicket ? $trackFlyerThumb : $item->menuItem?->responsiveImage();
+                    $trackIcon = $isTrackTicket ? 'ticket' : ($item->menuItem ? \App\Support\ImageSubjects::menuFallback($item->menuItem)['icon'] : 'utensils');
+                @endphp
+                <li class="eb-cluster" style="justify-content: space-between; align-items: center; gap: var(--space-3);">
+                    <span class="eb-cluster" style="gap: 10px; align-items: center; min-width: 0;">
+                        @if($trackImg)
+                            <span class="eb-checkout-item-media eb-checkout-item-media--sm" aria-hidden="true">
+                                <x-responsive-image :image="$trackImg" sizes="36px" alt="" class="eb-checkout-item-thumb" />
+                            </span>
+                        @else
+                            <span class="eb-option-thumb-icon eb-checkout-item-icon eb-checkout-item-icon--sm" aria-hidden="true">
+                                <x-icon :name="$trackIcon" :size="15" />
+                            </span>
+                        @endif
+                        <span>{{ $item->quantity }} × {{ $item->name }}</span>
+                    </span>
                     <span class="eb-text-price" style="font-size: 0.95rem;">{{ \App\Support\Money::formatMinor((int) $item->unit_price_minor * (int) $item->quantity, $item->currency ?: $currency) }}</span>
                 </li>
             @endforeach
@@ -89,6 +109,21 @@
                     :error="$errors->first('sender_name')" />
                 <div><button type="submit" class="eb-btn eb-btn-secondary">{{ $status === 'payment_submitted' ? 'Update reference' : "I've sent the payment" }}</button></div>
             </form>
+        @endif
+
+        @if(!$void && $settled && $event && in_array($event->event_format, ['virtual', 'hybrid'], true) && filled($event->virtual_url))
+            <div class="eb-card eb-mt-4" style="padding: var(--space-3); border: 1px solid var(--color-accent-border);" data-online-access>
+                <div class="eb-cluster" style="justify-content: space-between; gap: var(--space-3); flex-wrap: wrap;">
+                    <div>
+                        <strong class="eb-text-label" style="display: block;">{{ $event->event_format === 'hybrid' ? 'Hybrid Livestream Access' : 'Online Event Access' }}</strong>
+                        <span class="eb-help-text">Unlocked for your confirmed ticket.</span>
+                    </div>
+                    <a href="{{ $joinUrl }}" target="_blank" rel="noopener noreferrer" class="eb-btn eb-btn-primary eb-btn-sm">Join online event</a>
+                </div>
+                @if(filled($event->virtual_access_instructions))
+                    <p class="eb-help-text" style="margin: var(--space-2) 0 0; white-space: pre-line;">{{ $event->virtual_access_instructions }}</p>
+                @endif
+            </div>
         @endif
 
         <div class="eb-cluster" style="gap: var(--space-3); margin-top: var(--space-5); flex-wrap: wrap;">

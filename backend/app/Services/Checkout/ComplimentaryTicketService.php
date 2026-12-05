@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\EventManagementService;
 use App\Services\OrderPlacementException;
+use App\Services\TicketIssuanceService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -78,6 +79,7 @@ final class ComplimentaryTicketService
             ]);
             $line->id = (string) Str::uuid();
             $line->save();
+            app(TicketIssuanceService::class)->issueForOrder($order);
 
             AuditLogService::log(action: 'complimentary_tickets_issued', targetEntity: 'orders', targetId: (string) $order->id,
                 details: "{$locked->title}: {$quantity} complimentary ".($tier['name'] ?? 'tickets')." for {$recipient->email}. Reason: {$reason}",

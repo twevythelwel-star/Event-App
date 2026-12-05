@@ -124,9 +124,14 @@ class GuestCheckoutController extends Controller
         }
 
         // Payment method is validated against what the event actually offers at review time;
-        // remember the choice so the review page can preselect it.
+        // remember the choice so the review page can preselect it (free carts default to 'free').
+        $previewQuote = $this->quotes->quote($event, $cart->get($event), null);
         $methods = array_column(PaymentOptions::forEvent($event), 'value');
-        $method = in_array((string) ($data['method'] ?? ''), $methods, true) ? (string) $data['method'] : (count($methods) === 1 ? $methods[0] : null);
+        if ((int) $previewQuote['total_minor'] === 0) {
+            $method = 'free';
+        } else {
+            $method = in_array((string) ($data['method'] ?? ''), $methods, true) ? (string) $data['method'] : (count($methods) === 1 ? $methods[0] : null);
+        }
 
         $request->session()->put($this->detailsKey($event), [
             'name' => trim((string) $data['guest_name']),
@@ -200,6 +205,9 @@ class GuestCheckoutController extends Controller
             'quoted_total_minor' => ['required', 'integer'],
             'payment_reference' => ['nullable', 'string', 'max:100'],
             'sender_name' => ['nullable', 'string', 'max:120'],
+            'answers' => ['nullable', 'array', 'max:30'],
+            'answers.*' => ['nullable', 'string', 'max:2000'],
+            'waiver_accepted' => ['nullable'],
         ]);
         $guest = $this->guestDetails($request, $event);
         if ($guest === null) {
@@ -231,14 +239,16 @@ class GuestCheckoutController extends Controller
             return redirect()->route('guest.checkout.review', $event)
                 ->with('error', 'Prices changed since you reviewed. Check the new total and place the order again.');
         }
+        $isFreeOrder = (int) $quote['total_minor'] === 0;
         $methods = array_column(PaymentOptions::forEvent($event), 'value');
-        if (! in_array((string) $guest['method'], $methods, true)) {
+        $chosenMethod = $isFreeOrder ? 'free' : (string) ($guest['method'] ?? '');
+        if (! $isFreeOrder && ! in_array($chosenMethod, $methods, true)) {
             return redirect()->route('guest.checkout.review', $event)
                 ->with('error', 'Choose how you will pay.');
         }
 
         // Transfer details only mean something for manual methods; ignore them otherwise.
-        $manual = PaymentMethods::kind((string) $guest['method']) === PaymentMethods::MANUAL;
+        $manual = ! $isFreeOrder && PaymentMethods::kind($chosenMethod) === PaymentMethods::MANUAL;
 
         $result = $this->orders->placeOrder($event, [
             'is_guest' => true,
@@ -246,15 +256,18 @@ class GuestCheckoutController extends Controller
             'customer_name' => $guest['name'],
             'customer_phone' => $guest['phone'],
             'email' => $guest['email'],
-            'method' => $guest['method'],
+            'method' => $chosenMethod,
             'payment_reference' => $manual ? $guest['payment_reference'] : null,
             'sender_name' => $manual ? $guest['sender_name'] : null,
             'items' => $this->quotes->toOrderItems($contents),
             'food' => (array) ($contents['food'] ?? []),
             'dietary_requirements' => (array) ($contents['food']['dietary'] ?? []),
+            'registration_answers' => (array) ($data['answers'] ?? []),
+            'waiver_accepted' => $request->boolean('waiver_accepted'),
             'idempotency_key' => $contents['key'],
             'discount_code' => $contents['discount_code'] ?? null,
             'affiliate_id' => $request->session()->get("affiliate.{$event->id}"),
+            'attribution' => (array) $request->session()->get('checkout.attribution', []),
         ]);
 
         if (! $result['success']) {
@@ -272,7 +285,7 @@ class GuestCheckoutController extends Controller
         }
 
         // Processor methods continue to the guest card-pay page; Stripe confirms the payment.
-        if (PaymentMethods::isProcessor((string) $guest['method'])) {
+        if (! $isFreeOrder && PaymentMethods::isProcessor($chosenMethod)) {
             try {
                 app(StripeConnectService::class)
                     ->createPaymentIntent($result['order'], (string) $guest['method']);

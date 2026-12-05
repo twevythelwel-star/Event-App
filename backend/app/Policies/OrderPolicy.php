@@ -9,6 +9,7 @@ use App\Models\EventWorkerAssignment;
 use App\Models\Order;
 use App\Models\User;
 use App\Services\EventWorkerService;
+use App\Services\OrderPlacementService;
 use App\Support\AdminAuthorization;
 use Illuminate\Auth\Access\HandlesAuthorization;
 use Illuminate\Support\Facades\Gate;
@@ -35,13 +36,13 @@ class OrderPolicy
         }
 
         // Event hosts can view orders for their own events
-        if ($user->hasRole(AccountType::EVENT_HOST)) {
-            return $order->event->organizer_id === $user->organizer_id;
+        if ($user->hasRole(AccountType::EVENT_HOST) && $this->runsOrdersEvent($user, $order)) {
+            return true;
         }
 
-        // Attendees can view their own orders
-        if ($user->hasRole(AccountType::ATTENDEE)) {
-            return $order->user_id === $user->id;
+        // Attendees (and dual-role hosts buying tickets) can view their own orders
+        if (app(OrderPlacementService::class)->isUserAuthorizedForOrder($order, $user)) {
+            return true;
         }
 
         // Event workers based on role and assignment
@@ -118,7 +119,7 @@ class OrderPolicy
     {
         // Only event hosts and administrators can issue refunds
         if ($user->hasRole(AccountType::EVENT_HOST)) {
-            return $order->event->organizer_id === $user->organizer_id;
+            return $this->runsOrdersEvent($user, $order);
         }
 
         if ($user->hasRole(AccountType::SYSTEM_ADMIN)) {
@@ -140,9 +141,13 @@ class OrderPolicy
      */
     public function modifyItems(User $user, Order $order, ?EventWorkerAssignment $assignment = null): bool
     {
+        if ($user->hasRole(AccountType::SYSTEM_ADMIN)) {
+            return true;
+        }
+
         // Event hosts can modify their own event orders
         if ($user->hasRole(AccountType::EVENT_HOST)) {
-            return $order->event->organizer_id === $user->organizer_id;
+            return $this->runsOrdersEvent($user, $order);
         }
 
         // Workers cannot modify order items (prohibited)

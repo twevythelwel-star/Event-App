@@ -35,25 +35,37 @@ final class TicketCollectionService
         $transfers = TicketTransfer::where('from_user_id', $user->id)
             ->where('status', 'accepted')
             ->latest('accepted_at')
-            ->with(['order.event' => fn ($q) => $q->withoutGlobalScopes()])
+            ->with([
+                'order.items.menuItem' => fn ($q) => $q->withoutGlobalScopes(),
+                'order.event' => fn ($q) => $q->withoutGlobalScopes(),
+            ])
             ->get();
-        $transferredAway = $transfers->pluck('order_id')->all();
+        // Only whole-order transfers hide the entire order from the buyer's collection;
+        // single-ticket split transfers leave the buyer's remaining seats active.
+        $transferredAway = $transfers->whereNull('ticket_id')->pluck('order_id')->all();
 
         $orders = Order::withoutGlobalScopes()
             ->where(function ($q) use ($user) {
                 $q->where('user_id', $user->id);
-                if (! empty($user->email)) {
-                    $q->orWhere('email', $user->email);
+                if (! empty($user->email) && ! empty($user->email_verified_at)) {
+                    $q->orWhere(fn ($sub) => $sub->whereNull('user_id')->where('email', $user->email));
                 }
-                if (! empty($user->phone)) {
-                    $q->orWhere('customer_phone', $user->phone);
+                if (! empty($user->phone) && ! empty($user->phone_verified_at)) {
+                    $q->orWhere(fn ($sub) => $sub->whereNull('user_id')->where('customer_phone', $user->phone));
                 }
+                $q->orWhereHas('tickets', fn ($tq) => $tq->where('holder_user_id', $user->id));
             })
-            ->with(['items', 'event' => fn ($q) => $q->withoutGlobalScopes()])
+            ->with([
+                'items.menuItem' => fn ($q) => $q->withoutGlobalScopes(),
+                'tickets' => fn ($q) => $q->withoutGlobalScopes(),
+                'event' => fn ($q) => $q->withoutGlobalScopes(),
+            ])
             ->get()
             // Tickets this person passed on belong to the recipient now, whatever contact details still match.
-            ->reject(fn (Order $order) => in_array($order->id, $transferredAway, true))
-            ->filter(fn (Order $order) => $this->orders->isUserAuthorizedForOrder($order, $user))
+            ->reject(fn (Order $order) => in_array($order->id, $transferredAway, true)
+                && ! $order->tickets->contains(fn ($t) => (int) ($t->holder_user_id ?? 0) === (int) $user->id))
+            ->filter(fn (Order $order) => $this->orders->isUserAuthorizedForOrder($order, $user)
+                || $order->tickets->contains(fn ($t) => (int) ($t->holder_user_id ?? 0) === (int) $user->id))
             ->values();
 
         $byState = $orders->groupBy(fn (Order $order) => TicketLifecycle::stateOf($order));

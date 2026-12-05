@@ -230,8 +230,88 @@
             <label class="eb-choice-label"><input type="checkbox" class="eb-checkbox" name="waitlist_enabled" value="1" @checked($event->waitlist_enabled)>
                 <span><strong>Waitlist.</strong> When a ticket type is sold out, buyers can join a waitlist and are offered tickets that come free.</span></label>
             <p class="eb-help-text eb-m-0">Tickets a buyer chooses are held for {{ \App\Services\Checkout\TicketInventory::holdMinutes() }} minutes while they check out, then for the payment window once they order.</p>
+
+            <fieldset class="eb-fieldset">
+                <legend class="eb-text-label">Registration questions</legend>
+                <p class="eb-help-text" style="margin: 0 0 var(--space-2);">Ask buyers anything at checkout — dietary needs beyond the menu, t-shirt size, accessibility requirements. Answers are saved on the order and shown on the ticket. Leave a question's label empty to remove it.</p>
+                <div data-repeat>
+                    <div data-repeat-rows class="eb-stack" style="gap: var(--space-3);">
+                        @foreach((array) ($event->registration_questions ?? []) as $question)
+                            <div class="eb-panel eb-m-0 eb-stack" style="gap: var(--space-2);" data-repeat-row>
+                                <div class="eb-grid-2">
+                                    <x-form-field :name="'registration_questions[' . $loop->index . '][label]'" :id="'rq-' . $loop->index . '-l'" label="Question" :value="$question['label'] ?? ''" placeholder="e.g. T-shirt size" />
+                                    <x-form-field :name="'registration_questions[' . $loop->index . '][type]'" :id="'rq-' . $loop->index . '-t'" type="select" label="Answer type" :value="$question['type'] ?? 'text'" :options="['text' => 'Short answer', 'textarea' => 'Paragraph', 'select' => 'Choose from a list']" />
+                                </div>
+                                <x-form-field :name="'registration_questions[' . $loop->index . '][options]'" :id="'rq-' . $loop->index . '-o'" type="textarea" label="Choices, one per line (only for “Choose from a list”)" :value="isset($question['options']) && is_array($question['options']) ? implode("\n", $question['options']) : ''" />
+                                <label class="eb-choice-label"><input type="checkbox" class="eb-checkbox" name="registration_questions[{{ $loop->index }}][required]" value="1" @checked($question['required'] ?? false)><span>Required — buyers cannot check out without answering</span></label>
+                                <div><button type="button" class="eb-btn eb-btn-ghost eb-btn-sm" data-repeat-remove>Remove question</button></div>
+                            </div>
+                        @endforeach
+                    </div>
+                    <template>
+                        <div class="eb-panel eb-m-0 eb-stack" style="gap: var(--space-2);" data-repeat-row>
+                            <div class="eb-grid-2">
+                                <x-form-field name="registration_questions[__N__][label]" id="rq-__N__-l" label="Question" placeholder="e.g. T-shirt size" />
+                                <x-form-field name="registration_questions[__N__][type]" id="rq-__N__-t" type="select" label="Answer type" value="text" :options="['text' => 'Short answer', 'textarea' => 'Paragraph', 'select' => 'Choose from a list']" />
+                            </div>
+                            <x-form-field name="registration_questions[__N__][options]" id="rq-__N__-o" type="textarea" label="Choices, one per line (only for “Choose from a list”)" />
+                            <label class="eb-choice-label"><input type="checkbox" class="eb-checkbox" name="registration_questions[__N__][required]" value="1"><span>Required — buyers cannot check out without answering</span></label>
+                            <div><button type="button" class="eb-btn eb-btn-ghost eb-btn-sm" data-repeat-remove>Remove question</button></div>
+                        </div>
+                    </template>
+                    <div style="margin-top: var(--space-2);"><button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-repeat-add>Add a question</button></div>
+                </div>
+            </fieldset>
+
+            <fieldset class="eb-fieldset">
+                <legend class="eb-text-label">Waiver</legend>
+                <p class="eb-help-text" style="margin: 0 0 var(--space-2);">Shown to every buyer at checkout. When set, buyers must tick “I accept” before they can place the order; the acceptance time is recorded on the order. Leave empty for no waiver.</p>
+                <x-form-field name="waiver_text" id="rq-waiver" type="textarea" label="Waiver text" :value="$event->waiver_text" placeholder="e.g. I understand this event involves…" />
+            </fieldset>
+
+            <fieldset class="eb-fieldset">
+                <legend class="eb-text-label">Event FAQs</legend>
+                <p class="eb-help-text" style="margin: 0 0 var(--space-2);">Questions and answers shown on the public event page — parking, what to bring, age limits, accessibility. Leave a row's question empty to remove it.</p>
+                <div data-repeat>
+                    <div data-repeat-rows class="eb-stack" style="gap: var(--space-3);">
+                        @foreach((array) ($event->faqs ?? []) as $faq)
+                            <div class="eb-panel eb-m-0 eb-stack" style="gap: var(--space-2);" data-repeat-row>
+                                <x-form-field :name="'faqs[' . $loop->index . '][question]'" :id="'faq-' . $loop->index . '-q'" label="Question" :value="$faq['question'] ?? ''" placeholder="e.g. Is there parking?" />
+                                <x-form-field :name="'faqs[' . $loop->index . '][answer]'" :id="'faq-' . $loop->index . '-a'" type="textarea" label="Answer" :value="$faq['answer'] ?? ''" :rows="2" />
+                                <div><button type="button" class="eb-btn eb-btn-ghost eb-btn-sm" data-repeat-remove>Remove</button></div>
+                            </div>
+                        @endforeach
+                    </div>
+                    <template>
+                        <div class="eb-panel eb-m-0 eb-stack" style="gap: var(--space-2);" data-repeat-row>
+                            <x-form-field name="faqs[__N__][question]" id="faq-__N__-q" label="Question" placeholder="e.g. Is there parking?" />
+                            <x-form-field name="faqs[__N__][answer]" id="faq-__N__-a" type="textarea" label="Answer" :rows="2" />
+                            <div><button type="button" class="eb-btn eb-btn-ghost eb-btn-sm" data-repeat-remove>Remove</button></div>
+                        </div>
+                    </template>
+                    <div style="margin-top: var(--space-2);"><button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-repeat-add>Add a question</button></div>
+                </div>
+            </fieldset>
+
             <div><button class="eb-btn eb-btn-primary" type="submit">Save settings</button></div>
         </form>
     </section>
 </div>
+@push('scripts')
+<script>
+    document.querySelectorAll('[data-repeat]').forEach(function (block) {
+        const rows = block.querySelector('[data-repeat-rows]');
+        const template = block.querySelector('template');
+        let next = rows.children.length;
+        block.querySelector('[data-repeat-add]').addEventListener('click', function () {
+            rows.insertAdjacentHTML('beforeend', template.innerHTML.replaceAll('__N__', String(next++)));
+            rows.lastElementChild.querySelector('input, select, textarea')?.focus();
+        });
+        rows.addEventListener('click', function (event) {
+            const remove = event.target.closest('[data-repeat-remove]');
+            if (remove) { remove.closest('[data-repeat-row]').remove(); }
+        });
+    });
+</script>
+@endpush
 @endsection

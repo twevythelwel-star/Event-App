@@ -36,6 +36,7 @@ class TicketVerificationRequest extends FormRequest
         return [
             'ticket_code' => ['required', 'string', 'max:80'],
             'scan_request_id' => ['nullable', 'uuid'],
+            'admit_quantity' => ['nullable', 'integer', 'min:1', 'max:100'],
         ];
     }
 }

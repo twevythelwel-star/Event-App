@@ -2,18 +2,18 @@
 
 namespace App\Notifications;
 
+use App\Models\AccountSetting;
 use App\Models\Event;
 use App\Models\User;
-use App\Services\AccountSettingsService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * "A followed organizer published a new event." This is promotional-adjacent,
- * so it is gated by the user's 'marketing' notification preference — a user who
- * turned those off is not mailed.
+ * "A followed organizer published a new event." Sent only to users who explicitly
+ * clicked Follow on this organizer; suppressed when the user turned off
+ * "News and promotions" ('marketing') in Settings → Notifications.
  */
 class OrganizerEventPublishedNotification extends Notification implements ShouldQueue
 {
@@ -23,9 +23,14 @@ class OrganizerEventPublishedNotification extends Notification implements Should
 
     public function via(object $notifiable): array
     {
-        if ($notifiable instanceof User
-            && ! AccountSettingsService::wantsNotification($notifiable, 'marketing')) {
-            return [];
+        if ($notifiable instanceof User) {
+            $storedMarketing = AccountSetting::where('user_id', $notifiable->id)
+                ->where('category', 'notifications')
+                ->where('setting_key', 'marketing')
+                ->value('setting_value');
+            if ($storedMarketing !== null && ! filter_var($storedMarketing, FILTER_VALIDATE_BOOLEAN)) {
+                return [];
+            }
         }
 
         return ! empty($notifiable->email) ? ['mail'] : [];

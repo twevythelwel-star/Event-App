@@ -7,10 +7,12 @@ namespace App\Services;
 use App\Events\AdmissionScanned;
 use App\Models\Event;
 use App\Models\Order;
+use App\Models\Ticket;
 use App\Models\User;
 use App\Services\EventQr\EventQrService;
 use App\Services\Passes\PassService;
 use App\Support\TicketLifecycle;
+use App\Support\TicketRestrictionEvaluator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -71,6 +73,15 @@ class TicketVerificationService
         }
 
         $isToken = str_starts_with($identifier, 'tok_');
+
+        // Individual ticket credentials (tok_ issued per ticket unit) resolve first;
+        // a miss falls through to the order-level credential lookup below.
+        if ($isToken) {
+            $ticketResult = $this->verifyTicketCredential($identifier, $event, $verifier, $manual, $requestId);
+            if ($ticketResult !== null) {
+                return $ticketResult;
+            }
+        }
 
         // Find the order by SHA-256 token hash (or ticket_code / order_number for supervisor manual verification)
         $order = Order::withoutGlobalScopes()->whereNull('deleted_at')
@@ -139,6 +150,12 @@ class TicketVerificationService
             ];
         }
 
+        // Offline-synced individual ticket credentials resolve by the same hash.
+        $ticket = Ticket::findByTokenHash($hash);
+        if ($ticket !== null) {
+            return $this->verifyResolvedTicketCredential($ticket, $event, $verifier, $requestId);
+        }
+
         $order = Order::withoutGlobalScopes()->whereNull('deleted_at')
             ->where('event_id', $event->id)
             ->where(function ($q) use ($hash) {
@@ -175,6 +192,201 @@ class TicketVerificationService
 
         // Offline reconciliation is always a QR-equivalent scan, never a manual typed-code entry.
         return $this->verifyResolvedOrder($order, $event, $verifier, false, $identifier, $requestId);
+    }
+
+    /**
+     * Resolve a tok_ identifier as an individual ticket credential. Returns null when
+     * the token is not a per-ticket credential so the caller can fall back to the
+     * order-level lookup; returns a result array (admit or reject) when it is one.
+     *
+     * @return array{success: bool, valid: bool, already_admitted: bool, rejection_reason: ?string, ticket: array}|null
+     */
+    private function verifyTicketCredential(
+        string $identifier,
+        Event $event,
+        User $verifier,
+        bool $manual,
+        ?string $requestId
+    ): ?array {
+        $ticket = Ticket::findByRawToken($identifier);
+        if ($ticket === null) {
+            return null;
+        }
+
+        return $this->verifyResolvedTicketCredential($ticket, $event, $verifier, $requestId, $manual);
+    }
+
+    /**
+     * Run the locked, idempotent admission transaction for an already-resolved ticket.
+     * The ticket shares its order's payment and revocation state; only this ticket's
+     * own admission flag gates entry, so one ticket of a group can be admitted while
+     * the rest remain outstanding.
+     *
+     * @return array{success: bool, valid: bool, already_admitted: bool, replayed?: bool, rejection_reason: ?string, ticket: array}
+     */
+    private function verifyResolvedTicketCredential(
+        Ticket $ticket,
+        Event $event,
+        User $verifier,
+        ?string $requestId,
+        bool $manual = false
+    ): array {
+        $order = $ticket->order()->withoutGlobalScopes()->whereNull('deleted_at')->first();
+
+        if ($order === null || (string) $order->event_id !== (string) $event->id) {
+            AuditLogService::log(
+                action: 'ticket_redemption_rejected',
+                targetEntity: 'events',
+                targetId: (string) $event->id,
+                details: "Individual ticket credential for another event rejected at gate by {$verifier->email}.",
+                actor: $verifier,
+                organizerId: (string) $event->organizer_id,
+                eventId: (string) $event->id
+            );
+
+            return [
+                'success' => false,
+                'valid' => false,
+                'already_admitted' => false,
+                'rejection_reason' => 'No ticket for this event matches that code.',
+                'ticket' => [],
+            ];
+        }
+
+        return DB::transaction(function () use ($ticket, $order, $event, $verifier, $requestId, $manual) {
+            $lockedTicket = Ticket::withoutGlobalScopes()->where('id', $ticket->id)->lockForUpdate()->first() ?? $ticket;
+            $lockedOrder = Order::query()->withoutGlobalScopes()->where('id', $order->id)->lockForUpdate()->first() ?? $order;
+
+            if ($requestId !== null && $lockedTicket->check_in_request_id !== null
+                && hash_equals((string) $lockedTicket->check_in_request_id, (string) $requestId)
+                && (int) $lockedTicket->checked_in_by === (int) $verifier->id && $lockedTicket->checked_in_at !== null) {
+                return ['success' => true, 'valid' => true, 'already_admitted' => false, 'replayed' => true,
+                    'rejection_reason' => null, 'ticket' => $this->sanitizeTicketData($lockedOrder) + $this->ticketCredentialData($lockedTicket)];
+            }
+
+            $rejectionReason = null;
+            $isAlreadyAdmitted = $lockedTicket->isAdmitted();
+
+            if (empty($lockedOrder->ticket_code) || empty($lockedOrder->order_number)) {
+                $rejectionReason = 'Invalid ticket: missing ticket code or order number.';
+            }
+            if ($lockedOrder->isTicketRevoked()) {
+                $detail = $lockedOrder->revocation_reason ?: "status: {$lockedOrder->status}";
+                $rejectionReason = $rejectionReason ?? "Ticket has been revoked ({$detail}).";
+            }
+            $isPaidOrAuthorized = in_array($lockedOrder->status, ['paid', 'confirmed'], true) || $lockedOrder->authorized_unpaid === true;
+            if (! $isPaidOrAuthorized) {
+                $rejectionReason = $rejectionReason ?? "Invalid admission state: Ticket status is '{$lockedOrder->status}'. Must be paid, confirmed, or authorized unpaid.";
+            }
+            if ($isAlreadyAdmitted) {
+                $checkInStr = $lockedTicket->checked_in_at instanceof \DateTimeInterface
+                    ? $lockedTicket->checked_in_at->format('Y-m-d H:i:s')
+                    : (string) $lockedTicket->checked_in_at;
+                $rejectionReason = $rejectionReason ?? "Duplicate redemption prevented: Ticket was already admitted at {$checkInStr}.";
+            }
+
+            $restrictionFailure = $this->checkTicketRestrictions($lockedOrder);
+            if ($restrictionFailure) {
+                $rejectionReason = $rejectionReason ?? $restrictionFailure;
+            }
+            if (! empty($lockedTicket->restrictions) && is_array($lockedTicket->restrictions)) {
+                foreach ($lockedTicket->restrictions as $restriction) {
+                    if (isset($restriction['type'], $restriction['value'])) {
+                        $failure = $this->evaluateRestriction($restriction);
+                        if ($failure) {
+                            $rejectionReason = $rejectionReason ?? $failure;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            $isValid = $rejectionReason === null;
+
+            if ($isValid) {
+                $lockedTicket->checked_in_at = now();
+                $lockedTicket->checked_in_by = $verifier->id;
+                $lockedTicket->check_in_request_id = $requestId;
+                $lockedTicket->save();
+
+                // The order-level credential completes once every ticket is admitted.
+                $issuance = app(TicketIssuanceService::class);
+                if ($issuance->outstandingCount($lockedOrder) === 0 && $lockedOrder->checked_in_at === null) {
+                    $lockedOrder->checked_in_at = now();
+                    $lockedOrder->checked_in_by = $verifier->id;
+                    $lockedOrder->check_in_request_id = $requestId;
+                    $lockedOrder->save();
+
+                    try {
+                        app(PointsService::class)->awardForAttendance($lockedOrder->fresh(['user', 'event']) ?? $lockedOrder);
+                    } catch (\Throwable $e) {
+                        Log::warning('rewards.attendance_award_failed', [
+                            'order_id' => $lockedOrder->id, 'error' => $e->getMessage(),
+                        ]);
+                    }
+                }
+
+                AuditLogService::log(
+                    action: 'ticket_redemption_verified',
+                    targetEntity: 'tickets',
+                    targetId: (string) $lockedTicket->id,
+                    details: "Individual ticket #{$lockedTicket->serial} for Order #{$lockedOrder->order_number} successfully verified and redeemed by {$verifier->email}"
+                        .($manual ? ' using typed code (manual check).' : ' by QR scan.'),
+                    actor: $verifier
+                );
+
+                try {
+                    LiveEventService::forget($event);
+                    event(new AdmissionScanned($event, $lockedOrder, $verifier, $manual));
+                    app(StaffPerformanceService::class)->recordActivity(
+                        $verifier,
+                        $event,
+                        $manual ? 'manual_check_in' : 'ticket_scan',
+                        ['order_id' => $lockedOrder->id, 'order_number' => $lockedOrder->order_number, 'ticket_id' => $lockedTicket->id]
+                    );
+                } catch (\Throwable) {
+                }
+            } else {
+                if ($isAlreadyAdmitted) {
+                    Log::warning('ticket.redemption_conflict', [
+                        'event_id' => $event->id, 'ticket_id' => $lockedTicket->id, 'verifier_id' => $verifier->id,
+                    ]);
+                }
+                AuditLogService::log(
+                    action: 'ticket_redemption_rejected',
+                    targetEntity: 'tickets',
+                    targetId: (string) $lockedTicket->id,
+                    details: "Individual ticket #{$lockedTicket->serial} (Order #{$lockedOrder->order_number}) redemption rejected by {$verifier->email}. Reason: {$rejectionReason}",
+                    actor: $verifier
+                );
+            }
+
+            $remaining = app(TicketIssuanceService::class)->outstandingCount($lockedOrder);
+
+            return [
+                'success' => $isValid,
+                'valid' => $isValid,
+                'already_admitted' => $isAlreadyAdmitted,
+                'rejection_reason' => $rejectionReason,
+                'ticket' => $this->sanitizeTicketData($lockedOrder) + $this->ticketCredentialData($lockedTicket) + [
+                    'tickets_remaining' => $isValid ? $remaining : null,
+                ],
+            ];
+        });
+    }
+
+    /**
+     * Extra display fields for an individual ticket credential result.
+     *
+     * @return array{admission_scope: string, ticket_serial: int, ticket_tier_id: ?string}
+     */
+    private function ticketCredentialData(Ticket $ticket): array
+    {
+        return [
+            'admission_scope' => 'ticket',
+            'ticket_serial' => (int) $ticket->serial,
+            'ticket_tier_id' => $ticket->ticket_tier_id,
+        ];
     }
 
     /**
@@ -270,20 +482,45 @@ class TicketVerificationService
 
         $isValid = $rejectionReason === null;
 
+        // Per-ticket entry windows: on a ticketed order the group credential admits
+        // only tickets whose window is open right now. When every outstanding ticket
+        // is outside its window the scan is rejected instead of admitting nobody.
+        $issuance = app(TicketIssuanceService::class);
+        $orderHasTickets = $issuance->orderHasTickets($order);
+        if ($isValid && $orderHasTickets
+            && $issuance->outstandingCount($order) > 0
+            && $issuance->admittableOutstandingCount($order) === 0) {
+            $isValid = false;
+            $rejectionReason = $rejectionReason ?? 'None of this order\'s tickets are inside their admission window right now.';
+        }
+
         // If valid, record the admission
         if ($isValid) {
-            $order->checked_in_at = now();
-            $order->checked_in_by = $verifier->id;
-            $order->check_in_request_id = $requestId;
-            $order->save();
+            $orderComplete = true;
+            if ($orderHasTickets) {
+                // Admit the tickets whose entry window is open; the order-level
+                // check-in completes only once its last ticket is admitted.
+                $issuance->admitAdmittable($order, null, (int) $verifier->id, $requestId);
+                $orderComplete = $issuance->outstandingCount($order) === 0;
+            }
 
-            // Loyalty: attendance points (idempotent per order).
-            try {
-                app(PointsService::class)->awardForAttendance($order->fresh(['user', 'event']) ?? $order);
-            } catch (\Throwable $e) {
-                Log::warning('rewards.attendance_award_failed', [
-                    'order_id' => $order->id, 'error' => $e->getMessage(),
-                ]);
+            if ($orderComplete) {
+                $order->checked_in_at = now();
+                $order->checked_in_by = $verifier->id;
+                $order->check_in_request_id = $requestId;
+                $order->save();
+            }
+
+            // Loyalty: attendance points (idempotent per order) — earned once the
+            // order's admission completes.
+            if ($orderComplete) {
+                try {
+                    app(PointsService::class)->awardForAttendance($order->fresh(['user', 'event']) ?? $order);
+                } catch (\Throwable $e) {
+                    Log::warning('rewards.attendance_award_failed', [
+                        'order_id' => $order->id, 'error' => $e->getMessage(),
+                    ]);
+                }
             }
 
             AuditLogService::log(
@@ -378,52 +615,7 @@ class TicketVerificationService
      */
     private function evaluateRestriction(array $restriction): ?string
     {
-        return match ($restriction['type']) {
-            'max_uses' => $this->checkMaxUses($restriction['value']),
-            'time_window' => $this->checkTimeWindow($restriction['value']),
-            'age_restriction' => $this->checkAgeRestriction($restriction['value']),
-            default => null,
-        };
-    }
-
-    /**
-     * Check maximum uses restriction.
-     */
-    private function checkMaxUses(int $maxUses): ?string
-    {
-        // This would need to track actual uses per ticket
-        // For now, this is a placeholder for future implementation
-        return null;
-    }
-
-    /**
-     * Check time window restriction.
-     */
-    private function checkTimeWindow(array $window): ?string
-    {
-        $now = now();
-        $start = $window['start'] ?? null;
-        $end = $window['end'] ?? null;
-
-        if ($start && $now < $start) {
-            return 'Ticket is not yet valid for admission.';
-        }
-
-        if ($end && $now > $end) {
-            return 'Ticket admission window has expired.';
-        }
-
-        return null;
-    }
-
-    /**
-     * Check age restriction.
-     */
-    private function checkAgeRestriction(int $minAge): ?string
-    {
-        // This would need customer date of birth
-        // For now, this is a placeholder for future implementation
-        return null;
+        return TicketRestrictionEvaluator::failureReason($restriction);
     }
 
     /**

@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\Event;
 use App\Models\MenuItem;
 use App\Models\Order;
+use App\Models\Ticket;
 use App\Models\WaitlistEntry;
 use App\Payments\PaymentMethods;
 use App\Services\Checkout\CheckoutCart;
@@ -22,11 +23,15 @@ use App\Services\OrderOperationsService;
 use App\Services\OrderPlacementException;
 use App\Services\OrderPlacementService;
 use App\Services\Payments\StripeConnectService;
+use App\Support\OrderDocuments;
+use App\Support\OrderStatusStream;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Customer ordering in Blade: tickets → food → checkout → ticket.
@@ -292,19 +297,6 @@ class CheckoutController extends Controller
         if ($blocked = $this->blocked($event)) {
             return $blocked;
         }
-        $methods = array_column(PaymentOptions::forEvent($event), 'value');
-        $data = $request->validate([
-            'customer_name' => ['nullable', 'string', 'min:2', 'max:120'],
-            'customer_phone' => ['required', 'string', 'min:7', 'max:30'],
-            'method' => ['required', Rule::in($methods)],
-            'payment_reference' => ['nullable', 'string', 'max:100'],
-            'sender_name' => ['nullable', 'string', 'max:120'],
-            'quoted_total_minor' => ['required', 'integer'],
-        ], [
-            'method.in' => 'Choose one of the payment methods shown.',
-            'method.required' => 'Choose how you will pay.',
-        ]);
-
         $cart = $this->cart($request);
         if (! $cart->exists($event)) {
             return redirect()->route('checkout.tickets', $event)
@@ -312,6 +304,23 @@ class CheckoutController extends Controller
         }
         $contents = $cart->get($event);
         $quote = $this->quotes->quote($event, $contents, $request->user()->id);
+        $isFreeOrder = (int) $quote['total_minor'] === 0;
+
+        $methods = array_column(PaymentOptions::forEvent($event), 'value');
+        $data = $request->validate([
+            'customer_name' => ['nullable', 'string', 'min:2', 'max:120'],
+            'customer_phone' => ['required', 'string', 'min:7', 'max:30'],
+            'method' => $isFreeOrder ? ['nullable', 'string', 'max:32'] : ['required', Rule::in($methods)],
+            'payment_reference' => ['nullable', 'string', 'max:100'],
+            'sender_name' => ['nullable', 'string', 'max:120'],
+            'quoted_total_minor' => ['required', 'integer'],
+            'answers' => ['nullable', 'array', 'max:30'],
+            'answers.*' => ['nullable', 'string', 'max:2000'],
+            'waiver_accepted' => ['nullable'],
+        ], [
+            'method.in' => 'Choose one of the payment methods shown.',
+            'method.required' => 'Choose how you will pay.',
+        ]);
 
         if ($quote['problems'] !== []) {
             return back()->withInput()->with('error', implode(' ', $quote['problems']));
@@ -321,25 +330,29 @@ class CheckoutController extends Controller
             return back()->withInput()->with('error', 'Prices changed since you opened this page. Check the new total and place the order again.');
         }
 
+        $chosenMethod = $isFreeOrder ? 'free' : (string) $data['method'];
         // Transfer details only mean something for manual methods; a reference on a card
         // order would wrongly mark it payment_submitted instead of awaiting the processor.
-        $manual = PaymentMethods::kind((string) $data['method']) === PaymentMethods::MANUAL;
+        $manual = ! $isFreeOrder && PaymentMethods::kind($chosenMethod) === PaymentMethods::MANUAL;
 
         $result = $this->orders->placeOrder($event, [
             'customer_name' => trim((string) ($data['customer_name'] ?? '')) ?: $request->user()->name,
             'customer_phone' => $data['customer_phone'],
             'email' => $request->user()->email,
-            'method' => $data['method'],
+            'method' => $chosenMethod,
             'payment_reference' => $manual ? ($data['payment_reference'] ?? null) : null,
             'sender_name' => $manual ? ($data['sender_name'] ?? null) : null,
             'items' => $this->quotes->toOrderItems($contents),
             'food' => (array) ($contents['food'] ?? []),
             'dietary_requirements' => (array) ($contents['food']['dietary'] ?? []),
+            'registration_answers' => (array) ($data['answers'] ?? []),
+            'waiver_accepted' => $request->boolean('waiver_accepted'),
             'idempotency_key' => $contents['key'],
             'seats' => (array) ($contents['seats'] ?? []),
             'discount_code' => $contents['discount_code'] ?? null,
             // The promoter whose link brought the buyer to this event (remembered for this session).
             'affiliate_id' => $request->session()->get("affiliate.{$event->id}"),
+            'attribution' => (array) $request->session()->get('checkout.attribution', []),
         ], $request->user());
 
         if (! $result['success']) {
@@ -350,9 +363,9 @@ class CheckoutController extends Controller
 
         // Processor methods (card / wallets through Stripe) continue to a secure card page;
         // the payment itself is confirmed by Stripe and our signed webhook, never by this form.
-        if (PaymentMethods::isProcessor((string) $data['method'])) {
+        if (! $isFreeOrder && PaymentMethods::isProcessor($chosenMethod)) {
             try {
-                app(StripeConnectService::class)->createPaymentIntent($result['order'], (string) $data['method']);
+                app(StripeConnectService::class)->createPaymentIntent($result['order'], $chosenMethod);
 
                 return redirect()->route('tickets.pay-card', $result['order']);
             } catch (\Throwable $e) {
@@ -421,21 +434,88 @@ class CheckoutController extends Controller
 
     public function ticket(Request $request, Order $order): View
     {
-        // Someone else's order is "not found", not "forbidden": don't confirm it exists.
-        abort_unless($this->orders->isUserAuthorizedForOrder($order, $request->user()), 404);
+        $viewer = $request->user();
+        $ownsOrder = $this->orders->isUserAuthorizedForOrder($order, $viewer);
+        $holdsSplitTicket = ! $ownsOrder && Ticket::withoutGlobalScopes()
+            ->where('order_id', $order->id)
+            ->where('holder_user_id', $viewer->id)
+            ->exists();
 
-        $order->load(['items', 'charges', 'event' => fn ($q) => $q->withoutGlobalScopes()->with('mediaItems')]);
+        // Someone else's order is "not found", not "forbidden": don't confirm it exists.
+        abort_unless($ownsOrder || $holdsSplitTicket, 404);
+
+        $order->load([
+            'items.menuItem' => fn ($q) => $q->withoutGlobalScopes(),
+            'charges',
+            'tickets.orderItem',
+            'tickets.venueSeat',
+            'event' => fn ($q) => $q->withoutGlobalScopes()->with('mediaItems'),
+        ]);
 
         return view('checkout.ticket', [
             'order' => $order,
             'event' => $order->event,
-            'instructions' => $order->event ? PaymentOptions::instructionsFor($order->event, (string) $order->method) : null,
-            'paymentHandle' => $order->event ? PaymentOptions::handleFor($order->event, (string) $order->method) : null,
-            'payUrl' => PaymentMethods::isProcessor((string) $order->method)
+            'isTicketRecipientOnly' => $holdsSplitTicket,
+            'instructions' => $ownsOrder && $order->event ? PaymentOptions::instructionsFor($order->event, (string) $order->method) : null,
+            'paymentHandle' => $ownsOrder && $order->event ? PaymentOptions::handleFor($order->event, (string) $order->method) : null,
+            'payUrl' => $ownsOrder && PaymentMethods::isProcessor((string) $order->method)
                 ? route('tickets.pay-card', $order) : null,
-            'statusUrl' => PaymentMethods::isProcessor((string) $order->method)
+            'statusUrl' => $ownsOrder && PaymentMethods::isProcessor((string) $order->method)
                 ? route('tickets.payment-status', $order) : null,
+            'invoiceUrl' => $ownsOrder ? route('tickets.invoice', $order) : null,
+            'printPassesUrl' => route('tickets.print-passes', $order),
+            'joinUrl' => route('tickets.join', $order),
+            'streamUrl' => route('tickets.stream', $order),
             'googleWalletUrl' => route('tickets.wallet.google', $order),
+        ]);
+    }
+
+    /** Live order status for the ticket page (buyer or holder of a ticket from this order). */
+    public function statusStream(Request $request, Order $order): StreamedResponse
+    {
+        $viewer = $request->user();
+        abort_unless($this->orders->isUserAuthorizedForOrder($order, $viewer)
+            || Ticket::withoutGlobalScopes()->where('order_id', $order->id)->where('holder_user_id', $viewer->id)->exists(), 404);
+
+        return OrderStatusStream::response($order);
+    }
+
+    public function invoice(Request $request, Order $order): View|SymfonyResponse
+    {
+        abort_unless($this->orders->isUserAuthorizedForOrder($order, $request->user()), 404);
+        if ($request->query('format') === 'pdf') {
+            return OrderDocuments::invoicePdf($order);
+        }
+        $order->load(['items', 'charges', 'event' => fn ($q) => $q->withoutGlobalScopes()]);
+
+        return view('checkout.invoice', [
+            'order' => $order,
+            'event' => $order->event,
+            'backUrl' => route('tickets.show', $order),
+        ]);
+    }
+
+    public function printPasses(Request $request, Order $order): View|SymfonyResponse
+    {
+        $viewer = $request->user();
+        $ownsOrder = $this->orders->isUserAuthorizedForOrder($order, $viewer);
+        $holdsSplitTicket = ! $ownsOrder && Ticket::withoutGlobalScopes()
+            ->where('order_id', $order->id)
+            ->where('holder_user_id', $viewer->id)
+            ->exists();
+        abort_unless($ownsOrder || $holdsSplitTicket, 404);
+
+        $order->load(['tickets.orderItem', 'tickets.venueSeat', 'event' => fn ($q) => $q->withoutGlobalScopes()]);
+
+        if ($request->query('format') === 'pdf' && OrderDocuments::passesArePrintable($order, $order->event)) {
+            return OrderDocuments::passesPdf($order, $holdsSplitTicket, (int) $viewer->id);
+        }
+
+        return view('checkout.print-passes', [
+            'order' => $order,
+            'event' => $order->event,
+            'isTicketRecipientOnly' => $holdsSplitTicket,
+            'backUrl' => route('tickets.show', $order),
         ]);
     }
 
