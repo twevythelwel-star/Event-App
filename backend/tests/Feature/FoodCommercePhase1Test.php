@@ -159,6 +159,26 @@ class FoodCommercePhase1Test extends TestCase
         $this->getJson("/api/v1/orders/{$order->id}/status")->assertNotFound();
     }
 
+    public function test_order_stream_endpoint_sends_the_status_as_a_server_sent_event_and_blocks_other_customers(): void
+    {
+        $order = $this->place([['menu_item_id' => $this->rice->id, 'quantity' => 1]],
+            ['food' => ['pickup_window' => '19:00-20:00']])['order'];
+
+        $this->actingAs($this->buyer);
+        $response = $this->get(route('api.orders.stream', $order));
+        $response->assertOk();
+        $this->assertStringStartsWith('text/event-stream', (string) $response->headers->get('Content-Type'));
+        $body = $response->streamedContent();
+        $this->assertStringContainsString("event: order.status\n", $body);
+        $this->assertMatchesRegularExpression('/^data: (.+)$/m', $body);
+        preg_match('/^data: (.+)$/m', $body, $matches);
+        $this->assertSame($order->order_number, json_decode($matches[1], true)['order_number']);
+
+        $other = User::create(['name' => 'Nosy', 'email' => 'nosy@example.test', 'phone' => '+13055550666', 'password' => bcrypt('x'), 'status' => 'active']);
+        $this->actingAs($other);
+        $this->get(route('api.orders.stream', $order))->assertNotFound();
+    }
+
     public function test_fulfillment_changes_write_history_and_dispatch_the_status_event(): void
     {
         EventFacade::fake([OrderStatusUpdated::class]);

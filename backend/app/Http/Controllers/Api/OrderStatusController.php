@@ -13,6 +13,7 @@ use App\Support\PaymentStatusPresenter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Customer-facing order status for the food-commerce flow.
@@ -48,6 +49,30 @@ class OrderStatusController extends Controller
         }
 
         return response()->json(['data' => $this->present($orderModel->loadMissing(['items', 'statusHistory', 'pickupWindow', 'event']))]);
+    }
+
+    public function stream(Request $request, string $order): StreamedResponse|JsonResponse
+    {
+        $orderModel = $this->findOrder($order);
+        if (! $orderModel || ! $this->canView($request, $orderModel)) {
+            return response()->json(['error' => 'Order not found.'], 404);
+        }
+
+        $payload = json_encode($this->present($orderModel->loadMissing(['items', 'statusHistory', 'pickupWindow', 'event'])), JSON_UNESCAPED_SLASHES);
+
+        return response()->stream(function () use ($payload): void {
+            echo "retry: 5000\n";
+            echo "event: order.status\n";
+            echo "data: {$payload}\n\n";
+            if (ob_get_level() > 0) {
+                @ob_flush();
+            }
+            flush();
+        }, 200, [
+            'Content-Type' => 'text/event-stream; charset=UTF-8',
+            'Cache-Control' => 'no-cache, no-store, must-revalidate',
+            'X-Accel-Buffering' => 'no',
+        ]);
     }
 
     public function modify(Request $request, string $order): JsonResponse
