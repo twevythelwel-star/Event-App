@@ -9,6 +9,7 @@ use App\Models\HostPaymentPolicy;
 use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\Organizer;
+use App\Models\Ticket;
 use App\Models\TicketHold;
 use App\Models\User;
 use App\Models\UserRole;
@@ -162,6 +163,55 @@ class SmarterTicketingTest extends TestCase
         // A cancelled order gives its use back.
         $used['order']->forceFill(['status' => 'cancelled'])->save();
         $this->assertSame(0, DiscountCode::where('code', 'HARBOUR10')->firstOrFail()->liveUses());
+    }
+
+    public function test_a_100_percent_code_becomes_a_free_registration_confirmed_at_once(): void
+    {
+        DiscountCode::create(['event_id' => $this->event->id, 'code' => 'GUESTLIST', 'kind' => 'percent', 'amount' => 100, 'applies_to' => 'tickets', 'max_uses' => 1]);
+
+        // At review the payment step disappears once the code makes the total $0.
+        $this->updateTier('ga', ['price_steps' => []]);
+        $this->actingAs($this->buyer)->post(route('checkout.tickets.save', $this->event), ['tiers' => ['ga' => 2]]);
+        $this->actingAs($this->buyer)->from(route('checkout.review', $this->event))->post(route('checkout.code.apply', $this->event), ['discount_code' => 'guestlist']);
+        $this->actingAs($this->buyer)->get(route('checkout.review', $this->event))
+            ->assertOk()->assertSee('No payment needed')->assertSee('Complete registration')->assertDontSee('Payment method');
+
+        // Placing it: confirmed immediately, tickets issued, nothing to pay or expire.
+        $result = $this->order(['ga' => 2], extra: ['discount_code' => 'GUESTLIST']);
+        $this->assertTrue($result['success'], $result['error'] ?? '');
+        $order = $result['order'];
+        $this->assertSame(0, (int) $order->total_minor);
+        $this->assertSame('free', $order->method, 'The cash method the client sent is replaced: there is nothing to collect.');
+        $this->assertSame('paid', $order->status);
+        $this->assertFalse((bool) $order->authorized_unpaid);
+        $this->assertNotNull($order->verified_at);
+        $this->assertNull($order->reservation_expires_at);
+        $this->assertSame(2, Ticket::withoutGlobalScopes()->where('order_id', $order->id)->count());
+        $this->assertDatabaseHas('notification_logs', ['order_id' => $order->id, 'trigger' => 'order_received', 'title' => 'Registration confirmed']);
+        $this->assertDatabaseMissing('notification_logs', ['order_id' => $order->id, 'trigger' => 'checkout_reminder']);
+
+        // Free registrations still use up inventory and the code's limit.
+        $this->assertSame(2, TicketPricing::soldByTier($this->event->fresh())['ga']);
+        $this->assertStringContainsString('fully used', $this->order(['ga' => 1], $this->other, ['discount_code' => 'GUESTLIST'])['error']);
+    }
+
+    public function test_free_tiers_keep_stock_and_per_order_limits_and_never_take_a_free_method_on_a_paid_cart(): void
+    {
+        $this->updateTier('team', ['price_usd' => 0, 'group_discounts' => [], 'availableStock' => 3, 'max_per_order' => 2]);
+
+        $this->assertStringContainsString('2', (string) $this->order(['team' => 3])['error'], 'The per-order limit applies to free tickets.');
+        $this->assertTrue($this->order(['team' => 2])['success']);
+        $this->assertTrue($this->order(['team' => 1], $this->other)['success']);
+        $this->assertFalse($this->order(['team' => 1], $this->other)['success'], 'Sold out: free tickets are not unlimited.');
+
+        // A paid cart sent with method 'free' (stale review page or a hand-made request) is refused, not saved unpaid.
+        $paid = app(OrderPlacementService::class)->placeOrder($this->event->fresh(), [
+            'customer_name' => 'Other', 'customer_phone' => '+18765550124', 'method' => 'free',
+            'items' => [['menu_item_id' => 'vip', 'quantity' => 1]],
+        ], $this->other);
+        $this->assertFalse($paid['success']);
+        $this->assertStringContainsString('no longer free', $paid['error']);
+        $this->assertSame(0, Order::withoutGlobalScopes()->where('user_id', $this->other->id)->where('method', 'free')->whereHas('items', fn ($q) => $q->where('ticket_tier_id', 'vip'))->count());
     }
 
     public function test_promoters_are_credited_for_sales_through_their_link(): void

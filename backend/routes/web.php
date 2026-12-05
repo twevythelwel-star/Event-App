@@ -226,15 +226,12 @@ Route::middleware(['guest'])->group(function () {
 
     // Passwordless sign-in: email a single-use link, then consume it.
     Route::post('/login/magic-link', [MagicLinkController::class, 'send'])->name('magic-link.send')->middleware('throttle:5,1');
-    Route::get('/login/magic-link/verify', [MagicLinkController::class, 'verify'])->name('magic-login.verify')->middleware('throttle:10,1');
+    // The emailed link opens a confirm page (scanner-safe); only the POST spends the token.
+    Route::get('/login/magic-link/verify', [MagicLinkController::class, 'confirm'])->name('magic-login.verify')->middleware('throttle:20,1');
+    Route::post('/login/magic-link/verify', [MagicLinkController::class, 'verify'])->name('magic-login.consume')->middleware('throttle:10,1');
 
     // Social sign-in (Google/Apple) — enabled per-provider via services.* config.
-    Route::get('/login/{provider}', [SocialAuthController::class, 'redirect'])->name('social.redirect')->whereIn('provider', ['google', 'apple']);
-    Route::get('/login/{provider}/callback', [SocialAuthController::class, 'callback'])->name('social.callback')->whereIn('provider', ['google', 'apple']);
-    // Apple posts its callback (form_post) from appleid.apple.com, which cannot carry a CSRF token.
-    Route::post('/login/apple/callback', [SocialAuthController::class, 'appleFormPost'])
-        ->withoutMiddleware([PreventRequestForgery::class])
-        ->name('social.apple.form-post')->middleware('throttle:20,1');
+    Route::get('/login/{provider}', [SocialAuthController::class, 'redirect'])->name('social.redirect')->whereIn('provider', ['google', 'apple'])->middleware('throttle:20,1');
 
     Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])->name('password.request');
     Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])->name('password.email')->middleware('throttle:3,1');
@@ -247,6 +244,13 @@ Route::middleware(['guest'])->group(function () {
     Route::get('/two-factor', [TwoFactorController::class, 'showChallenge'])->name('two-factor.challenge');
     Route::post('/two-factor', [TwoFactorController::class, 'verifyChallenge'])->name('two-factor.verify')->middleware('throttle:10,1');
 });
+
+// Social callbacks serve both guests signing in and signed-in users linking a provider from Settings.
+Route::get('/login/{provider}/callback', [SocialAuthController::class, 'callback'])->name('social.callback')->whereIn('provider', ['google', 'apple'])->middleware('throttle:20,1');
+// Apple posts its callback (form_post) from appleid.apple.com, which cannot carry a CSRF token.
+Route::post('/login/apple/callback', [SocialAuthController::class, 'appleFormPost'])
+    ->withoutMiddleware([PreventRequestForgery::class])
+    ->name('social.apple.form-post')->middleware('throttle:20,1');
 
 // Authenticated Routes
 Route::middleware(['auth', 'active'])->group(function () {
@@ -285,11 +289,17 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::delete('/settings/avatar', [AccountSettingsController::class, 'removeAvatar'])->name('settings.avatar.remove')->middleware('throttle:10,1');
     Route::post('/settings/support', [AccountSettingsController::class, 'submitSupportRequest'])->name('settings.support')->middleware('throttle:10,1');
     Route::get('/settings/export', [AccountSettingsController::class, 'exportAccountData'])->name('settings.export')->middleware('throttle:10,1');
+    Route::post('/settings/host/logo', [AccountSettingsController::class, 'uploadOrganizerLogo'])->name('settings.host.logo.upload')->middleware('throttle:10,1');
+    Route::delete('/settings/host/logo', [AccountSettingsController::class, 'removeOrganizerLogo'])->name('settings.host.logo.remove')->middleware('throttle:10,1');
     Route::post('/settings/host', [AccountSettingsController::class, 'updateHostSettings'])->name('settings.host')->middleware('throttle:20,1');
     // Authenticator-app two-factor enrollment (Settings -> Security).
     Route::get('/settings/two-factor', [TwoFactorController::class, 'showSetup'])->name('two-factor.setup');
     Route::post('/settings/two-factor', [TwoFactorController::class, 'confirmSetup'])->name('two-factor.confirm')->middleware('throttle:10,1');
     Route::delete('/settings/two-factor', [TwoFactorController::class, 'disable'])->name('two-factor.disable')->middleware('throttle:10,1');
+    Route::post('/settings/two-factor/recovery-codes', [TwoFactorController::class, 'regenerateRecoveryCodes'])->name('two-factor.recovery-codes')->middleware('throttle:5,1');
+    // Linked sign-in methods (Settings -> Security).
+    Route::get('/settings/sign-in-methods/{provider}/link', [SocialAuthController::class, 'link'])->name('settings.social.link')->whereIn('provider', ['google', 'apple'])->middleware('throttle:10,1');
+    Route::delete('/settings/sign-in-methods/{provider}', [SocialAuthController::class, 'unlink'])->name('settings.social.unlink')->whereIn('provider', ['google', 'apple'])->middleware('throttle:10,1');
 
     // Event & Flyer Management
     Route::get('/events/create', [EventController::class, 'create'])->name('events.create');
@@ -578,6 +588,7 @@ Route::prefix('api/v1')->group(function () {
         // Food commerce: pickup slot availability, order status polling and pre-cutoff modifications
         Route::get('/events/{event}/pickup-windows', [PickupWindowController::class, 'index'])->name('api.pickup-windows.index');
         Route::get('/orders/{order}/status', [OrderStatusController::class, 'show'])->name('api.orders.status');
+        Route::get('/orders/{order}/stream', [OrderStatusController::class, 'stream'])->name('api.orders.stream')->middleware('throttle:120,1');
         Route::patch('/orders/{order}', [OrderStatusController::class, 'modify'])->name('api.orders.modify')->middleware('throttle:30,1');
 
         // Loyalty rewards: points, catalog, redemption (caller's own data only)

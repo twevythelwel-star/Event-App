@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Models\SecurityAuditLog;
 use App\Models\User;
 use App\Models\UserIdentity;
+use App\Support\AuthEmails;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Contracts\User as SocialiteUser;
 
@@ -33,7 +34,12 @@ class SocialAuthService
     /**
      * Resolve the local user for a verified provider profile.
      *
-     * @return array{user: ?User, pending: ?array{provider: string, provider_id: string, email: ?string, name: ?string}}
+     * The account is only resolved here: a new identity for an existing account is
+     * returned as `link` and attached by applyLink() once sign-in fully completes
+     * (after the two-factor step when the account has one), so a failed or
+     * abandoned second factor never leaves a new way into the account behind.
+     *
+     * @return array{user: ?User, pending: ?array{provider: string, provider_id: string, email: ?string, name: ?string}, link: ?array{provider: string, provider_id: string, email: ?string}}
      */
     public static function resolve(SocialiteUser $socialUser, string $provider): array
     {
@@ -42,7 +48,7 @@ class SocialAuthService
 
         $identity = UserIdentity::where('provider', $provider)->where('provider_id', $providerId)->first();
         if ($identity) {
-            return ['user' => $identity->user, 'pending' => null];
+            return ['user' => $identity->user, 'pending' => null, 'link' => null];
         }
 
         // Attach to the existing account owning this email. Provider-verified
@@ -50,15 +56,15 @@ class SocialAuthService
         if ($email !== null && self::emailIsVerified($socialUser)) {
             $user = User::where('email', $email)->first();
             if ($user) {
-                self::link($user, $provider, $providerId, $email);
-                if ($user->email_verified_at === null) {
-                    $user->forceFill(['email_verified_at' => now()])->save();
-                }
-
-                return ['user' => $user, 'pending' => null];
+                return [
+                    'user' => $user,
+                    'pending' => null,
+                    'link' => ['provider' => $provider, 'provider_id' => $providerId, 'email' => $email, 'email_verified' => true],
+                ];
             }
 
             return [
+                'link' => null,
                 'user' => null,
                 'pending' => [
                     'provider' => $provider,
@@ -69,7 +75,89 @@ class SocialAuthService
             ];
         }
 
-        return ['user' => null, 'pending' => null];
+        return ['user' => null, 'pending' => null, 'link' => null];
+    }
+
+    /**
+     * Attach a provider identity to a fully signed-in account, then audit it and
+     * email the account owner so an unexpected link is noticed. A matching provider
+     * email also counts as proof of the account email.
+     *
+     * @param  array{provider: string, provider_id: string, email: ?string, email_verified?: bool}  $link
+     */
+    public static function applyLink(User $user, array $link): bool
+    {
+        $provider = (string) ($link['provider'] ?? '');
+        $providerId = (string) ($link['provider_id'] ?? '');
+        if (! in_array($provider, self::PROVIDERS, true) || $providerId === '') {
+            return false;
+        }
+
+        $existing = UserIdentity::where('provider', $provider)->where('provider_id', $providerId)->first();
+        if ($existing && $existing->user_id !== $user->id) {
+            return false;
+        }
+        if ($existing) {
+            return true;
+        }
+
+        $email = isset($link['email']) ? strtolower((string) $link['email']) : null;
+        self::link($user, $provider, $providerId, $email);
+        if ($user->email_verified_at === null && ($link['email_verified'] ?? false) === true && $email !== null && $email === strtolower((string) $user->email)) {
+            $user->forceFill(['email_verified_at' => now()])->save();
+        }
+
+        AuditLogService::log(
+            action: 'social_identity_linked',
+            targetEntity: 'users',
+            targetId: (string) $user->id,
+            details: 'Linked '.self::label($provider).' sign-in to the account.',
+            actor: $user,
+        );
+        AuthEmails::sendSignInMethodChanged($user, self::label($provider), true);
+
+        return true;
+    }
+
+    /** Detach a provider from the account (the caller has re-checked the password). */
+    public static function unlink(User $user, string $provider): bool
+    {
+        $deleted = UserIdentity::where('user_id', $user->id)->where('provider', $provider)->delete();
+        if ($deleted === 0) {
+            return false;
+        }
+
+        AuditLogService::log(
+            action: 'social_identity_unlinked',
+            targetEntity: 'users',
+            targetId: (string) $user->id,
+            details: 'Removed '.self::label($provider).' sign-in from the account.',
+            actor: $user,
+        );
+        AuthEmails::sendSignInMethodChanged($user, self::label($provider), false);
+
+        return true;
+    }
+
+    public static function label(string $provider): string
+    {
+        return match ($provider) {
+            'google' => 'Google',
+            'apple' => 'Apple',
+            default => ucfirst($provider),
+        };
+    }
+
+    /** Session key holding the signed-in user id that asked to link a provider. */
+    public static function linkIntentKey(): string
+    {
+        return 'auth.social_link_user_id';
+    }
+
+    /** The dashboard route for the user's active role, without recording a sign-in. */
+    public static function dashboardRouteFor(User $user): string
+    {
+        return ContextSwitchingService::getDashboardRouteForRole($user->getActiveRole());
     }
 
     /** Attach a pending social identity after the register form completes. */
@@ -88,7 +176,7 @@ class SocialAuthService
         );
     }
 
-    private static function emailIsVerified(SocialiteUser $socialUser): bool
+    public static function emailIsVerified(SocialiteUser $socialUser): bool
     {
         $raw = $socialUser->user ?? [];
 

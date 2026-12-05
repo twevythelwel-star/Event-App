@@ -289,6 +289,10 @@ class OrderPlacementService
                 $isFreeOrder = $totals->totalMinor() <= 0;
                 if ($isFreeOrder) {
                     $method = 'free';
+                } elseif ($method === 'free') {
+                    // The cart stopped being free since review (a 100% code ran out, a price step moved) or a client
+                    // asked for 'free' on a paid cart: never save a paid order with no way to pay it.
+                    throw new OrderPlacementException('Your total is no longer free ('.Money::formatMinor($totals->totalMinor(), $currency).'). Review your order and choose how to pay.');
                 }
                 $paymentRef = trim($payload['payment_reference'] ?? '');
                 $senderName = trim($payload['sender_name'] ?? '');

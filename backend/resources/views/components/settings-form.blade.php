@@ -1,4 +1,4 @@
-@props(['title', 'description', 'action', 'method' => 'POST', 'scopeTag' => null])
+@props(['title', 'description', 'action', 'method' => 'POST', 'scopeTag' => null, 'submitLabel' => 'Save Changes'])
 
 <div class="eb-panel card settings-card" style="margin-bottom: var(--space-6);">
     <div class="eb-card-header card-header">
@@ -23,7 +23,7 @@
 
         <div style="margin-top: var(--space-6); display: flex; justify-content: flex-end; gap: var(--space-3);">
             <button type="submit" class="eb-btn eb-btn-primary btn btn-primary" data-prevent-double-submit="true">
-                Save Changes
+                {{ $submitLabel }}
             </button>
         </div>
     </form>

@@ -20,13 +20,16 @@ use App\Models\SecurityAuditLog;
 use App\Models\SupportRequest;
 use App\Models\SystemPlatformSetting;
 use App\Models\User;
+use App\Models\UserIdentity;
 use App\Services\AccountSettingsService;
 use App\Services\AuditLogService;
+use App\Services\SocialAuthService;
 use App\Services\TenantContext;
 use App\Support\Currency;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -75,6 +78,9 @@ class AccountSettingsController extends Controller
         return view('dashboards.settings', [
             'settings' => $settings,
             'user' => $user,
+            // Sign-in methods: linked providers, plus the ones that can be linked right now.
+            'linkedProviders' => UserIdentity::where('user_id', $user->id)->pluck('created_at', 'provider'),
+            'linkableProviders' => array_values(array_filter(SocialAuthService::PROVIDERS, fn (string $provider) => SocialAuthService::providerEnabled($provider))),
             'walletOrders' => $walletOrders,
             'hostOrganizer' => $organizerId ? Organizer::find($organizerId) : null,
             'hostDefaults' => $organizerId ? HostEventSetting::firstOrNew(['organizer_id' => $organizerId]) : null,
@@ -314,6 +320,24 @@ class AccountSettingsController extends Controller
             Organizer::whereKey($tenantId)->update($profile);
         }
 
+        // Storefront branding lives in the branding column beside private keys, so merge rather than replace.
+        if (array_key_exists('organizer_tagline', $validated) || array_key_exists('organizer_accent', $validated)) {
+            $organizer = Organizer::findOrFail($tenantId);
+            $branding = (array) ($organizer->branding ?? []);
+            foreach (['organizer_tagline' => 'tagline', 'organizer_accent' => 'accent'] as $input => $key) {
+                if (array_key_exists($input, $validated)) {
+                    $value = trim((string) ($validated[$input] ?? ''));
+                    if ($value === '') {
+                        unset($branding[$key]);
+                    } else {
+                        $branding[$key] = $key === 'accent' ? strtolower($value) : $value;
+                    }
+                }
+            }
+            $organizer->branding = $branding === [] ? null : $branding;
+            $organizer->save();
+        }
+
         AuditLogService::log(
             action: 'host_payment_policy_updated',
             targetEntity: 'host_payment_policies',
@@ -368,7 +392,7 @@ class AccountSettingsController extends Controller
 
     /**
      * Self-service account closure. Refused for administrators and for hosts whose
-     * organizers still have published upcoming events — closing then would strand
+     * organizers still have published upcoming events â€” closing then would strand
      * ticket holders. The account is deactivated (not deleted): orders, tickets and
      * audit history are preserved as required records.
      */
@@ -425,42 +449,13 @@ class AccountSettingsController extends Controller
     public function uploadAvatar(Request $request): JsonResponse|RedirectResponse
     {
         $request->validate(['avatar' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:2048']]);
-        $file = $request->file('avatar');
         $user = $request->user();
 
-        $info = @getimagesize($file->getRealPath());
-        $formats = [IMAGETYPE_JPEG => ['mime' => 'image/jpeg', 'ext' => 'jpg'], IMAGETYPE_PNG => ['mime' => 'image/png', 'ext' => 'png'], IMAGETYPE_WEBP => ['mime' => 'image/webp', 'ext' => 'webp']];
-        if ($info === false || ! isset($formats[$info[2]])) {
-            return $this->respondError($request, 'Upload a JPEG, PNG or WebP image.');
+        $image = self::reencodeImage($request->file('avatar'), 512);
+        if (is_string($image)) {
+            return $this->respondError($request, $image);
         }
-
-        $source = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
-        if ($source === false) {
-            return $this->respondError($request, 'The image could not be read.');
-        }
-
-        // Downscale so avatars stay small; never upscale.
-        $max = 512;
-        $scale = min(1, $max / max(imagesx($source), imagesy($source)));
-        $w = max(1, (int) round(imagesx($source) * $scale));
-        $h = max(1, (int) round(imagesy($source) * $scale));
-        $resized = imagecreatetruecolor($w, $h);
-        if ($info[2] === IMAGETYPE_PNG || $info[2] === IMAGETYPE_WEBP) {
-            imagealphablending($resized, false);
-            imagesavealpha($resized, true);
-        }
-        imagecopyresampled($resized, $source, 0, 0, 0, 0, $w, $h, imagesx($source), imagesy($source));
-
-        $ext = $formats[$info[2]]['ext'];
-        ob_start();
-        match ($info[2]) {
-            IMAGETYPE_JPEG => imagejpeg($resized, null, 85),
-            IMAGETYPE_PNG => imagepng($resized, null, 6),
-            default => imagewebp($resized, null, 85),
-        };
-        $bytes = (string) ob_get_clean();
-        imagedestroy($source);
-        imagedestroy($resized);
+        ['bytes' => $bytes, 'ext' => $ext] = $image;
 
         $path = "avatars/{$user->id}/".Str::uuid().".{$ext}";
         Storage::disk('public')->put($path, $bytes);
@@ -502,6 +497,113 @@ class AccountSettingsController extends Controller
     }
 
     /** Delete the stored file only when avatar_url points at our managed avatars/ path. */
+    /**
+     * Upload the organizer's storefront logo. Verified and re-encoded the same way
+     * as a profile photo, then saved to branding.logo_url on the owned organizer.
+     */
+    public function uploadOrganizerLogo(Request $request): JsonResponse|RedirectResponse
+    {
+        $request->validate(['logo' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:2048']]);
+        $user = $request->user();
+        $organizerId = self::ownedOrganizerId($user);
+        if ($organizerId === null) {
+            abort(403, 'Only an owner of an organizer can change its public page.');
+        }
+
+        $image = self::reencodeImage($request->file('logo'), 512);
+        if (is_string($image)) {
+            return $this->respondError($request, $image);
+        }
+
+        $organizer = Organizer::findOrFail($organizerId);
+        $path = "organizer-logos/{$organizer->id}/".Str::uuid().".{$image['ext']}";
+        Storage::disk('public')->put($path, $image['bytes']);
+        self::deleteManagedOrganizerLogo($organizer);
+
+        $organizer->branding = array_merge((array) ($organizer->branding ?? []), ['logo_url' => Storage::disk('public')->url($path)]);
+        $organizer->save();
+
+        AuditLogService::log(
+            action: 'organizer_logo_updated',
+            targetEntity: 'organizers',
+            targetId: (string) $organizer->id,
+            details: 'Host uploaded a new storefront logo.',
+            actor: $user
+        );
+
+        return $this->respond($request, 'Your organizer logo was updated.', ['logo_url' => $organizer->branding['logo_url']], '#storefront');
+    }
+
+    /** Remove the organizer's storefront logo; the page falls back to the initial. */
+    public function removeOrganizerLogo(Request $request): JsonResponse|RedirectResponse
+    {
+        $organizerId = self::ownedOrganizerId($request->user());
+        if ($organizerId === null) {
+            abort(403, 'Only an owner of an organizer can change its public page.');
+        }
+
+        $organizer = Organizer::findOrFail($organizerId);
+        self::deleteManagedOrganizerLogo($organizer);
+        $branding = (array) ($organizer->branding ?? []);
+        unset($branding['logo_url']);
+        $organizer->branding = $branding === [] ? null : $branding;
+        $organizer->save();
+
+        return $this->respond($request, 'Your organizer logo was removed.', [], '#storefront');
+    }
+
+    /**
+     * Verify an uploaded image by its content, downscale it to $maxEdge pixels
+     * (never upscaling) and re-encode it, which drops metadata and any payload.
+     *
+     * @return array{bytes: string, ext: string}|string The image, or a message for the user.
+     */
+    private static function reencodeImage(UploadedFile $file, int $maxEdge): array|string
+    {
+        $info = @getimagesize($file->getRealPath());
+        $extensions = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'];
+        if ($info === false || ! isset($extensions[$info[2]])) {
+            return 'Upload a JPEG, PNG or WebP image.';
+        }
+
+        $source = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
+        if ($source === false) {
+            return 'The image could not be read.';
+        }
+
+        $scale = min(1, $maxEdge / max(imagesx($source), imagesy($source)));
+        $w = max(1, (int) round(imagesx($source) * $scale));
+        $h = max(1, (int) round(imagesy($source) * $scale));
+        $resized = imagecreatetruecolor($w, $h);
+        if ($info[2] === IMAGETYPE_PNG || $info[2] === IMAGETYPE_WEBP) {
+            imagealphablending($resized, false);
+            imagesavealpha($resized, true);
+        }
+        imagecopyresampled($resized, $source, 0, 0, 0, 0, $w, $h, imagesx($source), imagesy($source));
+
+        ob_start();
+        match ($info[2]) {
+            IMAGETYPE_JPEG => imagejpeg($resized, null, 85),
+            IMAGETYPE_PNG => imagepng($resized, null, 6),
+            default => imagewebp($resized, null, 85),
+        };
+        $bytes = (string) ob_get_clean();
+        imagedestroy($source);
+        imagedestroy($resized);
+
+        return ['bytes' => $bytes, 'ext' => $extensions[$info[2]]];
+    }
+
+    private static function deleteManagedOrganizerLogo(Organizer $organizer): void
+    {
+        $url = (string) ($organizer->branding['logo_url'] ?? '');
+        $marker = '/storage/organizer-logos/';
+        $pos = strpos($url, $marker);
+        if ($pos !== false) {
+            Storage::disk('public')->delete('organizer-logos/'.substr($url, $pos + strlen($marker)));
+        }
+    }
+
     private static function deleteManagedAvatar(User $user): void
     {
         $url = (string) $user->avatar_url;
@@ -540,7 +642,7 @@ class AccountSettingsController extends Controller
     }
 
     /**
-     * GDPR self-service export: a JSON download of everything this account owns —
+     * GDPR self-service export: a JSON download of everything this account owns â€”
      * profile, orders, settings and support history. Audited before streaming.
      */
     public function exportAccountData(Request $request): StreamedResponse|JsonResponse|RedirectResponse

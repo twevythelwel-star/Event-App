@@ -147,13 +147,52 @@
             </form>
         </div>
 
+        <div class="eb-panel card settings-card" style="margin-bottom: var(--space-6);" id="sign-in-methods">
+            <div class="eb-card-header card-header">
+                <div>
+                    <h2 class="eb-card-title card-title">Sign-in methods</h2>
+                    <p class="eb-card-subtitle card-subtitle">Your password and emailed sign-in links always work. Linked accounts are another way in; two-factor sign-in still applies to every method, and we email you whenever one is added or removed.</p>
+                </div>
+            </div>
+            @error('unlink_password')<p class="eb-field-error">{{ $message }}</p>@enderror
+            <ul class="eb-stack" style="list-style: none; padding: 0; margin: 0; gap: var(--space-3);">
+                @foreach(array_unique(array_merge($linkableProviders, $linkedProviders->keys()->all())) as $provider)
+                    @php $providerLabel = \App\Services\SocialAuthService::label($provider); @endphp
+                    <li class="eb-cluster" style="justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; align-items: center;" data-provider="{{ $provider }}">
+                        <div>
+                            <strong>{{ $providerLabel }}</strong>
+                            @if($linkedProviders->has($provider))
+                                <span class="eb-badge eb-badge-success">Linked</span>
+                                <span class="eb-help-text">since {{ \Illuminate\Support\Carbon::parse($linkedProviders[$provider])->format('M j, Y') }}</span>
+                            @else
+                                <span class="eb-badge eb-badge-secondary">Not linked</span>
+                            @endif
+                        </div>
+                        @if($linkedProviders->has($provider))
+                            <form method="POST" action="{{ route('settings.social.unlink', $provider) }}" class="eb-cluster" style="gap: var(--space-2); align-items: center;">
+                                @csrf @method('DELETE')
+                                <label class="sr-only" for="unlink-{{ $provider }}">Password to remove {{ $providerLabel }}</label>
+                                <input id="unlink-{{ $provider }}" type="password" name="current_password" required autocomplete="current-password" class="eb-input" placeholder="Your password" style="max-width: 200px;">
+                                <button type="submit" class="eb-btn eb-btn-secondary eb-btn-sm">Remove</button>
+                            </form>
+                        @else
+                            <a href="{{ route('settings.social.link', $provider) }}" class="eb-btn eb-btn-secondary eb-btn-sm">Link {{ $providerLabel }}</a>
+                        @endif
+                    </li>
+                @endforeach
+                @if($linkableProviders === [] && $linkedProviders->isEmpty())
+                    <li class="eb-help-text">Google and Apple sign-in are not switched on for EventBite yet.</li>
+                @endif
+            </ul>
+        </div>
+
         @php $tfaEnrolled = $user->two_factor_secret !== null && $user->two_factor_confirmed_at !== null; @endphp
         <div class="eb-panel card settings-card" style="margin-bottom: var(--space-6);">
             <div class="eb-card-header card-header">
                 <div>
                     <h2 class="eb-card-title card-title">Two-factor sign-in</h2>
                     <p class="eb-card-subtitle card-subtitle">
-                        {{ $tfaEnrolled ? 'On � a 6-digit code from your authenticator app is required at every sign-in.' : 'Add a second step at sign-in with an authenticator app. Recommended for hosts and administrators.' }}
+                        {{ $tfaEnrolled ? 'On — a 6-digit code from your authenticator app is required at every sign-in.' : 'Add a second step at sign-in with an authenticator app. Recommended for hosts and administrators.' }}
                     </p>
                 </div>
                 <span class="eb-badge {{ $tfaEnrolled ? 'eb-badge-success' : 'eb-badge-secondary' }}">{{ $tfaEnrolled ? 'On' : 'Off' }}</span>
@@ -353,8 +392,29 @@
                 <div class="eb-card-header card-header">
                     <div>
                         <h2 class="eb-card-title card-title">Public organizer page</h2>
-                        <p class="eb-card-subtitle card-subtitle">Shown on <a href="{{ route('organizers.show', $hostOrganizer->slug) }}" target="_blank" rel="noopener">{{ route('organizers.show', $hostOrganizer->slug) }}</a> — your bio, social links, follower count and attendee reviews.</p>
+                        <p class="eb-card-subtitle card-subtitle">Shown on <a href="{{ route('organizers.show', $hostOrganizer->slug) }}" target="_blank" rel="noopener">{{ route('organizers.show', $hostOrganizer->slug) }}</a> — your branding, bio, social links, follower count and attendee reviews. The Verified badge appears once EventBite approves your government ID.</p>
                     </div>
+                </div>
+                @php $hostBranding = $hostOrganizer->publicBranding(); @endphp
+                <div class="eb-cluster" style="gap: var(--space-3); flex-wrap: wrap; align-items: flex-end;">
+                    @if($hostBranding['logo_url'])
+                        <img src="{{ $hostBranding['logo_url'] }}" alt="Current logo" width="56" height="56" style="width:56px;height:56px;border-radius:14px;object-fit:cover;">
+                    @endif
+                    <label class="eb-form-field" style="flex:1;min-width:220px;">Logo (JPEG, PNG or WebP, up to 2 MB)
+                        <input type="file" name="logo" form="organizer-logo-form" class="eb-input" accept="image/jpeg,image/png,image/webp">
+                    </label>
+                    <button type="submit" form="organizer-logo-form" class="eb-btn eb-btn-secondary">Upload logo</button>
+                    @if($hostBranding['logo_url'])
+                        <button type="submit" form="organizer-logo-remove-form" class="eb-btn eb-btn-ghost">Remove logo</button>
+                    @endif
+                </div>
+                <div class="eb-grid-2">
+                    <x-form-field name="organizer_tagline" label="Tagline" placeholder="Sound system culture since 2009"
+                                  :value="old('organizer_tagline', $hostBranding['tagline'])"
+                                  help="One line under your name, up to 140 characters." />
+                    <x-form-field name="organizer_accent" label="Brand colour" placeholder="#7c3aed"
+                                  :value="old('organizer_accent', $hostBranding['accent'])"
+                                  help="A hex colour such as #7c3aed, used for your page's accents." />
                 </div>
                 <x-form-field name="organizer_bio" type="textarea" label="About {{ $hostOrganizer->name }}" :rows="4"
                               :value="old('organizer_bio', $hostOrganizer->bio)"
@@ -454,6 +514,13 @@
                     <button type="submit" class="eb-btn eb-btn-primary" data-prevent-double-submit="true">Save event and payment settings</button>
                 </div>
             </section>
+        </form>
+        {{-- Logo forms sit outside the settings form (forms cannot nest); their controls point here with form="…". --}}
+        <form id="organizer-logo-form" action="{{ route('settings.host.logo.upload') }}" method="POST" enctype="multipart/form-data">
+            @csrf
+        </form>
+        <form id="organizer-logo-remove-form" action="{{ route('settings.host.logo.remove') }}" method="POST">
+            @csrf @method('DELETE')
         </form>
     @endif
 

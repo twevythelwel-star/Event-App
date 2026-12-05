@@ -5,6 +5,27 @@
 @section('content')
 <div class="eb-stack" style="gap: var(--layout-section-gap); max-width: 640px;">
     @if($enrolled)
+        @if(session('success'))
+            <x-alert type="success">{{ session('success') }}</x-alert>
+        @endif
+        @if(! empty($newRecoveryCodes))
+            <section class="eb-panel card" aria-labelledby="recovery-codes-heading" data-recovery-codes>
+                <h2 id="recovery-codes-heading" class="eb-card-title card-title">Your recovery codes</h2>
+                <p class="eb-card-subtitle card-subtitle">Each code signs you in once if you lose your authenticator. Store them somewhere safe, such as a password manager. They will not be shown again.</p>
+                <ul style="columns: 2; list-style: none; padding: 0; margin: var(--space-3) 0 0; font-family: ui-monospace, monospace; font-size: 1.05rem; line-height: 2;">
+                    @foreach($newRecoveryCodes as $recoveryCode)
+                        <li>{{ $recoveryCode }}</li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+        <x-settings-form title="Recovery codes" description="{{ $recoveryCodesRemaining }} of 10 unused. Making new codes cancels all the old ones." :action="route('two-factor.recovery-codes')" submit-label="Make new recovery codes">
+            <div class="eb-field">
+                <label class="eb-label" for="recovery_password">Confirm with your password</label>
+                <input id="recovery_password" name="current_password" type="password" required
+                       autocomplete="current-password" class="eb-input">
+            </div>
+        </x-settings-form>
         <x-settings-form title="Authenticator app" description="Two-factor sign-in is on — enabled {{ $enrolledAt?->format('M j, Y') ?? 'recently' }}. Each sign-in now needs a 6-digit code after your password." :action="route('two-factor.disable')" method="DELETE">
             <div class="eb-field">
                 <label class="eb-label" for="current_password">Confirm with your password to turn off</label>

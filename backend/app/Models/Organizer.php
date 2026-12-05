@@ -59,4 +59,44 @@ class Organizer extends Model
             ->where('role', $requiredRole->value)
             ->exists();
     }
+
+    /**
+     * A verified organizer has at least one active owner whose latest government ID
+     * review is Approved and unexpired: the same check that lets a host publish.
+     */
+    public function isVerified(): bool
+    {
+        $ownerIds = $this->organizerUsers()
+            ->where('is_active', true)
+            ->where('role', TenantRole::EVENT_OWNER->value)
+            ->pluck('user_id');
+
+        foreach ($ownerIds as $ownerId) {
+            $latest = HostIdentityVerification::where('user_id', $ownerId)->latest()->first();
+            if ($latest?->isApprovedAndValid()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Public storefront branding kept in the branding column next to private keys.
+     *
+     * @return array{tagline: ?string, accent: ?string, logo_url: ?string}
+     */
+    public function publicBranding(): array
+    {
+        $branding = (array) ($this->branding ?? []);
+        $accent = is_string($branding['accent'] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/', $branding['accent']) ? strtolower($branding['accent']) : null;
+        $tagline = is_string($branding['tagline'] ?? null) ? trim($branding['tagline']) : '';
+        $logoUrl = is_string($branding['logo_url'] ?? null) ? $branding['logo_url'] : '';
+
+        return [
+            'tagline' => $tagline !== '' ? $tagline : null,
+            'accent' => $accent,
+            'logo_url' => $logoUrl !== '' ? $logoUrl : null,
+        ];
+    }
 }

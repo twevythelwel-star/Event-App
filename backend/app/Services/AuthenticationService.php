@@ -273,7 +273,13 @@ class AuthenticationService
             return null;
         }
 
-        return User::where('email', $normalizedEmail)->first();
+        // Re-checked at use: an account suspended after the link was sent must not get in.
+        $user = User::where('email', $normalizedEmail)->first();
+        if (! $user || $user->isSuspended() || $user->isDeactivated()) {
+            return null;
+        }
+
+        return $user;
     }
 
     /**

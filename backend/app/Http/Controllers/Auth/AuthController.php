@@ -96,9 +96,7 @@ class AuthController extends Controller
         // Accounts with authenticator-app 2FA get a second step before full login: the user id
         // waits in the session (never authenticated) until the code verifies on /two-factor.
         if (app(TwoFactorService::class)->isEnrolled($result['user'])) {
-            $request->session()->put('two_factor.pending_user_id', $result['user']->id);
-            $request->session()->put('two_factor.remember', $remember);
-            $request->session()->put('two_factor.redirect_route', $result['redirect_route']);
+            app(TwoFactorService::class)->beginChallenge($request, $result['user'], $remember, $result['redirect_route']);
 
             return redirect()->route('two-factor.challenge');
         }

@@ -242,9 +242,14 @@ class NotificationService
         $when = trim(implode(', ', array_filter([ReceiptService::eventDate($eventModel), ReceiptService::eventTime($eventModel)])));
         $where = ReceiptService::venue($eventModel);
         $method = PaymentStatusPresenter::methodLabel($order->method);
+        // A $0 registration has nothing to pay, so it is described as a confirmed registration, not a payment.
+        $isFreeRegistration = $order->method === 'free';
 
         return match ($trigger) {
-            'order_received' => [
+            'order_received' => $isFreeRegistration ? [
+                'Registration confirmed',
+                "EventBite: you're registered for {$event} (order {$number}). No payment needed; your ticket {$code} is ready in My tickets.",
+            ] : [
                 'Order received',
                 "EventBite: we received order {$number} for {$event} ({$total}). "
                     .(in_array($order->status, ['paid', 'partially_refunded'], true)
@@ -252,12 +257,14 @@ class NotificationService
                         : "Payment by {$method} is not confirmed yet. Your ticket {$code} becomes valid once it is."),
             ],
             'guest_order_confirmation' => [
-                'Order received — track it here',
-                "EventBite: we received your guest order {$number} for {$event} ({$total}). "
+                $isFreeRegistration ? 'Registration confirmed — your ticket is here' : 'Order received — track it here',
+                ($isFreeRegistration
+                    ? "EventBite: you're registered for {$event} (order {$number}). No payment needed. "
+                    : "EventBite: we received your guest order {$number} for {$event} ({$total}). ")
                     .'No account needed — track your order and tickets here: '.($context['tracking_url'] ?? 'your EventBite order page').'.'
-                    .(in_array($order->status, ['paid', 'partially_refunded'], true)
+                    .($isFreeRegistration ? " Your ticket is {$code}." : (in_array($order->status, ['paid', 'partially_refunded'], true)
                         ? " Payment is confirmed; your ticket is {$code}."
-                        : " Payment by {$method} is not confirmed yet. Your ticket {$code} becomes valid once it is."),
+                        : " Payment by {$method} is not confirmed yet. Your ticket {$code} becomes valid once it is.")),
             ],
             'payment_awaiting_verification' => [
                 'Payment awaiting verification',

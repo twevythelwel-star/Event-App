@@ -52,6 +52,8 @@ class UpdateHostSettingsRequest extends FormRequest
             'enforce_anti_duplicate_redemption' => ['nullable', 'boolean'],
             'allow_partial_collection' => ['nullable', 'boolean'],
             'organizer_bio' => ['nullable', 'string', 'max:2000'],
+            'organizer_tagline' => ['nullable', 'string', 'max:140'],
+            'organizer_accent' => ['nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'organizer_website' => ['nullable', 'string', 'max:255'],
             'organizer_instagram' => ['nullable', 'string', 'max:255'],
             'organizer_facebook' => ['nullable', 'string', 'max:255'],

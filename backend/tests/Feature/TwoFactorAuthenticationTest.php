@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\UserRole;
 use App\Services\TwoFactorService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use ReflectionMethod;
 use Tests\TestCase;
 
@@ -104,12 +105,96 @@ class TwoFactorAuthenticationTest extends TestCase
         $this->assertNotNull($secret);
 
         $this->post(route('two-factor.confirm'), ['code' => $this->totpCode($secret)])
-            ->assertRedirect(route('settings.show'));
+            ->assertRedirect(route('two-factor.setup'))
+            ->assertSessionHas('two_factor_new_recovery_codes');
 
         $user->refresh();
         $this->assertSame($secret, $user->two_factor_secret);
         $this->assertNotNull($user->two_factor_confirmed_at);
         $this->assertNull(session('two_factor.setup_secret'));
+        $this->assertSame(10, app(TwoFactorService::class)->remainingRecoveryCodes($user));
+    }
+
+    public function test_recovery_codes_are_shown_once_and_stored_only_as_hashes(): void
+    {
+        $user = $this->makeUser();
+        $this->actingAs($user)->get(route('two-factor.setup'));
+        $this->post(route('two-factor.confirm'), ['code' => $this->totpCode(session('two_factor.setup_secret'))]);
+        $codes = session('two_factor_new_recovery_codes');
+
+        $this->get(route('two-factor.setup'))->assertOk()->assertSee($codes[0])->assertSee('10 of 10 unused');
+        $this->get(route('two-factor.setup'))->assertOk()->assertDontSee($codes[0]);
+
+        $raw = (string) DB::table('users')->where('id', $user->id)->value('two_factor_recovery_codes');
+        $this->assertStringNotContainsString($codes[0], $raw);
+        $this->assertStringNotContainsString(hash('sha256', $codes[0]), $raw);
+    }
+
+    public function test_a_recovery_code_signs_in_once_and_is_then_spent(): void
+    {
+        $user = $this->enrolledUser(['email' => 'enrolled@example.test']);
+        $codes = app(TwoFactorService::class)->generateRecoveryCodes($user);
+
+        $this->post('/login', ['email' => 'enrolled@example.test', 'password' => 'password']);
+        $this->post('/two-factor', ['code' => strtoupper($codes[3])])->assertRedirect();
+        $this->assertAuthenticatedAs($user);
+        $this->assertSame(9, app(TwoFactorService::class)->remainingRecoveryCodes($user->fresh()));
+
+        auth()->logout();
+        $this->post('/login', ['email' => 'enrolled@example.test', 'password' => 'password']);
+        $this->post('/two-factor', ['code' => $codes[3]])->assertSessionHasErrors('code');
+        $this->assertGuest();
+    }
+
+    public function test_regenerating_recovery_codes_needs_the_password_and_cancels_old_codes(): void
+    {
+        $user = $this->enrolledUser();
+        $old = app(TwoFactorService::class)->generateRecoveryCodes($user);
+
+        $this->actingAs($user)->post(route('two-factor.recovery-codes'), ['current_password' => 'wrong'])
+            ->assertSessionHasErrors('current_password');
+        $this->assertSame(10, app(TwoFactorService::class)->remainingRecoveryCodes($user->fresh()));
+
+        $this->post(route('two-factor.recovery-codes'), ['current_password' => 'password'])
+            ->assertRedirect(route('two-factor.setup'))
+            ->assertSessionHas('two_factor_new_recovery_codes');
+        $this->assertFalse(app(TwoFactorService::class)->verifyForUser($user->fresh(), $old[0]));
+    }
+
+    public function test_an_authenticator_code_cannot_be_replayed(): void
+    {
+        $user = $this->enrolledUser(['email' => 'enrolled@example.test']);
+        $code = $this->totpCode($user->two_factor_secret);
+
+        $this->post('/login', ['email' => 'enrolled@example.test', 'password' => 'password']);
+        $this->post('/two-factor', ['code' => $code])->assertRedirect();
+        $this->assertAuthenticatedAs($user);
+
+        auth()->logout();
+        $this->post('/login', ['email' => 'enrolled@example.test', 'password' => 'password']);
+        $this->post('/two-factor', ['code' => $code])->assertSessionHasErrors('code');
+        $this->assertGuest();
+    }
+
+    public function test_a_pending_challenge_expires_and_too_many_wrong_codes_end_it(): void
+    {
+        $user = $this->enrolledUser(['email' => 'enrolled@example.test']);
+
+        $this->post('/login', ['email' => 'enrolled@example.test', 'password' => 'password']);
+        $this->travel(11)->minutes();
+        $this->post('/two-factor', ['code' => $this->totpCode($user->two_factor_secret)])->assertRedirect(route('login'));
+        $this->assertGuest();
+        $this->assertNull(session('two_factor.pending_user_id'));
+        $this->travelBack();
+
+        $this->post('/login', ['email' => 'enrolled@example.test', 'password' => 'password']);
+        for ($attempt = 1; $attempt < TwoFactorService::MAX_CHALLENGE_FAILURES; $attempt++) {
+            $this->post('/two-factor', ['code' => '000000'])->assertSessionHasErrors('code');
+        }
+        $this->post('/two-factor', ['code' => '000000'])->assertRedirect(route('login'));
+        $this->assertNull(session('two_factor.pending_user_id'));
+        $this->post('/two-factor', ['code' => $this->totpCode($user->two_factor_secret)])->assertRedirect(route('login'));
+        $this->assertGuest();
     }
 
     public function test_enrollment_confirm_rejects_wrong_code(): void

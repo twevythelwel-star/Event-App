@@ -32,6 +32,25 @@ class AuthEmails
         }
     }
 
+    /** Tell the account owner a social sign-in was added or removed, so an unexpected change is noticed. */
+    public static function sendSignInMethodChanged(User $user, string $providerLabel, bool $linked): void
+    {
+        try {
+            Mail::send('emails.sign-in-method-changed', [
+                'user' => $user,
+                'providerLabel' => $providerLabel,
+                'linked' => $linked,
+                'settingsUrl' => route('settings.show').'#security',
+            ], function ($message) use ($user, $providerLabel, $linked) {
+                $message->to($user->email)->subject($linked
+                    ? "{$providerLabel} sign-in was added to your EventBite account"
+                    : "{$providerLabel} sign-in was removed from your EventBite account");
+            });
+        } catch (\Throwable $e) {
+            Log::warning('Sign-in method email failed', ['user_id' => $user->id, 'error' => $e->getMessage()]);
+        }
+    }
+
     public static function sendMagicLoginLink(string $email, string $plainToken): void
     {
         try {
