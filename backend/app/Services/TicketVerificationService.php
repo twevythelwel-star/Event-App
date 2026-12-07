@@ -289,16 +289,9 @@ class TicketVerificationService
             if ($restrictionFailure) {
                 $rejectionReason = $rejectionReason ?? $restrictionFailure;
             }
-            if (! empty($lockedTicket->restrictions) && is_array($lockedTicket->restrictions)) {
-                foreach ($lockedTicket->restrictions as $restriction) {
-                    if (isset($restriction['type'], $restriction['value'])) {
-                        $failure = $this->evaluateRestriction($restriction);
-                        if ($failure) {
-                            $rejectionReason = $rejectionReason ?? $failure;
-                            break;
-                        }
-                    }
-                }
+            $ticketRestrictionFailure = TicketRestrictionEvaluator::firstFailure($lockedTicket->restrictions);
+            if ($ticketRestrictionFailure !== null) {
+                $rejectionReason = $rejectionReason ?? $ticketRestrictionFailure;
             }
 
             $isValid = $rejectionReason === null;
@@ -592,30 +585,8 @@ class TicketVerificationService
             return 'This event has ended; admission is closed.';
         }
 
-        // Check if ticket has any custom restrictions (stored in ticket_restrictions JSON field)
-        if (! empty($order->ticket_restrictions) && is_array($order->ticket_restrictions)) {
-            foreach ($order->ticket_restrictions as $restriction) {
-                if (isset($restriction['type']) && isset($restriction['value'])) {
-                    $failure = $this->evaluateRestriction($restriction);
-                    if ($failure) {
-                        return $failure;
-                    }
-                }
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Evaluate a single ticket restriction.
-     *
-     * @param  array{type: string, value: mixed}  $restriction
-     * @return string|null Reason for rejection, or null if restriction passes
-     */
-    private function evaluateRestriction(array $restriction): ?string
-    {
-        return TicketRestrictionEvaluator::failureReason($restriction);
+        // Order-level entry restrictions (orders.ticket_restrictions); unknown types refuse.
+        return TicketRestrictionEvaluator::firstFailure($order->ticket_restrictions);
     }
 
     /**

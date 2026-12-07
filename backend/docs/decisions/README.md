@@ -10,3 +10,4 @@ after the fact. A later decision that changes an earlier one gets a new record t
 | [0003](0003-test-suite-layout-and-parallel-runs.md) | Tests are grouped by concern and run in parallel | Accepted |
 | [0004](0004-password-hashing-through-laravel.md) | Passwords are hashed through Laravel's hasher | Accepted |
 | [0005](0005-environment-differences-as-settings.md) | Behaviour that differs by environment is a named setting, not an environment check | Accepted |
+| [0006](0006-entry-restrictions-fail-closed.md) | Entry restrictions the gate cannot evaluate refuse admission | Accepted |

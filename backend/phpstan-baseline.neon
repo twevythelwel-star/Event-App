@@ -2402,12 +2402,6 @@ parameters:
 			path: app/Services/TicketVerificationService.php
 
 		-
-			message: '#^Right side of && is always true\.$#'
-			identifier: booleanAnd.rightAlwaysTrue
-			count: 2
-			path: app/Services/TicketVerificationService.php
-
-		-
 			message: '#^Variable \$rejectionReason on left side of \?\? always exists and is always null\.$#'
 			identifier: nullCoalesce.variable
 			count: 1

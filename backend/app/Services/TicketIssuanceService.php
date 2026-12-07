@@ -178,17 +178,7 @@ class TicketIssuanceService
     /** Whether every restriction on the ticket currently passes. */
     private static function passesRestrictions(mixed $restrictions): bool
     {
-        if (! is_array($restrictions)) {
-            return true;
-        }
-        foreach ($restrictions as $restriction) {
-            if (is_array($restriction) && isset($restriction['type'], $restriction['value'])
-                && TicketRestrictionEvaluator::failureReason($restriction) !== null) {
-                return false;
-            }
-        }
-
-        return true;
+        return TicketRestrictionEvaluator::firstFailure($restrictions) === null;
     }
 
     /**

@@ -337,20 +337,11 @@ class EventWorkerService
         // issuance) apply to an individual credential; order-level restrictions apply
         // to the group credential. Group scans additionally skip tickets whose own
         // window is closed inside admitAdmittable().
-        $restrictionFailure = null;
-        $restrictionCandidates = array_merge(
+        $restrictionFailure = TicketRestrictionEvaluator::firstFailure(array_merge(
             is_array($ticketUnit?->restrictions) ? $ticketUnit->restrictions : [],
             is_array($order->ticket_restrictions) ? $order->ticket_restrictions : [],
-        );
-        foreach ($restrictionCandidates as $restriction) {
-            if (is_array($restriction) && isset($restriction['type'], $restriction['value'])) {
-                $restrictionFailure = TicketRestrictionEvaluator::failureReason($restriction);
-                if ($restrictionFailure) {
-                    break;
-                }
-            }
-        }
-        if ($restrictionFailure) {
+        ));
+        if ($restrictionFailure !== null) {
             $isPeriodValid = false;
             $reasonCode = $reasonCode ?? 'entry_window';
             $rejectionReason = $rejectionReason ?? $restrictionFailure;

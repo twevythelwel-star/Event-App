@@ -818,7 +818,8 @@ class Order extends Model
     /**
      * Add a ticket restriction to this order.
      *
-     * @param  string  $type  Restriction type (e.g., 'time_window', 'max_uses', 'age_restriction')
+     * @param  string  $type  Restriction type; only 'time_window' is evaluated, and any other type refuses entry
+     *                        (App\Support\TicketRestrictionEvaluator)
      * @param  mixed  $value  Restriction value
      */
     public function addTicketRestriction(string $type, mixed $value): void

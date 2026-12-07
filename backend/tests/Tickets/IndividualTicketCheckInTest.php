@@ -15,6 +15,7 @@ use App\Services\GuestOrderService;
 use App\Services\TicketIssuanceService;
 use App\Services\TicketVerificationService;
 use App\Support\OrderDocuments;
+use App\Support\TicketRestrictionEvaluator;
 use App\Support\TicketTheme;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
@@ -281,6 +282,29 @@ class IndividualTicketCheckInTest extends TestCase
 
         $this->travel(150)->minutes();
         $this->scan((string) $tickets[0]->token_encrypted)->assertJsonPath('success', true);
+    }
+
+    public function test_an_entry_condition_the_gate_cannot_check_refuses_entry_on_every_scan_path(): void
+    {
+        // Order-level condition: neither a ticket QR nor the group QR gets in.
+        [$order, $rawOrderToken, $tickets] = $this->ticketedOrder(2, 'AGE');
+        $order->addTicketRestriction('age_restriction', 18);
+        $order->save();
+
+        $this->scan((string) $tickets[0]->token_encrypted)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('reason_code', 'entry_window')
+            ->assertJsonPath('rejection_reason', TicketRestrictionEvaluator::UNSUPPORTED_REASON);
+        $this->scan($rawOrderToken)->assertJsonPath('success', false);
+
+        // Ticket-level condition stored without a value, checked offline by hash.
+        [, , $limited] = $this->ticketedOrder(1, 'USE');
+        $limited[0]->forceFill(['restrictions' => [['type' => 'max_uses']]])->save();
+        $result = app(TicketVerificationService::class)
+            ->verifyTicketByHash(Order::hashTicketToken((string) $limited[0]->token_encrypted), $this->event, $this->checker);
+
+        $this->assertFalse($result['success']);
+        $this->assertSame(0, Ticket::withoutGlobalScopes()->whereIn('id', [$tickets[0]->id, $tickets[1]->id, $limited[0]->id])->whereNotNull('checked_in_at')->count());
     }
 
     public function test_worker_service_unit_scan_matches_online_path(): void
