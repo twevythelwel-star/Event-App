@@ -152,4 +152,50 @@ class RouteAccessTest extends TestCase
 
         $this->assertSame('Jerk Chicken', $item->fresh()->name);
     }
+
+    public function test_every_host_route_refuses_people_without_the_host_role_in_the_same_way(): void
+    {
+        $attendee = $this->makeUser('attendee-host-routes@example.test');
+        $hostRoutes = collect(app('router')->getRoutes()->getRoutes())
+            ->filter(fn ($route) => in_array('account.type:event_host', $route->gatherMiddleware(), true));
+
+        foreach ($hostRoutes as $route) {
+            $uri = '/'.preg_replace('/\{[^}]+\}/', 'any', $route->uri());
+            $method = strtolower($route->methods()[0]).'Json';
+            $this->actingAs($attendee)->{$method}($uri)
+                ->assertForbidden()
+                ->assertExactJson(['error' => 'Forbidden', 'message' => 'You must apply and be approved as an Event Host to use this.']);
+        }
+
+        $this->assertGreaterThanOrEqual(27, $hostRoutes->count());
+    }
+
+    public function test_page_requests_refused_by_role_go_to_the_host_application_or_the_error_page(): void
+    {
+        $attendee = $this->makeUser('attendee-pages@example.test');
+
+        $this->actingAs($attendee)->get('/host/tax-summary')
+            ->assertRedirect(route('host.apply'))
+            ->assertSessionHas('error', 'You must apply and be approved as an Event Host to use this.');
+        $adminPage = $this->actingAs($attendee)->get('/admin/host-applications');
+
+        $adminPage->assertForbidden();
+        $this->assertStringStartsWith('text/html', (string) $adminPage->headers->get('Content-Type'));
+    }
+
+    public function test_signing_in_honours_the_intended_page_only_when_the_roles_open_it(): void
+    {
+        $host = $this->makeUser('host-intended@example.test');
+        UserRole::create(['user_id' => $host->id, 'role' => 'event_host', 'is_active' => true]);
+
+        $this->withSession(['url.intended' => url('/host/tax-summary')])
+            ->post('/login', ['email' => 'host-intended@example.test', 'password' => 'password'])
+            ->assertRedirect(url('/host/tax-summary'));
+        $this->post('/logout');
+        $refused = $this->withSession(['url.intended' => url('/admin/host-applications')])
+            ->post('/login', ['email' => 'host-intended@example.test', 'password' => 'password']);
+
+        $this->assertStringNotContainsString('/admin/', (string) $refused->headers->get('Location'));
+        $refused->assertSessionMissing('url.intended');
+    }
 }

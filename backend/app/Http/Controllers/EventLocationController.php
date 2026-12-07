@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\AccountType;
 use App\Services\Events\MapLocationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,7 +15,6 @@ class EventLocationController extends Controller
     public function lookup(Request $request, MapLocationService $maps): JsonResponse
     {
         $user = $request->user();
-        abort_unless($user && ($user->hasRole(AccountType::EVENT_HOST) || $user->hasRole(AccountType::SYSTEM_ADMIN)), 403);
 
         $data = $request->validate([
             'address' => ['required', 'string', 'min:5', 'max:300'],

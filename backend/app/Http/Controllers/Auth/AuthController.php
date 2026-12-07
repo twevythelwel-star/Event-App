@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
-use App\Enums\AccountType;
 use App\Exceptions\SecurityException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
@@ -12,6 +11,7 @@ use App\Http\Requests\RegisterRequest;
 use App\Services\AuthenticationService;
 use App\Services\SocialAuthService;
 use App\Services\TwoFactorService;
+use App\Support\IntendedDestination;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -107,30 +107,7 @@ class AuthController extends Controller
             $request->session()->regenerate();
         }
 
-        $intendedUrl = $request->session()->get('url.intended');
-        $defaultRoute = route($result['redirect_route']);
-
-        // Preserve intended destinations only when the user is authorized to access them
-        if ($intendedUrl) {
-            $user = $result['user'];
-            $isAuthorizedForIntended = true;
-
-            if (str_contains($intendedUrl, '/host/') && ! $user->hasRole(AccountType::EVENT_HOST) && ! $user->hasRole(AccountType::SYSTEM_ADMIN)) {
-                $isAuthorizedForIntended = false;
-            } elseif (str_contains($intendedUrl, '/admin/') && ! $user->hasRole(AccountType::ADMINISTRATOR) && ! $user->hasRole(AccountType::SYSTEM_ADMIN)) {
-                $isAuthorizedForIntended = false;
-            } elseif (str_contains($intendedUrl, '/system-admin/') && ! $user->hasRole(AccountType::SYSTEM_ADMIN)) {
-                $isAuthorizedForIntended = false;
-            }
-
-            if (! $isAuthorizedForIntended) {
-                $request->session()->forget('url.intended');
-
-                return redirect()->to($defaultRoute);
-            }
-        }
-
-        return redirect()->intended($defaultRoute);
+        return IntendedDestination::redirect($request, $result['user'], route($result['redirect_route']));
     }
 
     /**

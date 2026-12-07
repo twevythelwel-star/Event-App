@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\AccountType;
 use App\Http\Requests\StoreEventRequest;
 use App\Http\Requests\UploadFlyerRequest;
 use App\Models\Affiliate;
@@ -397,13 +396,6 @@ class EventController extends Controller
     public function create(Request $request): mixed
     {
         $user = $request->user();
-        if ($user && ! $user->hasRole(AccountType::EVENT_HOST) && ! $user->hasRole(AccountType::SYSTEM_ADMIN)) {
-            if ($request->wantsJson()) {
-                return response()->json(['error' => 'Forbidden: You must be an approved Event Host to create events.'], 403);
-            }
-
-            return redirect()->route('host.apply')->with('error', 'You must apply and be approved as an Event Host to create events.');
-        }
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -442,7 +434,6 @@ class EventController extends Controller
     public function autosave(Request $request): JsonResponse
     {
         $user = $request->user();
-        abort_unless($user && ($user->hasRole(AccountType::EVENT_HOST) || $user->hasRole(AccountType::SYSTEM_ADMIN)), 403);
         $data = $request->validate([
             'ticket_tiers_submitted' => ['sometimes', 'boolean'],
             'title' => ['nullable', 'string', 'max:255'],
@@ -558,14 +549,7 @@ class EventController extends Controller
      */
     public function store(StoreEventRequest $request): mixed
     {
-        $user = $request->user() ?? (function_exists('auth') ? auth()->user() : null);
-        if ($user && ! $user->hasRole(AccountType::EVENT_HOST) && ! $user->hasRole(AccountType::SYSTEM_ADMIN)) {
-            if ($request->wantsJson()) {
-                return response()->json(['error' => 'Forbidden: You must be an approved Event Host to create events.'], 403);
-            }
-
-            return redirect()->route('host.apply')->with('error', 'You must apply and be approved as an Event Host to create events.');
-        }
+        $user = $request->user();
 
         // A draft may leave the address unfinished; the readiness check asks for it before publishing.
         $validated = app(LocationAddressNormalizer::class)->normalize($request->safe()->except(['flyer', 'ticket_tiers', 'menu_items'])

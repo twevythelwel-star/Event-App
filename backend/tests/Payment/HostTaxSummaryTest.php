@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Payment;
 
 use App\Models\Event;
 use App\Models\Order;
@@ -98,7 +98,10 @@ class HostTaxSummaryTest extends TestCase
         $attendee = User::create(['name' => 'Fan', 'email' => 'fan-tax@example.test', 'password' => bcrypt('password'), 'status' => 'active']);
         UserRole::create(['user_id' => $attendee->id, 'role' => 'attendee', 'is_active' => true, 'assigned_at' => now()]);
 
-        $this->actingAs($attendee)->get(route('host.tax-summary'))->assertForbidden();
-        $this->actingAs($attendee)->get(route('host.tax-summary.export'))->assertForbidden();
+        $this->actingAs($attendee)->get(route('host.tax-summary'))
+            ->assertRedirect(route('host.apply'))
+            ->assertSessionHas('error', 'You must apply and be approved as an Event Host to use this.');
+        $this->actingAs($attendee)->get(route('host.tax-summary.export'))->assertRedirect(route('host.apply'));
+        $this->actingAs($attendee)->getJson(route('host.tax-summary.export'))->assertForbidden();
     }
 }

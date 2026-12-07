@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\AccountType;
 use App\Models\HostPaymentPolicy;
 use App\Models\TargetMarket;
 use App\Models\UsState;
@@ -32,14 +31,6 @@ class EventWizardController extends Controller
     public function show(Request $request): mixed
     {
         $user = $request->user();
-        if ($user && ! $user->hasRole(AccountType::EVENT_HOST) && ! $user->hasRole(AccountType::SYSTEM_ADMIN)) {
-            if ($request->wantsJson()) {
-                return response()->json(['error' => 'Forbidden: You must be an approved Event Host to create events.'], 403);
-            }
-
-            return redirect()->route('host.apply')->with('error', 'You must apply and be approved as an Event Host to create events.');
-        }
-
         if ($request->wantsJson()) {
             return response()->json([
                 'success' => true,
@@ -94,7 +85,6 @@ class EventWizardController extends Controller
     public function progress(Request $request): JsonResponse
     {
         $user = $request->user();
-        abort_unless($user && ($user->hasRole(AccountType::EVENT_HOST) || $user->hasRole(AccountType::SYSTEM_ADMIN)), 403);
 
         return response()->json($this->wizard->completion($request->all()));
     }

@@ -5,6 +5,15 @@ namespace App\Http\Controllers\Api;
 use App\Enums\AccountType;
 use App\Exceptions\SecurityException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CloseOrderRequest;
+use App\Http\Requests\LookupOrderRequest;
+use App\Http\Requests\RecordCashReceiptRequest;
+use App\Http\Requests\RecordHandoverRequest;
+use App\Http\Requests\RefundOrderRequest;
+use App\Http\Requests\ReverseCashReceiptRequest;
+use App\Http\Requests\ReviewCancellationRequest;
+use App\Http\Requests\UpdateOrderFulfillmentRequest;
+use App\Http\Requests\UpdateOrderPaymentRequest;
 use App\Http\Resources\OrderResource;
 use App\Models\CancellationRequest;
 use App\Models\CashPayment;
@@ -17,12 +26,10 @@ use App\Services\CancellationService;
 use App\Services\CashLedgerService;
 use App\Services\OrderOperationsService;
 use App\Support\AdminAuthorization;
-use App\Support\Currency;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 
 /**
  * Host order verification, cash ledger, refunds and event-day staff scanner endpoints for the single-page app.
@@ -65,10 +72,9 @@ class OrderOperationsController extends Controller
         ]);
     }
 
-    public function lookup(Request $request): JsonResponse
+    public function lookup(LookupOrderRequest $request): JsonResponse
     {
-        $data = $request->validate(['code' => ['required', 'string', 'max:100']]);
-        $order = $this->operations->findByCode($request->user(), $data['code']);
+        $order = $this->operations->findByCode($request->user(), $request->validated('code'));
 
         // Orders the user cannot operate on look identical to unknown codes
         if (! $order || ! $this->operations->capabilities($request->user(), $order)['scan']) {
@@ -78,36 +84,23 @@ class OrderOperationsController extends Controller
         return response()->json(['data' => $this->present($request->user(), $order, $request)]);
     }
 
-    public function updatePayment(Request $request, string $orderId): JsonResponse
+    public function updatePayment(UpdateOrderPaymentRequest $request, string $orderId): JsonResponse
     {
-        $data = $request->validate([
-            'status' => ['required', Rule::in(OrderOperationsService::MANUAL_PAYMENT_STATUSES)],
-            'amount_paid' => ['nullable', 'numeric', 'min:0'],
-            'notes' => ['nullable', 'string', 'max:500'],
-            'rejection_reason' => ['nullable', 'string', 'max:500'],
-        ]);
+        $data = $request->validated();
 
         return $this->run($request, $orderId, fn (User $user, Order $order) => $this->operations->updatePaymentStatus($user, $order, $data));
     }
 
-    public function updateFulfillment(Request $request, string $orderId): JsonResponse
+    public function updateFulfillment(UpdateOrderFulfillmentRequest $request, string $orderId): JsonResponse
     {
-        $data = $request->validate([
-            'fulfillment_status' => ['required', Rule::in(OrderOperationsService::FULFILLMENT_STATUSES)],
-        ]);
+        $status = $request->validated('fulfillment_status');
 
-        return $this->run($request, $orderId, fn (User $user, Order $order) => $this->operations->updateFulfillmentStatus($user, $order, $data['fulfillment_status']));
+        return $this->run($request, $orderId, fn (User $user, Order $order) => $this->operations->updateFulfillmentStatus($user, $order, $status));
     }
 
-    public function handover(Request $request, string $orderId, string $itemId): JsonResponse
+    public function handover(RecordHandoverRequest $request, string $orderId, string $itemId): JsonResponse
     {
-        $data = $request->validate([
-            'quantity_delta' => ['required', 'integer', 'between:-100,100', 'not_in:0'],
-            'station' => ['nullable', 'string', 'max:64'],
-            'action_type' => ['nullable', Rule::in(['collection', 'reversal', 'supervisor_override'])],
-            'override_reason' => ['nullable', 'string', 'max:500'],
-            'supervisor_name' => ['nullable', 'string', 'max:120'],
-        ]);
+        $data = $request->validated();
 
         $auditEntry = null;
         $response = $this->run($request, $orderId, function (User $user, Order $order) use ($itemId, $data, &$auditEntry) {
@@ -126,13 +119,11 @@ class OrderOperationsController extends Controller
         return $response;
     }
 
-    public function close(Request $request, string $orderId): JsonResponse
+    public function close(CloseOrderRequest $request, string $orderId): JsonResponse
     {
-        $data = $request->validate([
-            'station' => ['nullable', 'string', 'max:64'],
-        ]);
+        $station = $request->validated('station');
 
-        return $this->run($request, $orderId, fn (User $user, Order $order) => $this->operations->closeOrder($user, $order, $data['station'] ?? null));
+        return $this->run($request, $orderId, fn (User $user, Order $order) => $this->operations->closeOrder($user, $order, $station));
     }
 
     public function notifications(Request $request): JsonResponse
@@ -198,19 +189,9 @@ class OrderOperationsController extends Controller
             'pagination' => ['current_page' => $rows->currentPage(), 'last_page' => $rows->lastPage(), 'per_page' => $rows->perPage(), 'total' => $rows->total()]]);
     }
 
-    public function recordCash(Request $request): JsonResponse
+    public function recordCash(RecordCashReceiptRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'order_id' => ['nullable', 'string'],
-            'event_id' => ['nullable', 'string', 'required_without:order_id'],
-            'customer_name' => ['nullable', 'string', 'max:120'],
-            'customer_phone' => ['nullable', 'string', 'max:32'],
-            'amount' => ['required', 'numeric', 'min:0.01', 'max:10000000'],
-            'currency' => ['nullable', Rule::in(Currency::supportedCodes())],
-            'received_at' => ['nullable', 'date', 'before_or_equal:now'],
-            'received_from' => ['nullable', 'string', 'max:120'],
-            'notes' => ['nullable', 'string', 'max:500'],
-        ]);
+        $data = $request->validated();
 
         return $this->runMoney($request, function (User $user) use ($data, $request) {
             $result = $this->cash->recordReceipt($user, $data);
@@ -222,13 +203,9 @@ class OrderOperationsController extends Controller
         }, 201);
     }
 
-    public function reverseCash(Request $request, string $receiptId): JsonResponse
+    public function reverseCash(ReverseCashReceiptRequest $request, string $receiptId): JsonResponse
     {
-        $data = $request->validate([
-            'amount' => ['required', 'numeric', 'min:0.01'],
-            'reason' => ['required', 'string', 'max:500'],
-            'refund_reference' => ['sometimes', 'nullable', 'string', 'max:128'],
-        ]);
+        $data = $request->validated();
 
         return $this->runMoney($request, function (User $user) use ($data, $receiptId, $request) {
             $result = $this->cash->reverseReceipt($user, $receiptId, (string) $data['amount'], $data['reason'], $data['refund_reference'] ?? null);
@@ -240,13 +217,9 @@ class OrderOperationsController extends Controller
         }, 201);
     }
 
-    public function refund(Request $request, string $orderId): JsonResponse
+    public function refund(RefundOrderRequest $request, string $orderId): JsonResponse
     {
-        $data = $request->validate([
-            'amount' => ['required', 'numeric', 'min:0.01'],
-            'reason' => ['required', 'string', 'max:500'],
-            'refund_reference' => ['required', 'string', 'max:128'],
-        ]);
+        $data = $request->validated();
 
         return $this->runMoney($request, fn (User $user) => [
             'data' => $this->present($user, $this->cash->refundOrder($user, $orderId, (string) $data['amount'], $data['reason'], $data['refund_reference'] ?? null), $request),
@@ -302,9 +275,9 @@ class OrderOperationsController extends Controller
         ])->values()]);
     }
 
-    public function reviewCancellation(Request $request, string $cancellationId, CancellationService $cancellations): JsonResponse
+    public function reviewCancellation(ReviewCancellationRequest $request, string $cancellationId, CancellationService $cancellations): JsonResponse
     {
-        $data = $request->validate(['decision' => ['required', Rule::in(['approved', 'rejected'])], 'reason' => ['required', 'string', 'max:500']]);
+        $data = $request->validated();
 
         return $this->runMoney($request, function (User $user) use ($cancellationId, $cancellations, $data) {
             $reviewed = $cancellations->review($user, CancellationRequest::findOrFail($cancellationId), $data['decision'], $data['reason']);

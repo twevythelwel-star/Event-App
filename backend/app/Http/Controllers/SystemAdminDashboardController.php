@@ -26,18 +26,6 @@ class SystemAdminDashboardController extends Controller
     {
         $user = $request->user();
 
-        // Enforce role authorization: strictly System Administrator
-        if (! $user->hasRole(AccountType::SYSTEM_ADMIN)) {
-            if ($request->wantsJson()) {
-                return response()->json([
-                    'error' => 'Forbidden',
-                    'message' => 'Unauthorized: System Administrator root privileges required.',
-                ], 403);
-            }
-
-            return redirect()->route('attendee.dashboard')->with('error', 'Unauthorized access: System Administrator privileges required.');
-        }
-
         // People use the administration console; this endpoint stays for API clients only.
         if (! $request->wantsJson()) {
             return redirect()->route('admin.console.overview');

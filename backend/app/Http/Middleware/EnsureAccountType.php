@@ -7,12 +7,15 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * Lets a request through only for a user who holds one of the given roles (a system administrator always passes).
+ *
+ * Refusals are answered the same way everywhere: an API or JSON request gets a 403 with error and message; a page
+ * request in the host area is sent to the host application (the only way in for a non-host), and any other page
+ * request gets the 403 error page.
+ */
 class EnsureAccountType
 {
-    /**
-     * Handle an incoming request.
-     * Enforces that the authenticated user possesses the required account type or active context.
-     */
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
         $user = $request->user();
@@ -25,37 +28,41 @@ class EnsureAccountType
         }
 
         if ($user->isSuspended()) {
-            return response()->json([
-                'error' => 'Account Suspended',
-                'message' => 'Your account has been suspended. Please contact platform administration.',
-            ], 403);
+            return $this->refuse($request, 'Account Suspended', 'Your account has been suspended. Please contact platform administration.');
         }
 
-        // System Administrator has global privilege access
         if ($user->hasRole(AccountType::SYSTEM_ADMIN)) {
             return $next($request);
         }
 
         $activeRole = $user->getActiveRole()->value;
-
-        // Check if active role or any held role matches requested roles
-        $authorized = false;
         foreach ($roles as $requiredRole) {
             if ($activeRole === $requiredRole || $user->hasRole($requiredRole)) {
-                $authorized = true;
-                break;
+                return $next($request);
             }
         }
 
-        if (! $authorized) {
-            return response()->json([
-                'error' => 'Forbidden',
-                'message' => 'You do not have the required role permissions to access this area.',
-                'required_roles' => $roles,
-                'active_role' => $activeRole,
-            ], 403);
+        if ($roles === [AccountType::EVENT_HOST->value]) {
+            return $this->refuse($request, 'Forbidden', 'You must apply and be approved as an Event Host to use this.', route('host.apply'));
         }
 
-        return $next($request);
+        return $this->refuse($request, 'Forbidden', 'You do not have the required role permissions to access this area.');
+    }
+
+    /**
+     * @param  string|null  $pageRedirect  where a page request is sent instead of the 403 page
+     */
+    private function refuse(Request $request, string $error, string $message, ?string $pageRedirect = null): Response
+    {
+        // The same rule the exception handler uses to choose JSON (bootstrap/app.php).
+        if ($request->is('api/*') || $request->expectsJson()) {
+            return response()->json(['error' => $error, 'message' => $message], 403);
+        }
+
+        if ($pageRedirect !== null) {
+            return redirect($pageRedirect)->with('error', $message);
+        }
+
+        abort(403, $message);
     }
 }

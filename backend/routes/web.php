@@ -302,18 +302,18 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::delete('/settings/sign-in-methods/{provider}', [SocialAuthController::class, 'unlink'])->name('settings.social.unlink')->whereIn('provider', ['google', 'apple'])->middleware('throttle:10,1');
 
     // Event & Flyer Management
-    Route::get('/events/create', [EventController::class, 'create'])->name('events.create');
+    Route::get('/events/create', [EventController::class, 'create'])->name('events.create')->middleware('account.type:event_host');
     // Guided simple-setup wizard for first-time hosts; posts to the same events.store endpoint.
-    Route::get('/events/create/wizard', [EventWizardController::class, 'show'])->name('events.create.wizard');
-    Route::post('/events/create/wizard/progress', [EventWizardController::class, 'progress'])->name('events.create.wizard.progress')->middleware('throttle:120,1');
-    Route::post('/events/create/autosave', [EventController::class, 'autosave'])->name('events.create.autosave')->middleware('throttle:30,1');
+    Route::get('/events/create/wizard', [EventWizardController::class, 'show'])->name('events.create.wizard')->middleware('account.type:event_host');
+    Route::post('/events/create/wizard/progress', [EventWizardController::class, 'progress'])->name('events.create.wizard.progress')->middleware('account.type:event_host')->middleware('throttle:120,1');
+    Route::post('/events/create/autosave', [EventController::class, 'autosave'])->name('events.create.autosave')->middleware('account.type:event_host')->middleware('throttle:30,1');
     // Jurisdiction-specific requirements: the live checklist, the full list and evidence for verification.
-    Route::post('/events/requirements-preview', [EventRequirementsController::class, 'preview'])->name('events.requirements.preview')->middleware('throttle:120,1');
+    Route::post('/events/requirements-preview', [EventRequirementsController::class, 'preview'])->name('events.requirements.preview')->middleware('account.type:event_host')->middleware('throttle:120,1');
     Route::get('/events/{id}/requirements', [EventRequirementsController::class, 'show'])->name('events.requirements')->middleware('tenant');
     Route::post('/events/{id}/requirements/evidence', [EventRequirementsController::class, 'submit'])->name('events.requirements.evidence')->middleware(['tenant', 'throttle:compliance-sensitive']);
     Route::delete('/compliance-evidence/{evidence}', [EventRequirementsController::class, 'withdraw'])->name('events.requirements.evidence.withdraw')->middleware('throttle:compliance-sensitive');
     Route::get('/compliance-evidence/{evidence}/document', [EventRequirementsController::class, 'document'])->name('events.requirements.document')->middleware('throttle:compliance-sensitive');
-    Route::post('/events', [EventController::class, 'store'])->name('events.store');
+    Route::post('/events', [EventController::class, 'store'])->name('events.store')->middleware('account.type:event_host');
     Route::get('/events/{id}/edit', [EventController::class, 'edit'])->name('events.edit')->middleware('tenant');
     Route::get('/events/{id}/preview', [EventController::class, 'preview'])->name('events.preview')->middleware('tenant');
     Route::put('/events/{id}', [EventController::class, 'update'])->name('events.update')->middleware('tenant');
@@ -396,7 +396,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::put('/events/{id}/menu-studio/{itemId}', [MenuStudioController::class, 'update'])->name('events.menu-studio.update')->middleware(['tenant', 'throttle:60,1']);
     Route::delete('/events/{id}/menu-studio/{itemId}', [MenuStudioController::class, 'destroy'])->name('events.menu-studio.destroy')->middleware('tenant');
     // Venue address lookup through the configured mapping service
-    Route::post('/events/location-lookup', [EventLocationController::class, 'lookup'])->name('events.location-lookup')->middleware('throttle:30,1');
+    Route::post('/events/location-lookup', [EventLocationController::class, 'lookup'])->name('events.location-lookup')->middleware('account.type:event_host')->middleware('throttle:30,1');
 
     // Event Menu Management (Event Owners)
     Route::post('/events/{eventSlug}/menu', [MenuController::class, 'store'])->name('events.menu.store')->middleware(['tenant', 'throttle:30,1']);
@@ -430,26 +430,26 @@ Route::middleware(['auth', 'active'])->group(function () {
     // Loyalty rewards (attendee wallet) and host reward campaigns
     Route::get('/rewards', [AttendeeDashboardController::class, 'rewards'])->name('attendee.rewards');
     Route::post('/rewards/redeem/{rewardId}', [RewardsController::class, 'redeem'])->name('attendee.rewards.redeem')->middleware('throttle:20,1');
-    Route::get('/host/reward-campaigns', [HostDashboardController::class, 'rewardCampaigns'])->name('host.reward-campaigns');
-    Route::post('/host/reward-campaigns', [RewardsController::class, 'storeCampaign'])->name('host.reward-campaigns.store')->middleware('throttle:30,1');
+    Route::get('/host/reward-campaigns', [HostDashboardController::class, 'rewardCampaigns'])->name('host.reward-campaigns')->middleware('account.type:event_host');
+    Route::post('/host/reward-campaigns', [RewardsController::class, 'storeCampaign'])->name('host.reward-campaigns.store')->middleware('account.type:event_host')->middleware('throttle:30,1');
     Route::patch('/host/reward-campaigns/{campaignId}', [RewardsController::class, 'updateCampaign'])->name('host.reward-campaigns.update')->middleware('throttle:60,1');
 
     // 2. Event Host Command Center
-    Route::get('/host/dashboard', [HostDashboardController::class, 'index'])->name('host.dashboard');
+    Route::get('/host/dashboard', [HostDashboardController::class, 'index'])->name('host.dashboard')->middleware('account.type:event_host');
     Route::get('/host/ai-copilot', [AICoPilotController::class, 'page'])->name('host.ai-copilot');
-    Route::get('/host/live', [HostDashboardController::class, 'liveDashboard'])->name('host.live');
-    Route::get('/host/live/staff', [HostDashboardController::class, 'staffPerformance'])->name('host.live.staff');
-    Route::get('/host/settlements', [HostDashboardController::class, 'settlements'])->name('host.settlements');
-    Route::get('/host/tax-summary', [HostTaxSummaryController::class, 'index'])->name('host.tax-summary');
-    Route::get('/host/tax-summary/export', [HostTaxSummaryController::class, 'export'])->name('host.tax-summary.export')->middleware('throttle:20,1');
+    Route::get('/host/live', [HostDashboardController::class, 'liveDashboard'])->name('host.live')->middleware('account.type:event_host');
+    Route::get('/host/live/staff', [HostDashboardController::class, 'staffPerformance'])->name('host.live.staff')->middleware('account.type:event_host');
+    Route::get('/host/settlements', [HostDashboardController::class, 'settlements'])->name('host.settlements')->middleware('account.type:event_host');
+    Route::get('/host/tax-summary', [HostTaxSummaryController::class, 'index'])->name('host.tax-summary')->middleware('account.type:event_host');
+    Route::get('/host/tax-summary/export', [HostTaxSummaryController::class, 'export'])->name('host.tax-summary.export')->middleware('account.type:event_host')->middleware('throttle:20,1');
     // Analytics chart data (JSON) + CSV export (?format=csv) for the dashboard charts.
-    Route::get('/host/dashboard/chart-data', [HostDashboardController::class, 'chartData'])->name('host.dashboard.chart-data');
+    Route::get('/host/dashboard/chart-data', [HostDashboardController::class, 'chartData'])->name('host.dashboard.chart-data')->middleware('account.type:event_host');
     // GDPR attendee data export page; downloads go through the rate-limited API endpoint.
     Route::get('/host/events/{event}/attendees', [HostAttendeesController::class, 'index'])->name('host.events.attendees')->middleware('tenant');
-    Route::get('/host/events/{event}/attendees/export', [HostDashboardController::class, 'attendeeExport'])->name('host.events.attendees.export')->middleware('tenant');
+    Route::get('/host/events/{event}/attendees/export', [HostDashboardController::class, 'attendeeExport'])->name('host.events.attendees.export')->middleware('account.type:event_host')->middleware('tenant');
     // Audience Intelligence: aggregate customer analytics for the host's organizers.
-    Route::get('/host/audience', [HostAudienceController::class, 'index'])->name('host.audience');
-    Route::get('/host/audience/customers/{user}', [HostAudienceController::class, 'customer'])->name('host.audience.customer');
+    Route::get('/host/audience', [HostAudienceController::class, 'index'])->name('host.audience')->middleware('account.type:event_host');
+    Route::get('/host/audience/customers/{user}', [HostAudienceController::class, 'customer'])->name('host.audience.customer')->middleware('account.type:event_host');
     // Event Emergency Command Center.
     Route::get('/host/events/{event}/emergency', [HostEmergencyController::class, 'index'])->name('host.events.emergency')->middleware('tenant');
     Route::post('/host/events/{event}/emergency/profile', [HostEmergencyController::class, 'saveProfile'])->name('host.events.emergency.profile')->middleware(['tenant', 'throttle:30,1']);
@@ -632,9 +632,9 @@ Route::prefix('api/v1')->group(function () {
             ->middleware('throttle:60,1');
 
         // Event Host editing of their own events and menus (organizer owners only; checked per event)
-        Route::get('/host/dashboard', [HostDashboardController::class, 'index'])->name('api.host.dashboard');
+        Route::get('/host/dashboard', [HostDashboardController::class, 'index'])->name('api.host.dashboard')->middleware('account.type:event_host');
         Route::get('/host/compliance', [HostComplianceController::class, 'index'])->name('api.host.compliance');
-        Route::post('/host/location-lookup', [EventLocationController::class, 'lookup'])->name('api.host.location-lookup')->middleware('throttle:30,1');
+        Route::post('/host/location-lookup', [EventLocationController::class, 'lookup'])->name('api.host.location-lookup')->middleware('account.type:event_host')->middleware('throttle:30,1');
         Route::get('/host/events', [HostEventsController::class, 'index'])->name('api.host.events');
         Route::post('/host/events', [HostEventsController::class, 'store'])->name('api.host.events.store')->middleware('throttle:30,1');
         Route::patch('/host/events/{eventId}', [HostEventsController::class, 'update'])->name('api.host.events.update')->middleware(['tenant', 'throttle:120,1']);
@@ -654,8 +654,8 @@ Route::prefix('api/v1')->group(function () {
         Route::get('/host/events/{eventId}/reports/fulfillment', [EventReportsController::class, 'fulfillmentReport'])->name('api.host.events.reports.fulfillment')->middleware('tenant');
 
         // Live Event Command Center (Phase 2): real-time dashboard, staff performance, analytics, alerts, export
-        Route::get('/host/live/overview', [LiveDashboardController::class, 'overview'])->name('api.host.live.overview');
-        Route::get('/host/live/alerts', [LiveDashboardController::class, 'alerts'])->name('api.host.live.alerts');
+        Route::get('/host/live/overview', [LiveDashboardController::class, 'overview'])->name('api.host.live.overview')->middleware('account.type:event_host');
+        Route::get('/host/live/alerts', [LiveDashboardController::class, 'alerts'])->name('api.host.live.alerts')->middleware('account.type:event_host');
         Route::get('/host/live/events/{eventId}', [LiveDashboardController::class, 'snapshot'])->name('api.host.live.snapshot')->middleware('tenant');
         Route::get('/host/live/events/{eventId}/staff', [LiveDashboardController::class, 'staff'])->name('api.host.live.staff')->middleware('tenant');
         Route::get('/host/live/events/{eventId}/analytics', [LiveDashboardController::class, 'analytics'])->name('api.host.live.analytics')->middleware('tenant');
@@ -667,11 +667,11 @@ Route::prefix('api/v1')->group(function () {
 
         // Host reward campaigns & catalog management (hosts only; checked per campaign)
         Route::get('/host/reward-campaigns', [RewardsController::class, 'campaigns'])->name('api.host.reward-campaigns.index');
-        Route::post('/host/reward-campaigns', [RewardsController::class, 'storeCampaign'])->name('api.host.reward-campaigns.store')->middleware('throttle:30,1');
+        Route::post('/host/reward-campaigns', [RewardsController::class, 'storeCampaign'])->name('api.host.reward-campaigns.store')->middleware('account.type:event_host')->middleware('throttle:30,1');
         Route::patch('/host/reward-campaigns/{campaignId}', [RewardsController::class, 'updateCampaign'])->name('api.host.reward-campaigns.update')->middleware('throttle:60,1');
         Route::get('/host/reward-campaigns/{campaignId}/analytics', [RewardsController::class, 'campaignAnalytics'])->name('api.host.reward-campaigns.analytics');
         Route::get('/host/rewards', [RewardsController::class, 'hostRewards'])->name('api.host.rewards.index');
-        Route::post('/host/rewards', [RewardsController::class, 'storeReward'])->name('api.host.rewards.store')->middleware('throttle:30,1');
+        Route::post('/host/rewards', [RewardsController::class, 'storeReward'])->name('api.host.rewards.store')->middleware('account.type:event_host')->middleware('throttle:30,1');
 
         // AI Event Co-pilot (host-facing; every route is additionally throttled and AI responses are cached)
         Route::get('/ai/status', [AICoPilotController::class, 'status'])->name('api.ai.status');
@@ -689,8 +689,8 @@ Route::prefix('api/v1')->group(function () {
         Route::put('/host/payment-settings', [HostPaymentSettingsController::class, 'update'])->name('api.host.payment-settings.update');
 
         // Settlement & payout transparency (scoped to the caller's organizers)
-        Route::get('/host/settlements', [SettlementController::class, 'index'])->name('api.host.settlements.index');
-        Route::get('/host/settlements/{settlementId}', [SettlementController::class, 'show'])->name('api.host.settlements.show')->middleware('tenant:record');
+        Route::get('/host/settlements', [SettlementController::class, 'index'])->name('api.host.settlements.index')->middleware('account.type:event_host');
+        Route::get('/host/settlements/{settlementId}', [SettlementController::class, 'show'])->name('api.host.settlements.show')->middleware('account.type:event_host')->middleware('tenant:record');
 
         // Event Host worker assignments & staff claim code verification
         Route::get('/host/events/{event}/staff', [StaffAssignmentController::class, 'showEventStaff'])->name('api.host.events.staff')->middleware('tenant');

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Enums\AccountType;
 use App\Events\Compliance\ComplianceActionRecorded;
 use App\Http\Requests\Compliance\SubmitComplianceEvidenceRequest;
 use App\Models\Compliance\ComplianceEventRule;
@@ -36,7 +35,6 @@ class EventRequirementsController extends Controller
     /** The checklist for what the form says right now (create and edit pages). */
     public function preview(Request $request): View
     {
-        $this->assertHost($request);
         $input = $request->validate([
             'event_id' => ['nullable', 'string', 'max:64'],
             'category' => ['nullable', 'string', 'max:128'],
@@ -161,11 +159,5 @@ class EventRequirementsController extends Controller
             "{$evidence->item_title} withdrawn by the host before review.", $request->user(), $evidence->event?->organizer_id, (string) $evidence->event_id);
 
         return redirect()->route('events.requirements', $evidence->event_id)->with('status', 'Submission withdrawn. You can submit it again.');
-    }
-
-    private function assertHost(Request $request): void
-    {
-        $user = $request->user();
-        abort_unless($user && ($user->hasRole(AccountType::EVENT_HOST) || $user->hasRole(AccountType::SYSTEM_ADMIN)), 403);
     }
 }

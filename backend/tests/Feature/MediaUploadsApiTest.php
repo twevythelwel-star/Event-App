@@ -263,6 +263,41 @@ class MediaUploadsApiTest extends TestCase
         $this->assertSame(70, $media['cropHeight']);
     }
 
+    public function test_a_crop_is_kept_only_when_all_four_edges_are_sent_and_the_focal_point_defaults_to_the_centre(): void
+    {
+        $response = $this->actingAs($this->user('host'))->post('/api/v1/host/events/'.self::KINGSTON.'/media', [
+            'photo' => UploadedFile::fake()->image('partial-crop.jpg', 1200, 800),
+            'media_type' => 'gallery',
+            'alt_text' => 'Stalls along the harbour',
+            'crop_x' => 10,
+            'crop_y' => 15,
+            'crop_width' => 80,
+        ], ['Accept' => 'application/json'])->assertCreated();
+
+        $media = $response->json('data.eventMedia.0');
+        $this->assertNull($media['cropX']);
+        $this->assertSame(50, $media['positionX']);
+    }
+
+    public function test_upload_placement_and_media_fields_are_validated_before_anything_is_stored(): void
+    {
+        $host = $this->user('host');
+        $base = '/api/v1/host/events/'.self::KINGSTON;
+
+        $this->uploadFlyer($host, UploadedFile::fake()->image('flyer.jpg', 1200, 800), ['position_x' => 101, 'crop_width' => 0])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['position_x', 'crop_width']);
+        $this->actingAs($host)->postJson($base.'/media', ['media_type' => 'poster', 'alt_text' => 'x'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['photo', 'media_type', 'alt_text']);
+        $this->actingAs($host)->postJson($base.'/status', ['status' => 'live-ish'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('status');
+
+        $this->assertCount(0, $this->storedFiles('flyers'));
+        $this->assertCount(0, $this->storedFiles('event-media'));
+    }
+
     public function test_responsive_derivatives_are_generated(): void
     {
         $host = $this->user('host');

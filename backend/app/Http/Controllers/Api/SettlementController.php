@@ -77,10 +77,6 @@ class SettlementController extends Controller
     private function scope(Request $request): array
     {
         $user = $request->user();
-        if (! $user || (! $user->hasRole(AccountType::EVENT_HOST) && ! $user->hasRole(AccountType::SYSTEM_ADMIN))) {
-            return [null, response()->json(['error' => 'Forbidden', 'message' => 'Host access required.'], 403)];
-        }
-
         if ($user->hasRole(AccountType::SYSTEM_ADMIN)) {
             $requested = $request->query('organizer_id');
 

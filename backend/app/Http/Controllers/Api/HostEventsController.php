@@ -5,11 +5,15 @@ namespace App\Http\Controllers\Api;
 use App\Enums\AccountType;
 use App\Exceptions\SecurityException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SetEventStatusRequest;
+use App\Http\Requests\StoreHostMenuItemRequest;
+use App\Http\Requests\UpdateHostMenuItemRequest;
+use App\Http\Requests\UploadEventMediaRequest;
+use App\Http\Requests\UploadHostFlyerRequest;
+use App\Http\Requests\UploadMenuPhotoRequest;
 use App\Http\Resources\EventResource;
 use App\Models\Compliance\ComplianceEventRule;
 use App\Models\Event;
-use App\Models\EventMedia;
-use App\Models\MenuItem;
 use App\Services\EventManagementService;
 use App\Services\Events\EventMediaService;
 use App\Services\Events\EventSchedule;
@@ -214,25 +218,19 @@ class HostEventsController extends Controller
         return $this->run(fn () => $this->present($request, $this->events->updateEvent($request->user(), $eventId, $data)));
     }
 
-    public function setStatus(Request $request, string $eventId): JsonResponse
+    public function setStatus(SetEventStatusRequest $request, string $eventId): JsonResponse
     {
-        $data = $request->validate(['status' => ['required', Rule::in(EventManagementService::STATUSES)]]);
-
-        return $this->run(fn () => $this->present($request, $this->events->setStatus($request->user(), $eventId, $data['status'])));
+        return $this->run(fn () => $this->present($request, $this->events->setStatus($request->user(), $eventId, $request->validated('status'))));
     }
 
-    public function storeMenuItem(Request $request, string $eventId): JsonResponse
+    public function storeMenuItem(StoreHostMenuItemRequest $request, string $eventId): JsonResponse
     {
-        $data = $request->validate($this->menuRules(creating: true));
-
-        return $this->run(fn () => $this->present($request, $this->events->createMenuItem($request->user(), $eventId, $data)), 201);
+        return $this->run(fn () => $this->present($request, $this->events->createMenuItem($request->user(), $eventId, $request->validated())), 201);
     }
 
-    public function updateMenuItem(Request $request, string $eventId, string $itemId): JsonResponse
+    public function updateMenuItem(UpdateHostMenuItemRequest $request, string $eventId, string $itemId): JsonResponse
     {
-        $data = $request->validate($this->menuRules(creating: false));
-
-        return $this->run(fn () => $this->present($request, $this->events->updateMenuItem($request->user(), $eventId, $itemId, $data)));
+        return $this->run(fn () => $this->present($request, $this->events->updateMenuItem($request->user(), $eventId, $itemId, $request->validated())));
     }
 
     public function destroyMenuItem(Request $request, string $eventId, string $itemId): JsonResponse
@@ -240,33 +238,12 @@ class HostEventsController extends Controller
         return $this->run(fn () => $this->present($request, $this->events->deleteMenuItem($request->user(), $eventId, $itemId)));
     }
 
-    public function uploadFlyer(Request $request, string $eventId): JsonResponse
+    public function uploadFlyer(UploadHostFlyerRequest $request, string $eventId): JsonResponse
     {
-        $data = $request->validate([
-            'flyer' => ['required', 'file'],
-            'alt_text' => ['sometimes', 'nullable', 'string', 'max:250'],
-            'position_x' => ['sometimes', 'integer', 'between:0,100'],
-            'position_y' => ['sometimes', 'integer', 'between:0,100'],
-            'crop_x' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100'],
-            'crop_y' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100'],
-            'crop_width' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100'],
-            'crop_height' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100'],
-        ]);
-
-        $crop = null;
-        if (isset($data['crop_x'], $data['crop_y'], $data['crop_width'], $data['crop_height'])) {
-            $crop = [
-                'x' => (int) $data['crop_x'],
-                'y' => (int) $data['crop_y'],
-                'width' => (int) $data['crop_width'],
-                'height' => (int) $data['crop_height'],
-            ];
-        }
-
         return $this->run(fn () => $this->present($request, $this->media->uploadFlyer(
-            $request->user(), $eventId, $request->file('flyer'), $data['alt_text'] ?? null,
-            (int) ($data['position_x'] ?? 50), (int) ($data['position_y'] ?? 50),
-            $crop,
+            $request->user(), $eventId, $request->file('flyer'), $request->validated('alt_text'),
+            $request->focalPoint('x'), $request->focalPoint('y'),
+            $request->crop(),
         )));
     }
 
@@ -275,34 +252,12 @@ class HostEventsController extends Controller
         return $this->run(fn () => $this->present($request, $this->media->removeFlyer($request->user(), $eventId)));
     }
 
-    public function uploadEventMedia(Request $request, string $eventId): JsonResponse
+    public function uploadEventMedia(UploadEventMediaRequest $request, string $eventId): JsonResponse
     {
-        $data = $request->validate([
-            'photo' => ['required', 'file'],
-            'media_type' => ['required', Rule::in(EventMedia::TYPES)],
-            'alt_text' => ['required', 'string', 'min:2', 'max:250'],
-            'position_x' => ['sometimes', 'integer', 'min:0', 'max:100'],
-            'position_y' => ['sometimes', 'integer', 'min:0', 'max:100'],
-            'crop_x' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100'],
-            'crop_y' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100'],
-            'crop_width' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100'],
-            'crop_height' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100'],
-        ]);
-
-        $crop = null;
-        if (isset($data['crop_x'], $data['crop_y'], $data['crop_width'], $data['crop_height'])) {
-            $crop = [
-                'x' => (int) $data['crop_x'],
-                'y' => (int) $data['crop_y'],
-                'width' => (int) $data['crop_width'],
-                'height' => (int) $data['crop_height'],
-            ];
-        }
-
         return $this->run(fn () => $this->present($request, $this->media->uploadEventMedia(
-            $request->user(), $eventId, $request->file('photo'), $data['media_type'], $data['alt_text'],
-            (int) ($data['position_x'] ?? 50), (int) ($data['position_y'] ?? 50),
-            $crop,
+            $request->user(), $eventId, $request->file('photo'), $request->validated('media_type'), $request->validated('alt_text'),
+            $request->focalPoint('x'), $request->focalPoint('y'),
+            $request->crop(),
         )), 201);
     }
 
@@ -311,69 +266,9 @@ class HostEventsController extends Controller
         return $this->run(fn () => $this->present($request, $this->media->removeEventMedia($request->user(), $eventId, $mediaId)));
     }
 
-    public function uploadMenuPhoto(Request $request, string $eventId, string $itemId): JsonResponse
+    public function uploadMenuPhoto(UploadMenuPhotoRequest $request, string $eventId, string $itemId): JsonResponse
     {
-        $request->validate(['photo' => ['required', 'file']]);
-
         return $this->run(fn () => $this->present($request, $this->media->uploadMenuPhoto($request->user(), $eventId, $itemId, $request->file('photo'))));
-    }
-
-    /**
-     * @return array<string, array<int, mixed>>
-     */
-    private function menuRules(bool $creating): array
-    {
-        $required = $creating ? 'required' : 'sometimes';
-
-        return [
-            'name' => [$required, 'string', 'min:2', 'max:150'],
-            'category' => [$required, 'string', 'max:64'],
-            'cuisine' => ['sometimes', 'nullable', 'string', Rule::in(array_keys((array) config('traditions', [])))],
-            'country_of_origin' => ['sometimes', 'nullable', 'string', 'max:100'],
-            'description' => ['sometimes', 'nullable', 'string', 'max:1000'],
-            'ingredients' => ['sometimes', 'nullable', 'string', 'max:1000'],
-            'dietary_tags' => ['sometimes', 'nullable', 'array'],
-            'dietary_tags.*' => ['string', Rule::in(array_keys(MenuItem::DIETARY_TAGS))],
-            'allergens' => ['sometimes', 'nullable', 'array'],
-            'allergens.*' => ['string', Rule::in(array_keys(MenuItem::ALLERGENS))],
-            'spice_level' => ['sometimes', 'nullable', 'in:mild,medium,hot,extra_hot'],
-            'portion_sizes' => ['sometimes', 'nullable', 'array'],
-            'portion_sizes.*.name' => ['required_with:portion_sizes', 'string', 'max:50'],
-            'portion_sizes.*.label' => ['required_with:portion_sizes', 'string', 'max:50'],
-            'portion_sizes.*.price_minor' => ['required_with:portion_sizes', 'integer', 'min:0'],
-            'pricing_type' => [$required, Rule::in(['fixed', 'customizable', 'custom_amount'])],
-            'price_usd' => [$required, 'numeric', 'min:0', 'max:10000'],
-            'price_jmd' => [$required, 'integer', 'min:0', 'max:1000000'],
-            // Links only: absolute http(s) URLs or site paths; uploads go through the photo endpoint
-            'image_url' => ['sometimes', 'nullable', 'string', 'max:500', 'regex:/^(https?:\/\/|\/)[^\s"\'<>]*$/i'],
-            'custom_option_groups' => ['sometimes', 'nullable', 'array', 'max:10'],
-            'custom_option_groups.*.id' => ['required', 'string', 'max:64'],
-            'custom_option_groups.*.title' => ['required', 'string', 'max:100'],
-            'custom_option_groups.*.required' => ['required', 'boolean'],
-            'custom_option_groups.*.choices' => ['required', 'array', 'min:1', 'max:20'],
-            'custom_option_groups.*.choices.*.label' => ['required', 'string', 'max:150'],
-            'custom_option_groups.*.choices.*.extraPriceUSD' => ['required', 'numeric', 'min:0'],
-            'custom_option_groups.*.choices.*.extraPriceJMD' => ['required', 'numeric', 'min:0'],
-            'custom_amount_config' => ['sometimes', 'nullable', 'array'],
-            'allow_special_instructions' => ['sometimes', 'boolean'],
-            'guest_instructions' => ['sometimes', 'nullable', 'string', 'max:500'],
-            'available_stock' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100000'],
-            'max_per_order' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100'],
-            'prep_minutes' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:600'],
-            'available_from' => ['sometimes', 'nullable', 'date'],
-            'available_until' => ['sometimes', 'nullable', 'date', 'after:available_from'],
-            'is_featured' => ['sometimes', 'boolean'],
-            'is_active' => ['sometimes', 'boolean'],
-            'item_type' => ['sometimes', Rule::in(['item', 'package'])],
-            'package_config' => ['sometimes', 'nullable', 'array'],
-            'package_config.components' => ['sometimes', 'array', 'max:30'],
-            'package_config.choice_groups' => ['sometimes', 'array', 'max:20'],
-            'package_config.add_ons' => ['sometimes', 'array', 'max:30'],
-            'image_is_illustrative' => ['sometimes', 'boolean'],
-            'sort_order' => ['sometimes', 'integer', 'min:0'],
-            'vendor_assignment' => ['sometimes', 'nullable', 'string', 'max:100'],
-            'preparation_notes' => ['sometimes', 'nullable', 'string', 'max:1000'],
-        ];
     }
 
     private function present(Request $request, Event $event): array

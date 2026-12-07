@@ -1,0 +1,12 @@
+# Architecture decision records
+
+Each record states one decision: the situation, the choice, and what follows from it. Records are never rewritten
+after the fact. A later decision that changes an earlier one gets a new record that names the one it replaces.
+
+| No. | Decision | Status |
+| --- | --- | --- |
+| [0001](0001-validation-in-form-requests.md) | Request validation lives in FormRequests; business rules stay in controllers and services | Accepted |
+| [0002](0002-role-checks-in-middleware.md) | Role checks live in route middleware with one refusal rule | Accepted |
+| [0003](0003-test-suite-layout-and-parallel-runs.md) | Tests are grouped by concern and run in parallel | Accepted |
+| [0004](0004-password-hashing-through-laravel.md) | Passwords are hashed through Laravel's hasher | Accepted |
+| [0005](0005-environment-differences-as-settings.md) | Behaviour that differs by environment is a named setting, not an environment check | Accepted |

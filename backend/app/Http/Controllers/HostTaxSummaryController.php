@@ -74,7 +74,6 @@ class HostTaxSummaryController extends Controller
     {
         $user = $request->user();
         $isAdmin = $user->hasRole(AccountType::SYSTEM_ADMIN);
-        abort_unless($isAdmin || $user->hasRole(AccountType::EVENT_HOST), 403);
 
         $tenantId = TenantContext::id();
         if ($tenantId) {

@@ -129,9 +129,6 @@ class HostApplicationController extends Controller
     public function indexAdmin(Request $request): View|JsonResponse
     {
         $user = $request->user();
-        if (! $user->hasRole(AccountType::ADMINISTRATOR) && ! $user->hasRole(AccountType::SYSTEM_ADMIN)) {
-            abort(403, 'Unauthorized access to administrator desk.');
-        }
 
         $pending = HostApplicationService::getPendingApplications();
         // Identity submissions only for administrators specifically granted identity document access.

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\CashPayment;
 use App\Models\Event;
 use App\Models\HandoverAuditLog;
 use App\Models\Order;
@@ -95,6 +96,34 @@ class OrderOperationsApiTest extends TestCase
         $this->assertEquals((float) $order->total_amount, $response->json('data.amountPaid'));
 
         $this->assertDatabaseHas('security_audit_logs', ['action' => 'order_payment_status_changed', 'target_id' => $order->id]);
+    }
+
+    public function test_malformed_operations_are_refused_field_by_field_before_anything_changes(): void
+    {
+        $order = $this->kingstonOrder('payment_submitted');
+        $host = $this->user('host');
+        $receiptsBefore = CashPayment::withoutGlobalScopes()->count();
+        $base = "/api/v1/operations/orders/{$order->id}";
+
+        $this->actingAs($host)->postJson('/api/v1/operations/lookup', [])->assertUnprocessable()->assertJsonValidationErrors('code');
+        $this->actingAs($host)->postJson("{$base}/payment", ['status' => 'settled'])->assertUnprocessable()->assertJsonValidationErrors('status');
+        $this->actingAs($host)->postJson("{$base}/fulfillment", [])->assertUnprocessable()->assertJsonValidationErrors('fulfillment_status');
+        $this->actingAs($host)->postJson("{$base}/items/{$order->items->first()->id}/handover", ['quantity_delta' => 0])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('quantity_delta');
+        $this->actingAs($host)->postJson("{$base}/refund", ['amount' => 5, 'reason' => 'Changed plans'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('refund_reference');
+        $this->actingAs($host)->postJson('/api/v1/operations/cash', ['amount' => 0])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['amount', 'event_id']);
+        // A record outside the tenant is refused before its input is looked at (tenant:record runs first)
+        $this->actingAs($host)->postJson('/api/v1/operations/cash/unknown-receipt/reverse', [])->assertNotFound();
+        $this->actingAs($host)->postJson('/api/v1/operations/cancellation-requests/unknown-request/review', ['decision' => 'maybe'])
+            ->assertNotFound();
+
+        $this->assertSame('payment_submitted', $order->fresh()->status);
+        $this->assertSame($receiptsBefore, CashPayment::withoutGlobalScopes()->count());
     }
 
     public function test_payment_rules_are_enforced(): void

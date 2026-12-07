@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\AccountType;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\Order;
@@ -46,7 +45,6 @@ class LiveDashboardController extends Controller
     public function overview(Request $request): JsonResponse
     {
         $user = $request->user();
-        $this->authorizeHost($user);
 
         return response()->json([
             'events' => $this->live->overview($user),
@@ -61,7 +59,6 @@ class LiveDashboardController extends Controller
     public function alerts(Request $request): JsonResponse
     {
         $user = $request->user();
-        $this->authorizeHost($user);
 
         return response()->json([
             'alerts' => $this->alerts->openAlertsForUser($user),
@@ -137,13 +134,6 @@ class LiveDashboardController extends Controller
         $this->staffPerformance->recordActivity($user, $event, $data['action'], $data['meta'] ?? []);
 
         return response()->json(['success' => true]);
-    }
-
-    private function authorizeHost(User $user): void
-    {
-        if (! $user->hasRole(AccountType::EVENT_HOST) && ! $user->hasRole(AccountType::SYSTEM_ADMIN)) {
-            abort(403, 'You must be an approved Event Host to access the Live Command Center.');
-        }
     }
 
     private function csvExport(Event $event): StreamedResponse

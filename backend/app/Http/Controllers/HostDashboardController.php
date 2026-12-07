@@ -43,19 +43,7 @@ class HostDashboardController extends Controller
         // The page asks for the user's roles many times (access, compliance, navigation): read them once.
         $user->loadMissing('userRoles');
 
-        // Enforce role authorization: must be approved Event Host or System Admin
-        if (! $user->hasRole(AccountType::EVENT_HOST) && ! $user->hasRole(AccountType::SYSTEM_ADMIN)) {
-            if ($request->wantsJson()) {
-                return response()->json([
-                    'error' => 'Forbidden',
-                    'message' => 'You must be an approved Event Host to access the Host Command Center.',
-                ], 403);
-            }
-
-            return redirect()->route('attendee.dashboard')->with('error', 'You must apply and be approved as an Event Host to access the Host Dashboard.');
-        }
-
-        // Enforce ownership: in an organizer's context the user must be a member of it or a system admin.
+        // The route admits event hosts and system admins (account.type:event_host). Enforce ownership: in an organizer's context the user must be a member of it or a system admin.
         $scope = HostDashboardScope::for($user);
         if ($scope === null) {
             if ($request->wantsJson()) {
@@ -119,7 +107,7 @@ class HostDashboardController extends Controller
      * Attendee data export page (GDPR data portability): pick filters and format,
      * then download via the JSON API endpoint. Shows recent export audit history.
      */
-    public function attendeeExport(Request $request, string $event): View|RedirectResponse
+    public function attendeeExport(Request $request, string $event): View|JsonResponse
     {
         $guard = $this->guardHostAccess($request);
         if ($guard !== null) {
@@ -138,23 +126,12 @@ class HostDashboardController extends Controller
     }
 
     /**
-     * Shared authorization for host command-center pages: approved host/admin role plus
-     * membership on the active tenant (when one is set). Returns a response to short-circuit, or null.
+     * Shared authorization for host command-center pages: membership on the active tenant (when one is set).
+     * The host role itself is checked by the route (account.type:event_host). Returns a response to short-circuit, or null.
      */
-    private function guardHostAccess(Request $request): JsonResponse|RedirectResponse|null
+    private function guardHostAccess(Request $request): ?JsonResponse
     {
         $user = $request->user();
-
-        if (! $user->hasRole(AccountType::EVENT_HOST) && ! $user->hasRole(AccountType::SYSTEM_ADMIN)) {
-            if ($request->wantsJson()) {
-                return response()->json([
-                    'error' => 'Forbidden',
-                    'message' => 'You must be an approved Event Host to access the Host Command Center.',
-                ], 403);
-            }
-
-            return redirect()->route('attendee.dashboard')->with('error', 'You must apply and be approved as an Event Host to access the Host Dashboard.');
-        }
 
         $tenantId = TenantContext::id();
         if ($tenantId && ! $user->hasRole(AccountType::SYSTEM_ADMIN)) {
@@ -277,7 +254,6 @@ class HostDashboardController extends Controller
     {
         $user = $request->user();
         abort_unless($user !== null, 403);
-        abort_unless($user->hasRole(AccountType::EVENT_HOST) || $user->hasRole(AccountType::SYSTEM_ADMIN), 403);
 
         $tenantId = TenantContext::id();
         if ($tenantId) {
@@ -387,14 +363,6 @@ class HostDashboardController extends Controller
     public function rewardCampaigns(Request $request): View|RedirectResponse|JsonResponse
     {
         $user = $request->user();
-
-        if (! $user->hasRole(AccountType::EVENT_HOST) && ! $user->hasRole(AccountType::SYSTEM_ADMIN)) {
-            if ($request->wantsJson()) {
-                return response()->json(['error' => 'Forbidden'], 403);
-            }
-
-            return redirect()->route('attendee.dashboard')->with('error', 'You must be an approved Event Host to manage reward campaigns.');
-        }
 
         $service = app(RewardService::class);
 

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Enums\AccountType;
 use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\SocialAuthService;
 use App\Services\TwoFactorService;
+use App\Support\IntendedDestination;
 use App\Support\QrCode;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -218,21 +218,6 @@ class TwoFactorController extends Controller
             actor: $user,
         );
 
-        // Same rule as AuthController::login - an intended URL is only honored when this
-        // account's roles allow it (e.g. an attendee must not be bounced into /admin).
-        $intendedUrl = $request->session()->get('url.intended');
-        $defaultRoute = route($redirectRoute);
-        if ($intendedUrl) {
-            $authorized = ! (str_contains($intendedUrl, '/host/') && ! $user->hasRole(AccountType::EVENT_HOST) && ! $user->hasRole(AccountType::SYSTEM_ADMIN))
-                && ! (str_contains($intendedUrl, '/admin/') && ! $user->hasRole(AccountType::ADMINISTRATOR) && ! $user->hasRole(AccountType::SYSTEM_ADMIN))
-                && ! (str_contains($intendedUrl, '/system-admin/') && ! $user->hasRole(AccountType::SYSTEM_ADMIN));
-            if (! $authorized) {
-                $request->session()->forget('url.intended');
-
-                return redirect()->to($defaultRoute);
-            }
-        }
-
-        return redirect()->intended($defaultRoute);
+        return IntendedDestination::redirect($request, $user, route($redirectRoute));
     }
 }

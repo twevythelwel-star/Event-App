@@ -6,6 +6,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\AccountType;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreRewardCampaignRequest;
+use App\Http\Requests\StoreRewardRequest;
+use App\Http\Requests\UpdateRewardCampaignRequest;
 use App\Models\Event;
 use App\Models\OrganizerUser;
 use App\Models\Reward;
@@ -16,7 +19,6 @@ use App\Services\RewardService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 
 /**
  * Loyalty points, reward catalog/redemption, and host reward-campaign tools.
@@ -139,29 +141,9 @@ class RewardsController extends Controller
     /**
      * Create a reward campaign (and optionally its first reward).
      */
-    public function storeCampaign(Request $request): JsonResponse|RedirectResponse
+    public function storeCampaign(StoreRewardCampaignRequest $request): JsonResponse|RedirectResponse
     {
-        $validator = Validator::make($request->all(), [
-            'name' => ['required', 'string', 'max:120'],
-            'description' => ['nullable', 'string', 'max:2000'],
-            'points_reward' => ['required', 'integer', 'min:1', 'max:1000000'],
-            'start_date' => ['nullable', 'date'],
-            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
-            'is_active' => ['nullable', 'boolean'],
-            'organizer_id' => ['nullable', 'string', 'max:100'],
-            'event_id' => ['nullable', 'string', 'max:100'],
-        ]);
-
-        if ($validator->fails()) {
-            if ($request->wantsJson()) {
-                return response()->json(['errors' => $validator->errors()], 422);
-            }
-
-            return back()->withErrors($validator->errors());
-        }
-
-        $this->assertHost($request);
-        $validated = $this->authorizeTenantScope($request, $validator->validated());
+        $validated = $this->authorizeTenantScope($request, $request->validated());
 
         $campaign = app(RewardService::class)->createCampaign($request->user(), $validated);
 
@@ -175,33 +157,14 @@ class RewardsController extends Controller
     /**
      * Update a campaign owned by the host.
      */
-    public function updateCampaign(Request $request, string $campaignId): JsonResponse|RedirectResponse
+    public function updateCampaign(UpdateRewardCampaignRequest $request, string $campaignId): JsonResponse|RedirectResponse
     {
         $campaign = $this->findOwnedCampaign($request, $campaignId);
         if (! $campaign) {
             return response()->json(['error' => 'Campaign not found.'], 404);
         }
 
-        $validator = Validator::make($request->all(), [
-            'name' => ['sometimes', 'required', 'string', 'max:120'],
-            'description' => ['nullable', 'string', 'max:2000'],
-            'points_reward' => ['sometimes', 'required', 'integer', 'min:1', 'max:1000000'],
-            'start_date' => ['nullable', 'date'],
-            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
-            'is_active' => ['nullable', 'boolean'],
-            'organizer_id' => ['nullable', 'string', 'max:100'],
-            'event_id' => ['nullable', 'string', 'max:100'],
-        ]);
-
-        if ($validator->fails()) {
-            if ($request->wantsJson()) {
-                return response()->json(['errors' => $validator->errors()], 422);
-            }
-
-            return back()->withErrors($validator->errors());
-        }
-
-        $validated = $this->authorizeTenantScope($request, $validator->validated());
+        $validated = $this->authorizeTenantScope($request, $request->validated());
         $campaign = app(RewardService::class)->updateCampaign($campaign, $validated);
 
         if (! $request->wantsJson()) {
@@ -240,26 +203,9 @@ class RewardsController extends Controller
     /**
      * Create a host-specific reward.
      */
-    public function storeReward(Request $request): JsonResponse
+    public function storeReward(StoreRewardRequest $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
-            'name' => ['required', 'string', 'max:120'],
-            'description' => ['nullable', 'string', 'max:2000'],
-            'type' => ['required', 'string', 'in:discount,perk,merchandise'],
-            'points_cost' => ['required', 'integer', 'min:1', 'max:1000000'],
-            'inventory' => ['nullable', 'integer', 'min:0'],
-            'is_active' => ['nullable', 'boolean'],
-            'campaign_id' => ['nullable', 'uuid'],
-            'organizer_id' => ['nullable', 'string', 'max:100'],
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json(['errors' => $validator->errors()], 422);
-        }
-
-        $this->assertHost($request);
-
-        $data = $this->authorizeTenantScope($request, $validator->validated());
+        $data = $this->authorizeTenantScope($request, $request->validated());
         if (! empty($data['campaign_id'])) {
             // The campaign must belong to this host.
             $owned = RewardCampaign::where('id', $data['campaign_id'])
@@ -281,19 +227,6 @@ class RewardsController extends Controller
     // ---------------------------------------------------------------
     // Helpers
     // ---------------------------------------------------------------
-
-    /**
-     * Hosts (and system admins) may manage campaigns. Others get 403.
-     */
-    private function assertHost(Request $request): void
-    {
-        $user = $request->user();
-        abort_unless(
-            $user->hasRole(AccountType::EVENT_HOST) || $user->hasRole(AccountType::SYSTEM_ADMIN),
-            403,
-            'Only event hosts can manage reward campaigns.'
-        );
-    }
 
     /**
      * Verify that any submitted organizer_id or event_id belongs to an organizer the caller manages.

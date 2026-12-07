@@ -472,6 +472,38 @@ class RewardsSystemTest extends TestCase
             ->assertJsonCount(1, 'data');
     }
 
+    public function test_invalid_campaign_and_reward_input_is_refused_the_standard_laravel_way(): void
+    {
+        $host = $this->host();
+
+        $this->actingAs($host)->postJson('/api/v1/host/reward-campaigns', [
+            'points_reward' => 0, 'start_date' => '2026-12-10', 'end_date' => '2026-12-01',
+        ])->assertUnprocessable()->assertJsonValidationErrors(['name', 'points_reward', 'end_date']);
+        $this->actingAs($host)->from('/host/reward-campaigns')->post('/host/reward-campaigns', ['points_reward' => 10])
+            ->assertRedirect('/host/reward-campaigns')
+            ->assertSessionHasErrors('name');
+        $this->actingAs($host)->postJson('/api/v1/host/rewards', ['name' => 'Pass', 'type' => 'voucher', 'points_cost' => 10])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('type');
+        $this->assertSame(0, RewardCampaign::count());
+        $this->assertSame(0, Reward::count());
+    }
+
+    public function test_a_campaign_update_validates_only_the_fields_sent(): void
+    {
+        $host = $this->host();
+        $campaignId = $this->actingAs($host)->postJson('/api/v1/host/reward-campaigns', ['name' => 'Bonus', 'points_reward' => 50])
+            ->assertCreated()
+            ->json('data.id');
+
+        $this->actingAs($host)->patchJson("/api/v1/host/reward-campaigns/{$campaignId}", ['is_active' => false])
+            ->assertOk()
+            ->assertJsonPath('data.name', 'Bonus');
+        $this->actingAs($host)->patchJson("/api/v1/host/reward-campaigns/{$campaignId}", ['name' => ''])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('name');
+    }
+
     public function test_rewards_pages_render_for_authorized_users(): void
     {
         $attendee = $this->user();

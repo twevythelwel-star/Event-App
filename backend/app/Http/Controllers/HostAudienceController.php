@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Enums\AccountType;
 use App\Models\DiscountCode;
 use App\Models\DiscountRedemption;
 use App\Models\Event;
@@ -37,7 +36,6 @@ class HostAudienceController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-        abort_unless($user->hasRole(AccountType::EVENT_HOST) || $user->hasRole(AccountType::SYSTEM_ADMIN), 403);
 
         [$orders, $organizerIds] = $this->scopedOrders($user);
         $events = $this->scopedEvents($organizerIds);
@@ -162,7 +160,6 @@ class HostAudienceController extends Controller
     public function customer(Request $request, string $userId): View
     {
         $user = $request->user();
-        abort_unless($user->hasRole(AccountType::EVENT_HOST) || $user->hasRole(AccountType::SYSTEM_ADMIN), 403);
 
         [$orders] = $this->scopedOrders($user);
         $customerOrders = $orders->filter(fn ($o) => (string) $o->user_id === (string) $userId)->sortByDesc('created_at')->values();

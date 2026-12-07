@@ -52,13 +52,15 @@ class AudienceIntelligenceTest extends TestCase
         return $id;
     }
 
-    public function test_audience_page_loads_for_host_and_is_forbidden_for_others(): void
+    public function test_audience_page_loads_for_host_and_is_refused_to_others(): void
     {
         $this->actingAs($this->user('host@islandevents.example'))
             ->get('/host/audience')->assertOk()->assertSee('Audience intelligence');
 
         $this->actingAs($this->user('attendee@islandevents.example'))
-            ->get('/host/audience')->assertForbidden();
+            ->get('/host/audience')->assertRedirect(route('host.apply'))->assertSessionHas('error');
+        $this->actingAs($this->user('attendee@islandevents.example'))
+            ->getJson('/host/audience')->assertForbidden()->assertJsonPath('error', 'Forbidden');
     }
 
     public function test_segments_repeat_customers_and_top_sellers_come_from_real_orders(): void

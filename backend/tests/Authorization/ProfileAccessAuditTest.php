@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Authorization;
 
 use App\Models\Event;
 use App\Models\EventWorkerAssignment;
@@ -63,15 +63,15 @@ class ProfileAccessAuditTest extends TestCase
         return [$user, $assignment];
     }
 
-    public function test_people_without_a_host_role_are_sent_back_from_the_host_dashboard(): void
+    public function test_people_without_a_host_role_are_sent_to_the_host_application_from_the_host_dashboard(): void
     {
         foreach (['attendee@islandevents.example', 'admin@islandevents.example'] as $email) {
             $this->actingAs($this->user($email))->get('/host/dashboard')
-                ->assertRedirect(route('attendee.dashboard'))
+                ->assertRedirect(route('host.apply'))
                 ->assertSessionHas('error');
         }
         [$clerk] = $this->worker('payment_clerk');
-        $this->actingAs($clerk)->get('/host/dashboard')->assertRedirect(route('attendee.dashboard'));
+        $this->actingAs($clerk)->get('/host/dashboard')->assertRedirect(route('host.apply'));
     }
 
     public function test_a_host_only_manages_staff_on_their_own_organizers_events(): void

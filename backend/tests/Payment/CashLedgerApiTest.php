@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Payment;
 
 use App\Models\CashPayment;
 use App\Models\Event;
@@ -145,6 +145,9 @@ class CashLedgerApiTest extends TestCase
             ->assertForbidden();
 
         $host = $this->user('host');
+        $this->actingAs($host)->postJson("/api/v1/operations/cash/{$receiptId}/reverse", ['amount' => 0])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['amount', 'reason']);
         $this->actingAs($host)->postJson("/api/v1/operations/cash/{$receiptId}/reverse", ['amount' => 6, 'reason' => 'Too much'])
             ->assertStatus(422);
 
