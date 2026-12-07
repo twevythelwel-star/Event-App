@@ -4,12 +4,32 @@
          bootstrap="vendor/autoload.php"
          colors="true"
 >
+    <!-- One suite per concern. Run a single suite with the testsuite option (for example Payment), and add the
+         parallel option to spread test classes across every core; see the composer test scripts. -->
     <testsuites>
         <testsuite name="Unit">
             <directory>tests/Unit</directory>
         </testsuite>
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
+        </testsuite>
+        <testsuite name="Integration">
+            <directory>tests/Integration</directory>
+        </testsuite>
+        <testsuite name="Authorization">
+            <directory>tests/Authorization</directory>
+        </testsuite>
+        <testsuite name="TenantIsolation">
+            <directory>tests/TenantIsolation</directory>
+        </testsuite>
+        <testsuite name="Payment">
+            <directory>tests/Payment</directory>
+        </testsuite>
+        <testsuite name="Tickets">
+            <directory>tests/Tickets</directory>
+        </testsuite>
+        <testsuite name="Regression">
+            <directory>tests/Regression</directory>
         </testsuite>
     </testsuites>
     <source>
@@ -35,6 +55,8 @@
         <env name="TWILIO_FROM" value=""/>
         <env name="TWILIO_MESSAGING_SERVICE_SID" value=""/>
         <env name="TWILIO_STATUS_CALLBACK_BASE" value=""/>
+        <!-- No network in tests: registration's email-domain DNS lookup is off here and on everywhere else -->
+        <env name="SECURITY_VERIFY_REGISTRATION_EMAIL_DOMAIN" value="false"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
