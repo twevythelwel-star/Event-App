@@ -1500,11 +1500,6 @@ parameters:
 			count: 1
 			path: app/Services/Compliance/EventComplianceService.php
 
-		-
-			message: '#^Offset ''policy_updated'' on array\{state\: ''current''\|''missing''\|''outdated'', acknowledgement\: App\\Models\\EventComplianceAcknowledgement\|null\} in empty\(\) does not exist\.$#'
-			identifier: empty.offset
-			count: 1
-			path: app/Services/Compliance/EventPublicationGates.php
 
 		-
 			message: '#^Offset ''alcohol_service''\|''event''\|''food_preparation'' on array\{event\: array\{''special_event_permit'', ''restrictions'', ''required…''\}, event_food\: array\{''food_permit'', ''temporary_food_event''\}, food_preparation\: array\{''food_establishment'', ''food_handler…''\}, alcohol_service\: array\{''alcohol_licensing'', ''minimum_drinking_age''\}\} on left side of \?\? always exists and is not nullable\.$#'

@@ -6,11 +6,11 @@ namespace App\Services\Host;
 
 use App\Enums\AccountType;
 use App\Models\CancellationRequest;
-use App\Models\CashPayment;
 use App\Models\Event;
 use App\Models\Order;
 use App\Models\OrderCharge;
 use App\Models\OrderItem;
+use App\Models\Payment;
 use App\Models\RefundRequest;
 use App\Models\User;
 use App\Services\Checkout\TicketPricing;
@@ -20,7 +20,7 @@ use App\Services\PayoutService;
 use App\Services\Pricing\RevenueSummary;
 use App\Support\Money;
 use App\Support\PaymentStatusPresenter;
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -30,6 +30,12 @@ use Illuminate\Support\Collection;
  * Analytics figures (financials, breakdowns, event performance, check-ins) follow the reporting period.
  * Operational queues (payments to review, refunds, cancellations, food prep, unpaid orders) stay unfiltered:
  * a stale pending payment still needs a decision whatever the period.
+ *
+ * Totals are added up by the database (HostDashboardOrders); only the orders the page lists are loaded.
+ *
+ * @phpstan-import-type OrderGroup from HostDashboardOrders
+ * @phpstan-import-type SettledLine from HostDashboardOrders
+ * @phpstan-import-type CashTotal from HostDashboardOrders
  */
 final class HostDashboardService
 {
@@ -50,6 +56,15 @@ final class HostDashboardService
 
     /** Default extra food prepared on top of what is sold, when the organizer has no operational rule. */
     private const DEFAULT_PREP_BUFFER_PERCENT = 10;
+
+    /** Orders listed under "Recent orders". */
+    private const RECENT_ORDERS = 10;
+
+    /** Newest orders considered for the activity timeline. */
+    private const ACTIVITY_ORDERS = 40;
+
+    /** Entries in the activity timeline. */
+    private const ACTIVITY_ENTRIES = 8;
 
     public function __construct(
         private readonly PayoutService $payouts,
@@ -75,29 +90,33 @@ final class HostDashboardService
         $orders = $records->orders;
         $since = $analyticsDays > 0 ? now()->subDays($analyticsDays)->startOfDay() : null;
 
-        $periodOrders = $this->inPeriod($orders, 'created_at', $since);
-        $periodCash = $this->inPeriod($records->cashPayments, 'created_at', $since);
-        $paidOrders = $periodOrders->where('status', 'paid');
+        // Totals come from the database; with no period the all-time figures are the period's.
+        $groups = $orders->groups($since);
+        $statusCounts = $since === null ? $this->ordersByStatus($groups) : $orders->statusCounts();
+        $cash = $orders->cashTotals($since);
+        $settledLines = $orders->settledLines($since, self::SETTLED_STATUSES);
+        $allSettledLines = $since === null ? $settledLines : $orders->settledLines(null, self::SETTLED_STATUSES);
 
         $eventTitles = $records->events->pluck('title', 'id')->all();
         $bufferPercent = $records->operationalRule->food_prep_buffer_percent ?? self::DEFAULT_PREP_BUFFER_PERCENT;
-        $kitchen = $this->kitchenPrep($orders, $eventTitles, $bufferPercent);
+        $kitchen = $this->kitchenPrep($allSettledLines, $eventTitles, $bufferPercent);
         $remainingPortions = array_sum(array_column($kitchen['items'], 'remaining'));
 
-        $financials = RevenueSummary::byCurrency($periodOrders, $periodCash);
-        $performance = $this->eventPerformance($records->events, $periodOrders);
-        $usd = $this->currencyMetrics($periodOrders, $paidOrders, $periodCash, 'USD');
-        $usdCharges = $this->chargeTotals($periodOrders->where('currency', 'USD'), 'USD');
-        $jmd = $this->currencyMetrics($periodOrders, $paidOrders, $periodCash, 'JMD');
+        $financials = RevenueSummary::fromTotals($this->revenueTotals($groups, $cash));
+        $performance = $this->eventPerformance($records->events, $groups, $settledLines);
+        $usd = $this->currencyMetrics($groups, $cash, 'USD');
+        $usdCharges = $this->chargeTotals($orders->ids($since, 'USD'), 'USD');
+        $jmd = $this->currencyMetrics($groups, $cash, 'JMD');
         $settlementSummary = $this->payouts->summaryForOrganizers($scope->organizerIds);
 
-        $cancellationRequests = CancellationRequest::with(['order.event'])->whereIn('order_id', $orders->pluck('id'))
+        $cancellationRequests = CancellationRequest::with(['order.event'])->whereIn('order_id', $orders->ids())
             ->whereIn('status', ['pending', 'approved', 'partially_refunded'])->latest('requested_at')->limit(100)->get();
         // Customer-initiated refund requests awaiting (or recently past) organizer review.
         $refundRequests = RefundRequest::with(['order.event' => fn ($q) => $q->withoutGlobalScopes()])
-            ->whereIn('order_id', $orders->pluck('id'))
+            ->whereIn('order_id', $orders->ids())
             ->whereIn('status', [RefundRequest::PENDING, RefundRequest::APPROVED])
             ->latest('created_at')->limit(100)->get();
+        $newestOrders = $orders->newest(self::ACTIVITY_ORDERS);
 
         $upcomingEvents = $this->upcomingEvents($records->events);
         $ticketsRemaining = $this->ticketsRemaining($upcomingEvents);
@@ -109,10 +128,10 @@ final class HostDashboardService
             'organizer_id' => $scope->tenantId,
             'role_on_event' => $scope->membership->role->value ?? 'owner',
             'total_events' => $records->events->count(),
-            'total_orders' => $periodOrders->count(),
+            'total_orders' => (int) $groups->sum('orders'),
             'analytics_days' => $analyticsDays,
-            'paid_orders_count' => $paidOrders->count(),
-            'pending_verification_count' => $orders->whereIn('status', self::REVIEW_STATUSES)->count(),
+            'paid_orders_count' => (int) $groups->where('status', 'paid')->sum('orders'),
+            'pending_verification_count' => $this->countIn($statusCounts, self::REVIEW_STATUSES),
             'financials' => $financials,
             // USD financial metrics
             'gross_volume_usd' => $usd['gross'],
@@ -145,26 +164,28 @@ final class HostDashboardService
             'prep_items' => $kitchen['items'],
             'active_workers_count' => $records->workers->where('is_active', true)->count(),
             'events' => $records->events,
-            'recent_orders' => $orders->take(10),
-            'review_orders' => $this->reviewOrders($orders),
+            'recent_orders' => $newestOrders->take(self::RECENT_ORDERS),
+            'review_orders' => $orders->inStatuses(self::REVIEW_STATUSES)->all(),
             'cancellation_requests' => $cancellationRequests,
             'refund_requests' => $refundRequests,
+            // Orders whose refund goes back through the payment provider: no manual refund recording for those.
+            'cancellation_provider_paid' => $this->providerPaidOrderIds($cancellationRequests),
             'workers' => $records->workers,
             'total_tickets_sold' => $performance['total_tickets_sold'],
             'event_performance' => $performance['by_event'],
             'ticket_sales_by_tier' => $performance['by_tier'],
-            'order_status_breakdown' => $this->orderStatusBreakdown($periodOrders),
-            'payment_method_breakdown' => $this->paymentMethodBreakdown($periodOrders),
+            'order_status_breakdown' => $this->orderStatusBreakdown($groups),
+            'payment_method_breakdown' => $this->paymentMethodBreakdown($groups),
             'settlement_summary' => $settlementSummary,
             'settlements_pending_count' => collect($settlementSummary)->sum('pending_minor') > 0
                 ? collect($settlementSummary)->where('pending_minor', '>', 0)->count() : 0,
             // Command-center KPIs
-            'unpaid_orders_count' => $orders->whereIn('status', self::UNPAID_STATUSES)->count(),
-            'checked_in_count' => $this->inPeriod($orders->whereNotNull('checked_in_at'), 'checked_in_at', $since)->count(),
+            'unpaid_orders_count' => $this->countIn($statusCounts, self::UNPAID_STATUSES),
+            'checked_in_count' => $orders->checkedInCount($since),
             'fulfilled_portions' => array_sum(array_column($kitchen['items'], 'collected')),
             'tickets_remaining' => $ticketsRemaining,
             'upcoming_events' => $upcomingEvents->map(fn (Event $e): array => ['event' => $e, 'ts' => $this->startTimestamp($e)])->values(),
-            'recent_activity' => $this->recentActivity($orders),
+            'recent_activity' => $this->recentActivity($newestOrders, $orders->latestCheckIns(self::ACTIVITY_ENTRIES)),
             'pending_refund_count' => $refundRequests->where('status', RefundRequest::PENDING)->count(),
             'pending_cancellation_count' => $cancellationRequests->where('status', 'pending')->count(),
             // Headline revenue: USD when present, otherwise the first currency with money.
@@ -177,49 +198,89 @@ final class HostDashboardService
     }
 
     /**
-     * The records whose $field falls in the reporting period ($since null means all time).
+     * Orders per status, from the period's groups.
      *
-     * @template TRecord of Model
-     *
-     * @param  Collection<int, TRecord>  $records
-     * @return Collection<int, TRecord>
+     * @param  Collection<int, OrderGroup>  $groups
+     * @return array<string, int>
      */
-    private function inPeriod(Collection $records, string $field, ?Carbon $since): Collection
+    private function ordersByStatus(Collection $groups): array
     {
-        if ($since === null) {
-            return $records;
+        $counts = [];
+        foreach ($groups as $group) {
+            $counts[(string) $group->status] = ($counts[(string) $group->status] ?? 0) + $group->orders;
         }
 
-        return $records
-            ->where($field, '>=', $since)
-            ->values();
+        return $counts;
+    }
+
+    /**
+     * @param  array<string, int>  $statusCounts
+     * @param  list<string>  $statuses
+     */
+    private function countIn(array $statusCounts, array $statuses): int
+    {
+        return array_sum(array_intersect_key($statusCounts, array_flip($statuses)));
+    }
+
+    /**
+     * Per-currency totals for RevenueSummary, currencies in the order they were first seen going from the newest
+     * order (then the newest cash receipt) back.
+     *
+     * @param  Collection<int, OrderGroup>  $groups
+     * @param  Collection<int, CashTotal>  $cash
+     * @return array<string, array{gross: int, received: int, pending: int, refunded: int, cash: int}>
+     */
+    private function revenueTotals(Collection $groups, Collection $cash): array
+    {
+        $blank = ['gross' => 0, 'received' => 0, 'pending' => 0, 'refunded' => 0, 'cash' => 0];
+        $totals = [];
+
+        foreach ($groups->sortByDesc('latest_at') as $group) {
+            $currency = strtoupper((string) ($group->currency ?? ''));
+            if ($currency === '') {
+                continue;
+            }
+            $t = $totals[$currency] ?? $blank;
+            $t['gross'] += $group->total_minor;
+            $t['received'] += $group->paid_minor;
+            $t['refunded'] += $group->refunded_minor;
+            if (in_array($group->status, RevenueSummary::OPEN_STATUSES, true)) {
+                $t['pending'] += $group->open_minor;
+            }
+            $totals[$currency] = $t;
+        }
+        foreach ($cash->sortByDesc('latest_at') as $row) {
+            $currency = strtoupper((string) ($row->currency ?? ''));
+            if ($currency === '') {
+                continue;
+            }
+            $t = $totals[$currency] ?? $blank;
+            $t['cash'] += $row->amount_minor;
+            $totals[$currency] = $t;
+        }
+
+        return $totals;
     }
 
     /**
      * Food still to cook per event and item, from settled orders. Package components are counted, not the
      * package lines that group them, and tickets are not food.
      *
-     * @param  Collection<int, Order>  $orders
+     * @param  Collection<int, SettledLine>  $lines  HostDashboardOrders::settledLines(), all time
      * @param  array<string, string>  $eventTitles
      * @return array{items: list<array{event: string, item: string, category: ?string, sold: int, collected: int, remaining: int, prep_target: int}>}
      */
-    private function kitchenPrep(Collection $orders, array $eventTitles, int $bufferPercent): array
+    private function kitchenPrep(Collection $lines, array $eventTitles, int $bufferPercent): array
     {
-        $settledOrderEvents = $orders->whereIn('status', self::SETTLED_STATUSES)->pluck('event_id', 'id')->all();
-        if ($settledOrderEvents === []) {
-            return ['items' => []];
-        }
-
         $prep = [];
-        foreach (OrderItem::whereIn('order_id', array_keys($settledOrderEvents))->get() as $line) {
-            if ($line->ticket_tier_id !== null || $line->category === 'Tickets' || $line->line_type === OrderItem::PACKAGE) {
+        foreach ($lines->sortByDesc('latest_at') as $line) {
+            if ($this->isTicketLine($line) || $line->line_type === OrderItem::PACKAGE) {
                 continue;
             }
-            $eventId = $settledOrderEvents[$line->order_id] ?? '';
-            $key = $eventId.'|'.$line->name;
-            $prep[$key] ??= ['event' => $eventTitles[$eventId] ?? 'Event', 'item' => $line->name, 'category' => $line->category, 'sold' => 0, 'collected' => 0];
-            $prep[$key]['sold'] += (int) $line->quantity;
-            $prep[$key]['collected'] += (int) $line->collected_quantity;
+            $key = $line->event_id.'|'.$line->name;
+            $prep[$key] ??= ['event' => $eventTitles[$line->event_id] ?? 'Event', 'item' => $line->name, 'category' => $line->category, 'sold' => 0, 'collected' => 0];
+            $prep[$key]['sold'] += $line->quantity;
+            $prep[$key]['collected'] += $line->collected;
         }
         ksort($prep);
 
@@ -232,68 +293,57 @@ final class HostDashboardService
         return ['items' => array_values($prep)];
     }
 
+    /** @param  SettledLine  $line */
+    private function isTicketLine(object $line): bool
+    {
+        return $line->ticket_tier_id !== null || $line->category === 'Tickets';
+    }
+
     private function withBuffer(int $portions, int $bufferPercent): int
     {
         return (int) ceil(($portions * (100 + $bufferPercent)) / 100);
     }
 
     /**
-     * Manual payments waiting for the host's decision, oldest first.
-     *
-     * @param  Collection<int, Order>  $orders
-     * @return list<Order>
-     */
-    private function reviewOrders(Collection $orders): array
-    {
-        $reviewOrders = $orders->whereIn('status', self::REVIEW_STATUSES)->values()->all();
-        usort($reviewOrders, fn (Order $a, Order $b): int => strcmp((string) $a->created_at, (string) $b->created_at));
-
-        return $reviewOrders;
-    }
-
-    /**
-     * Orders, ticket and food sales and confirmed revenue per event, from real orders and order items.
+     * Orders, ticket and food sales and confirmed revenue per event, in the reporting period.
      *
      * @param  Collection<int, Event>  $events
-     * @param  Collection<int, Order>  $orders  orders in the reporting period
+     * @param  Collection<int, OrderGroup>  $groups  HostDashboardOrders::groups() for the period
+     * @param  Collection<int, SettledLine>  $lines  HostDashboardOrders::settledLines() for the period
      * @return array{by_event: array<string, array<string, int|string>>, by_tier: list<array{event_title: string, tier_name: string, sold: int}>, total_tickets_sold: int}
      */
-    private function eventPerformance(Collection $events, Collection $orders): array
+    private function eventPerformance(Collection $events, Collection $groups, Collection $lines): array
     {
-        $orderIds = $orders->pluck('id')->all();
-        $itemsByOrder = $orderIds !== [] ? OrderItem::whereIn('order_id', $orderIds)->get()->groupBy('order_id') : collect();
-
+        $linesByEvent = $lines->sortByDesc('latest_at')->groupBy('event_id');
         $byEvent = [];
         $byTier = [];
         $totalTicketsSold = 0;
 
         foreach ($events as $event) {
-            $eventOrders = $orders->where('event_id', $event->id);
-            $settledOrders = $eventOrders->whereIn('status', self::SETTLED_STATUSES);
+            $eventGroups = $groups->where('event_id', $event->id);
+            $settled = $eventGroups->whereIn('status', self::SETTLED_STATUSES);
             $ticketsSold = 0;
             $foodPortions = 0;
 
-            foreach ($settledOrders as $order) {
-                foreach ($itemsByOrder->get($order->id) ?? [] as $line) {
-                    if ($line->ticket_tier_id !== null || $line->category === 'Tickets') {
-                        $ticketsSold += (int) $line->quantity;
-                        $tierKey = $event->id.'|'.($line->ticket_tier_id ?: $line->name);
-                        $byTier[$tierKey] ??= ['event_title' => $event->title, 'tier_name' => $line->name, 'sold' => 0];
-                        $byTier[$tierKey]['sold'] += (int) $line->quantity;
-                    } elseif ($line->line_type !== OrderItem::PACKAGE) {
-                        $foodPortions += (int) $line->quantity;
-                    }
+            foreach ($linesByEvent->get((string) $event->id) ?? [] as $line) {
+                if ($this->isTicketLine($line)) {
+                    $ticketsSold += $line->quantity;
+                    $tierKey = $event->id.'|'.($line->ticket_tier_id ?: $line->name);
+                    $byTier[$tierKey] ??= ['event_title' => $event->title, 'tier_name' => $line->name, 'sold' => 0];
+                    $byTier[$tierKey]['sold'] += $line->quantity;
+                } elseif ($line->line_type !== OrderItem::PACKAGE) {
+                    $foodPortions += $line->quantity;
                 }
             }
 
             $totalTicketsSold += $ticketsSold;
             $currency = $event->currency ?: 'USD';
-            $confirmedMinor = (int) $settledOrders->where('currency', $currency)->sum('total_minor')
-                + (int) $eventOrders->where('currency', $currency)->where('status', 'partially_paid')->sum('amount_paid_minor');
+            $confirmedMinor = (int) $settled->where('currency', $currency)->sum('total_minor')
+                + (int) $eventGroups->where('currency', $currency)->where('status', 'partially_paid')->sum('paid_minor');
 
             $byEvent[$event->id] = [
-                'orders_count' => $eventOrders->count(),
-                'paid_orders_count' => $settledOrders->count(),
+                'orders_count' => (int) $eventGroups->sum('orders'),
+                'paid_orders_count' => (int) $settled->sum('orders'),
                 'tickets_sold' => $ticketsSold,
                 'food_portions' => $foodPortions,
                 'confirmed_revenue_formatted' => Money::formatMinor($confirmedMinor, $currency),
@@ -306,74 +356,77 @@ final class HostDashboardService
     /**
      * Order counts and shares by status group.
      *
-     * @param  Collection<int, Order>  $orders
+     * @param  Collection<int, OrderGroup>  $groups
      * @return list<array{label: string, count: int, tone: string, percent: int}>
      */
-    private function orderStatusBreakdown(Collection $orders): array
+    private function orderStatusBreakdown(Collection $groups): array
     {
-        $groups = [
+        $statusGroups = [
             ['Verified / Paid', self::SETTLED_STATUSES, 'emerald'],
             ['Awaiting verification', self::REVIEW_STATUSES, 'amber'],
             ['Pending payment / Partial', ['pending', 'awaiting_payment', 'partially_paid'], 'sky'],
             ['Refunded / Cancelled / Rejected', ['refunded', 'cancelled', 'rejected', 'expired'], 'neutral'],
         ];
+        $total = (int) $groups->sum('orders');
 
-        return array_map(function (array $group) use ($orders): array {
-            $count = $orders->whereIn('status', $group[1])->count();
+        return array_map(function (array $group) use ($groups, $total): array {
+            $count = (int) $groups->whereIn('status', $group[1])->sum('orders');
 
-            return ['label' => $group[0], 'count' => $count, 'tone' => $group[2], 'percent' => $this->percentOf($count, $orders)];
-        }, $groups);
+            return ['label' => $group[0], 'count' => $count, 'tone' => $group[2], 'percent' => $this->percentOf($count, $total)];
+        }, $statusGroups);
     }
 
     /**
-     * Order counts and shares by payment method.
+     * Order counts and shares by payment method, methods in the order they were first seen from the newest order.
      *
-     * @param  Collection<int, Order>  $orders
+     * @param  Collection<int, OrderGroup>  $groups
      * @return list<array{method: string, label: string, count: int, percent: int}>
      */
-    private function paymentMethodBreakdown(Collection $orders): array
+    private function paymentMethodBreakdown(Collection $groups): array
     {
-        return $orders
-            ->groupBy(fn (Order $o): string => (string) ($o->method ?: 'other'))
-            ->map(fn (Collection $group, string $method): array => [
+        $total = (int) $groups->sum('orders');
+        $counts = [];
+        foreach ($groups->sortByDesc('latest_at') as $group) {
+            $method = (string) ($group->method ?: 'other');
+            $counts[$method] = ($counts[$method] ?? 0) + $group->orders;
+        }
+
+        $rows = [];
+        foreach ($counts as $method => $count) {
+            $method = (string) $method;
+            $rows[] = [
                 'method' => $method,
                 'label' => PaymentStatusPresenter::methodLabel($method),
-                'count' => $group->count(),
-                'percent' => $this->percentOf($group->count(), $orders),
-            ])
-            ->values()
-            ->all();
+                'count' => $count,
+                'percent' => $this->percentOf($count, $total),
+            ];
+        }
+
+        return $rows;
     }
 
-    /**
-     * @param  Collection<int, Order>  $orders
-     */
-    private function percentOf(int $count, Collection $orders): int
+    private function percentOf(int $count, int $total): int
     {
-        return $orders->isEmpty() ? 0 : (int) round(($count / max(1, $orders->count())) * 100);
+        return $total === 0 ? 0 : (int) round(($count / $total) * 100);
     }
 
     /**
      * Money figures in one currency, in major units. Pending manual transfers are never counted as paid.
      *
-     * @param  Collection<int, Order>  $orders  orders in the reporting period
-     * @param  Collection<int, Order>  $paidOrders  paid orders in the reporting period
-     * @param  Collection<int, CashPayment>  $cashPayments  cash payments in the reporting period
+     * @param  Collection<int, OrderGroup>  $groups  HostDashboardOrders::groups() for the period
+     * @param  Collection<int, CashTotal>  $cash  HostDashboardOrders::cashTotals() for the period
      * @return array{gross: float, verified: float, confirmed: float, pending: float, forecast: float, refunds: float, cash: float, settled: float|int}
      */
-    private function currencyMetrics(Collection $orders, Collection $paidOrders, Collection $cashPayments, string $currency): array
+    private function currencyMetrics(Collection $groups, Collection $cash, string $currency): array
     {
         $major = fn (int $minor): float => Money::ofMinor($minor, $currency)->toMajorNumber();
-        $inCurrency = $orders->where('currency', $currency);
-        $partlyPaid = $inCurrency->where('status', 'partially_paid');
-        $paidMinor = (int) $paidOrders->where('currency', $currency)->sum('total_minor');
+        $inCurrency = $groups->where('currency', $currency);
+        $sum = fn (array $statuses, string $field): int => (int) $inCurrency->whereIn('status', $statuses)->sum($field);
+        $paidMinor = $sum(['paid'], 'total_minor');
 
-        $confirmed = $major($paidMinor + (int) $partlyPaid->sum('amount_paid_minor'));
-        $pending = $major(
-            (int) $inCurrency->whereIn('status', self::PENDING_PAYMENT_STATUSES)->sum('total_minor')
-            + (int) $partlyPaid->sum(fn (Order $o): int => max(0, (int) $o->total_minor - (int) $o->amount_paid_minor))
-        );
-        $refunds = $major((int) $inCurrency->where('status', 'refunded')->sum('total_minor'));
+        $confirmed = $major($paidMinor + $sum(['partially_paid'], 'paid_minor'));
+        $pending = $major($sum(self::PENDING_PAYMENT_STATUSES, 'total_minor') + $sum(['partially_paid'], 'open_minor'));
+        $refunds = $major($sum(['refunded'], 'total_minor'));
 
         return [
             'gross' => $major((int) $inCurrency->sum('total_minor')),
@@ -382,25 +435,53 @@ final class HostDashboardService
             'pending' => $pending,
             'forecast' => $confirmed + $pending,
             'refunds' => $refunds,
-            'cash' => $major((int) $cashPayments->where('currency', $currency)->sum('amount_minor')),
+            'cash' => $major((int) $cash->where('currency', $currency)->sum('amount_minor')),
             'settled' => max(0, $confirmed - $refunds),
         ];
     }
 
     /**
-     * Fees and taxes charged on $orders in $currency, in major units.
+     * Fees and taxes charged in $currency on the orders $orderIds selects, in major units.
      *
-     * @param  Collection<int, Order>  $orders
+     * @param  Builder<Order>  $orderIds  a query selecting order ids
      * @return array{fee: float, tax: float}
      */
-    private function chargeTotals(Collection $orders, string $currency): array
+    private function chargeTotals(Builder $orderIds, string $currency): array
     {
-        $total = fn (string $type): float => Money::ofMinor((int) OrderCharge::whereIn('order_id', $orders->pluck('id'))
+        $byKind = OrderCharge::whereIn('order_id', $orderIds)
             ->where('currency', $currency)
-            ->where('type', $type)
-            ->sum('amount_minor'), $currency)->toMajorNumber();
+            ->whereIn('kind', [...OrderCharge::FEE_KINDS, OrderCharge::TAX_KIND])
+            ->groupBy('kind')
+            ->selectRaw('kind, SUM(amount_minor) as total_minor')
+            ->pluck('total_minor', 'kind');
+        $major = fn (int $minor): float => Money::ofMinor($minor, $currency)->toMajorNumber();
 
-        return ['fee' => $total('fee'), 'tax' => $total('tax')];
+        return [
+            'fee' => $major((int) $byKind->only(OrderCharge::FEE_KINDS)->sum()),
+            'tax' => $major((int) ($byKind[OrderCharge::TAX_KIND] ?? 0)),
+        ];
+    }
+
+    /**
+     * Ids of the listed cancellations' orders that were paid through a payment provider (refunds go back through the
+     * provider, never recorded by hand).
+     *
+     * @param  Collection<int, CancellationRequest>  $cancellations
+     * @return list<string>
+     */
+    private function providerPaidOrderIds(Collection $cancellations): array
+    {
+        if ($cancellations->isEmpty()) {
+            return [];
+        }
+
+        return Payment::whereIn('order_id', $cancellations->pluck('order_id')->unique())
+            ->where('status', Payment::SUCCEEDED)
+            ->distinct()
+            ->pluck('order_id')
+            ->map(fn (mixed $id): string => (string) $id)
+            ->values()
+            ->all();
     }
 
     /**
@@ -440,13 +521,12 @@ final class HostDashboardService
     {
         $remaining = 0;
         $limited = false;
+        $ticketed = $events->filter(fn (Event $event): bool => is_array($event->ticket_tiers) && $event->ticket_tiers !== []);
+        $soldByEvent = TicketPricing::soldByTierForEvents($ticketed->map(fn (Event $event): string => (string) $event->id)->values()->all());
 
-        foreach ($events as $event) {
-            $tiers = is_array($event->ticket_tiers) ? $event->ticket_tiers : [];
-            if ($tiers === []) {
-                continue;
-            }
-            $soldByTier = TicketPricing::soldByTier($event);
+        foreach ($ticketed as $event) {
+            $tiers = $event->ticket_tiers;
+            $soldByTier = $soldByEvent[(string) $event->id] ?? [];
             foreach ($tiers as $tier) {
                 if (! is_array($tier) || ($tier['isActive'] ?? true) === false || ($tier['visibility'] ?? 'public') !== 'public') {
                     continue;
@@ -466,15 +546,16 @@ final class HostDashboardService
     /**
      * The newest orders and gate check-ins merged into one timeline (eight entries).
      *
-     * @param  Collection<int, Order>  $orders  newest first
+     * @param  Collection<int, Order>  $newestOrders  newest first
+     * @param  Collection<int, Order>  $latestCheckIns  the most recent check-ins: enough for the timeline, whatever the orders
      * @return Collection<int, array{ts: int, at: mixed, label: string, detail: string, event_id: string}>
      */
-    private function recentActivity(Collection $orders): Collection
+    private function recentActivity(Collection $newestOrders, Collection $latestCheckIns): Collection
     {
         $timestamp = fn (mixed $time): int => $time ? Carbon::parse($time)->getTimestamp() : 0;
         $activity = collect();
 
-        foreach ($orders->take(40) as $order) {
+        foreach ($newestOrders as $order) {
             $activity->push([
                 'ts' => $timestamp($order->created_at),
                 'at' => $order->created_at,
@@ -483,7 +564,8 @@ final class HostDashboardService
                 'event_id' => $order->event_id,
             ]);
         }
-        foreach ($orders->whereNotNull('checked_in_at') as $order) {
+        // Newest order first, as the orders are, so entries at the same moment keep that order.
+        foreach ($latestCheckIns->sortByDesc(fn (Order $order): int => $timestamp($order->created_at)) as $order) {
             $activity->push([
                 'ts' => $timestamp($order->checked_in_at),
                 'at' => $order->checked_in_at,
@@ -493,6 +575,6 @@ final class HostDashboardService
             ]);
         }
 
-        return $activity->sortByDesc('ts')->take(8)->values();
+        return $activity->sortByDesc('ts')->take(self::ACTIVITY_ENTRIES)->values();
     }
 }

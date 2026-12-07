@@ -44,7 +44,37 @@ final class EventRequirementChecklist
         'alcohol_service' => ['alcohol_licensing', 'minimum_drinking_age'],
     ];
 
+    /**
+     * Jurisdiction, rule and requirement lookups shared by every build() inside batch(), or null outside one. The
+     * reference data does not change while a batch runs, and nothing is remembered after it.
+     *
+     * @var array<string, mixed>|null
+     */
+    private ?array $batchLookups = null;
+
     public function __construct(private readonly JurisdictionResolver $resolver) {}
+
+    /**
+     * Runs $work with lookups shared between the checklists it builds (several events in the same places).
+     *
+     * @template TResult
+     *
+     * @param  callable(): TResult  $work
+     * @return TResult
+     */
+    public function batch(callable $work): mixed
+    {
+        if ($this->batchLookups !== null) {
+            return $work();
+        }
+
+        $this->batchLookups = [];
+        try {
+            return $work();
+        } finally {
+            $this->batchLookups = null;
+        }
+    }
 
     /** The arrangements and locations of a saved event. */
     public static function factsFromEvent(Event $event): array
@@ -99,12 +129,25 @@ final class EventRequirementChecklist
     }
 
     /**
+     * The event's evidence as build() uses it: the newest submission per checklist item.
+     *
+     * @param  Collection<int, EventComplianceEvidence>  $submissions  newest first
+     * @return Collection<string, EventComplianceEvidence>
+     */
+    public static function latestPerItem(Collection $submissions): Collection
+    {
+        return $submissions->unique('item_key')->keyBy('item_key');
+    }
+
+    /**
+     * @param  Collection<string, EventComplianceEvidence>|null  $evidence  the event's evidence from latestPerItem(), when
+     *                                                                      already loaded; otherwise it is read here
      * @return array{sections: list<array>, counts: array<string, int>, required: int, verified: int}
      */
-    public function build(array $facts, ?Event $event = null): array
+    public function build(array $facts, ?Event $event = null, ?Collection $evidence = null): array
     {
-        $evidence = $event
-            ? EventComplianceEvidence::where('event_id', $event->id)->latest('id')->get()->unique('item_key')->keyBy('item_key')
+        $evidence ??= $event
+            ? self::latestPerItem(EventComplianceEvidence::where('event_id', $event->id)->latest('id')->get())
             : collect();
         $sections = [];
         $locations = ['event' => 'Event location'];
@@ -117,15 +160,17 @@ final class EventRequirementChecklist
 
         foreach ($locations as $location => $label) {
             [$state, $county, $city] = $facts['locations'][$location];
-            $resolved = $this->resolver->resolve($state, $county, $city);
+            $resolved = $this->lookup("place|{$state}|{$county}|{$city}", fn () => $this->resolver->resolve($state, $county, $city));
             $topics = self::TOPICS[$location] ?? [];
             if ($location === 'event' && $facts['food_mode'] !== 'none') {
                 $topics = [...self::TOPICS['event_food'], ...$topics];
             }
             $levels = $this->levels($resolved);
-            $rules = $this->rules($resolved['chain'], $location)->filter(fn (ComplianceEventRule $rule) => $rule->matches($facts));
-            $requirements = ComplianceRequirement::whereIn('jurisdiction_id', collect($resolved['chain'])->pluck('id'))->get()
-                ->groupBy('jurisdiction_id');
+            $chainIds = collect($resolved['chain'])->pluck('id');
+            $rules = $this->lookup("rules|{$location}|{$chainIds->implode(',')}", fn () => $this->rules($resolved['chain'], $location))
+                ->filter(fn (ComplianceEventRule $rule) => $rule->matches($facts));
+            $requirements = $this->lookup("requirements|{$chainIds->implode(',')}", fn () => ComplianceRequirement::whereIn('jurisdiction_id', $chainIds)->get()
+                ->groupBy('jurisdiction_id'));
 
             $items = [];
             foreach ($levels as $level) {
@@ -158,6 +203,23 @@ final class EventRequirementChecklist
             'required' => $needed->count(),
             'verified' => $needed->where('status', 'verified')->count(),
         ];
+    }
+
+    /**
+     * $load(), shared with the rest of the batch under $key when a batch is running.
+     *
+     * @template TValue
+     *
+     * @param  callable(): TValue  $load
+     * @return TValue
+     */
+    private function lookup(string $key, callable $load): mixed
+    {
+        if ($this->batchLookups === null) {
+            return $load();
+        }
+
+        return $this->batchLookups[$key] ??= $load();
     }
 
     /** @return list<array{type: string, name: string, key: string, node: ?ComplianceJurisdiction}> */

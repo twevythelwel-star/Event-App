@@ -149,6 +149,28 @@ class EventPublicationGatesTest extends TestCase
         $this->assertStringContainsString('Alcohol licensing requirements', app(EventPublicationGates::class)->blocking($withAlcohol, $this->host)[0]['message']);
     }
 
+    public function test_checking_events_together_gives_each_event_its_own_result(): void
+    {
+        $this->foodPermitRule();
+        $permitted = $this->readyEvent();
+        $key = substr(app(EventPublicationGates::class)->blocking($permitted, $this->host)[0]['code'], strlen(EventPublicationGates::OVERRIDABLE_PREFIX));
+        EventComplianceEvidence::create(['event_id' => $permitted->id, 'item_key' => $key, 'item_title' => 'Food permit', 'status' => 'verified',
+            'reference_number' => 'FP-1', 'issuing_authority' => 'Florida DBPR', 'submitted_by' => $this->host->id, 'submitted_at' => now(), 'expires_on' => now()->addYear()]);
+        $withoutPermit = $permitted->replicate();
+        $withoutPermit->id = 'evt-batch-without-permit';
+        $withoutPermit->slug = 'batch-without-permit';
+        $withoutPermit->save();
+        app(EventComplianceService::class)->record($this->host, $withoutPermit->fresh(), $this->eventComplianceFields(), 'event_editing');
+        $gates = app(EventPublicationGates::class);
+
+        $together = $gates->checkMany([$permitted->fresh(), $withoutPermit->fresh()], $this->host);
+
+        $this->assertSame($gates->check($permitted->fresh(), $this->host), $together[$permitted->id]);
+        $this->assertSame($gates->check($withoutPermit->fresh(), $this->host), $together['evt-batch-without-permit']);
+        $this->assertSame([], $this->codes($permitted->fresh()));
+        $this->assertSame([EventPublicationGates::OVERRIDABLE_PREFIX.$key], $this->codes($withoutPermit->fresh()));
+    }
+
     public function test_only_a_compliance_administrator_overrides_a_requirement_with_a_reason_an_expiry_and_an_audit_entry(): void
     {
         $this->foodPermitRule();

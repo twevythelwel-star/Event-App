@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\EnsureTenantAccess;
 use App\Models\Event;
 use App\Models\Order;
 use App\Models\User;
@@ -119,6 +120,39 @@ class CrossTenantIsolationTest extends TestCase
         }
 
         $this->assertSame([], $unguarded, "Management routes without the 'tenant' middleware:\n".implode("\n", $unguarded));
+    }
+
+    /**
+     * Routes naming an organizer-owned record (EnsureTenantAccess::RECORD_PARAMETERS) are management routes too, as are
+     * menu writes by event slug. The only exceptions are the buyer's own records and the public menu and checkout.
+     */
+    public function test_every_route_naming_an_organizer_record_is_behind_the_tenant_boundary(): void
+    {
+        $buyerOrPublic = [
+            'GET|HEAD /passes/{purchase}',
+            'POST /refund-requests/{refundRequest}/cancel',
+            'GET|HEAD /events/{eventSlug}/menu',
+            'POST /api/v1/events/{eventSlug}/orders',
+        ];
+        $recordPattern = '/\{('.implode('|', array_keys(EnsureTenantAccess::RECORD_PARAMETERS)).'|eventSlug)\}/';
+        $checked = 0;
+        $unguarded = [];
+
+        /** @var Route $route */
+        foreach (app('router')->getRoutes() as $route) {
+            $name = implode('|', $route->methods()).' /'.$route->uri();
+            if (! preg_match($recordPattern, $route->uri()) || in_array($name, $buyerOrPublic, true)) {
+                continue;
+            }
+            $checked++;
+            $guarded = collect($route->gatherMiddleware())->contains(fn (mixed $m): bool => is_string($m) && str_starts_with($m, 'tenant'));
+            if (! $guarded) {
+                $unguarded[] = $name;
+            }
+        }
+
+        $this->assertGreaterThanOrEqual(15, $checked, 'The organizer-record route sweep found too few routes.');
+        $this->assertSame([], $unguarded, "Organizer-record routes without the 'tenant' middleware:\n".implode("\n", $unguarded));
     }
 
     public function test_organizer_member_still_reaches_their_own_event(): void

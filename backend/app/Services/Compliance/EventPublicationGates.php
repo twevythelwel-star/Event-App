@@ -10,9 +10,12 @@ use App\Enums\TenantRole;
 use App\Models\Compliance\CompliancePublicationOverride;
 use App\Models\Compliance\HostPublishingSuspension;
 use App\Models\Event;
+use App\Models\EventComplianceAcknowledgement;
+use App\Models\EventComplianceEvidence;
 use App\Models\HostIdentityVerification;
 use App\Models\OrganizerUser;
 use App\Models\User;
+use Illuminate\Support\Collection;
 
 /**
  * The compliance gates an event must pass before it is published (EventManagementService::publicationReadiness
@@ -44,6 +47,63 @@ final class EventPublicationGates
      */
     public function check(Event $event, ?User $actor = null): array
     {
+        return $this->checkMany([$event], $actor)[(string) $event->id];
+    }
+
+    /**
+     * check() for several events at once. The records every event needs (owners, acknowledgements, evidence,
+     * overrides) are read once for all of them, and each host's own standing once per host, so the cost does not
+     * grow with every event. The gates themselves are the same as check()'s.
+     *
+     * @param  iterable<Event>  $events
+     * @param  array<string, array{state: 'current'|'missing'|'outdated', acknowledgement: ?EventComplianceAcknowledgement, policy_updated?: true}>|null  $acknowledgementStatuses  EventComplianceService::statuses()
+     *                                                                                                                                                                              for these events, when already read
+     * @return array<string, list<array{code: string, section: string, message: string, overridable: bool, override: ?CompliancePublicationOverride}>> by event id
+     */
+    public function checkMany(iterable $events, ?User $actor = null, ?array $acknowledgementStatuses = null): array
+    {
+        $events = collect($events)->keyBy(fn (Event $event): string => (string) $event->id);
+        if ($events->isEmpty()) {
+            return [];
+        }
+
+        $eventIds = $events->keys()->all();
+        $ownersByOrganizer = $this->ownersByOrganizer($events->pluck('organizer_id')->unique()->all());
+        $actorIsSystemAdmin = $actor?->hasRole(AccountType::SYSTEM_ADMIN) ?? false;
+        $acknowledgementStatuses ??= $this->acknowledgements->statuses($events);
+        $evidence = EventComplianceEvidence::whereIn('event_id', $eventIds)->latest('id')->get()->groupBy('event_id');
+        $overrides = CompliancePublicationOverride::with('grantor')->whereIn('event_id', $eventIds)->active()->get()->groupBy('event_id');
+        $standing = [];
+
+        return $this->checklist->batch(fn (): array => $events->map(function (Event $event, string $id) use (
+            $actor, $actorIsSystemAdmin, $ownersByOrganizer, $acknowledgementStatuses, $evidence, $overrides, &$standing
+        ): array {
+            $hosts = $this->hostsAmong($ownersByOrganizer[(string) $event->organizer_id] ?? collect(), $actor, $actorIsSystemAdmin);
+            foreach ($hosts as $host) {
+                $standing[$host->id] ??= $this->standing($host);
+            }
+
+            return $this->gatesFor(
+                $event,
+                $hosts,
+                $standing,
+                $acknowledgementStatuses[$id] ?? $this->acknowledgements->status($event),
+                EventRequirementChecklist::latestPerItem($evidence->get($id) ?? collect()),
+                ($overrides->get($id) ?? collect())->keyBy('gate_code'),
+            );
+        })->all());
+    }
+
+    /**
+     * @param  list<User>  $hosts
+     * @param  array<int, array{suspension: ?HostPublishingSuspension, identity_verified: bool, missing_policies: list<string>}>  $standing  by host id
+     * @param  array{state: 'current'|'missing'|'outdated', acknowledgement: ?EventComplianceAcknowledgement, policy_updated?: true}  $ackStatus
+     * @param  Collection<string, EventComplianceEvidence>  $evidence
+     * @param  Collection<string, CompliancePublicationOverride>  $overrides  active overrides by gate code
+     * @return list<array{code: string, section: string, message: string, overridable: bool, override: ?CompliancePublicationOverride}>
+     */
+    private function gatesFor(Event $event, array $hosts, array $standing, array $ackStatus, Collection $evidence, Collection $overrides): array
+    {
         $gates = [];
         $add = function (string $code, string $section, string $message, bool $overridable = false) use (&$gates) {
             $gates[] = ['code' => $code, 'section' => $section, 'message' => $message, 'overridable' => $overridable, 'override' => null];
@@ -56,25 +116,23 @@ final class EventPublicationGates
         }
 
         // 1 and 2: the hosts behind the event (its organizer's event owners, and a host publishing it themselves).
-        $hosts = $this->hosts($event, $actor);
         if ($hosts === []) {
             $add('identity', 'identity', "This event's organizer has no active event host whose identity can be verified.");
         }
         foreach ($hosts as $host) {
-            if ($suspension = HostPublishingSuspension::activeFor((int) $host->id)) {
+            $hostStanding = $standing[$host->id];
+            if ($suspension = $hostStanding['suspension']) {
                 $add('host_suspended', 'identity', "{$host->name}'s publishing privileges are suspended: {$suspension->reason}");
             }
-            if (! self::identityVerified($host)) {
+            if (! $hostStanding['identity_verified']) {
                 $add('identity', 'identity', "{$host->name} has not passed government ID verification. An approved, unexpired ID verification is needed before this event can be published.");
             }
-            $missing = self::missingHostPolicies($host);
-            if ($missing !== []) {
-                $add('host_policies', 'identity', "{$host->name} has not accepted these mandatory host acknowledgements: ".implode('; ', $missing).'.');
+            if ($hostStanding['missing_policies'] !== []) {
+                $add('host_policies', 'identity', "{$host->name} has not accepted these mandatory host acknowledgements: ".implode('; ', $hostStanding['missing_policies']).'.');
             }
         }
 
         // 3: this event's own acknowledgement, covering what it does now.
-        $ackStatus = $this->acknowledgements->status($event);
         $status = $ackStatus['state'];
         if ($status !== 'current') {
             $add('event_ack', 'event-compliance', match (true) {
@@ -90,7 +148,7 @@ final class EventPublicationGates
         }
 
         // 5–7: requirements an administrator's rule makes mandatory here, for what this event provides.
-        $built = $this->checklist->build(EventRequirementChecklist::factsFromEvent($event), $event);
+        $built = $this->checklist->build(EventRequirementChecklist::factsFromEvent($event), $event, $evidence);
         foreach ($built['sections'] as $section) {
             foreach ($section['items'] as $item) {
                 if ($item['base'] !== 'required') {
@@ -110,7 +168,13 @@ final class EventPublicationGates
             }
         }
 
-        return $this->applyOverrides($event, $gates);
+        foreach ($gates as &$gate) {
+            if ($gate['overridable'] && $overrides->has($gate['code'])) {
+                $gate['override'] = $overrides->get($gate['code']);
+            }
+        }
+
+        return $gates;
     }
 
     /** The gates still blocking publication (not overridden). */
@@ -122,13 +186,58 @@ final class EventPublicationGates
     /** @return list<User> the event's organizer's active event owners, plus a host publishing it themselves */
     public function hosts(Event $event, ?User $actor = null): array
     {
-        $owners = User::whereIn('id', OrganizerUser::where('organizer_id', $event->organizer_id)
-            ->where('role', TenantRole::EVENT_OWNER->value)->where('is_active', true)->pluck('user_id'))->get();
-        if ($actor && ! $actor->hasRole(AccountType::SYSTEM_ADMIN) && ! $owners->contains('id', $actor->id)) {
-            $owners->push($actor);
+        $owners = $this->ownersByOrganizer([(string) $event->organizer_id])[(string) $event->organizer_id] ?? collect();
+
+        return $this->hostsAmong($owners, $actor, $actor?->hasRole(AccountType::SYSTEM_ADMIN) ?? false);
+    }
+
+    /**
+     * The active event owners of each organizer, with their roles loaded.
+     *
+     * @param  list<string>  $organizerIds
+     * @return array<string, Collection<int, User>> by organizer id
+     */
+    private function ownersByOrganizer(array $organizerIds): array
+    {
+        $memberships = OrganizerUser::whereIn('organizer_id', $organizerIds)
+            ->where('role', TenantRole::EVENT_OWNER->value)->where('is_active', true)
+            ->get(['organizer_id', 'user_id']);
+        $users = User::with('userRoles')->whereIn('id', $memberships->pluck('user_id')->unique())->get()->keyBy('id');
+
+        return $memberships->groupBy('organizer_id')
+            ->map(fn (Collection $rows): Collection => $rows->map(fn (OrganizerUser $row): ?User => $users->get($row->user_id))
+                ->filter()->unique('id')->sortBy('id')->values())
+            ->all();
+    }
+
+    /**
+     * $owners, plus $actor when they publish an event of an organizer they do not own (system administrators aside),
+     * less system administrators who are not hosts themselves.
+     *
+     * @param  Collection<int, User>  $owners
+     * @return list<User>
+     */
+    private function hostsAmong(Collection $owners, ?User $actor, bool $actorIsSystemAdmin): array
+    {
+        if ($actor && ! $actorIsSystemAdmin && ! $owners->contains('id', $actor->id)) {
+            $owners = $owners->concat([$actor]);
         }
 
         return $owners->filter(fn (User $user) => ! $user->hasRole(AccountType::SYSTEM_ADMIN) || $user->hasRole(AccountType::EVENT_HOST))->values()->all();
+    }
+
+    /**
+     * What about a host blocks every event they are behind: a publishing suspension, identity, host acknowledgements.
+     *
+     * @return array{suspension: ?HostPublishingSuspension, identity_verified: bool, missing_policies: list<string>}
+     */
+    private function standing(User $host): array
+    {
+        return [
+            'suspension' => HostPublishingSuspension::activeFor((int) $host->id),
+            'identity_verified' => self::identityVerified($host),
+            'missing_policies' => self::missingHostPolicies($host),
+        ];
     }
 
     /**
@@ -137,9 +246,13 @@ final class EventPublicationGates
      */
     public static function identityVerified(User $user): bool
     {
-        $verification = HostIdentityVerification::where('user_id', $user->id)->latest()->first();
+        return self::verificationPasses(HostIdentityVerification::where('user_id', $user->id)->latest()->first());
+    }
 
-        return $verification !== null && $verification->status === HostVerificationStatus::APPROVED->value && ! $verification->isDocumentExpired();
+    /** Whether a host's latest ID verification (null: none) is approved and unexpired. */
+    public static function verificationPasses(?HostIdentityVerification $latest): bool
+    {
+        return $latest !== null && $latest->status === HostVerificationStatus::APPROVED->value && ! $latest->isDocumentExpired();
     }
 
     /** @return list<string> titles of the current host responsibility acknowledgements this user has not accepted */
@@ -196,17 +309,5 @@ final class EventPublicationGates
         }
 
         return $problems;
-    }
-
-    private function applyOverrides(Event $event, array $gates): array
-    {
-        $overrides = CompliancePublicationOverride::with('grantor')->where('event_id', $event->id)->active()->get()->keyBy('gate_code');
-        foreach ($gates as &$gate) {
-            if ($gate['overridable'] && $overrides->has($gate['code'])) {
-                $gate['override'] = $overrides->get($gate['code']);
-            }
-        }
-
-        return $gates;
     }
 }

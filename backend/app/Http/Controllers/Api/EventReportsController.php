@@ -33,8 +33,8 @@ class EventReportsController extends Controller
         $ticketIds = (clone $base)->select('id')->whereExists(fn ($q) => $q->selectRaw('1')->from('order_items')->whereColumn('order_items.order_id', 'orders.id')->whereNotNull('ticket_tier_id'));
         $foodIds = (clone $base)->select('id')->whereExists(fn ($q) => $q->selectRaw('1')->from('order_items')->whereColumn('order_items.order_id', 'orders.id')->whereNotNull('menu_item_id'));
         $orderIds = (clone $base)->select('id');
-        $fees = (int) OrderCharge::whereIn('order_id', $orderIds)->where('currency', 'USD')->whereIn('kind', ['platform_fee', 'host_fee'])->sum('amount_minor');
-        $taxes = (int) OrderCharge::whereIn('order_id', $orderIds)->where('currency', 'USD')->where('kind', 'tax')->sum('amount_minor');
+        $fees = (int) OrderCharge::whereIn('order_id', $orderIds)->where('currency', 'USD')->whereIn('kind', OrderCharge::FEE_KINDS)->sum('amount_minor');
+        $taxes = (int) OrderCharge::whereIn('order_id', $orderIds)->where('currency', 'USD')->where('kind', OrderCharge::TAX_KIND)->sum('amount_minor');
         $refunds = (clone $base)->where('status', 'refunded');
         $minorToMajor = fn (int $minor) => Money::ofMinor($minor, 'USD')->toMajorNumber();
         $ticketQuantity = (int) OrderItem::whereIn('order_id', $ticketIds)->whereNotNull('ticket_tier_id')->sum('quantity');

@@ -32,17 +32,38 @@ final class TicketPricing
     /** @return array<string, int> tickets sold per ticket type on live orders */
     public static function soldByTier(Event $event): array
     {
-        return OrderItem::query()
+        return self::soldByTierForEvents([(string) $event->id])[(string) $event->id] ?? [];
+    }
+
+    /**
+     * soldByTier() for several events in one query.
+     *
+     * @param  list<string>  $eventIds
+     * @return array<string, array<string, int>> tickets sold per ticket type, by event id (events with no sales are left out)
+     */
+    public static function soldByTierForEvents(array $eventIds): array
+    {
+        if ($eventIds === []) {
+            return [];
+        }
+
+        $sold = [];
+        OrderItem::query()
             ->join('orders', 'orders.id', '=', 'order_items.order_id')
-            ->where('orders.event_id', $event->id)
+            ->whereIn('orders.event_id', $eventIds)
             ->whereNull('orders.deleted_at')
             ->whereNotIn('orders.status', self::RELEASED_STATUSES)
             ->whereNull('orders.inventory_released_at')
             ->whereNotNull('order_items.ticket_tier_id')
-            ->groupBy('order_items.ticket_tier_id')
-            ->select('order_items.ticket_tier_id', DB::raw('SUM(order_items.quantity) as sold'))
-            ->pluck('sold', 'order_items.ticket_tier_id')
-            ->map(fn ($n) => (int) $n)->all();
+            ->groupBy('orders.event_id', 'order_items.ticket_tier_id')
+            ->select('orders.event_id', 'order_items.ticket_tier_id', DB::raw('SUM(order_items.quantity) as sold'))
+            ->toBase()
+            ->get()
+            ->each(function (object $row) use (&$sold): void {
+                $sold[(string) $row->event_id][(string) $row->ticket_tier_id] = (int) $row->sold;
+            });
+
+        return $sold;
     }
 
     /**

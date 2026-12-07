@@ -488,7 +488,7 @@
                         </form>
                     @endif
                     @if(in_array($cancellation->status, ['approved', 'partially_refunded'], true) && (int) $cancelOrder->refunded_minor < (int) $cancelOrder->amount_paid_minor)
-                        @php $providerPaymentExists = \App\Models\Payment::where('order_id', $cancelOrder->id)->where('status', \App\Models\Payment::SUCCEEDED)->exists(); @endphp
+                        @php $providerPaymentExists = in_array((string) $cancelOrder->id, $cancellation_provider_paid ?? [], true); @endphp
                         @if($providerPaymentExists)
                             <p role="status" class="eb-help-text">A provider refund must be processed and confirmed by its provider integration. Manual refund recording is disabled for this order.</p>
                         @else

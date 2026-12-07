@@ -22,7 +22,8 @@ use App\Support\Money;
  */
 final class RevenueSummary
 {
-    private const OPEN_STATUSES = ['awaiting_payment', 'payment_submitted', 'under_verification', 'partially_paid'];
+    /** Statuses whose unpaid balance counts as pending. */
+    public const OPEN_STATUSES = ['awaiting_payment', 'payment_submitted', 'under_verification', 'partially_paid'];
 
     /**
      * Accepts any iterable of orders and cash rows (Eloquent collections, arrays), using plain loops only.
@@ -33,7 +34,6 @@ final class RevenueSummary
      */
     public static function byCurrency(iterable $orders, ?iterable $cash = null): array
     {
-        $default = Currency::defaultCode();
         $code = fn ($row) => strtoupper((string) ($row->currency ?? ''));
         $blank = ['gross' => 0, 'received' => 0, 'pending' => 0, 'refunded' => 0, 'cash' => 0];
         $totals = [];
@@ -59,8 +59,22 @@ final class RevenueSummary
             $t['cash'] += (int) $row->amount_minor;
             $totals[$currency] = $t;
         }
+
+        return self::fromTotals($totals);
+    }
+
+    /**
+     * The summary from totals already added up (by the database, say), in minor units per currency. Currencies are
+     * listed default first, then in the order given.
+     *
+     * @param  array<string, array{gross: int, received: int, pending: int, refunded: int, cash: int}>  $totals  by upper-case currency code
+     * @return array<string, array<string, array{amount_minor: int, currency: string, amount: string, formatted: string}>> keyed by currency
+     */
+    public static function fromTotals(array $totals): array
+    {
+        $default = Currency::defaultCode();
         if ($totals === []) {
-            $totals[$default] = $blank;
+            $totals[$default] = ['gross' => 0, 'received' => 0, 'pending' => 0, 'refunded' => 0, 'cash' => 0];
         }
 
         // The default currency first, then the rest in the order they were first seen.

@@ -13,6 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class StaffAssignmentController extends Controller
 {
@@ -62,13 +63,16 @@ class StaffAssignmentController extends Controller
         $user = $request->user();
 
         try {
-            StaffClaimCodeService::revokeCode($user, $id);
+            // The service only finds the caller's own codes: anyone else's is answered as not found.
+            abort_unless(StaffClaimCodeService::revokeCode($user, $id), 404);
 
             if ($request->wantsJson()) {
                 return response()->json(['success' => true, 'message' => 'Staff claim code revoked.']);
             }
 
             return back()->with('status', 'Staff claim code revoked.');
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Exception $e) {
             if ($request->wantsJson()) {
                 return response()->json(['success' => false, 'error' => $e->getMessage()], 400);

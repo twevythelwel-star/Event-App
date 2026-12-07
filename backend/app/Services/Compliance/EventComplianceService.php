@@ -111,11 +111,42 @@ final class EventComplianceService
     /**
      * Whether the event's acknowledgement covers what it does now.
      *
-     * @return array{state: 'current'|'missing'|'outdated', acknowledgement: ?EventComplianceAcknowledgement}
+     * @return array{state: 'current'|'missing'|'outdated', acknowledgement: ?EventComplianceAcknowledgement, policy_updated?: true} policy_updated: outdated because the declarations changed
      */
     public function status(Event $event): array
     {
-        $ack = $this->activeAcknowledgement($event);
+        return $this->statusOf($event, $this->activeAcknowledgement($event));
+    }
+
+    /**
+     * status() for several events, with one query for their acknowledgements.
+     *
+     * @param  iterable<Event>  $events
+     * @return array<string, array{state: 'current'|'missing'|'outdated', acknowledgement: ?EventComplianceAcknowledgement, policy_updated?: true}> by event id
+     */
+    public function statuses(iterable $events): array
+    {
+        $events = collect($events);
+        $active = EventComplianceAcknowledgement::whereIn('event_id', $events->map(fn (Event $event): string => (string) $event->id))
+            ->whereNull('superseded_at_utc')
+            ->latest('accepted_at_utc')
+            ->get()
+            ->unique('event_id')
+            ->keyBy('event_id');
+
+        $statuses = [];
+        foreach ($events as $event) {
+            $statuses[(string) $event->id] = $this->statusOf($event, $active->get((string) $event->id));
+        }
+
+        return $statuses;
+    }
+
+    /**
+     * @return array{state: 'current'|'missing'|'outdated', acknowledgement: ?EventComplianceAcknowledgement, policy_updated?: true}
+     */
+    private function statusOf(Event $event, ?EventComplianceAcknowledgement $ack): array
+    {
         if ($ack === null) {
             return ['state' => 'missing', 'acknowledgement' => null];
         }

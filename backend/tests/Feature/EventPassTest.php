@@ -102,7 +102,7 @@ class EventPassTest extends TestCase
             'currency' => 'USD', 'valid_from' => '2026-01-01', 'valid_until' => '2026-12-31', 'is_active' => true,
         ]);
         $this->actingAs($host)->post(route('host.passes.issue', $foreign->id), ['email' => 'attendee@islandevents.example'])
-            ->assertForbidden();
+            ->assertNotFound(); // tenant boundary: existence is not confirmed
     }
 
     public function test_pass_admits_once_per_event_and_rejects_duplicates(): void

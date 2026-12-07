@@ -13,6 +13,7 @@ use App\Services\RefundRequestService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
  * Customer-facing refund requests: the attendee asks for money back on their own paid
@@ -110,6 +111,9 @@ class RefundRequestController extends Controller
             );
         } catch (OrderPlacementException $e) {
             return back()->with('error', $e->getMessage());
+        } catch (HttpExceptionInterface $e) {
+            // An authorization refusal is an answer, not a failed refund: it must reach the client as such.
+            throw $e;
         } catch (\Throwable $e) {
             report($e);
 

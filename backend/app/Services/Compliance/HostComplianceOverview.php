@@ -35,17 +35,24 @@ final class HostComplianceOverview
     /** Gate codes that belong to the host's account rather than to one event. */
     private const ACCOUNT_GATES = ['identity', 'host_policies', 'host_suspended'];
 
-    public function __construct(private readonly EventPublicationGates $gates) {}
+    public function __construct(
+        private readonly EventPublicationGates $gates,
+        private readonly EventComplianceService $acknowledgementService,
+    ) {}
 
     public function for(User $host): array
     {
         $events = $this->events($host);
-        $identity = $this->identity($host);
+        // Newest first: the latest decides the identity status, and the five newest carry the reviewers' messages.
+        $verifications = HostIdentityVerification::where('user_id', $host->id)->latest()->take(5)->get();
+        $identity = $this->identity($verifications->first());
         $policies = $this->policies($host);
-        $eventRows = $events->map(fn (Event $event) => $this->event($event, $host))->values();
-        $documents = $this->documents($host, $events);
+        $ackStatuses = $this->acknowledgementService->statuses($events);
+        $gates = $this->gates->checkMany($events, $host, $ackStatuses);
+        $eventRows = $events->map(fn (Event $event) => $this->event($event, $gates[(string) $event->id]))->values();
+        $documents = $this->documents($events);
         $expiring = $this->expiring($identity, $documents);
-        $acknowledgements = $this->acknowledgements($host, $eventRows);
+        $acknowledgements = $this->acknowledgements($host, $eventRows, $ackStatuses);
 
         $overview = [
             'identity' => $identity,
@@ -55,7 +62,7 @@ final class HostComplianceOverview
             'documents' => $documents,
             'expiring' => $expiring,
             'acknowledgements' => $acknowledgements,
-            'messages' => $this->messages($host, $events),
+            'messages' => $this->messages($host, $events, $verifications, $documents),
             'suspension' => HostPublishingSuspension::activeFor((int) $host->id),
         ];
         $overview['account'] = $this->account($overview);
@@ -74,10 +81,10 @@ final class HostComplianceOverview
             ->orderByRaw('starts_at is null')->orderBy('starts_at')->get();
     }
 
-    private function identity(User $host): array
+    /** The host's identity status, from their latest ID verification (null: none submitted). */
+    private function identity(?HostIdentityVerification $verification): array
     {
-        $verification = HostIdentityVerification::where('user_id', $host->id)->latest()->first();
-        $verified = EventPublicationGates::identityVerified($host);
+        $verified = EventPublicationGates::verificationPasses($verification);
         $update = route('host.compliance').'#identity';
 
         if (! $verification) {
@@ -153,9 +160,12 @@ final class HostComplianceOverview
         return $rows;
     }
 
-    private function event(Event $event, User $host): array
+    /**
+     * @param  list<array{code: string, section: string, message: string, overridable: bool, override: mixed}>  $eventGates  EventPublicationGates::check() for $event
+     */
+    private function event(Event $event, array $eventGates): array
     {
-        $gates = collect($this->gates->check($event, $host));
+        $gates = collect($eventGates);
         $own = $gates->reject(fn ($g) => in_array($g['code'], self::ACCOUNT_GATES, true));
         $blocking = $own->filter(fn ($g) => $g['override'] === null)->values();
         $overridden = $own->filter(fn ($g) => $g['override'] !== null)->values();
@@ -190,10 +200,13 @@ final class HostComplianceOverview
     }
 
     /** Permits and licences the host submitted for their events, with EventBite's review status. */
-    private function documents(User $host, Collection $events): array
+    private function documents(Collection $events): array
     {
-        return EventComplianceEvidence::with('event')->whereIn('event_id', $events->pluck('id'))
+        $eventsById = $events->keyBy(fn (Event $event): string => (string) $event->id);
+
+        return EventComplianceEvidence::whereIn('event_id', $eventsById->keys())
             ->orderByRaw('expires_on is null')->orderBy('expires_on')->get()
+            ->each(fn (EventComplianceEvidence $evidence) => $evidence->setRelation('event', $eventsById->get((string) $evidence->event_id)))
             ->map(function (EventComplianceEvidence $evidence) {
                 $status = $evidence->checklistStatus();
 
@@ -252,7 +265,10 @@ final class HostComplianceOverview
     }
 
     /** Acknowledgements the host still owes: host responsibility acknowledgements and each event's declarations. */
-    private function acknowledgements(User $host, Collection $eventRows): array
+    /**
+     * @param  array<string, array{state: string}>  $ackStatuses  EventComplianceService::statuses() by event id
+     */
+    private function acknowledgements(User $host, Collection $eventRows, array $ackStatuses): array
     {
         $rows = [];
         foreach (EventPublicationGates::missingHostPolicies($host) as $title) {
@@ -260,7 +276,7 @@ final class HostComplianceOverview
                 'action' => 'Read and accept it under Policy updates below.', 'url' => route('host.compliance').'#policies'];
         }
         foreach ($eventRows as $row) {
-            $status = app(EventComplianceService::class)->status($row['event'])['state'];
+            $status = $ackStatuses[(string) $row['event']->id]['state'];
             if ($status !== 'current') {
                 $rows[] = ['title' => 'Event Compliance declarations', 'scope' => $row['event']->title,
                     'tone' => $status === 'missing' ? 'error' : 'warning',
@@ -276,10 +292,14 @@ final class HostComplianceOverview
     }
 
     /** Review messages from EventBite: ID review notes, host application decisions, permit reviews and overrides. */
-    private function messages(User $host, Collection $events): array
+    /**
+     * @param  Collection<int, HostIdentityVerification>  $verifications  the host's five newest ID verifications
+     * @param  array<int, array{evidence: EventComplianceEvidence}>  $documents  documents() for $events
+     */
+    private function messages(User $host, Collection $events, Collection $verifications, array $documents): array
     {
         $messages = [];
-        foreach (HostIdentityVerification::where('user_id', $host->id)->latest()->take(5)->get() as $verification) {
+        foreach ($verifications as $verification) {
             $text = trim((string) ($verification->rejection_or_info_reason ?: $verification->review_notes));
             if ($text !== '' && $verification->reviewed_at_utc) {
                 $messages[] = ['from' => 'Identity verification', 'subject' => 'Government ID: '.$verification->statusLabel(),
@@ -293,7 +313,8 @@ final class HostComplianceOverview
                 'body' => (string) ($application->rejection_reason ?: $application->review_notes), 'at' => $application->reviewed_at,
                 'tone' => $application->rejection_reason ? 'error' : 'info'];
         }
-        foreach (EventComplianceEvidence::with('event')->whereIn('event_id', $events->pluck('id'))->whereNotNull('reviewed_at')->get() as $evidence) {
+        $reviewed = collect($documents)->pluck('evidence')->filter(fn (EventComplianceEvidence $evidence): bool => $evidence->reviewed_at !== null);
+        foreach ($reviewed as $evidence) {
             $messages[] = ['from' => $evidence->event?->title ?? 'Event', 'subject' => $evidence->item_title.': '.(EventComplianceEvidence::STATUSES[$evidence->status] ?? $evidence->status),
                 'body' => $evidence->review_comment ?: ($evidence->status === 'verified' ? 'EventBite verified this permit or licence.' : 'EventBite reviewed this permit or licence.'),
                 'at' => $evidence->reviewed_at, 'tone' => $evidence->status === 'verified' ? 'success' : ($evidence->status === 'rejected' ? 'error' : 'info')];

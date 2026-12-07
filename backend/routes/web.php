@@ -333,9 +333,9 @@ Route::middleware(['auth', 'active'])->group(function () {
     // Recurring events: one schedule generates a draft per occurrence (see docs/advanced-features.md).
     Route::get('/event-series', [EventSeriesController::class, 'index'])->name('event-series.index');
     Route::post('/event-series', [EventSeriesController::class, 'store'])->name('event-series.store')->middleware('throttle:20,1');
-    Route::get('/event-series/{series}', [EventSeriesController::class, 'show'])->name('event-series.show');
-    Route::post('/event-series/{series}/generate', [EventSeriesController::class, 'generate'])->name('event-series.generate')->middleware('throttle:20,1');
-    Route::post('/event-series/{series}/status', [EventSeriesController::class, 'updateStatus'])->name('event-series.update-status')->middleware('throttle:20,1');
+    Route::get('/event-series/{series}', [EventSeriesController::class, 'show'])->name('event-series.show')->middleware('tenant:record');
+    Route::post('/event-series/{series}/generate', [EventSeriesController::class, 'generate'])->name('event-series.generate')->middleware(['tenant:record', 'throttle:20,1']);
+    Route::post('/event-series/{series}/status', [EventSeriesController::class, 'updateStatus'])->name('event-series.update-status')->middleware(['tenant:record', 'throttle:20,1']);
 
     // Event QR artwork (only for events the user manages)
     Route::get('/events/{id}/qr/{format}', [EventQrController::class, 'download'])->where('format', 'svg|png|poster')->name('events.qr.download')->middleware(['tenant', 'throttle:60,1']);
@@ -399,9 +399,9 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/events/location-lookup', [EventLocationController::class, 'lookup'])->name('events.location-lookup')->middleware('throttle:30,1');
 
     // Event Menu Management (Event Owners)
-    Route::post('/events/{eventSlug}/menu', [MenuController::class, 'store'])->name('events.menu.store')->middleware('throttle:30,1');
-    Route::put('/events/{eventSlug}/menu/{itemId}', [MenuController::class, 'update'])->name('events.menu.update');
-    Route::delete('/events/{eventSlug}/menu/{itemId}', [MenuController::class, 'destroy'])->name('events.menu.destroy');
+    Route::post('/events/{eventSlug}/menu', [MenuController::class, 'store'])->name('events.menu.store')->middleware(['tenant', 'throttle:30,1']);
+    Route::put('/events/{eventSlug}/menu/{itemId}', [MenuController::class, 'update'])->name('events.menu.update')->middleware('tenant');
+    Route::delete('/events/{eventSlug}/menu/{itemId}', [MenuController::class, 'destroy'])->name('events.menu.destroy')->middleware('tenant');
 
     // Staff Claim Codes (Account Holder Self-Service)
     Route::post('/staff-codes/generate', [StaffAssignmentController::class, 'generateClaimCode'])->name('staff-codes.generate')->middleware('throttle:10,1');
@@ -480,9 +480,9 @@ Route::middleware(['auth', 'active'])->group(function () {
     // Membership / season / multi-event passes: host products, issuance and revocation.
     Route::get('/host/passes', [HostPassController::class, 'index'])->name('host.passes');
     Route::post('/host/passes/products', [HostPassController::class, 'storeProduct'])->name('host.passes.products.store')->middleware('throttle:30,1');
-    Route::post('/host/passes/products/{product}/toggle', [HostPassController::class, 'toggleProduct'])->name('host.passes.products.toggle')->middleware('throttle:60,1');
-    Route::post('/host/passes/products/{product}/issue', [HostPassController::class, 'issue'])->name('host.passes.issue')->middleware('throttle:30,1');
-    Route::post('/host/passes/purchases/{purchase}/revoke', [HostPassController::class, 'revoke'])->name('host.passes.revoke')->middleware('throttle:60,1');
+    Route::post('/host/passes/products/{product}/toggle', [HostPassController::class, 'toggleProduct'])->name('host.passes.products.toggle')->middleware(['tenant:record', 'throttle:60,1']);
+    Route::post('/host/passes/products/{product}/issue', [HostPassController::class, 'issue'])->name('host.passes.issue')->middleware(['tenant:record', 'throttle:30,1']);
+    Route::post('/host/passes/purchases/{purchase}/revoke', [HostPassController::class, 'revoke'])->name('host.passes.revoke')->middleware(['tenant:record', 'throttle:60,1']);
     // Customer pass credential page.
     Route::get('/passes/{purchase}', [EventPassController::class, 'show'])->name('passes.show');
     // Any signed-in attendee/staff acknowledges an announcement; assigned staff can report incidents.
@@ -499,11 +499,11 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/host/compliance', [HostComplianceController::class, 'index'])->name('host.compliance');
     Route::post('/events/{event}/safety-report', [SafetyReportController::class, 'store'])->name('events.safety-report')->middleware('throttle:5,10');
     Route::post('/host/compliance/policies', [HostComplianceController::class, 'acceptPolicies'])->name('host.compliance.policies')->middleware('throttle:20,1');
-    Route::post('/host/cancellation-requests/{cancellationId}/review', [HostDashboardController::class, 'reviewCancellationRequest'])->name('host.cancellations.review')->middleware('throttle:30,1');
-    Route::post('/host/cancellation-requests/{cancellationId}/refund', [HostDashboardController::class, 'recordCancellationRefund'])->name('host.cancellations.refund')->middleware('throttle:10,1');
+    Route::post('/host/cancellation-requests/{cancellationId}/review', [HostDashboardController::class, 'reviewCancellationRequest'])->name('host.cancellations.review')->middleware(['tenant:record', 'throttle:30,1']);
+    Route::post('/host/cancellation-requests/{cancellationId}/refund', [HostDashboardController::class, 'recordCancellationRefund'])->name('host.cancellations.refund')->middleware(['tenant:record', 'throttle:10,1']);
 
     // Customer refund requests: organizer approve/deny review.
-    Route::post('/host/refund-requests/{refundRequest}/review', [RefundRequestController::class, 'review'])->name('host.refund-requests.review')->middleware('throttle:20,1');
+    Route::post('/host/refund-requests/{refundRequest}/review', [RefundRequestController::class, 'review'])->name('host.refund-requests.review')->middleware(['tenant:record', 'throttle:20,1']);
 
     // Embeddable event widgets: configure, embed snippet, analytics, host calendar file.
     Route::get('/host/events/{event}/widget', [WidgetController::class, 'manage'])->name('host.events.widget')->middleware('tenant');
@@ -610,12 +610,12 @@ Route::prefix('api/v1')->group(function () {
         Route::post('/operations/orders/{orderId}/close', [OrderOperationsController::class, 'close'])->name('api.operations.close')->middleware('tenant:order');
         Route::post('/operations/orders/{orderId}/refund', [OrderOperationsController::class, 'refund'])->name('api.operations.refund')->middleware('tenant:order');
         Route::get('/operations/cancellation-requests', [OrderOperationsController::class, 'cancellationRequests'])->name('api.operations.cancellations.index');
-        Route::post('/operations/cancellation-requests/{cancellationId}/review', [OrderOperationsController::class, 'reviewCancellation'])->name('api.operations.cancellations.review')->middleware('throttle:30,1');
+        Route::post('/operations/cancellation-requests/{cancellationId}/review', [OrderOperationsController::class, 'reviewCancellation'])->name('api.operations.cancellations.review')->middleware(['tenant:record', 'throttle:30,1']);
         Route::get('/operations/cash', [OrderOperationsController::class, 'cashLedger'])->name('api.operations.cash.index');
         Route::post('/operations/cash', [OrderOperationsController::class, 'recordCash'])->name('api.operations.cash.store')->middleware('throttle:60,1');
-        Route::post('/operations/cash/{receiptId}/reverse', [OrderOperationsController::class, 'reverseCash'])->name('api.operations.cash.reverse');
+        Route::post('/operations/cash/{receiptId}/reverse', [OrderOperationsController::class, 'reverseCash'])->name('api.operations.cash.reverse')->middleware('tenant:record');
         Route::get('/operations/notifications', [OrderOperationsController::class, 'notifications'])->name('api.operations.notifications');
-        Route::post('/operations/notifications/{logId}/retry', [OrderOperationsController::class, 'retryNotification'])->name('api.operations.notifications.retry')->middleware('throttle:30,1');
+        Route::post('/operations/notifications/{logId}/retry', [OrderOperationsController::class, 'retryNotification'])->name('api.operations.notifications.retry')->middleware(['tenant:record', 'throttle:30,1']);
         Route::post('/operations/events/{eventId}/reminders', [OrderOperationsController::class, 'sendReminders'])->name('api.operations.reminders')->middleware(['tenant', 'throttle:5,1']);
 
         // Offline gate scanning: signed manifest download, provisional-scan sync, queue status.
@@ -690,7 +690,7 @@ Route::prefix('api/v1')->group(function () {
 
         // Settlement & payout transparency (scoped to the caller's organizers)
         Route::get('/host/settlements', [SettlementController::class, 'index'])->name('api.host.settlements.index');
-        Route::get('/host/settlements/{settlementId}', [SettlementController::class, 'show'])->name('api.host.settlements.show');
+        Route::get('/host/settlements/{settlementId}', [SettlementController::class, 'show'])->name('api.host.settlements.show')->middleware('tenant:record');
 
         // Event Host worker assignments & staff claim code verification
         Route::get('/host/events/{event}/staff', [StaffAssignmentController::class, 'showEventStaff'])->name('api.host.events.staff')->middleware('tenant');

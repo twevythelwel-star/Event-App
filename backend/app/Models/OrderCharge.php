@@ -17,6 +17,12 @@ class OrderCharge extends Model
 {
     use HasUuids;
 
+    /** Kinds that are fees charged on the order. */
+    public const FEE_KINDS = ['platform_fee', 'host_fee'];
+
+    /** The kind of a tax line. */
+    public const TAX_KIND = 'tax';
+
     protected $fillable = [
         'order_id',
         'kind',

@@ -40,6 +40,8 @@ class HostDashboardController extends Controller
     public function index(Request $request, HostDashboardService $dashboard): JsonResponse|View|RedirectResponse
     {
         $user = $request->user();
+        // The page asks for the user's roles many times (access, compliance, navigation): read them once.
+        $user->loadMissing('userRoles');
 
         // Enforce role authorization: must be approved Event Host or System Admin
         if (! $user->hasRole(AccountType::EVENT_HOST) && ! $user->hasRole(AccountType::SYSTEM_ADMIN)) {

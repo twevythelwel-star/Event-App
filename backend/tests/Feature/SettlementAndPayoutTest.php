@@ -248,12 +248,12 @@ class SettlementAndPayoutTest extends TestCase
         $this->assertSame(9180, $data['settlements'][0]['net_minor']);
         $this->assertSame('weekly', $data['payout_schedule']['frequency']);
 
-        // Detail endpoint: own settlement ok with its fee breakdown; foreign settlement forbidden.
+        // Detail endpoint: own settlement ok with its fee breakdown; a foreign settlement is not found (tenant boundary).
         $ownId = $data['settlements'][0]['id'];
         $detail = $this->actingAs($host)->getJson("/api/v1/host/settlements/{$ownId}")->assertOk()->json('settlement');
         $this->assertCount(2, $detail['fee_breakdown']); // platform fee + processing fee (USD needs no conversion)
         $this->assertSame(820, array_sum(array_column($detail['fee_breakdown'], 'amount_minor')));
-        $this->actingAs($host)->getJson("/api/v1/host/settlements/{$foreign->id}")->assertForbidden();
+        $this->actingAs($host)->getJson("/api/v1/host/settlements/{$foreign->id}")->assertNotFound();
     }
 
     public function test_settlements_page_renders_for_host_and_blocks_attendees(): void

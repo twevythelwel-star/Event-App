@@ -36,9 +36,9 @@ final class ReportGenerator
         $orderIds = (clone $base)->select('id');
 
         $fees = (int) OrderCharge::whereIn('order_id', $orderIds)->where('currency', 'USD')
-            ->whereIn('kind', ['platform_fee', 'host_fee'])->sum('amount_minor');
+            ->whereIn('kind', OrderCharge::FEE_KINDS)->sum('amount_minor');
         $taxes = (int) OrderCharge::whereIn('order_id', $orderIds)->where('currency', 'USD')
-            ->where('kind', 'tax')->sum('amount_minor');
+            ->where('kind', OrderCharge::TAX_KIND)->sum('amount_minor');
 
         $ticketItems = OrderItem::query()
             ->join('orders', 'orders.id', '=', 'order_items.order_id')

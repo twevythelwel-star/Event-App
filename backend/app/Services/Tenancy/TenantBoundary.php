@@ -17,9 +17,18 @@ use App\Support\AdminAuthorization;
  */
 class TenantBoundary
 {
+    /** Inside the event's organizer, or currently working this event. */
     public function allowsEvent(User $user, Event $event): bool
     {
-        $organizerId = (string) $event->organizer_id;
+        return $this->allowsOrganizer($user, (string) $event->organizer_id) || $this->worksEvent($user, $event);
+    }
+
+    /**
+     * A member of the organizer, an administrator whose scope covers it, or a system administrator. Event staff are
+     * not let in here: their access is to one event (allowsEvent), never to the whole organizer.
+     */
+    public function allowsOrganizer(User $user, string $organizerId): bool
+    {
         if ($organizerId === '') {
             return false;
         }
@@ -32,7 +41,7 @@ class TenantBoundary
             return AdminAuthorization::organizerInScope($user, $organizerId);
         }
 
-        return $this->isOrganizerMember($user, $organizerId) || $this->worksEvent($user, $event);
+        return $this->isOrganizerMember($user, $organizerId);
     }
 
     private function isOrganizerMember(User $user, string $organizerId): bool

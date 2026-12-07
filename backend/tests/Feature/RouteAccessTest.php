@@ -125,7 +125,7 @@ class RouteAccessTest extends TestCase
         // Supplying their own organizer_id must not grant access to organizer A's event
         $this->actingAs($ownerB)
             ->postJson("/events/{$eventA->slug}/menu", $this->menuPayload(['organizer_id' => $organizerB->id]))
-            ->assertForbidden();
+            ->assertNotFound(); // tenant boundary: existence is not confirmed
 
         $this->assertSame(0, MenuItem::withoutGlobalScopes()->count());
     }
@@ -140,9 +140,10 @@ class RouteAccessTest extends TestCase
             'event_id' => $eventA->id,
         ]));
 
-        $this->actingAs($ownerB)->deleteJson("/events/{$eventA->slug}/menu/{$item->id}")->assertForbidden();
+        // tenant boundary: existence is not confirmed
+        $this->actingAs($ownerB)->deleteJson("/events/{$eventA->slug}/menu/{$item->id}")->assertNotFound();
         $this->actingAs($ownerB)->putJson("/events/{$eventA->slug}/menu/{$item->id}", $this->menuPayload(['name' => 'Hacked']))
-            ->assertForbidden();
+            ->assertNotFound();
 
         // Routing the item through the attacker's own event must not reach it either
         $this->actingAs($ownerB)->deleteJson("/events/{$eventB->slug}/menu/{$item->id}")->assertNotFound();
