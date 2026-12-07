@@ -35,6 +35,9 @@ class OrderCharge extends Model
         'amount_minor' => 'integer',
     ];
 
+    /**
+     * @return BelongsTo<Order, $this>
+     */
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class)->withoutGlobalScopes();

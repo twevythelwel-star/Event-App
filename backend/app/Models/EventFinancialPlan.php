@@ -31,6 +31,9 @@ class EventFinancialPlan extends Model
         'expected_food_revenue_minor' => 'integer',
     ];
 
+    /**
+     * @return BelongsTo<Event, $this>
+     */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);

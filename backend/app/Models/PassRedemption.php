@@ -17,16 +17,25 @@ class PassRedemption extends Model
 
     protected $casts = ['checked_in_at' => 'datetime'];
 
+    /**
+     * @return BelongsTo<PassPurchase, $this>
+     */
     public function purchase(): BelongsTo
     {
         return $this->belongsTo(PassPurchase::class, 'pass_purchase_id');
     }
 
+    /**
+     * @return BelongsTo<Event, $this>
+     */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class)->withoutGlobalScopes();
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function verifier(): BelongsTo
     {
         return $this->belongsTo(User::class, 'verified_by');

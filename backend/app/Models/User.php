@@ -73,7 +73,9 @@ class User extends Authenticatable
     }
 
     /**
-     * Explicit roles assigned to this user.
+     * * Explicit roles assigned to this user.
+     *
+     * @return HasMany<UserRole, $this>
      */
     public function userRoles(): HasMany
     {
@@ -81,7 +83,9 @@ class User extends Authenticatable
     }
 
     /**
-     * Admin-specific scoped permissions if this user is a Delegated Administrator.
+     * * Admin-specific scoped permissions if this user is a Delegated Administrator.
+     *
+     * @return HasOne<AdminPermission, $this>
      */
     public function adminPermissions(): HasOne
     {
@@ -89,7 +93,9 @@ class User extends Authenticatable
     }
 
     /**
-     * Account-specific settings.
+     * * Account-specific settings.
+     *
+     * @return HasMany<AccountSetting, $this>
      */
     public function accountSettings(): HasMany
     {
@@ -97,7 +103,9 @@ class User extends Authenticatable
     }
 
     /**
-     * Audit logs triggered by or pertaining to this user.
+     * * Audit logs triggered by or pertaining to this user.
+     *
+     * @return HasMany<SecurityAuditLog, $this>
      */
     public function auditLogs(): HasMany
     {
@@ -105,7 +113,9 @@ class User extends Authenticatable
     }
 
     /**
-     * Orders placed by this attendee.
+     * * Orders placed by this attendee.
+     *
+     * @return HasMany<Order, $this>
      */
     public function orders(): HasMany
     {
@@ -113,7 +123,9 @@ class User extends Authenticatable
     }
 
     /**
-     * Host applications submitted by this user.
+     * * Host applications submitted by this user.
+     *
+     * @return HasMany<HostApplication, $this>
      */
     public function hostApplications(): HasMany
     {
@@ -121,7 +133,9 @@ class User extends Authenticatable
     }
 
     /**
-     * Auditable legal & policy acceptances recorded for this user.
+     * * Auditable legal & policy acceptances recorded for this user.
+     *
+     * @return HasMany<PolicyAcceptance, $this>
      */
     public function policyAcceptances(): HasMany
     {
@@ -129,7 +143,9 @@ class User extends Authenticatable
     }
 
     /**
-     * Government-issued identity verification submissions for this user.
+     * * Government-issued identity verification submissions for this user.
+     *
+     * @return HasMany<HostIdentityVerification, $this>
      */
     public function identityVerifications(): HasMany
     {
@@ -137,7 +153,9 @@ class User extends Authenticatable
     }
 
     /**
-     * Organizers (tenants) where this user has membership.
+     * * Organizers (tenants) where this user has membership.
+     *
+     * @return HasMany<OrganizerUser, $this>
      */
     public function organizerMemberships(): HasMany
     {
@@ -145,7 +163,9 @@ class User extends Authenticatable
     }
 
     /**
-     * Event-specific staff assignments (payment clerk, ticket checker, etc.).
+     * * Event-specific staff assignments (payment clerk, ticket checker, etc.).
+     *
+     * @return HasMany<EventWorkerAssignment, $this>
      */
     public function workerAssignments(): HasMany
     {
@@ -153,7 +173,9 @@ class User extends Authenticatable
     }
 
     /**
-     * Loyalty point balance for this user (one row, created lazily).
+     * * Loyalty point balance for this user (one row, created lazily).
+     *
+     * @return HasOne<UserPoints, $this>
      */
     public function points(): HasOne
     {
@@ -161,7 +183,9 @@ class User extends Authenticatable
     }
 
     /**
-     * Points ledger entries for this user.
+     * * Points ledger entries for this user.
+     *
+     * @return HasMany<RewardTransaction, $this>
      */
     public function rewardTransactions(): HasMany
     {
@@ -169,7 +193,9 @@ class User extends Authenticatable
     }
 
     /**
-     * This user's shareable referral code (one row, created lazily).
+     * * This user's shareable referral code (one row, created lazily).
+     *
+     * @return HasOne<ReferralCode, $this>
      */
     public function referralCode(): HasOne
     {
@@ -177,7 +203,9 @@ class User extends Authenticatable
     }
 
     /**
-     * Rewards this user has redeemed.
+     * * Rewards this user has redeemed.
+     *
+     * @return HasMany<RewardRedemption, $this>
      */
     public function rewardRedemptions(): HasMany
     {
@@ -185,7 +213,9 @@ class User extends Authenticatable
     }
 
     /**
-     * Users who signed up through this user's referral code.
+     * * Users who signed up through this user's referral code.
+     *
+     * @return HasMany<User, $this>
      */
     public function referredUsers(): HasMany
     {
@@ -193,7 +223,9 @@ class User extends Authenticatable
     }
 
     /**
-     * The user whose referral code brought this account in, if any.
+     * * The user whose referral code brought this account in, if any.
+     *
+     * @return BelongsTo<User, $this>
      */
     public function referrer(): BelongsTo
     {

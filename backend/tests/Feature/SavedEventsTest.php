@@ -62,6 +62,21 @@ class SavedEventsTest extends TestCase
         ]);
     }
 
+    public function test_saving_by_json_request_returns_the_saved_state(): void
+    {
+        $attendee = $this->attendee();
+
+        $this->actingAs($attendee)
+            ->postJson('/events/'.self::EVENT_ID.'/save')
+            ->assertOk()
+            ->assertJson(['success' => true, 'saved' => true]);
+
+        $this->actingAs($attendee)
+            ->postJson('/events/'.self::EVENT_ID.'/save')
+            ->assertOk()
+            ->assertJson(['success' => true, 'saved' => false]);
+    }
+
     public function test_saves_are_private_per_user(): void
     {
         $attendee = $this->attendee();

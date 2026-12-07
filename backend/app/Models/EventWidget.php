@@ -23,11 +23,17 @@ class EventWidget extends Model
 
     protected $casts = ['config' => 'array', 'is_active' => 'boolean'];
 
+    /**
+     * @return BelongsTo<Event, $this>
+     */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
     }
 
+    /**
+     * @return HasMany<WidgetEvent, $this>
+     */
     public function events(): HasMany
     {
         return $this->hasMany(WidgetEvent::class);

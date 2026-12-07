@@ -14,6 +14,9 @@ class WalletDeviceRegistration extends Model
 
     protected $hidden = ['push_token'];
 
+    /**
+     * @return BelongsTo<WalletPass, $this>
+     */
     public function pass(): BelongsTo
     {
         return $this->belongsTo(WalletPass::class, 'wallet_pass_id');

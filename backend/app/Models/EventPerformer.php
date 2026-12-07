@@ -20,11 +20,17 @@ class EventPerformer extends Model
 
     protected $casts = ['links' => 'array', 'photo_variants' => 'array', 'sort_order' => 'integer'];
 
+    /**
+     * @return BelongsTo<Event, $this>
+     */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
     }
 
+    /**
+     * @return BelongsToMany<EventActivity, $this>
+     */
     public function activities(): BelongsToMany
     {
         return $this->belongsToMany(EventActivity::class, 'event_activity_performer', 'performer_id', 'activity_id')->orderBy('starts_at');

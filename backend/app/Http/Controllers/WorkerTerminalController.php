@@ -323,7 +323,7 @@ class WorkerTerminalController extends Controller
 
         // A worker assigned to one station only hands over that station's items (station = item category)
         $station = $assignment->station_assignment ?? 'all';
-        if (! $this->servesAt($item, $station)) {
+        if (! $item->isServedAt($station)) {
             return response()->json(['success' => false, 'error' => "This item is not served at the {$station} station."], 403);
         }
 
@@ -463,17 +463,11 @@ class WorkerTerminalController extends Controller
                     'collected' => (int) $item->collected_quantity,
                     'remaining' => max(0, (int) $item->quantity - (int) $item->collected_quantity),
                     'category' => $item->category,
-                    'at_this_station' => $this->servesAt($item, $station),
+                    'at_this_station' => $item->isServedAt($station),
                 ])
                 ->values()
                 ->all(),
         ];
-    }
-
-    /** Same rule as EventWorkerRole::sanitizeOrderForWorker: a station name matches the item category. */
-    private function servesAt(OrderItem $item, string $station): bool
-    {
-        return $station === 'all' || strcasecmp((string) $item->category, $station) === 0;
     }
 
     /**

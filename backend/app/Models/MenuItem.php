@@ -136,6 +136,9 @@ class MenuItem extends Model
             && ($this->available_until === null || $now < $this->available_until);
     }
 
+    /**
+     * @return BelongsTo<Event, $this>
+     */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class, 'event_id');

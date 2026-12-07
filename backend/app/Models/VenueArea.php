@@ -36,6 +36,9 @@ class VenueArea extends Model
         'rows' => 'integer', 'seats_per_row' => 'integer', 'seats_per_table' => 'integer', 'is_accessible' => 'boolean', 'sort_order' => 'integer',
         'fee_minor' => 'integer'];
 
+    /**
+     * @return HasMany<VenueSeat, $this>
+     */
     public function seats(): HasMany
     {
         return $this->hasMany(VenueSeat::class, 'area_id')->orderBy('row_label')->orderBy('number');

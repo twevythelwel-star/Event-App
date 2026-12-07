@@ -29,11 +29,17 @@ class WalletPass extends Model
         'last_modified_at' => 'datetime',
     ];
 
+    /**
+     * @return BelongsTo<Order, $this>
+     */
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class)->withoutGlobalScopes();
     }
 
+    /**
+     * @return HasMany<WalletDeviceRegistration, $this>
+     */
     public function registrations(): HasMany
     {
         return $this->hasMany(WalletDeviceRegistration::class);

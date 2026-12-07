@@ -20,11 +20,17 @@ class EventEmergencyAck extends Model
 
     protected $casts = ['acked_at' => 'datetime'];
 
+    /**
+     * @return BelongsTo<EventEmergencyAnnouncement, $this>
+     */
     public function announcement(): BelongsTo
     {
         return $this->belongsTo(EventEmergencyAnnouncement::class, 'announcement_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

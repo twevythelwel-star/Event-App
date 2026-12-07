@@ -52,11 +52,17 @@ class FeeBreakdown extends Model
         'amount_minor' => 'integer',
     ];
 
+    /**
+     * @return BelongsTo<Settlement, $this>
+     */
     public function settlement(): BelongsTo
     {
         return $this->belongsTo(Settlement::class);
     }
 
+    /**
+     * @return BelongsTo<Payment, $this>
+     */
     public function payment(): BelongsTo
     {
         return $this->belongsTo(Payment::class);

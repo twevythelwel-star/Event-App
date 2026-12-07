@@ -33,6 +33,9 @@ class ReferralCode extends Model
         'is_active' => 'boolean',
     ];
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

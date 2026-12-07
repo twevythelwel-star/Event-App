@@ -28,6 +28,9 @@ class OrderStatusHistory extends Model
         'created_at' => 'datetime',
     ];
 
+    /**
+     * @return BelongsTo<Order, $this>
+     */
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class, 'order_id')->withoutGlobalScopes();

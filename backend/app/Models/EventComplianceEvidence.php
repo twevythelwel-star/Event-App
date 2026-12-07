@@ -27,16 +27,25 @@ class EventComplianceEvidence extends Model
 
     protected $casts = ['expires_on' => 'date', 'submitted_at' => 'datetime', 'reviewed_at' => 'datetime'];
 
+    /**
+     * @return BelongsTo<Event, $this>
+     */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class, 'event_id')->withoutGlobalScopes();
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function submitter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'submitted_by');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');

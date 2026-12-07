@@ -16,11 +16,17 @@ class EventStage extends Model
 
     protected $casts = ['sort_order' => 'integer'];
 
+    /**
+     * @return BelongsTo<Event, $this>
+     */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
     }
 
+    /**
+     * @return HasMany<EventActivity, $this>
+     */
     public function activities(): HasMany
     {
         return $this->hasMany(EventActivity::class, 'stage_id')->orderBy('starts_at');

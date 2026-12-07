@@ -37,26 +37,41 @@ class RewardCampaign extends Model
         'is_active' => 'boolean',
     ];
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function host(): BelongsTo
     {
         return $this->belongsTo(User::class, 'host_id');
     }
 
+    /**
+     * @return BelongsTo<Event, $this>
+     */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class, 'event_id');
     }
 
+    /**
+     * @return HasMany<Reward, $this>
+     */
     public function rewards(): HasMany
     {
         return $this->hasMany(Reward::class, 'campaign_id');
     }
 
+    /**
+     * @return HasMany<RewardTransaction, $this>
+     */
     public function transactions(): HasMany
     {
         return $this->hasMany(RewardTransaction::class, 'campaign_id');
     }
 
+    /**
+     * @return HasMany<RewardRedemption, $this>
+     */
     public function redemptions(): HasMany
     {
         return $this->hasMany(RewardRedemption::class, 'campaign_id');

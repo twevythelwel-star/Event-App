@@ -16,11 +16,17 @@ class VendorOffer extends Model
 
     protected $casts = ['price_minor' => 'integer', 'quantity' => 'integer', 'is_active' => 'boolean', 'sort_order' => 'integer'];
 
+    /**
+     * @return HasMany<VendorApplication, $this>
+     */
     public function applications(): HasMany
     {
         return $this->hasMany(VendorApplication::class, 'offer_id');
     }
 
+    /**
+     * @return BelongsTo<VenueArea, $this>
+     */
     public function area(): BelongsTo
     {
         return $this->belongsTo(VenueArea::class, 'venue_area_id');

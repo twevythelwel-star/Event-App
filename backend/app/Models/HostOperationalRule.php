@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class HostOperationalRule extends Model
 {
-    use HasFactory, HasUuids;
+    use BelongsToTenant, HasFactory, HasUuids;
 
     protected $table = 'host_operational_rules';
 
@@ -33,6 +34,9 @@ class HostOperationalRule extends Model
         'food_prep_buffer_percent' => 'integer',
     ];
 
+    /**
+     * @return BelongsTo<Organizer, $this>
+     */
     public function organizer(): BelongsTo
     {
         return $this->belongsTo(Organizer::class, 'organizer_id');

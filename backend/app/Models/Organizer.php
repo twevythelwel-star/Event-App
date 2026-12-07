@@ -41,7 +41,9 @@ class Organizer extends Model
     ];
 
     /**
-     * Users associated with this organizer with their respective TenantRole.
+     * * Users associated with this organizer with their respective TenantRole.
+     *
+     * @return HasMany<OrganizerUser, $this>
      */
     public function organizerUsers(): HasMany
     {

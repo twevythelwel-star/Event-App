@@ -309,26 +309,26 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/events/create/autosave', [EventController::class, 'autosave'])->name('events.create.autosave')->middleware('throttle:30,1');
     // Jurisdiction-specific requirements: the live checklist, the full list and evidence for verification.
     Route::post('/events/requirements-preview', [EventRequirementsController::class, 'preview'])->name('events.requirements.preview')->middleware('throttle:120,1');
-    Route::get('/events/{id}/requirements', [EventRequirementsController::class, 'show'])->name('events.requirements');
-    Route::post('/events/{id}/requirements/evidence', [EventRequirementsController::class, 'submit'])->name('events.requirements.evidence')->middleware('throttle:compliance-sensitive');
+    Route::get('/events/{id}/requirements', [EventRequirementsController::class, 'show'])->name('events.requirements')->middleware('tenant');
+    Route::post('/events/{id}/requirements/evidence', [EventRequirementsController::class, 'submit'])->name('events.requirements.evidence')->middleware(['tenant', 'throttle:compliance-sensitive']);
     Route::delete('/compliance-evidence/{evidence}', [EventRequirementsController::class, 'withdraw'])->name('events.requirements.evidence.withdraw')->middleware('throttle:compliance-sensitive');
     Route::get('/compliance-evidence/{evidence}/document', [EventRequirementsController::class, 'document'])->name('events.requirements.document')->middleware('throttle:compliance-sensitive');
     Route::post('/events', [EventController::class, 'store'])->name('events.store');
-    Route::get('/events/{id}/edit', [EventController::class, 'edit'])->name('events.edit');
-    Route::get('/events/{id}/preview', [EventController::class, 'preview'])->name('events.preview');
-    Route::put('/events/{id}', [EventController::class, 'update'])->name('events.update');
-    Route::post('/events/{id}/flyer', [EventController::class, 'uploadFlyer'])->name('events.flyer.upload');
-    Route::delete('/events/{id}/flyer', [EventController::class, 'removeFlyer'])->name('events.flyer.remove');
-    Route::post('/events/{id}/photos', [EventPhotosController::class, 'store'])->name('events.photos.store')->middleware('throttle:30,1');
-    Route::patch('/events/{id}/photos/{mediaId}', [EventPhotosController::class, 'update'])->name('events.photos.update');
-    Route::delete('/events/{id}/photos/{mediaId}', [EventPhotosController::class, 'destroy'])->name('events.photos.destroy');
-    Route::get('/events/{id}/review', [EventController::class, 'review'])->name('events.review');
+    Route::get('/events/{id}/edit', [EventController::class, 'edit'])->name('events.edit')->middleware('tenant');
+    Route::get('/events/{id}/preview', [EventController::class, 'preview'])->name('events.preview')->middleware('tenant');
+    Route::put('/events/{id}', [EventController::class, 'update'])->name('events.update')->middleware('tenant');
+    Route::post('/events/{id}/flyer', [EventController::class, 'uploadFlyer'])->name('events.flyer.upload')->middleware('tenant');
+    Route::delete('/events/{id}/flyer', [EventController::class, 'removeFlyer'])->name('events.flyer.remove')->middleware('tenant');
+    Route::post('/events/{id}/photos', [EventPhotosController::class, 'store'])->name('events.photos.store')->middleware(['tenant', 'throttle:30,1']);
+    Route::patch('/events/{id}/photos/{mediaId}', [EventPhotosController::class, 'update'])->name('events.photos.update')->middleware('tenant');
+    Route::delete('/events/{id}/photos/{mediaId}', [EventPhotosController::class, 'destroy'])->name('events.photos.destroy')->middleware('tenant');
+    Route::get('/events/{id}/review', [EventController::class, 'review'])->name('events.review')->middleware('tenant');
     Route::get('/events/{event}/certificate', [CertificateController::class, 'show'])->name('events.certificate');
-    Route::post('/events/{id}/publish', [EventController::class, 'publish'])->name('events.publish');
-    Route::post('/events/{id}/unpublish', [EventController::class, 'unpublish'])->name('events.unpublish');
-    Route::post('/events/{id}/cancel', [EventController::class, 'cancel'])->name('events.cancel')->middleware('throttle:10,1');
-    Route::post('/events/{id}/duplicate', [EventController::class, 'duplicate'])->name('events.duplicate')->middleware('throttle:20,1');
-    Route::post('/events/{id}/toggle-ordering', [EventController::class, 'toggleOrdering'])->name('events.toggle-ordering');
+    Route::post('/events/{id}/publish', [EventController::class, 'publish'])->name('events.publish')->middleware('tenant');
+    Route::post('/events/{id}/unpublish', [EventController::class, 'unpublish'])->name('events.unpublish')->middleware('tenant');
+    Route::post('/events/{id}/cancel', [EventController::class, 'cancel'])->name('events.cancel')->middleware(['tenant', 'throttle:10,1']);
+    Route::post('/events/{id}/duplicate', [EventController::class, 'duplicate'])->name('events.duplicate')->middleware(['tenant', 'throttle:20,1']);
+    Route::post('/events/{id}/toggle-ordering', [EventController::class, 'toggleOrdering'])->name('events.toggle-ordering')->middleware('tenant');
 
     // Recurring events: one schedule generates a draft per occurrence (see docs/advanced-features.md).
     Route::get('/event-series', [EventSeriesController::class, 'index'])->name('event-series.index');
@@ -338,63 +338,63 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/event-series/{series}/status', [EventSeriesController::class, 'updateStatus'])->name('event-series.update-status')->middleware('throttle:20,1');
 
     // Event QR artwork (only for events the user manages)
-    Route::get('/events/{id}/qr/{format}', [EventQrController::class, 'download'])->where('format', 'svg|png|poster')->name('events.qr.download')->middleware('throttle:60,1');
-    Route::get('/events/{id}/qr/preview', [EventQrController::class, 'previewArtwork'])->name('events.qr.preview')->middleware('throttle:60,1');
-    Route::post('/events/{id}/qr/design', [EventQrController::class, 'redesign'])->name('events.qr.redesign')->middleware('throttle:20,1');
-    Route::post('/events/{id}/qr/retry', [EventQrController::class, 'retry'])->name('events.qr.retry')->middleware('throttle:20,1');
+    Route::get('/events/{id}/qr/{format}', [EventQrController::class, 'download'])->where('format', 'svg|png|poster')->name('events.qr.download')->middleware(['tenant', 'throttle:60,1']);
+    Route::get('/events/{id}/qr/preview', [EventQrController::class, 'previewArtwork'])->name('events.qr.preview')->middleware(['tenant', 'throttle:60,1']);
+    Route::post('/events/{id}/qr/design', [EventQrController::class, 'redesign'])->name('events.qr.redesign')->middleware(['tenant', 'throttle:20,1']);
+    Route::post('/events/{id}/qr/retry', [EventQrController::class, 'retry'])->name('events.qr.retry')->middleware(['tenant', 'throttle:20,1']);
 
     // Menu studio: Menu Builder, Package Builder and Attendee Preview (events the user manages)
-    Route::get('/events/{id}/ticketing', [TicketingStudioController::class, 'show'])->name('events.ticketing');
-    Route::post('/events/{id}/ticketing/pricing/{tierId}', [TicketingStudioController::class, 'savePricing'])->name('events.ticketing.pricing')->middleware('throttle:60,1');
-    Route::post('/events/{id}/ticketing/codes', [TicketingStudioController::class, 'saveCode'])->name('events.ticketing.codes.store')->middleware('throttle:60,1');
-    Route::put('/events/{id}/ticketing/codes/{codeId}', [TicketingStudioController::class, 'saveCode'])->name('events.ticketing.codes.update')->middleware('throttle:60,1');
-    Route::delete('/events/{id}/ticketing/codes/{codeId}', [TicketingStudioController::class, 'deleteCode'])->name('events.ticketing.codes.destroy');
-    Route::post('/events/{id}/ticketing/promoters', [TicketingStudioController::class, 'saveAffiliate'])->name('events.ticketing.promoters.store')->middleware('throttle:60,1');
-    Route::put('/events/{id}/ticketing/promoters/{affiliateId}', [TicketingStudioController::class, 'saveAffiliate'])->name('events.ticketing.promoters.update')->middleware('throttle:60,1');
-    Route::post('/events/{id}/ticketing/complimentary', [TicketingStudioController::class, 'issueComplimentary'])->name('events.ticketing.complimentary')->middleware('throttle:30,1');
-    Route::post('/events/{id}/ticketing/waitlist/offer', [TicketingStudioController::class, 'offerWaitlist'])->name('events.ticketing.waitlist.offer')->middleware('throttle:30,1');
-    Route::post('/events/{id}/ticketing/settings', [TicketingStudioController::class, 'saveSettings'])->name('events.ticketing.settings');
-    Route::get('/events/{id}/partners', [PartnersStudioController::class, 'show'])->name('events.partners');
-    Route::post('/events/{id}/partners/settings', [PartnersStudioController::class, 'saveSettings'])->name('events.partners.settings');
-    Route::post('/events/{id}/partners/offers', [PartnersStudioController::class, 'saveOffer'])->name('events.partners.offers.store')->middleware('throttle:60,1');
-    Route::put('/events/{id}/partners/offers/{offerId}', [PartnersStudioController::class, 'saveOffer'])->name('events.partners.offers.update')->middleware('throttle:60,1');
-    Route::delete('/events/{id}/partners/offers/{offerId}', [PartnersStudioController::class, 'deleteOffer'])->name('events.partners.offers.destroy');
-    Route::post('/events/{id}/partners/applications/{applicationId}/decision', [PartnersStudioController::class, 'decide'])->name('events.partners.applications.decide')->middleware('throttle:60,1');
-    Route::post('/events/{id}/partners/applications/{applicationId}/fee', [PartnersStudioController::class, 'feeStatus'])->name('events.partners.applications.fee')->middleware('throttle:60,1');
-    Route::post('/events/{id}/partners/applications/{applicationId}/contract', [PartnersStudioController::class, 'saveContract'])->name('events.partners.applications.contract')->middleware('throttle:60,1');
-    Route::post('/events/{id}/partners/applications/{applicationId}/payout', [PartnersStudioController::class, 'recordPayout'])->name('events.partners.applications.payout')->middleware('throttle:60,1');
-    Route::post('/events/{id}/partners/applications/{applicationId}/documents', [PartnersStudioController::class, 'addDocument'])->name('events.partners.applications.documents.store')->middleware('throttle:30,1');
-    Route::delete('/events/{id}/partners/applications/{applicationId}/documents/{index}', [PartnersStudioController::class, 'removeDocument'])->name('events.partners.applications.documents.destroy')->middleware('throttle:30,1');
-    Route::get('/events/{id}/partners/applications/{applicationId}/documents/{index}/download', [PartnersStudioController::class, 'downloadDocument'])->name('events.partners.applications.documents.download');
-    Route::post('/events/{id}/partners/applications/{applicationId}/sponsor', [PartnersStudioController::class, 'sponsorFromApplication'])->name('events.partners.applications.sponsor');
-    Route::post('/events/{id}/partners/packages', [PartnersStudioController::class, 'savePackage'])->name('events.partners.packages.store');
-    Route::put('/events/{id}/partners/packages/{packageId}', [PartnersStudioController::class, 'savePackage'])->name('events.partners.packages.update');
-    Route::delete('/events/{id}/partners/packages/{packageId}', [PartnersStudioController::class, 'deletePackage'])->name('events.partners.packages.destroy');
-    Route::post('/events/{id}/partners/sponsors', [PartnersStudioController::class, 'saveSponsor'])->name('events.partners.sponsors.store')->middleware('throttle:30,1');
-    Route::put('/events/{id}/partners/sponsors/{sponsorId}', [PartnersStudioController::class, 'saveSponsor'])->name('events.partners.sponsors.update')->middleware('throttle:30,1');
-    Route::delete('/events/{id}/partners/sponsors/{sponsorId}', [PartnersStudioController::class, 'deleteSponsor'])->name('events.partners.sponsors.destroy');
+    Route::get('/events/{id}/ticketing', [TicketingStudioController::class, 'show'])->name('events.ticketing')->middleware('tenant');
+    Route::post('/events/{id}/ticketing/pricing/{tierId}', [TicketingStudioController::class, 'savePricing'])->name('events.ticketing.pricing')->middleware(['tenant', 'throttle:60,1']);
+    Route::post('/events/{id}/ticketing/codes', [TicketingStudioController::class, 'saveCode'])->name('events.ticketing.codes.store')->middleware(['tenant', 'throttle:60,1']);
+    Route::put('/events/{id}/ticketing/codes/{codeId}', [TicketingStudioController::class, 'saveCode'])->name('events.ticketing.codes.update')->middleware(['tenant', 'throttle:60,1']);
+    Route::delete('/events/{id}/ticketing/codes/{codeId}', [TicketingStudioController::class, 'deleteCode'])->name('events.ticketing.codes.destroy')->middleware('tenant');
+    Route::post('/events/{id}/ticketing/promoters', [TicketingStudioController::class, 'saveAffiliate'])->name('events.ticketing.promoters.store')->middleware(['tenant', 'throttle:60,1']);
+    Route::put('/events/{id}/ticketing/promoters/{affiliateId}', [TicketingStudioController::class, 'saveAffiliate'])->name('events.ticketing.promoters.update')->middleware(['tenant', 'throttle:60,1']);
+    Route::post('/events/{id}/ticketing/complimentary', [TicketingStudioController::class, 'issueComplimentary'])->name('events.ticketing.complimentary')->middleware(['tenant', 'throttle:30,1']);
+    Route::post('/events/{id}/ticketing/waitlist/offer', [TicketingStudioController::class, 'offerWaitlist'])->name('events.ticketing.waitlist.offer')->middleware(['tenant', 'throttle:30,1']);
+    Route::post('/events/{id}/ticketing/settings', [TicketingStudioController::class, 'saveSettings'])->name('events.ticketing.settings')->middleware('tenant');
+    Route::get('/events/{id}/partners', [PartnersStudioController::class, 'show'])->name('events.partners')->middleware('tenant');
+    Route::post('/events/{id}/partners/settings', [PartnersStudioController::class, 'saveSettings'])->name('events.partners.settings')->middleware('tenant');
+    Route::post('/events/{id}/partners/offers', [PartnersStudioController::class, 'saveOffer'])->name('events.partners.offers.store')->middleware(['tenant', 'throttle:60,1']);
+    Route::put('/events/{id}/partners/offers/{offerId}', [PartnersStudioController::class, 'saveOffer'])->name('events.partners.offers.update')->middleware(['tenant', 'throttle:60,1']);
+    Route::delete('/events/{id}/partners/offers/{offerId}', [PartnersStudioController::class, 'deleteOffer'])->name('events.partners.offers.destroy')->middleware('tenant');
+    Route::post('/events/{id}/partners/applications/{applicationId}/decision', [PartnersStudioController::class, 'decide'])->name('events.partners.applications.decide')->middleware(['tenant', 'throttle:60,1']);
+    Route::post('/events/{id}/partners/applications/{applicationId}/fee', [PartnersStudioController::class, 'feeStatus'])->name('events.partners.applications.fee')->middleware(['tenant', 'throttle:60,1']);
+    Route::post('/events/{id}/partners/applications/{applicationId}/contract', [PartnersStudioController::class, 'saveContract'])->name('events.partners.applications.contract')->middleware(['tenant', 'throttle:60,1']);
+    Route::post('/events/{id}/partners/applications/{applicationId}/payout', [PartnersStudioController::class, 'recordPayout'])->name('events.partners.applications.payout')->middleware(['tenant', 'throttle:60,1']);
+    Route::post('/events/{id}/partners/applications/{applicationId}/documents', [PartnersStudioController::class, 'addDocument'])->name('events.partners.applications.documents.store')->middleware(['tenant', 'throttle:30,1']);
+    Route::delete('/events/{id}/partners/applications/{applicationId}/documents/{index}', [PartnersStudioController::class, 'removeDocument'])->whereNumber('index')->name('events.partners.applications.documents.destroy')->middleware(['tenant', 'throttle:30,1']);
+    Route::get('/events/{id}/partners/applications/{applicationId}/documents/{index}/download', [PartnersStudioController::class, 'downloadDocument'])->whereNumber('index')->name('events.partners.applications.documents.download')->middleware('tenant');
+    Route::post('/events/{id}/partners/applications/{applicationId}/sponsor', [PartnersStudioController::class, 'sponsorFromApplication'])->name('events.partners.applications.sponsor')->middleware('tenant');
+    Route::post('/events/{id}/partners/packages', [PartnersStudioController::class, 'savePackage'])->name('events.partners.packages.store')->middleware('tenant');
+    Route::put('/events/{id}/partners/packages/{packageId}', [PartnersStudioController::class, 'savePackage'])->name('events.partners.packages.update')->middleware('tenant');
+    Route::delete('/events/{id}/partners/packages/{packageId}', [PartnersStudioController::class, 'deletePackage'])->name('events.partners.packages.destroy')->middleware('tenant');
+    Route::post('/events/{id}/partners/sponsors', [PartnersStudioController::class, 'saveSponsor'])->name('events.partners.sponsors.store')->middleware(['tenant', 'throttle:30,1']);
+    Route::put('/events/{id}/partners/sponsors/{sponsorId}', [PartnersStudioController::class, 'saveSponsor'])->name('events.partners.sponsors.update')->middleware(['tenant', 'throttle:30,1']);
+    Route::delete('/events/{id}/partners/sponsors/{sponsorId}', [PartnersStudioController::class, 'deleteSponsor'])->name('events.partners.sponsors.destroy')->middleware('tenant');
     Route::get('/events/{id}/vendors/apply', [VendorApplicationController::class, 'create'])->name('vendors.apply');
     Route::post('/events/{id}/vendors/apply', [VendorApplicationController::class, 'store'])->name('vendors.apply.store')->middleware('throttle:10,1');
     Route::get('/vendor-applications', [VendorApplicationController::class, 'mine'])->name('vendors.mine');
     Route::post('/vendor-applications/{applicationId}/withdraw', [VendorApplicationController::class, 'withdraw'])->name('vendors.withdraw');
-    Route::get('/events/{id}/venue-designer', [VenueDesignerController::class, 'show'])->name('events.venue-designer');
-    Route::post('/events/{id}/venue-designer', [VenueDesignerController::class, 'save'])->name('events.venue-designer.save')->middleware('throttle:30,1');
-    Route::get('/events/{id}/schedule-studio', [ScheduleStudioController::class, 'show'])->name('events.schedule-studio');
-    Route::post('/events/{id}/schedule-studio/activities', [ScheduleStudioController::class, 'saveActivity'])->name('events.schedule-studio.activities.store')->middleware('throttle:60,1');
-    Route::put('/events/{id}/schedule-studio/activities/{activityId}', [ScheduleStudioController::class, 'saveActivity'])->name('events.schedule-studio.activities.update')->middleware('throttle:60,1');
-    Route::delete('/events/{id}/schedule-studio/activities/{activityId}', [ScheduleStudioController::class, 'deleteActivity'])->name('events.schedule-studio.activities.destroy');
-    Route::post('/events/{id}/schedule-studio/performers', [ScheduleStudioController::class, 'savePerformer'])->name('events.schedule-studio.performers.store')->middleware('throttle:30,1');
-    Route::put('/events/{id}/schedule-studio/performers/{performerId}', [ScheduleStudioController::class, 'savePerformer'])->name('events.schedule-studio.performers.update')->middleware('throttle:30,1');
-    Route::delete('/events/{id}/schedule-studio/performers/{performerId}', [ScheduleStudioController::class, 'deletePerformer'])->name('events.schedule-studio.performers.destroy');
-    Route::post('/events/{id}/schedule-studio/stages', [ScheduleStudioController::class, 'saveStage'])->name('events.schedule-studio.stages.store')->middleware('throttle:60,1');
-    Route::put('/events/{id}/schedule-studio/stages/{stageId}', [ScheduleStudioController::class, 'saveStage'])->name('events.schedule-studio.stages.update')->middleware('throttle:60,1');
-    Route::delete('/events/{id}/schedule-studio/stages/{stageId}', [ScheduleStudioController::class, 'deleteStage'])->name('events.schedule-studio.stages.destroy');
-    Route::get('/events/{id}/menu-studio', [MenuStudioController::class, 'show'])->name('events.menu-studio');
-    Route::post('/events/{id}/menu-studio/items', [MenuStudioController::class, 'storeItem'])->name('events.menu-studio.items.store')->middleware('throttle:60,1');
-    Route::post('/events/{id}/menu-studio/packages', [MenuStudioController::class, 'storePackage'])->name('events.menu-studio.packages.store')->middleware('throttle:60,1');
-    Route::post('/events/{id}/menu-studio/order', [MenuStudioController::class, 'reorder'])->name('events.menu-studio.order')->middleware('throttle:120,1');
-    Route::put('/events/{id}/menu-studio/{itemId}', [MenuStudioController::class, 'update'])->name('events.menu-studio.update')->middleware('throttle:60,1');
-    Route::delete('/events/{id}/menu-studio/{itemId}', [MenuStudioController::class, 'destroy'])->name('events.menu-studio.destroy');
+    Route::get('/events/{id}/venue-designer', [VenueDesignerController::class, 'show'])->name('events.venue-designer')->middleware('tenant');
+    Route::post('/events/{id}/venue-designer', [VenueDesignerController::class, 'save'])->name('events.venue-designer.save')->middleware(['tenant', 'throttle:30,1']);
+    Route::get('/events/{id}/schedule-studio', [ScheduleStudioController::class, 'show'])->name('events.schedule-studio')->middleware('tenant');
+    Route::post('/events/{id}/schedule-studio/activities', [ScheduleStudioController::class, 'saveActivity'])->name('events.schedule-studio.activities.store')->middleware(['tenant', 'throttle:60,1']);
+    Route::put('/events/{id}/schedule-studio/activities/{activityId}', [ScheduleStudioController::class, 'saveActivity'])->name('events.schedule-studio.activities.update')->middleware(['tenant', 'throttle:60,1']);
+    Route::delete('/events/{id}/schedule-studio/activities/{activityId}', [ScheduleStudioController::class, 'deleteActivity'])->name('events.schedule-studio.activities.destroy')->middleware('tenant');
+    Route::post('/events/{id}/schedule-studio/performers', [ScheduleStudioController::class, 'savePerformer'])->name('events.schedule-studio.performers.store')->middleware(['tenant', 'throttle:30,1']);
+    Route::put('/events/{id}/schedule-studio/performers/{performerId}', [ScheduleStudioController::class, 'savePerformer'])->name('events.schedule-studio.performers.update')->middleware(['tenant', 'throttle:30,1']);
+    Route::delete('/events/{id}/schedule-studio/performers/{performerId}', [ScheduleStudioController::class, 'deletePerformer'])->name('events.schedule-studio.performers.destroy')->middleware('tenant');
+    Route::post('/events/{id}/schedule-studio/stages', [ScheduleStudioController::class, 'saveStage'])->name('events.schedule-studio.stages.store')->middleware(['tenant', 'throttle:60,1']);
+    Route::put('/events/{id}/schedule-studio/stages/{stageId}', [ScheduleStudioController::class, 'saveStage'])->name('events.schedule-studio.stages.update')->middleware(['tenant', 'throttle:60,1']);
+    Route::delete('/events/{id}/schedule-studio/stages/{stageId}', [ScheduleStudioController::class, 'deleteStage'])->name('events.schedule-studio.stages.destroy')->middleware('tenant');
+    Route::get('/events/{id}/menu-studio', [MenuStudioController::class, 'show'])->name('events.menu-studio')->middleware('tenant');
+    Route::post('/events/{id}/menu-studio/items', [MenuStudioController::class, 'storeItem'])->name('events.menu-studio.items.store')->middleware(['tenant', 'throttle:60,1']);
+    Route::post('/events/{id}/menu-studio/packages', [MenuStudioController::class, 'storePackage'])->name('events.menu-studio.packages.store')->middleware(['tenant', 'throttle:60,1']);
+    Route::post('/events/{id}/menu-studio/order', [MenuStudioController::class, 'reorder'])->name('events.menu-studio.order')->middleware(['tenant', 'throttle:120,1']);
+    Route::put('/events/{id}/menu-studio/{itemId}', [MenuStudioController::class, 'update'])->name('events.menu-studio.update')->middleware(['tenant', 'throttle:60,1']);
+    Route::delete('/events/{id}/menu-studio/{itemId}', [MenuStudioController::class, 'destroy'])->name('events.menu-studio.destroy')->middleware('tenant');
     // Venue address lookup through the configured mapping service
     Route::post('/events/location-lookup', [EventLocationController::class, 'lookup'])->name('events.location-lookup')->middleware('throttle:30,1');
 
@@ -412,10 +412,10 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/staff-assignments/{id}/decline', [StaffAssignmentController::class, 'declineAssignment'])->name('staff-assignments.decline');
 
     // Event Host Staff Management & Code Validation
-    Route::get('/host/events/{event}/staff', [StaffAssignmentController::class, 'showEventStaff'])->name('host.events.staff');
-    Route::post('/host/events/{event}/staff/verify-code', [StaffAssignmentController::class, 'verifyClaimCode'])->name('host.events.staff.verify-code')->middleware('throttle:20,1');
-    Route::post('/host/events/{event}/staff/assign', [StaffAssignmentController::class, 'assignStaff'])->name('host.events.staff.assign');
-    Route::post('/host/events/{event}/staff/{assignment}/revoke', [StaffAssignmentController::class, 'revokeAssignment'])->name('host.events.staff.revoke');
+    Route::get('/host/events/{event}/staff', [StaffAssignmentController::class, 'showEventStaff'])->name('host.events.staff')->middleware('tenant');
+    Route::post('/host/events/{event}/staff/verify-code', [StaffAssignmentController::class, 'verifyClaimCode'])->name('host.events.staff.verify-code')->middleware(['tenant', 'throttle:20,1']);
+    Route::post('/host/events/{event}/staff/assign', [StaffAssignmentController::class, 'assignStaff'])->name('host.events.staff.assign')->middleware('tenant');
+    Route::post('/host/events/{event}/staff/{assignment}/revoke', [StaffAssignmentController::class, 'revokeAssignment'])->name('host.events.staff.revoke')->middleware('tenant');
 
     // 1. Attendee Dashboard & Orders Wallet
     Route::get('/attendee/dashboard', [AttendeeDashboardController::class, 'index'])->name('attendee.dashboard');
@@ -445,35 +445,35 @@ Route::middleware(['auth', 'active'])->group(function () {
     // Analytics chart data (JSON) + CSV export (?format=csv) for the dashboard charts.
     Route::get('/host/dashboard/chart-data', [HostDashboardController::class, 'chartData'])->name('host.dashboard.chart-data');
     // GDPR attendee data export page; downloads go through the rate-limited API endpoint.
-    Route::get('/host/events/{event}/attendees', [HostAttendeesController::class, 'index'])->name('host.events.attendees');
-    Route::get('/host/events/{event}/attendees/export', [HostDashboardController::class, 'attendeeExport'])->name('host.events.attendees.export');
+    Route::get('/host/events/{event}/attendees', [HostAttendeesController::class, 'index'])->name('host.events.attendees')->middleware('tenant');
+    Route::get('/host/events/{event}/attendees/export', [HostDashboardController::class, 'attendeeExport'])->name('host.events.attendees.export')->middleware('tenant');
     // Audience Intelligence: aggregate customer analytics for the host's organizers.
     Route::get('/host/audience', [HostAudienceController::class, 'index'])->name('host.audience');
     Route::get('/host/audience/customers/{user}', [HostAudienceController::class, 'customer'])->name('host.audience.customer');
     // Event Emergency Command Center.
-    Route::get('/host/events/{event}/emergency', [HostEmergencyController::class, 'index'])->name('host.events.emergency');
-    Route::post('/host/events/{event}/emergency/profile', [HostEmergencyController::class, 'saveProfile'])->name('host.events.emergency.profile')->middleware('throttle:30,1');
-    Route::post('/host/events/{event}/emergency/announce', [HostEmergencyController::class, 'announce'])->name('host.events.emergency.announce')->middleware('throttle:20,1');
-    Route::post('/host/events/{event}/emergency/incidents', [HostEmergencyController::class, 'storeIncident'])->name('host.events.emergency.incidents.store')->middleware('throttle:30,1');
-    Route::post('/host/events/{event}/emergency/incidents/{incident}/resolve', [HostEmergencyController::class, 'resolveIncident'])->name('host.events.emergency.incidents.resolve')->middleware('throttle:60,1');
-    Route::post('/host/events/{event}/emergency/lost-found', [HostEmergencyController::class, 'storeLostFound'])->name('host.events.emergency.lost-found.store')->middleware('throttle:30,1');
-    Route::post('/host/events/{event}/emergency/lost-found/{item}', [HostEmergencyController::class, 'updateLostFound'])->name('host.events.emergency.lost-found.update')->middleware('throttle:60,1');
+    Route::get('/host/events/{event}/emergency', [HostEmergencyController::class, 'index'])->name('host.events.emergency')->middleware('tenant');
+    Route::post('/host/events/{event}/emergency/profile', [HostEmergencyController::class, 'saveProfile'])->name('host.events.emergency.profile')->middleware(['tenant', 'throttle:30,1']);
+    Route::post('/host/events/{event}/emergency/announce', [HostEmergencyController::class, 'announce'])->name('host.events.emergency.announce')->middleware(['tenant', 'throttle:20,1']);
+    Route::post('/host/events/{event}/emergency/incidents', [HostEmergencyController::class, 'storeIncident'])->name('host.events.emergency.incidents.store')->middleware(['tenant', 'throttle:30,1']);
+    Route::post('/host/events/{event}/emergency/incidents/{incident}/resolve', [HostEmergencyController::class, 'resolveIncident'])->name('host.events.emergency.incidents.resolve')->middleware(['tenant', 'throttle:60,1']);
+    Route::post('/host/events/{event}/emergency/lost-found', [HostEmergencyController::class, 'storeLostFound'])->name('host.events.emergency.lost-found.store')->middleware(['tenant', 'throttle:30,1']);
+    Route::post('/host/events/{event}/emergency/lost-found/{item}', [HostEmergencyController::class, 'updateLostFound'])->name('host.events.emergency.lost-found.update')->middleware(['tenant', 'throttle:60,1']);
     // Ingredient inventory, recipes, stock movements and food-demand forecast.
-    Route::get('/host/events/{event}/inventory', [HostInventoryController::class, 'index'])->name('host.events.inventory');
-    Route::post('/host/events/{event}/inventory/ingredients', [HostInventoryController::class, 'storeIngredient'])->name('host.events.inventory.ingredients.store')->middleware('throttle:30,1');
-    Route::post('/host/events/{event}/inventory/ingredients/{ingredient}/movement', [HostInventoryController::class, 'recordMovement'])->name('host.events.inventory.movement')->middleware('throttle:60,1');
-    Route::post('/host/events/{event}/inventory/recipes', [HostInventoryController::class, 'storeRecipe'])->name('host.events.inventory.recipes.store')->middleware('throttle:30,1');
-    Route::delete('/host/events/{event}/inventory/recipes/{recipe}', [HostInventoryController::class, 'deleteRecipe'])->name('host.events.inventory.recipes.delete')->middleware('throttle:30,1');
+    Route::get('/host/events/{event}/inventory', [HostInventoryController::class, 'index'])->name('host.events.inventory')->middleware('tenant');
+    Route::post('/host/events/{event}/inventory/ingredients', [HostInventoryController::class, 'storeIngredient'])->name('host.events.inventory.ingredients.store')->middleware(['tenant', 'throttle:30,1']);
+    Route::post('/host/events/{event}/inventory/ingredients/{ingredient}/movement', [HostInventoryController::class, 'recordMovement'])->name('host.events.inventory.movement')->middleware(['tenant', 'throttle:60,1']);
+    Route::post('/host/events/{event}/inventory/recipes', [HostInventoryController::class, 'storeRecipe'])->name('host.events.inventory.recipes.store')->middleware(['tenant', 'throttle:30,1']);
+    Route::delete('/host/events/{event}/inventory/recipes/{recipe}', [HostInventoryController::class, 'deleteRecipe'])->name('host.events.inventory.recipes.delete')->middleware(['tenant', 'throttle:30,1']);
     // Event Communication Center: Live Event Feed + host-to-attendee announcements.
-    Route::get('/host/events/{event}/communication', [HostCommunicationController::class, 'index'])->name('host.events.communication');
-    Route::post('/host/events/{event}/communication/publish', [HostCommunicationController::class, 'publish'])->name('host.events.communication.publish')->middleware('throttle:30,1');
-    Route::post('/host/events/{event}/communication/announce', [HostCommunicationController::class, 'announce'])->name('host.events.communication.announce')->middleware('throttle:10,1');
-    Route::delete('/host/events/{event}/communication/posts/{post}', [HostCommunicationController::class, 'removePost'])->name('host.events.communication.posts.delete')->middleware('throttle:30,1');
+    Route::get('/host/events/{event}/communication', [HostCommunicationController::class, 'index'])->name('host.events.communication')->middleware('tenant');
+    Route::post('/host/events/{event}/communication/publish', [HostCommunicationController::class, 'publish'])->name('host.events.communication.publish')->middleware(['tenant', 'throttle:30,1']);
+    Route::post('/host/events/{event}/communication/announce', [HostCommunicationController::class, 'announce'])->name('host.events.communication.announce')->middleware(['tenant', 'throttle:10,1']);
+    Route::delete('/host/events/{event}/communication/posts/{post}', [HostCommunicationController::class, 'removePost'])->name('host.events.communication.posts.delete')->middleware(['tenant', 'throttle:30,1']);
     // Event Insights: plain-language explanations of sales, food, finances and operations.
-    Route::get('/host/events/{event}/insights', [HostInsightsController::class, 'index'])->name('host.events.insights');
+    Route::get('/host/events/{event}/insights', [HostInsightsController::class, 'index'])->name('host.events.insights')->middleware('tenant');
     // Event translations for the languages declared on the event.
-    Route::get('/host/events/{event}/translations', [HostTranslationsController::class, 'edit'])->name('host.events.translations');
-    Route::post('/host/events/{event}/translations', [HostTranslationsController::class, 'save'])->name('host.events.translations.save')->middleware('throttle:30,1');
+    Route::get('/host/events/{event}/translations', [HostTranslationsController::class, 'edit'])->name('host.events.translations')->middleware('tenant');
+    Route::post('/host/events/{event}/translations', [HostTranslationsController::class, 'save'])->name('host.events.translations.save')->middleware(['tenant', 'throttle:30,1']);
     // Business Suite: portfolio-level business management for professional organizers.
     Route::get('/host/business', [HostBusinessController::class, 'index'])->name('host.business');
     Route::post('/host/business/enable', [HostBusinessController::class, 'enable'])->name('host.business.enable')->middleware('throttle:10,1');
@@ -488,14 +488,14 @@ Route::middleware(['auth', 'active'])->group(function () {
     // Any signed-in attendee/staff acknowledges an announcement; assigned staff can report incidents.
     Route::post('/events/{event}/emergency/ack/{announcement}', [HostEmergencyController::class, 'acknowledge'])->name('events.emergency.ack')->middleware('throttle:60,1');
     Route::post('/events/{event}/emergency/report', [HostEmergencyController::class, 'reportIncident'])->name('events.emergency.report')->middleware('throttle:30,1');
-    Route::get('/host/events/{event}/reviews', [EventReviewController::class, 'hostIndex'])->name('host.events.reviews');
-    Route::post('/host/events/{event}/reviews/{review}/toggle', [EventReviewController::class, 'hostToggle'])->name('host.events.reviews.toggle')->middleware('throttle:30,1');
+    Route::get('/host/events/{event}/reviews', [EventReviewController::class, 'hostIndex'])->name('host.events.reviews')->middleware('tenant');
+    Route::post('/host/events/{event}/reviews/{review}/toggle', [EventReviewController::class, 'hostToggle'])->name('host.events.reviews.toggle')->middleware(['tenant', 'throttle:30,1']);
     // Per-event finances: profitability plan, expenses and P&L.
-    Route::get('/host/events/{event}/finances', [HostEventFinancesController::class, 'index'])->name('host.events.finances');
-    Route::post('/host/events/{event}/finances/plan', [HostEventFinancesController::class, 'savePlan'])->name('host.events.finances.plan')->middleware('throttle:30,1');
-    Route::post('/host/events/{event}/finances/expenses', [HostEventFinancesController::class, 'storeExpense'])->name('host.events.finances.expenses.store')->middleware('throttle:60,1');
-    Route::delete('/host/events/{event}/finances/expenses/{expense}', [HostEventFinancesController::class, 'destroyExpense'])->name('host.events.finances.expenses.destroy')->middleware('throttle:60,1');
-    Route::get('/host/events/{event}/finances/export', [HostEventFinancesController::class, 'export'])->name('host.events.finances.export');
+    Route::get('/host/events/{event}/finances', [HostEventFinancesController::class, 'index'])->name('host.events.finances')->middleware('tenant');
+    Route::post('/host/events/{event}/finances/plan', [HostEventFinancesController::class, 'savePlan'])->name('host.events.finances.plan')->middleware(['tenant', 'throttle:30,1']);
+    Route::post('/host/events/{event}/finances/expenses', [HostEventFinancesController::class, 'storeExpense'])->name('host.events.finances.expenses.store')->middleware(['tenant', 'throttle:60,1']);
+    Route::delete('/host/events/{event}/finances/expenses/{expense}', [HostEventFinancesController::class, 'destroyExpense'])->name('host.events.finances.expenses.destroy')->middleware(['tenant', 'throttle:60,1']);
+    Route::get('/host/events/{event}/finances/export', [HostEventFinancesController::class, 'export'])->name('host.events.finances.export')->middleware('tenant');
     Route::get('/host/compliance', [HostComplianceController::class, 'index'])->name('host.compliance');
     Route::post('/events/{event}/safety-report', [SafetyReportController::class, 'store'])->name('events.safety-report')->middleware('throttle:5,10');
     Route::post('/host/compliance/policies', [HostComplianceController::class, 'acceptPolicies'])->name('host.compliance.policies')->middleware('throttle:20,1');
@@ -506,10 +506,10 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/host/refund-requests/{refundRequest}/review', [RefundRequestController::class, 'review'])->name('host.refund-requests.review')->middleware('throttle:20,1');
 
     // Embeddable event widgets: configure, embed snippet, analytics, host calendar file.
-    Route::get('/host/events/{event}/widget', [WidgetController::class, 'manage'])->name('host.events.widget');
-    Route::post('/host/events/{event}/widget', [WidgetController::class, 'save'])->name('host.events.widget.save')->middleware('throttle:30,1');
-    Route::get('/host/events/{event}/widget/analytics', [WidgetController::class, 'analytics'])->name('host.events.widget.analytics');
-    Route::get('/host/events/{event}/widget/calendar.ics', [WidgetController::class, 'calendar'])->name('host.events.widget.calendar');
+    Route::get('/host/events/{event}/widget', [WidgetController::class, 'manage'])->name('host.events.widget')->middleware('tenant');
+    Route::post('/host/events/{event}/widget', [WidgetController::class, 'save'])->name('host.events.widget.save')->middleware(['tenant', 'throttle:30,1']);
+    Route::get('/host/events/{event}/widget/analytics', [WidgetController::class, 'analytics'])->name('host.events.widget.analytics')->middleware('tenant');
+    Route::get('/host/events/{event}/widget/calendar.ics', [WidgetController::class, 'calendar'])->name('host.events.widget.calendar')->middleware('tenant');
 
     // 3. Delegated Administrator Operations Desk (System Administrators also pass this gate)
     Route::middleware([EnsureAccountType::class.':admin', 'two-factor.enrolled'])->group(function () {
@@ -604,11 +604,11 @@ Route::prefix('api/v1')->group(function () {
         // Host verification & event-day scanner; access is checked per order against its organizer/event
         Route::get('/operations/orders', [OrderOperationsController::class, 'index'])->name('api.operations.orders');
         Route::post('/operations/lookup', [OrderOperationsController::class, 'lookup'])->name('api.operations.lookup')->middleware('throttle:60,1');
-        Route::post('/operations/orders/{orderId}/payment', [OrderOperationsController::class, 'updatePayment'])->name('api.operations.payment');
-        Route::post('/operations/orders/{orderId}/fulfillment', [OrderOperationsController::class, 'updateFulfillment'])->name('api.operations.fulfillment');
-        Route::post('/operations/orders/{orderId}/items/{itemId}/handover', [OrderOperationsController::class, 'handover'])->name('api.operations.handover');
-        Route::post('/operations/orders/{orderId}/close', [OrderOperationsController::class, 'close'])->name('api.operations.close');
-        Route::post('/operations/orders/{orderId}/refund', [OrderOperationsController::class, 'refund'])->name('api.operations.refund');
+        Route::post('/operations/orders/{orderId}/payment', [OrderOperationsController::class, 'updatePayment'])->name('api.operations.payment')->middleware('tenant:order');
+        Route::post('/operations/orders/{orderId}/fulfillment', [OrderOperationsController::class, 'updateFulfillment'])->name('api.operations.fulfillment')->middleware('tenant:order');
+        Route::post('/operations/orders/{orderId}/items/{itemId}/handover', [OrderOperationsController::class, 'handover'])->name('api.operations.handover')->middleware('tenant:order');
+        Route::post('/operations/orders/{orderId}/close', [OrderOperationsController::class, 'close'])->name('api.operations.close')->middleware('tenant:order');
+        Route::post('/operations/orders/{orderId}/refund', [OrderOperationsController::class, 'refund'])->name('api.operations.refund')->middleware('tenant:order');
         Route::get('/operations/cancellation-requests', [OrderOperationsController::class, 'cancellationRequests'])->name('api.operations.cancellations.index');
         Route::post('/operations/cancellation-requests/{cancellationId}/review', [OrderOperationsController::class, 'reviewCancellation'])->name('api.operations.cancellations.review')->middleware('throttle:30,1');
         Route::get('/operations/cash', [OrderOperationsController::class, 'cashLedger'])->name('api.operations.cash.index');
@@ -616,14 +616,14 @@ Route::prefix('api/v1')->group(function () {
         Route::post('/operations/cash/{receiptId}/reverse', [OrderOperationsController::class, 'reverseCash'])->name('api.operations.cash.reverse');
         Route::get('/operations/notifications', [OrderOperationsController::class, 'notifications'])->name('api.operations.notifications');
         Route::post('/operations/notifications/{logId}/retry', [OrderOperationsController::class, 'retryNotification'])->name('api.operations.notifications.retry')->middleware('throttle:30,1');
-        Route::post('/operations/events/{eventId}/reminders', [OrderOperationsController::class, 'sendReminders'])->name('api.operations.reminders')->middleware('throttle:5,1');
+        Route::post('/operations/events/{eventId}/reminders', [OrderOperationsController::class, 'sendReminders'])->name('api.operations.reminders')->middleware(['tenant', 'throttle:5,1']);
 
         // Offline gate scanning: signed manifest download, provisional-scan sync, queue status.
         // worker.active resolves the event from the {event} binding (download) or the event_id
         // payload field (sync); worker.permission enforces scan_qr_tickets for staff roles.
         Route::get('/events/{event}/offline-data', [OfflineDataController::class, 'data'])
             ->name('api.offline.data')
-            ->middleware(['worker.active', 'worker.permission:scan_qr_tickets', 'throttle:30,1']);
+            ->middleware(['tenant', 'worker.active', 'worker.permission:scan_qr_tickets', 'throttle:30,1']);
         Route::post('/offline/sync', [OfflineSyncController::class, 'sync'])
             ->name('api.offline.sync')
             ->middleware(['worker.active', 'worker.permission:scan_qr_tickets', 'throttle:60,1']);
@@ -637,33 +637,33 @@ Route::prefix('api/v1')->group(function () {
         Route::post('/host/location-lookup', [EventLocationController::class, 'lookup'])->name('api.host.location-lookup')->middleware('throttle:30,1');
         Route::get('/host/events', [HostEventsController::class, 'index'])->name('api.host.events');
         Route::post('/host/events', [HostEventsController::class, 'store'])->name('api.host.events.store')->middleware('throttle:30,1');
-        Route::patch('/host/events/{eventId}', [HostEventsController::class, 'update'])->name('api.host.events.update')->middleware('throttle:120,1');
-        Route::post('/host/events/{eventId}/status', [HostEventsController::class, 'setStatus'])->name('api.host.events.status');
-        Route::post('/host/events/{eventId}/menu', [HostEventsController::class, 'storeMenuItem'])->name('api.host.menu.store');
-        Route::put('/host/events/{eventId}/menu/{itemId}', [HostEventsController::class, 'updateMenuItem'])->name('api.host.menu.update');
-        Route::delete('/host/events/{eventId}/menu/{itemId}', [HostEventsController::class, 'destroyMenuItem'])->name('api.host.menu.destroy');
-        Route::post('/host/events/{eventId}/flyer', [HostEventsController::class, 'uploadFlyer'])->name('api.host.flyer.store')->middleware('throttle:20,1');
-        Route::delete('/host/events/{eventId}/flyer', [HostEventsController::class, 'removeFlyer'])->name('api.host.flyer.destroy');
-        Route::post('/host/events/{eventId}/media', [HostEventsController::class, 'uploadEventMedia'])->name('api.host.event-media.store')->middleware('throttle:30,1');
-        Route::delete('/host/events/{eventId}/media/{mediaId}', [HostEventsController::class, 'removeEventMedia'])->name('api.host.event-media.destroy');
-        Route::post('/host/events/{eventId}/menu/{itemId}/photo', [HostEventsController::class, 'uploadMenuPhoto'])->name('api.host.menu.photo')->middleware('throttle:30,1');
+        Route::patch('/host/events/{eventId}', [HostEventsController::class, 'update'])->name('api.host.events.update')->middleware(['tenant', 'throttle:120,1']);
+        Route::post('/host/events/{eventId}/status', [HostEventsController::class, 'setStatus'])->name('api.host.events.status')->middleware('tenant');
+        Route::post('/host/events/{eventId}/menu', [HostEventsController::class, 'storeMenuItem'])->name('api.host.menu.store')->middleware('tenant');
+        Route::put('/host/events/{eventId}/menu/{itemId}', [HostEventsController::class, 'updateMenuItem'])->name('api.host.menu.update')->middleware('tenant');
+        Route::delete('/host/events/{eventId}/menu/{itemId}', [HostEventsController::class, 'destroyMenuItem'])->name('api.host.menu.destroy')->middleware('tenant');
+        Route::post('/host/events/{eventId}/flyer', [HostEventsController::class, 'uploadFlyer'])->name('api.host.flyer.store')->middleware(['tenant', 'throttle:20,1']);
+        Route::delete('/host/events/{eventId}/flyer', [HostEventsController::class, 'removeFlyer'])->name('api.host.flyer.destroy')->middleware('tenant');
+        Route::post('/host/events/{eventId}/media', [HostEventsController::class, 'uploadEventMedia'])->name('api.host.event-media.store')->middleware(['tenant', 'throttle:30,1']);
+        Route::delete('/host/events/{eventId}/media/{mediaId}', [HostEventsController::class, 'removeEventMedia'])->name('api.host.event-media.destroy')->middleware('tenant');
+        Route::post('/host/events/{eventId}/menu/{itemId}/photo', [HostEventsController::class, 'uploadMenuPhoto'])->name('api.host.menu.photo')->middleware(['tenant', 'throttle:30,1']);
 
         // Event reports and analytics
-        Route::get('/host/events/{eventId}/reports/financial', [EventReportsController::class, 'financialReport'])->name('api.host.events.reports.financial');
-        Route::get('/host/events/{eventId}/reports/check-in', [EventReportsController::class, 'checkInReport'])->name('api.host.events.reports.check-in');
-        Route::get('/host/events/{eventId}/reports/fulfillment', [EventReportsController::class, 'fulfillmentReport'])->name('api.host.events.reports.fulfillment');
+        Route::get('/host/events/{eventId}/reports/financial', [EventReportsController::class, 'financialReport'])->name('api.host.events.reports.financial')->middleware('tenant');
+        Route::get('/host/events/{eventId}/reports/check-in', [EventReportsController::class, 'checkInReport'])->name('api.host.events.reports.check-in')->middleware('tenant');
+        Route::get('/host/events/{eventId}/reports/fulfillment', [EventReportsController::class, 'fulfillmentReport'])->name('api.host.events.reports.fulfillment')->middleware('tenant');
 
         // Live Event Command Center (Phase 2): real-time dashboard, staff performance, analytics, alerts, export
         Route::get('/host/live/overview', [LiveDashboardController::class, 'overview'])->name('api.host.live.overview');
         Route::get('/host/live/alerts', [LiveDashboardController::class, 'alerts'])->name('api.host.live.alerts');
-        Route::get('/host/live/events/{eventId}', [LiveDashboardController::class, 'snapshot'])->name('api.host.live.snapshot');
-        Route::get('/host/live/events/{eventId}/staff', [LiveDashboardController::class, 'staff'])->name('api.host.live.staff');
-        Route::get('/host/live/events/{eventId}/analytics', [LiveDashboardController::class, 'analytics'])->name('api.host.live.analytics');
-        Route::get('/host/live/events/{eventId}/export', [LiveDashboardController::class, 'export'])->name('api.host.live.export');
+        Route::get('/host/live/events/{eventId}', [LiveDashboardController::class, 'snapshot'])->name('api.host.live.snapshot')->middleware('tenant');
+        Route::get('/host/live/events/{eventId}/staff', [LiveDashboardController::class, 'staff'])->name('api.host.live.staff')->middleware('tenant');
+        Route::get('/host/live/events/{eventId}/analytics', [LiveDashboardController::class, 'analytics'])->name('api.host.live.analytics')->middleware('tenant');
+        Route::get('/host/live/events/{eventId}/export', [LiveDashboardController::class, 'export'])->name('api.host.live.export')->middleware('tenant');
 
         // GDPR attendee/customer data export (csv, json, pdf) — ownership checked per event; rate-limited
-        Route::get('/host/events/{eventId}/attendees/export', [AttendeeExportController::class, 'export'])->name('api.host.events.attendees.export')->middleware('throttle:10,1');
-        Route::post('/host/live/events/{eventId}/staff/activity', [LiveDashboardController::class, 'logActivity'])->name('api.host.live.staff.activity')->middleware('throttle:120,1');
+        Route::get('/host/events/{eventId}/attendees/export', [AttendeeExportController::class, 'export'])->name('api.host.events.attendees.export')->middleware(['tenant', 'throttle:10,1']);
+        Route::post('/host/live/events/{eventId}/staff/activity', [LiveDashboardController::class, 'logActivity'])->name('api.host.live.staff.activity')->middleware(['tenant', 'throttle:120,1']);
 
         // Host reward campaigns & catalog management (hosts only; checked per campaign)
         Route::get('/host/reward-campaigns', [RewardsController::class, 'campaigns'])->name('api.host.reward-campaigns.index');
@@ -676,13 +676,13 @@ Route::prefix('api/v1')->group(function () {
         // AI Event Co-pilot (host-facing; every route is additionally throttled and AI responses are cached)
         Route::get('/ai/status', [AICoPilotController::class, 'status'])->name('api.ai.status');
         Route::post('/ai/event-assist', [AICoPilotController::class, 'eventAssist'])->name('api.ai.event-assist')->middleware('throttle:20,1');
-        Route::post('/ai/events/{eventId}/schedule', [AICoPilotController::class, 'optimizeSchedule'])->name('api.ai.schedule')->middleware('throttle:20,1');
-        Route::get('/ai/events/{eventId}/performer-order', [AICoPilotController::class, 'performerOrder'])->name('api.ai.performer-order')->middleware('throttle:30,1');
-        Route::get('/ai/events/{eventId}/schedule-conflicts', [AICoPilotController::class, 'scheduleConflicts'])->name('api.ai.schedule-conflicts')->middleware('throttle:30,1');
-        Route::get('/ai/events/{eventId}/sales-forecast', [AICoPilotController::class, 'salesForecast'])->name('api.ai.sales-forecast')->middleware('throttle:30,1');
-        Route::get('/ai/events/{eventId}/operations', [AICoPilotController::class, 'operations'])->name('api.ai.operations')->middleware('throttle:30,1');
-        Route::get('/ai/events/{eventId}/report', [AICoPilotController::class, 'report'])->name('api.ai.report')->middleware('throttle:20,1');
-        Route::post('/ai/events/{eventId}/marketing-copy', [AICoPilotController::class, 'marketingCopy'])->name('api.ai.marketing-copy')->middleware('throttle:20,1');
+        Route::post('/ai/events/{eventId}/schedule', [AICoPilotController::class, 'optimizeSchedule'])->name('api.ai.schedule')->middleware(['tenant', 'throttle:20,1']);
+        Route::get('/ai/events/{eventId}/performer-order', [AICoPilotController::class, 'performerOrder'])->name('api.ai.performer-order')->middleware(['tenant', 'throttle:30,1']);
+        Route::get('/ai/events/{eventId}/schedule-conflicts', [AICoPilotController::class, 'scheduleConflicts'])->name('api.ai.schedule-conflicts')->middleware(['tenant', 'throttle:30,1']);
+        Route::get('/ai/events/{eventId}/sales-forecast', [AICoPilotController::class, 'salesForecast'])->name('api.ai.sales-forecast')->middleware(['tenant', 'throttle:30,1']);
+        Route::get('/ai/events/{eventId}/operations', [AICoPilotController::class, 'operations'])->name('api.ai.operations')->middleware(['tenant', 'throttle:30,1']);
+        Route::get('/ai/events/{eventId}/report', [AICoPilotController::class, 'report'])->name('api.ai.report')->middleware(['tenant', 'throttle:20,1']);
+        Route::post('/ai/events/{eventId}/marketing-copy', [AICoPilotController::class, 'marketingCopy'])->name('api.ai.marketing-copy')->middleware(['tenant', 'throttle:20,1']);
 
         // Host Payment Settings
         Route::get('/host/payment-settings', [HostPaymentSettingsController::class, 'index'])->name('api.host.payment-settings');
@@ -693,10 +693,10 @@ Route::prefix('api/v1')->group(function () {
         Route::get('/host/settlements/{settlementId}', [SettlementController::class, 'show'])->name('api.host.settlements.show');
 
         // Event Host worker assignments & staff claim code verification
-        Route::get('/host/events/{event}/staff', [StaffAssignmentController::class, 'showEventStaff'])->name('api.host.events.staff');
-        Route::post('/host/events/{event}/staff/verify-code', [StaffAssignmentController::class, 'verifyClaimCode'])->name('api.host.events.staff.verify-code')->middleware('throttle:20,1');
-        Route::post('/host/events/{event}/staff/assign', [StaffAssignmentController::class, 'assignStaff'])->name('api.host.events.staff.assign');
-        Route::post('/host/events/{event}/staff/{assignment}/revoke', [StaffAssignmentController::class, 'revokeAssignment'])->name('api.host.events.staff.revoke');
+        Route::get('/host/events/{event}/staff', [StaffAssignmentController::class, 'showEventStaff'])->name('api.host.events.staff')->middleware('tenant');
+        Route::post('/host/events/{event}/staff/verify-code', [StaffAssignmentController::class, 'verifyClaimCode'])->name('api.host.events.staff.verify-code')->middleware(['tenant', 'throttle:20,1']);
+        Route::post('/host/events/{event}/staff/assign', [StaffAssignmentController::class, 'assignStaff'])->name('api.host.events.staff.assign')->middleware('tenant');
+        Route::post('/host/events/{event}/staff/{assignment}/revoke', [StaffAssignmentController::class, 'revokeAssignment'])->name('api.host.events.staff.revoke')->middleware('tenant');
         Route::post('/staff-codes/generate', [StaffAssignmentController::class, 'generateClaimCode'])->name('api.staff-codes.generate')->middleware('throttle:10,1');
         Route::post('/staff-codes/{id}/revoke', [StaffAssignmentController::class, 'revokeClaimCode'])->name('api.staff-codes.revoke');
         Route::post('/staff/assignments/{id}/accept', [StaffAssignmentController::class, 'acceptAssignment'])->name('api.staff.assignments.accept');

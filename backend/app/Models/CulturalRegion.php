@@ -16,11 +16,17 @@ class CulturalRegion extends Model
 
     protected $casts = ['is_active' => 'boolean'];
 
+    /**
+     * @return BelongsTo<CulturalCategory, $this>
+     */
     public function category(): BelongsTo
     {
         return $this->belongsTo(CulturalCategory::class, 'cultural_category_id');
     }
 
+    /**
+     * @return BelongsToMany<Country, $this>
+     */
     public function countries(): BelongsToMany
     {
         return $this->belongsToMany(Country::class, 'cultural_region_countries', 'cultural_region_id', 'country_id')

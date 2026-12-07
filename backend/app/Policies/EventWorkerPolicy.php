@@ -88,15 +88,8 @@ class EventWorkerPolicy
             return false;
         }
 
-        // Station filtering: If worker is assigned to specific station, item must match
-        if ($assignment->station_assignment !== 'all') {
-            $itemStation = $item->menuItem?->station ?? 'all';
-            if ($itemStation !== 'all' && $itemStation !== $assignment->station_assignment) {
-                return false;
-            }
-        }
-
-        return true;
+        // A worker assigned to one station only hands over that station's items (station = item category).
+        return $item->isServedAt((string) ($assignment->station_assignment ?? 'all'));
     }
 
     /**

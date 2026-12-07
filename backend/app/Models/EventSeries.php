@@ -46,12 +46,19 @@ class EventSeries extends Model
         'occurrences_count' => 'integer',
     ];
 
+    /**
+     * @return BelongsTo<Event, $this>
+     */
     public function templateEvent(): BelongsTo
     {
         return $this->belongsTo(Event::class, 'template_event_id');
     }
 
-    /** The events generated from this series (drafts, published, cancelled — all of them). */
+    /**
+     * The events generated from this series (drafts, published, cancelled — all of them).
+     *
+     * @return HasMany<Event, $this>
+     */
     public function events(): HasMany
     {
         return $this->hasMany(Event::class, 'event_series_id');

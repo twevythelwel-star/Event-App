@@ -24,11 +24,17 @@ class TargetMarket extends Model
         'is_enabled' => 'boolean',
     ];
 
+    /**
+     * @return BelongsTo<UsState, $this>
+     */
     public function state(): BelongsTo
     {
         return $this->belongsTo(UsState::class, 'state_code', 'code');
     }
 
+    /**
+     * @return HasMany<Event, $this>
+     */
     public function events(): HasMany
     {
         return $this->hasMany(Event::class, 'target_market_id');

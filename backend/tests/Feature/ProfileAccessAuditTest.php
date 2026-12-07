@@ -78,8 +78,8 @@ class ProfileAccessAuditTest extends TestCase
     {
         $this->actingAs($this->host())->get('/host/events/'.self::OWN_EVENT.'/staff')->assertOk();
 
-        $this->actingAs($this->host())->get('/host/events/'.self::OTHER_EVENT.'/staff')->assertForbidden();
-        $this->actingAs($this->otherHost())->get('/host/events/'.self::OWN_EVENT.'/staff')->assertForbidden();
+        $this->actingAs($this->host())->get('/host/events/'.self::OTHER_EVENT.'/staff')->assertNotFound(); // tenant boundary: existence is not confirmed
+        $this->actingAs($this->otherHost())->get('/host/events/'.self::OWN_EVENT.'/staff')->assertNotFound(); // tenant boundary: existence is not confirmed
     }
 
     public function test_a_host_cannot_revoke_staff_on_another_organizers_event(): void
@@ -88,7 +88,7 @@ class ProfileAccessAuditTest extends TestCase
 
         $this->actingAs($this->otherHost())
             ->post('/host/events/'.self::OWN_EVENT.'/staff/'.$assignment->id.'/revoke')
-            ->assertForbidden();
+            ->assertNotFound(); // tenant boundary: existence is not confirmed
         $this->assertTrue($assignment->fresh()->isCurrentlyActive());
 
         $this->actingAs($this->host())
@@ -127,7 +127,7 @@ class ProfileAccessAuditTest extends TestCase
         $this->actingAs($current)->get('/host/events/'.self::OWN_EVENT.'/staff')->assertOk();
 
         [$expired] = $this->worker('event_supervisor', ['starts_at' => now()->subDays(2), 'expires_at' => now()->subDay()]);
-        $this->actingAs($expired)->get('/host/events/'.self::OWN_EVENT.'/staff')->assertForbidden();
+        $this->actingAs($expired)->get('/host/events/'.self::OWN_EVENT.'/staff')->assertNotFound(); // tenant boundary: existence is not confirmed
     }
 
     public function test_staff_see_a_link_to_each_terminal_they_can_open(): void

@@ -35,16 +35,25 @@ class VendorApplication extends Model
     protected $casts = ['show_publicly' => 'boolean', 'decided_at' => 'datetime', 'fee_minor' => 'integer',
         'insurance_expires_at' => 'date', 'payout_settled_at' => 'datetime', 'payout_amount_minor' => 'integer', 'documents' => 'array'];
 
+    /**
+     * @return BelongsTo<Event, $this>
+     */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class)->withoutGlobalScopes();
     }
 
+    /**
+     * @return BelongsTo<VendorOffer, $this>
+     */
     public function offer(): BelongsTo
     {
         return $this->belongsTo(VendorOffer::class, 'offer_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function applicant(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');

@@ -17,11 +17,17 @@ class UsState extends Model
 
     protected $casts = ['is_state_or_dc' => 'boolean', 'is_enabled' => 'boolean'];
 
+    /**
+     * @return HasMany<TargetMarket, $this>
+     */
     public function markets(): HasMany
     {
         return $this->hasMany(TargetMarket::class, 'state_code', 'code');
     }
 
+    /**
+     * @return HasMany<Event, $this>
+     */
     public function events(): HasMany
     {
         return $this->hasMany(Event::class, 'state_code', 'code');

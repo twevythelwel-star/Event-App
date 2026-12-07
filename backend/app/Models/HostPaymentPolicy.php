@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -9,9 +10,21 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 
+/**
+ * Refund and cancellation policy columns (added to events and host_payment_policies in one migration loop, which
+ * static analysis cannot read):
+ *
+ * @property string $refund_policy_mode
+ * @property string $host_cancellation_policy
+ * @property string $postponement_policy
+ * @property string $weather_cancellation_policy
+ * @property int|null $food_order_cancellation_deadline_hours
+ * @property int|null $food_order_modification_deadline_hours
+ * @property array<int, string>|null $non_refundable_ticket_categories
+ */
 class HostPaymentPolicy extends Model
 {
-    use HasFactory, HasUuids;
+    use BelongsToTenant, HasFactory, HasUuids;
 
     protected $table = 'host_payment_policies';
 
@@ -85,6 +98,9 @@ class HostPaymentPolicy extends Model
         });
     }
 
+    /**
+     * @return BelongsTo<Organizer, $this>
+     */
     public function organizer(): BelongsTo
     {
         return $this->belongsTo(Organizer::class, 'organizer_id');

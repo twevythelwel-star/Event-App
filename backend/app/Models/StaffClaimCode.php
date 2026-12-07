@@ -33,16 +33,25 @@ class StaffClaimCode extends Model
         'revoked_at' => 'datetime',
     ];
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function redeemedByHost(): BelongsTo
     {
         return $this->belongsTo(User::class, 'redeemed_by_host_id');
     }
 
+    /**
+     * @return BelongsTo<Event, $this>
+     */
     public function assignedEvent(): BelongsTo
     {
         return $this->belongsTo(Event::class, 'assigned_event_id');

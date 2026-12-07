@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\Event;
 use App\Models\SavedEvent;
 use App\Support\EventListing;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -38,7 +39,7 @@ class SavedEventsController extends Controller
         ]);
     }
 
-    public function toggle(Request $request, string $eventId): RedirectResponse
+    public function toggle(Request $request, string $eventId): RedirectResponse|JsonResponse
     {
         $user = $request->user();
         $event = Event::allTenants()->whereKey($eventId)->where('status', 'published')->firstOrFail();

@@ -16,12 +16,18 @@ class Country extends Model
 
     protected $casts = ['is_active' => 'boolean'];
 
+    /**
+     * @return BelongsToMany<CulturalRegion, $this>
+     */
     public function regions(): BelongsToMany
     {
         return $this->belongsToMany(CulturalRegion::class, 'cultural_region_countries', 'country_id', 'cultural_region_id')
             ->where('cultural_regions.is_active', true)->orderBy('cultural_regions.sort_order');
     }
 
+    /**
+     * @return HasMany<Cuisine, $this>
+     */
     public function cuisines(): HasMany
     {
         return $this->hasMany(Cuisine::class)->where('is_active', true)->orderBy('sort_order');

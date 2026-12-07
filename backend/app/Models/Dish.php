@@ -18,6 +18,9 @@ class Dish extends Model
         'is_active' => 'boolean',
     ];
 
+    /**
+     * @return BelongsTo<Cuisine, $this>
+     */
     public function cuisine(): BelongsTo
     {
         return $this->belongsTo(Cuisine::class);

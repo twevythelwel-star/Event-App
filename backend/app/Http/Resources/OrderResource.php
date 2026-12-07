@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Order;
 use App\Services\CancellationService;
 use App\Services\CashLedgerService;
 use Illuminate\Http\Request;
@@ -9,6 +10,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * Serializes an order in the shape of the SPA's TicketOrder type.
+ *
+ * @mixin Order
  */
 class OrderResource extends JsonResource
 {

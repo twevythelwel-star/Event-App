@@ -36,6 +36,9 @@ class HandoverAuditLog extends Model
         'timestamp' => 'datetime',
     ];
 
+    /**
+     * @return BelongsTo<Order, $this>
+     */
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class, 'order_id');

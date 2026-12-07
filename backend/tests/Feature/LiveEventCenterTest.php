@@ -345,6 +345,6 @@ class LiveEventCenterTest extends TestCase
         $rando = User::create(['name' => 'Rando', 'email' => uniqid('r').'@example.test', 'password' => bcrypt('p'), 'status' => 'active']);
         $this->actingAs($rando)->postJson("/api/v1/host/live/events/{$event->id}/staff/activity", [
             'action' => 'ticket_scan',
-        ])->assertForbidden();
+        ])->assertNotFound(); // tenant boundary: existence is not confirmed
     }
 }

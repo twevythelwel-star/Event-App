@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class EventEmergencyAnnouncement extends Model
 {
-    use HasUuids;
+    use BelongsToTenant, HasUuids;
 
     public const UPDATED_AT = null;
 
@@ -24,11 +25,17 @@ class EventEmergencyAnnouncement extends Model
 
     protected $casts = ['created_at' => 'datetime'];
 
+    /**
+     * @return HasMany<EventEmergencyAck, $this>
+     */
     public function acks(): HasMany
     {
         return $this->hasMany(EventEmergencyAck::class, 'announcement_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

@@ -15,6 +15,9 @@ class CulturalCategory extends Model
 
     protected $casts = ['is_active' => 'boolean'];
 
+    /**
+     * @return HasMany<CulturalRegion, $this>
+     */
     public function regions(): HasMany
     {
         return $this->hasMany(CulturalRegion::class)->where('is_active', true)->orderBy('sort_order');

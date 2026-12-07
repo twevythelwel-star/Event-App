@@ -660,31 +660,49 @@ class Order extends Model
         });
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    /**
+     * @return BelongsTo<Event, $this>
+     */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class, 'event_id');
     }
 
+    /**
+     * @return HasMany<OrderItem, $this>
+     */
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class, 'order_id');
     }
 
+    /**
+     * @return HasMany<Ticket, $this>
+     */
     public function tickets(): HasMany
     {
         return $this->hasMany(Ticket::class, 'order_id');
     }
 
+    /**
+     * @return HasMany<CashPayment, $this>
+     */
     public function cashPayments(): HasMany
     {
         return $this->hasMany(CashPayment::class, 'order_id');
     }
 
+    /**
+     * @return HasMany<HandoverAuditLog, $this>
+     */
     public function handoverLogs(): HasMany
     {
         return $this->hasMany(HandoverAuditLog::class, 'order_id');
@@ -729,39 +747,63 @@ class Order extends Model
         return (string) ($this->currency ?: Currency::defaultCode());
     }
 
+    /**
+     * @return HasMany<OrderCharge, $this>
+     */
     public function charges(): HasMany
     {
         return $this->hasMany(OrderCharge::class);
     }
 
+    /**
+     * @return HasMany<OrderAdjustment, $this>
+     */
     public function adjustments(): HasMany
     {
         return $this->hasMany(OrderAdjustment::class);
     }
 
+    /**
+     * @return HasMany<Payment, $this>
+     */
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class, 'order_id');
     }
 
+    /**
+     * @return HasMany<CancellationRequest, $this>
+     */
     public function cancellationRequests(): HasMany
     {
         return $this->hasMany(CancellationRequest::class, 'order_id')->orderBy('requested_at');
     }
 
-    /** The booked pickup slot (when the host configured pickup windows). */
+    /**
+     * The booked pickup slot (when the host configured pickup windows).
+     *
+     * @return BelongsTo<PickupWindow, $this>
+     */
     public function pickupWindow(): BelongsTo
     {
         return $this->belongsTo(PickupWindow::class, 'pickup_window_id');
     }
 
-    /** Append-only payment/fulfillment status trail, oldest first. */
+    /**
+     * Append-only payment/fulfillment status trail, oldest first.
+     *
+     * @return HasMany<OrderStatusHistory, $this>
+     */
     public function statusHistory(): HasMany
     {
         return $this->hasMany(OrderStatusHistory::class, 'order_id')->orderBy('created_at')->orderBy('id');
     }
 
-    /** Customer-initiated modifications with before/after totals. */
+    /**
+     * Customer-initiated modifications with before/after totals.
+     *
+     * @return HasMany<OrderModification, $this>
+     */
     public function modifications(): HasMany
     {
         return $this->hasMany(OrderModification::class, 'order_id')->latest('created_at');

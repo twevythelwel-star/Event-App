@@ -487,10 +487,6 @@ class EventController extends Controller
         if ($organizerId === null) {
             return response()->json(['message' => 'Choose an organizer context before saving this draft.'], 422);
         }
-        if (! filled($eventData['slug'] ?? null) && filled($eventData['title'] ?? null)) {
-            $eventData['slug'] = Str::slug($eventData['title']).'-'.Str::lower(Str::random(6));
-        }
-
         $title = trim((string) ($data['title'] ?? ''));
         $eventData = array_merge($data, [
             'title' => mb_strlen($title) >= 3 ? $title : 'Untitled event draft',

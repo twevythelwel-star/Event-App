@@ -57,31 +57,49 @@ class Settlement extends Model
         'metadata' => 'array',
     ];
 
+    /**
+     * @return BelongsTo<Payment, $this>
+     */
     public function payment(): BelongsTo
     {
         return $this->belongsTo(Payment::class);
     }
 
+    /**
+     * @return BelongsTo<Payout, $this>
+     */
     public function payout(): BelongsTo
     {
         return $this->belongsTo(Payout::class);
     }
 
+    /**
+     * @return BelongsTo<Order, $this>
+     */
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class)->withoutGlobalScopes();
     }
 
+    /**
+     * @return BelongsTo<Organizer, $this>
+     */
     public function organizer(): BelongsTo
     {
         return $this->belongsTo(Organizer::class);
     }
 
+    /**
+     * @return BelongsTo<Event, $this>
+     */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class)->withoutGlobalScopes();
     }
 
+    /**
+     * @return HasMany<FeeBreakdown, $this>
+     */
     public function feeBreakdowns(): HasMany
     {
         return $this->hasMany(FeeBreakdown::class);

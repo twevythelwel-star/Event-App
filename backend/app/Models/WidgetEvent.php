@@ -15,11 +15,17 @@ class WidgetEvent extends Model
 
     protected $fillable = ['event_id', 'widget_id', 'type', 'referrer', 'visitor_hash'];
 
+    /**
+     * @return BelongsTo<Event, $this>
+     */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
     }
 
+    /**
+     * @return BelongsTo<EventWidget, $this>
+     */
     public function widget(): BelongsTo
     {
         return $this->belongsTo(EventWidget::class, 'widget_id');

@@ -1,0 +1,2515 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Events/Compliance/PublishingSuspensionChanged.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\HostPaymentPolicy\:\:\$cashapp_handle\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/AccountSettingsController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\HostPaymentPolicy\:\:\$enable_bank\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/AccountSettingsController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\HostPaymentPolicy\:\:\$enable_cashapp\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/AccountSettingsController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\HostPaymentPolicy\:\:\$enable_zelle\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/AccountSettingsController.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: app/Http/Controllers/AccountSettingsController.php
+
+		-
+			message: '#^Called ''pluck'' on Laravel collection, but could have been retrieved as a query\.$#'
+			identifier: larastan.noUnnecessaryCollectionCall
+			count: 1
+			path: app/Http/Controllers/Admin/ChargeRuleController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Admin/ComplianceCentreController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organizer_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ComplianceCentreController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{event\: App\\Models\\Event, state\: ''current''\|''missing''\|''outdated'', acknowledgement\: App\\Models\\EventComplianceAcknowledgement\|null\}, Closure\(App\\Models\\Event\)\: array\{event\: App\\Models\\Event, state\: ''current''\|''missing''\|''outdated'', acknowledgement\: App\\Models\\EventComplianceAcknowledgement\|null\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Admin/ComplianceCentreController.php
+
+		-
+			message: '#^Parameter \#5 \$host of event class App\\Events\\Compliance\\PublishingSuspensionChanged constructor expects App\\Models\\User\|null in App\\Events\\Compliance\\PublishingSuspensionChanged\:\:dispatch\(\), Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Admin/ComplianceCentreController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Admin/ComplianceCentreController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Admin/ComplianceCentreController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Compliance\\ComplianceAuthority\|App\\Models\\Compliance\\ComplianceRequirement\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ComplianceDatabaseController.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 2
+			path: app/Http/Controllers/Admin/ComplianceDatabaseController.php
+
+		-
+			message: '#^Parameter \#2 \$jurisdiction of method App\\Http\\Controllers\\Admin\\ComplianceDatabaseController\:\:rules\(\) expects App\\Models\\Compliance\\ComplianceJurisdiction, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Admin/ComplianceDatabaseController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$action\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ComplianceExportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$actor_role\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ComplianceExportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ComplianceExportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$details\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ComplianceExportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ComplianceExportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ComplianceExportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$outcome\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ComplianceExportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$target_entity\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ComplianceExportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$target_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ComplianceExportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ComplianceExportController.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 1
+			path: app/Http/Controllers/Admin/ComplianceExportController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Compliance\\ComplianceSafetyReport\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Admin/ComplianceExportController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Compliance\\HostPublishingSuspension\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Admin/ComplianceExportController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Admin/ComplianceExportController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>email" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Admin/ComplianceExportController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>jurisdiction_county" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Admin/ComplianceExportController.php
+
+		-
+			message: '#^Variable \$regionIds might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: app/Http/Controllers/Admin/CulturalCatalogController.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 1
+			path: app/Http/Controllers/Admin/EventOversightController.php
+
+		-
+			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Admin/FeatureFlagController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SecurityAuditLog\:\:\$rejections\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/FraudMonitorController.php
+
+		-
+			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Admin/FraudPreventionController.php
+
+		-
+			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Admin/NotificationSettingsController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\Relation\<\*, \*, \*\>\:\:allTenants\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/OrderOversightController.php
+
+		-
+			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Admin/QrCodeConfigurationController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$collected\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ReportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$currency\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/Admin/ReportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$event_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ReportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$orders\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ReportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$pending\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ReportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$refunded\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ReportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$refunded_money\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ReportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$rejected\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ReportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$submitted\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ReportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$verified\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ReportController.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 1
+			path: app/Http/Controllers/AdminDashboardController.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: app/Http/Controllers/AdminDashboardController.php
+
+		-
+			message: '#^Offset ''total'' does not exist on array\{headers\: array\<int, string\>, rows\: array\<int, array\<int, string\>\>, truncated\: bool\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: app/Http/Controllers/Api/AttendeeExportController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$checked_by\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/EventReportsController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$collected\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/EventReportsController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$order_number\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/EventReportsController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$total\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/EventReportsController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Order\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Api/EventReportsController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Pagination\\AbstractPaginator\<int,App\\Models\\OrderItem\>\:\:through\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Api/EventReportsController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$order_number\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/LiveDashboardController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array, Closure\(App\\Models\\CashPayment\)\: array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/OrderOperationsController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array, Closure\(App\\Models\\NotificationLog\)\: array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/OrderOperationsController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array, Closure\(App\\Models\\Order\)\: array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/OrderOperationsController.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 3
+			path: app/Http/Controllers/Api/OrderOperationsController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/RewardsController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$points_spent\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/RewardsController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$redeemed_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/RewardsController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$reward\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/RewardsController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/RewardsController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Api/RewardsController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: array, Closure\(App\\Models\\RewardCampaign\)\: array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/RewardsController.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/RewardsController.php
+
+		-
+			message: '#^Offset ''user'' on array\{success\: bool, user\: App\\Models\\User, message\: string, redirect_route\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/SessionController.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/SettlementController.php
+
+		-
+			message: '#^Parameter \#1 \$dispute of static method App\\Services\\DisputeService\:\:present\(\) expects App\\Models\\TicketDispute, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Http/Controllers/Api/SupportRequestsController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/AttendeeDashboardController.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 3
+			path: app/Http/Controllers/Auth/AuthController.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, App\\Models\\Order\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/CertificateController.php
+
+		-
+			message: '#^Offset ''discount_code'' on array\{tiers\: array\<string, int\>, items\: array\<string, array\>, key\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/CheckoutController.php
+
+		-
+			message: '#^Offset ''food'' on array\{tiers\: array\<string, int\>, items\: array\<string, array\>, key\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Http/Controllers/CheckoutController.php
+
+		-
+			message: '#^Offset ''seats'' on array\{tiers\: array\<string, int\>, items\: array\<string, array\>, key\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/CheckoutController.php
+
+		-
+			message: '#^Offset ''verify'' on array\{verify\: bool, collect\: bool, scan\: bool, cash\: bool, reverse\: bool, refund\: bool\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Http/Controllers/CheckoutController.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Http/Controllers/EventController.php
+
+		-
+			message: '#^Offset ''map_pins'' on array\{paginator\: Illuminate\\Pagination\\LengthAwarePaginator, facets\: array, filters\: array, sort\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/EventController.php
+
+		-
+			message: '#^Offset ''stock'' on array\{paginator\: Illuminate\\Pagination\\LengthAwarePaginator, facets\: array, filters\: array, sort\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/EventController.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Http/Controllers/EventController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>organizer_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/EventWizardController.php
+
+		-
+			message: '#^Offset ''discount_code'' on array\{tiers\: array\<string, int\>, items\: array\<string, array\>, key\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/GuestCheckoutController.php
+
+		-
+			message: '#^Offset ''food'' on array\{tiers\: array\<string, int\>, items\: array\<string, array\>, key\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Http/Controllers/GuestCheckoutController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$role\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/HomeController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/HostAudienceController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$currency\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/HostAudienceController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$event_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/HostAudienceController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$total_minor\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/HostAudienceController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/HostAudienceController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/HostAudienceController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),array\<string, mixed\>\>\:\:filter\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/HostAudienceController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),array\<string, mixed\>\>\:\:sortByDesc\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/HostAudienceController.php
+
+		-
+			message: '#^Parameter \#1 \$value of function collect contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 2
+			path: app/Http/Controllers/HostAudienceController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/HostAudienceController.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type App\\Models\\Event\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/HostAudienceController.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type Illuminate\\Database\\Eloquent\\Model\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/HostAudienceController.php
+
+		-
+			message: '#^Parameter \#1 \$campaign of method App\\Services\\RewardService\:\:campaignAnalytics\(\) expects App\\Models\\RewardCampaign, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/HostDashboardController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>currency" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Http/Controllers/HostDashboardController.php
+
+		-
+			message: '#^Offset 0 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/HostEmergencyController.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, App\\Models\\EventWorkerAssignment\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/HostEmergencyController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int\<0, max\>,string\|false\>\:\:map\(\) expects callable\(string\|false, int\<0, max\>\)\: string, ''trim'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/HostEmergencyController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$collected\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/HostEventFinancesController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$revenue_minor\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/HostEventFinancesController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$units\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/HostEventFinancesController.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/HostEventFinancesController.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: mixed$#'
+			identifier: match.unhandled
+			count: 1
+			path: app/Http/Controllers/HostInventoryController.php
+
+		-
+			message: '#^Offset ''max'' on array\{menu_item_id\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/MenuStudioController.php
+
+		-
+			message: '#^Offset ''price'' on array\{menu_item_id\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/MenuStudioController.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Http/Controllers/MobileController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\EventReview\:\:\$average_rating\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/OrganizerStorefrontController.php
+
+		-
+			message: '#^Offset ''claim_code_id'' does not exist on array\{valid\: true, claim_code\?\: App\\Models\\StaffClaimCode, masked_name\?\: string, message\?\: string\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: app/Http/Controllers/StaffAssignmentController.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 1
+			path: app/Http/Controllers/SystemAdminDashboardController.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: app/Http/Controllers/SystemAdminDashboardController.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Models\\TicketTransfer\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/TicketTransferController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\WidgetEvent\:\:\$day\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/WidgetController.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, Carbon\\Carbon\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/WidgetController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\WidgetEvent\>\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/WidgetController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>config" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/WidgetController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>type" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Http/Controllers/WidgetController.php
+
+		-
+			message: '#^Offset ''error'' on array\{success\: bool, valid\: false, already_admitted\: bool, rejection_reason\: string\|null, ticket\: array, pass\?\: bool, reason_code\: ''already_admitted''\|''invalid_pass''\} on left side of \?\?\= does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/WorkerTerminalController.php
+
+		-
+			message: '#^Offset ''reason_code'' on array\{success\: bool, valid\: false, already_admitted\: bool, rejection_reason\: string\|null, ticket\: array, pass\?\: bool\} on left side of \?\?\= does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/WorkerTerminalController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$role\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Requests/StoreMenuItemRequest.php
+
+		-
+			message: '#^Instanceof between App\\Enums\\TenantRole and App\\Enums\\TenantRole will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Http/Requests/StoreMenuItemRequest.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: app/Http/Requests/StoreMenuItemRequest.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Dish\:\:\$pivot\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Http/Resources/EventResource.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Http/Resources/EventResource.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 3
+			path: app/Http/Resources/EventResource.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Http/Resources/EventResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Compliance\\ComplianceAuthority\:\:\$next_review_date\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Compliance/ComplianceAuthority.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Compliance\\ComplianceAuthority\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Models/Compliance/ComplianceAuthority.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between Carbon\\Carbon and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Models/Compliance/CompliancePublicationOverride.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Compliance\\ComplianceRequirement\:\:\$next_review_date\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Compliance/ComplianceRequirement.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Compliance\\ComplianceRequirement\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Models/Compliance/ComplianceRequirement.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\EventReview\:\:\$avg_rating\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Event.php
+
+		-
+			message: '#^Instanceof between Carbon\\Carbon and DateTimeInterface will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Models/Event.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: app/Models/Event.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 2
+			path: app/Models/Event.php
+
+		-
+			message: '#^Result of \|\| is always false\.$#'
+			identifier: booleanOr.alwaysFalse
+			count: 1
+			path: app/Models/Event.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between int and false will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Models/Event.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between int and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Models/Event.php
+
+		-
+			message: '#^Instanceof between App\\Enums\\EventWorkerRole and App\\Enums\\EventWorkerRole will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 3
+			path: app/Models/EventWorkerAssignment.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 3
+			path: app/Models/EventWorkerAssignment.php
+
+		-
+			message: '#^Call to function is_array\(\) with string\|null will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Models/MenuItem.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Models/MenuItem.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 2
+			path: app/Models/MenuItem.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: app/Models/MenuItem.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 2
+			path: app/Models/Order.php
+
+		-
+			message: '#^Instanceof between Carbon\\Carbon and DateTimeInterface will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Models/StaffClaimCode.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: app/Models/WalletPass.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Models/WalletPass.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Notifications/Compliance/ComplianceDocumentReviewedNotification.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\HostPaymentPolicy\:\:\$cashapp_handle\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Payments/PaymentMethods.php
+
+		-
+			message: '#^Method App\\Payments\\PaymentMethods\:\:availableFor\(\) should return list\<array\{value\: string, kind\: string, label\: string, description\: string, icon\: string, instructions\: string\|null, handle\: string\|null, buyer_instructions\: string\|null, \.\.\.\}\> but returns list\<array\{value\: string, kind\: string, label\: string, description\: string, icon\: string, instructions\: string\|null, handle\: string\|null\}\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Payments/PaymentMethods.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>\(Expression\)" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Payments/PaymentMethods.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>payment_processors" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Payments/PaymentMethods.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>require_sender_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Payments/PaymentMethods.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>require_transfer_reference" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Payments/PaymentMethods.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organizer_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Policies/ComplianceSafetyReportPolicy.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>can_manage_events" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 3
+			path: app/Policies/EventPolicy.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$organizer_id\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Policies/EventWorkerAssignmentPolicy.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>can_support_orders" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Policies/UserPolicy.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Providers/AppServiceProvider.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between float and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Services/AI/OperationalAnalyzer.php
+
+		-
+			message: '#^Offset ''activity''\|''break''\|''ceremony''\|''dj_set''\|''food_service''\|''performance''\|''talk'' on array\{performance\: 45, dj_set\: 60, talk\: 30, food_service\: 120, activity\: 30, ceremony\: 30, break\: 15\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/AI/ScheduleOptimizer.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$collected_minor\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/AnalyticsService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$day\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/AnalyticsService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$gross_minor\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/AnalyticsService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$guests\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/AnalyticsService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$minor\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/AnalyticsService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$orders\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/AnalyticsService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$bucket\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/AnalyticsService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$minor\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/AnalyticsService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$units\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/AnalyticsService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Order\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Services/AnalyticsService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>food_prep_buffer_percent" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/AnalyticsService.php
+
+		-
+			message: '#^Parameter \#1 \$order of method App\\Services\\AttendeeDataExportService\:\:rowFor\(\) expects App\\Models\\Order, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/AttendeeDataExportService.php
+
+		-
+			message: '#^Variable \$dietary on left side of \?\? always exists and is always null\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: app/Services/AttendeeDataExportService.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: app/Services/CancellationService.php
+
+		-
+			message: '#^Property App\\Models\\CancellationRequest\:\:\$reviewed_by \(string\|null\) does not accept int\<0, max\>\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Services/CancellationService.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/CancellationService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>food_order_cancellation_deadline_hours" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/CancellationService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>refund_policy_deadline_hours" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Services/CancellationService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>refund_policy_mode" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Services/CancellationService.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type App\\Models\\Event\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 3
+			path: app/Services/CancellationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$currency\.$#'
+			identifier: property.notFound
+			count: 7
+			path: app/Services/CashLedgerService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$customer_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/CashLedgerService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$customer_phone\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/CashLedgerService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$event_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/CashLedgerService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Services/CashLedgerService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$inventory_released_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/CashLedgerService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$order_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/CashLedgerService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organizer_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/CashLedgerService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$receipt_number\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/CashLedgerService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/CashLedgerService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$transaction_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/CashLedgerService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:balanceMinor\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/CashLedgerService.php
+
+		-
+			message: '#^Parameter \#1 \$order of method App\\Services\\CashLedgerService\:\:assertEventRefundPolicyAllows\(\) expects App\\Models\\Order, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/CashLedgerService.php
+
+		-
+			message: '#^Parameter \#2 \$order of method App\\Services\\OrderOperationsService\:\:capabilities\(\) expects App\\Models\\Order, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/CashLedgerService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>currency" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/CashLedgerService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>customer_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/CashLedgerService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>customer_phone" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/CashLedgerService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>organizer_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/CashLedgerService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>refund_policy_mode" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/CashLedgerService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$event_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Checkout/ListingStock.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$sold\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Checkout/ListingStock.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\TicketHold\:\:\$qty\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Checkout/ListingStock.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between int\<0, max\> and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Services/Checkout/ListingStock.php
+
+		-
+			message: '#^Empty array passed to foreach\.$#'
+			identifier: foreach.emptyArray
+			count: 1
+			path: app/Services/Checkout/OrderQuoteService.php
+
+		-
+			message: '#^Offset ''bundle_items'' does not exist on array\{id\: string, name\: string, description\: string\|null, price\: float, available\: int\|null, max\: int, sold_out\: bool, sale_window\: string, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: app/Services/Checkout/OrderQuoteService.php
+
+		-
+			message: '#^Offset ''delivery_location'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Checkout/OrderQuoteService.php
+
+		-
+			message: '#^Offset ''discount_code'' on array\{tiers\?\: array\<string, int\>, items\?\: array\<string, array\{quantity\: int, choices\?\: array, amount\?\: float\|string\|null\}\>\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Checkout/OrderQuoteService.php
+
+		-
+			message: '#^Offset ''food'' on array\{tiers\?\: array\<string, int\>, items\: non\-empty\-array\<string, array\{quantity\: int, choices\?\: array, amount\?\: float\|string\|null\}\>\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Checkout/OrderQuoteService.php
+
+		-
+			message: '#^Offset ''menu_item_id'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Checkout/OrderQuoteService.php
+
+		-
+			message: '#^Offset ''method'' on array\{\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Checkout/OrderQuoteService.php
+
+		-
+			message: '#^Offset ''min'' does not exist on array\{id\: string, name\: string, description\: string\|null, price\: float, available\: int\<1, max\>\|null, max\: int\<1, max\>, sold_out\: bool, sale_window\: ''open'', \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: app/Services/Checkout/OrderQuoteService.php
+
+		-
+			message: '#^Offset ''packages'' on array\{tiers\?\: array\<string, int\>, items\?\: array\<string, array\{quantity\: int, choices\?\: array, amount\?\: float\|string\|null\}\>\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Services/Checkout/OrderQuoteService.php
+
+		-
+			message: '#^Offset ''pickup_window'' on array\{\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Checkout/OrderQuoteService.php
+
+		-
+			message: '#^Offset ''quantity'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Checkout/OrderQuoteService.php
+
+		-
+			message: '#^Offset ''quantity'' on array\{quantity\: int, choices\?\: array, amount\?\: float\|string\|null\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Checkout/OrderQuoteService.php
+
+		-
+			message: '#^Offset ''removals'' on array\{quantity\: int, choices\?\: array, amount\?\: float\|string\|null\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Checkout/OrderQuoteService.php
+
+		-
+			message: '#^Offset ''selection'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Checkout/OrderQuoteService.php
+
+		-
+			message: '#^Parameter \#1 \$array \(array\{\}\) to function array_filter is empty, call has no effect\.$#'
+			identifier: arrayFilter.empty
+			count: 1
+			path: app/Services/Checkout/OrderQuoteService.php
+
+		-
+			message: '#^Parameter \#1 \$array \(array\{\}\) to function array_values is empty, call has no effect\.$#'
+			identifier: arrayValues.empty
+			count: 1
+			path: app/Services/Checkout/OrderQuoteService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between array\{\} and array\{\} will always evaluate to false\.$#'
+			identifier: notIdentical.alwaysFalse
+			count: 2
+			path: app/Services/Checkout/OrderQuoteService.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between ''pickup'' and ''delivery'' will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Services/Checkout/OrderQuoteService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>\(Expression\)" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 3
+			path: app/Services/Checkout/PaymentOptions.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Checkout/TicketTransferService.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: app/Services/Checkout/TicketingStudioService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Compliance\\ComplianceAuthority\|App\\Models\\Compliance\\ComplianceRequirement\:\:\$approved_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Compliance/ComplianceReviewWorkflow.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Compliance\\ComplianceAuthority\|App\\Models\\Compliance\\ComplianceRequirement\:\:\$approved_by\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Compliance/ComplianceReviewWorkflow.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Compliance\\ComplianceAuthority\|App\\Models\\Compliance\\ComplianceRequirement\:\:\$last_verified_date\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Compliance/ComplianceReviewWorkflow.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Compliance\\ComplianceAuthority\|App\\Models\\Compliance\\ComplianceRequirement\:\:\$next_review_date\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Compliance/ComplianceReviewWorkflow.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Compliance\\ComplianceAuthority\|App\\Models\\Compliance\\ComplianceRequirement\:\:\$source_confirmed_official\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Compliance/ComplianceReviewWorkflow.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Compliance\\ComplianceAuthority\|App\\Models\\Compliance\\ComplianceRequirement\:\:\$source_url\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Compliance/ComplianceReviewWorkflow.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Compliance\\ComplianceAuthority\|App\\Models\\Compliance\\ComplianceRequirement\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 6
+			path: app/Services/Compliance/ComplianceReviewWorkflow.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Compliance\\ComplianceAuthority\|App\\Models\\Compliance\\ComplianceRequirement\:\:\$submitted_by\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Compliance/ComplianceReviewWorkflow.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Compliance/ComplianceReviewWorkflow.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Compliance/ComplianceReviewWorkflow.php
+
+		-
+			message: '#^Access to undefined constant Illuminate\\Database\\Eloquent\\Model\:\:RECORD_TYPE\.$#'
+			identifier: classConstant.notFound
+			count: 1
+			path: app/Services/Compliance/ComplianceReviewWorkflow.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Services/Compliance/EventComplianceService.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: app/Services/Compliance/EventComplianceService.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Http\\Request\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Services/Compliance/EventComplianceService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>effective_at" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Compliance/EventComplianceService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>version" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Compliance/EventComplianceService.php
+
+		-
+			message: '#^Offset ''policy_updated'' on array\{state\: ''current''\|''missing''\|''outdated'', acknowledgement\: App\\Models\\EventComplianceAcknowledgement\|null\} in empty\(\) does not exist\.$#'
+			identifier: empty.offset
+			count: 1
+			path: app/Services/Compliance/EventPublicationGates.php
+
+		-
+			message: '#^Offset ''alcohol_service''\|''event''\|''food_preparation'' on array\{event\: array\{''special_event_permit'', ''restrictions'', ''required…''\}, event_food\: array\{''food_permit'', ''temporary_food_event''\}, food_preparation\: array\{''food_establishment'', ''food_handler…''\}, alcohol_service\: array\{''alcohol_licensing'', ''minimum_drinking_age''\}\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Compliance/EventRequirementChecklist.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 3
+			path: app/Services/Compliance/HostComplianceOverview.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>category" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Compliance/PolicyCatalog.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>source" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Services/Compliance/PolicyCatalog.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>timestamp" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Compliance/PolicyCatalog.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>version" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Compliance/PolicyCatalog.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: App\\Models\\Event, Closure\(App\\Models\\Event\)\: App\\Models\\Event given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Discovery/EventSearchService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: string, title\: string, venue\: string, date\: string, lat\: float, lng\: float, url\: string, featured\: bool\}, Closure\(App\\Models\\Event\)\: array\{id\: string, title\: string, venue\: string, date\: string, lat\: float, lng\: float, url\: string, featured\: bool\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Discovery/EventSearchService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:reject\(\) expects bool\|\(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: bool\)\|Illuminate\\Database\\Eloquent\\Model, Closure\(App\\Models\\Event\)\: bool given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/Discovery/EventSearchService.php
+
+		-
+			message: '#^Parameter \#1 \$events of static method App\\Services\\Checkout\\ListingStock\:\:forEvents\(\) expects iterable\<App\\Models\\Event\>, Illuminate\\Support\\Collection\<\(int\|string\), mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Discovery/EventSearchService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>timestamp" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Discovery/EventSearchService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\TargetMarket\:\:\$upcoming_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Discovery/HomeSections.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Discovery/HomeSections.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$assigned_admin_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/DisputeService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$assigned_admin_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/DisputeService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$dispute_number\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/DisputeService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$resolution_notes\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/DisputeService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$resolved_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/DisputeService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/DisputeService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isOpen\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/DisputeService.php
+
+		-
+			message: '#^Call to function in_array\(\) with arguments ''rejected''\|''resolved''\|''under_review'', array\{''under_review'', ''resolved'', ''rejected''\} and true will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Services/DisputeService.php
+
+		-
+			message: '#^Method App\\Services\\DisputeService\:\:updateStatus\(\) should return App\\Models\\TicketDispute but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/DisputeService.php
+
+		-
+			message: '#^Parameter \#3 \$dispute of method App\\Services\\DisputeService\:\:audit\(\) expects App\\Models\\TicketDispute, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/DisputeService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\HostPaymentPolicy\:\:\$cashapp_handle\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\HostPaymentPolicy\:\:\$enable_bank\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\HostPaymentPolicy\:\:\$enable_cashapp\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\HostPaymentPolicy\:\:\$enable_zelle\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Call to function filled\(\) with mixed will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Call to function filled\(\) with string\|null will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 3
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Instanceof between App\\Enums\\TenantRole and App\\Enums\\TenantRole will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Method App\\Services\\EventManagementService\:\:findEvent\(\) should return App\\Models\\Event but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 3
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between int\<0, max\> and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Enums\\TenantRole\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>default_currency" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>default_location" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>default_order_deadline_hours" in isset\(\) is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>default_pickup_instructions" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>default_timezone" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>food_order_cancellation_deadline_hours" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>food_order_modification_deadline_hours" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>host_cancellation_policy" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>non_refundable_ticket_categories" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>postponement_policy" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>refund_policy_deadline_hours" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>refund_policy_mode" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>weather_cancellation_policy" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/EventManagementService.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: mixed$#'
+			identifier: match.unhandled
+			count: 1
+			path: app/Services/EventQr/QrArtworkRenderer.php
+
+		-
+			message: '#^Property App\\Models\\Event\:\:\$ends_at \(Carbon\\Carbon\|null\) does not accept string\|null\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Services/EventSeriesService.php
+
+		-
+			message: '#^Property App\\Models\\Event\:\:\$starts_at \(Carbon\\Carbon\|null\) does not accept string\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Services/EventSeriesService.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Services/EventWorkerService.php
+
+		-
+			message: '#^Instanceof between App\\Enums\\TenantRole and App\\Enums\\TenantRole will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Services/EventWorkerService.php
+
+		-
+			message: '#^Offset ''ticket_quantity'' on array\{ticket_quantity\: int, ticket_summary\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 3
+			path: app/Services/EventWorkerService.php
+
+		-
+			message: '#^Offset ''ticket_summary'' on array\{ticket_quantity\: int, ticket_summary\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Services/EventWorkerService.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Enums\\TenantRole\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/EventWorkerService.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Services/EventWorkerService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Services/EventWorkerService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>currency" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Services/Events/EventDetails.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>timezone" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Events/EventDetails.php
+
+		-
+			message: '#^Offset ''max_orders'' on array\{start\?\: string\|null, end\?\: string\|null, max_orders\: mixed\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Events/EventSchedule.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\{start\?\: string\|null, end\?\: string\|null, max_orders\?\: mixed\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Services/Events/EventSchedule.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between mixed and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Services/Events/EventSchedule.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between null and null will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
+			count: 1
+			path: app/Services/Events/EventSchedule.php
+
+		-
+			message: '#^Offset ''decision'' on array\{decision\: string, offer_id\?\: string\|null, booth_label\?\: string\|null, venue_area_id\?\: string\|null, fee\?\: string\|null, note\?\: string\|null\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Services/Events/PartnersService.php
+
+		-
+			message: '#^Parameter \#3 \$kind of method App\\Services\\MediaStorageService\:\:storeImage\(\) expects ''event\-media''\|''flyers''\|''menu'', ''sponsors'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Events/PartnersService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>price_minor" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Events/PartnersService.php
+
+		-
+			message: '#^Method App\\Services\\Events\\ScheduleService\:\:publicSchedule\(\) should return Illuminate\\Support\\Collection\<string, Illuminate\\Support\\Collection\<int, array\{title\: string, kind\: string, kind_label\: string, description\: string\|null, stage\: string\|null, starts\: Illuminate\\Support\\Carbon, ends\: Illuminate\\Support\\Carbon, performers\: Illuminate\\Support\\Collection, \.\.\.\}\>\> but returns Illuminate\\Support\\Collection\<\(int\|string\), Illuminate\\Support\\Collection\<int, array\{title\: string, kind\: string, kind_label\: string, description\: string\|null, stage\: string\|null, starts\: Carbon\\Carbon, ends\: Carbon\\Carbon, performers\: Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\EventPerformer\>, \.\.\.\}\>\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Events/ScheduleService.php
+
+		-
+			message: '#^Parameter \#3 \$kind of method App\\Services\\MediaStorageService\:\:storeImage\(\) expects ''event\-media''\|''flyers''\|''menu'', ''performers'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Events/ScheduleService.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\<string, mixed\>\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Services/Events/SeatingService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$units\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Food/FoodDemandService.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Services/HostIdentityVerificationService.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 4
+			path: app/Services/HostIdentityVerificationService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Services/HostIdentityVerificationService.php
+
+		-
+			message: '#^Comparison operation "\>" between float\<0\.14285714285714285, max\>\|int\<1, max\> and 0 is always true\.$#'
+			identifier: greater.alwaysTrue
+			count: 1
+			path: app/Services/Insights/EventInsightsService.php
+
+		-
+			message: '#^Constant App\\Services\\Insights\\EventInsightsService\:\:TICKET_LINE is unused\.$#'
+			identifier: classConstant.unused
+			count: 1
+			path: app/Services/Insights/EventInsightsService.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type App\\Models\\Ingredient\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Inventory/IngredientStockService.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 4
+			path: app/Services/LegalComplianceService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$collected\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/LiveEventService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$gross\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/LiveEventService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$orders\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/LiveEventService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$fulfillment_status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/LiveEventService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: string, title\: string, status\: string, starts_at\: string\|null, ends_at\: string\|null, live\: array\<string, mixed\>\}, Closure\(App\\Models\\Event\)\: array\{id\: string, title\: string, status\: string, starts_at\: string\|null, ends_at\: string\|null, live\: array\<string, mixed\>\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/LiveEventService.php
+
+		-
+			message: '#^Call to function array_key_exists\(\) with ''city'' and non\-empty\-array\<string, mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Services/LocationAddressNormalizer.php
+
+		-
+			message: '#^Call to function array_key_exists\(\) with ''state_code'' and \*NEVER\* will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Services/LocationAddressNormalizer.php
+
+		-
+			message: '#^Offset ''city'' on non\-empty\-array\<string, mixed\> in empty\(\) always exists and is not falsy\.$#'
+			identifier: empty.offset
+			count: 1
+			path: app/Services/LocationAddressNormalizer.php
+
+		-
+			message: '#^Offset ''street_address'' on non\-empty\-array\<string, mixed\> in empty\(\) always exists and is not falsy\.$#'
+			identifier: empty.offset
+			count: 1
+			path: app/Services/LocationAddressNormalizer.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 2
+			path: app/Services/LocationAddressNormalizer.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>code" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/LocationAddressNormalizer.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>default_timezone" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/LocationAddressNormalizer.php
+
+		-
+			message: '#^Static property App\\Services\\MarketConfigurationService\:\:\$marketRegistry is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Services/MarketConfigurationService.php
+
+		-
+			message: '#^Match expression does not handle remaining values\: int\<min, 1\>\|int\<4, 17\>\|int\<19, max\>$#'
+			identifier: match.unhandled
+			count: 2
+			path: app/Services/MediaStorageService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 3
+			path: app/Services/Menu/MealPackage.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 1
+			path: app/Services/Notifications/NotificationService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Notifications/NotificationService.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Services/Offline/OfflineSyncService.php
+
+		-
+			message: '#^Method App\\Services\\Offline\\OfflineTicketValidator\:\:buildTicketEntries\(\) should return Illuminate\\Support\\Collection\<int, array\<string, mixed\>\> but returns Illuminate\\Support\\Collection\<int, array\{order_id\: string, order_number\: string, ticket_code\: string, customer_name\: string, token_sha256\: string, status\: string, party_size\: int, ticket_summary\: string, \.\.\.\}\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Offline/OfflineTicketValidator.php
+
+		-
+			message: '#^Offset ''ticket_quantity'' on array\{ticket_quantity\: int, ticket_summary\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Offline/OfflineTicketValidator.php
+
+		-
+			message: '#^Offset ''ticket_summary'' on array\{ticket_quantity\: int, ticket_summary\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Offline/OfflineTicketValidator.php
+
+		-
+			message: '#^Property App\\Services\\Offline\\OfflineTicketValidator\:\:\$ticketVerification is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Services/Offline/OfflineTicketValidator.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Services/OrderModificationService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>customizations" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/OrderModificationService.php
+
+		-
+			message: '#^Cannot cast App\\Enums\\TenantRole to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: app/Services/OrderOperationsService.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Services/OrderOperationsService.php
+
+		-
+			message: '#^Instanceof between App\\Enums\\TenantRole and App\\Enums\\TenantRole will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Services/OrderOperationsService.php
+
+		-
+			message: '#^Method App\\Services\\OrderOperationsService\:\:findByCode\(\) should return App\\Models\\Order\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/OrderOperationsService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:filter\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: bool\)\|null, Closure\(App\\Models\\Order\)\: bool given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/OrderOperationsService.php
+
+		-
+			message: '#^Parameter \#1 \$log of method App\\Services\\Notifications\\NotificationService\:\:retry\(\) expects App\\Models\\NotificationLog, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/OrderOperationsService.php
+
+		-
+			message: '#^Parameter \#1 \$order of method App\\Services\\Notifications\\NotificationService\:\:queueForOrder\(\) expects App\\Models\\Order, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/OrderOperationsService.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Enums\\TenantRole\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/OrderOperationsService.php
+
+		-
+			message: '#^Parameter \#1 \$array \(array\{0\: ''Digital Admission…'', 1\?\: non\-falsy\-string\}\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Services/OrderPlacementService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between non\-falsy\-string and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Services/OrderPlacementService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>email" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/OrderPlacementService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/OrderPlacementService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>phone" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Services/OrderPlacementService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>stripe_account_id" in empty\(\) is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Payments/StripeConnectService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Settlement\:\:\$net_minor\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PayoutService.php
+
+		-
+			message: '#^Property App\\Models\\Payout\:\:\$completed_at \(Carbon\\Carbon\|null\) does not accept DateTimeInterface\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Services/PayoutService.php
+
+		-
+			message: '#^Parameter \#3 \$kind of method App\\Services\\MediaStorageService\:\:storeImage\(\) expects ''event\-media''\|''flyers''\|''menu'', ''library'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/PhotoLibrary.php
+
+		-
+			message: '#^Property App\\Services\\PhotoLibrary\:\:\$approved \(Illuminate\\Support\\Collection\<string, Illuminate\\Support\\Collection\<int, App\\Models\\LibraryPhoto\>\>\|null\) does not accept Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\), Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\LibraryPhoto\>\>\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Services/PhotoLibrary.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Services/PointsService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/PointsService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$points_reward\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/PointsService.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Services/PriceCalculationService.php
+
+		-
+			message: '#^Variable \$extra on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: app/Services/PriceCalculationService.php
+
+		-
+			message: '#^Variable \$minimumRaw on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: app/Services/PriceCalculationService.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$lines$#'
+			identifier: parameter.notFound
+			count: 1
+			path: app/Services/Pricing/OrderTotals.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>event_date_iso" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Services/ReceiptService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>time_str" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/ReceiptService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/ReceiptService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\RefundRequest\:\:\$count\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/RefundRequestService.php
+
+		-
+			message: '#^Method App\\Services\\RewardService\:\:catalog\(\) should return Illuminate\\Support\\Collection\<int, App\\Models\\Reward\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/RewardService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:filter\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: bool\)\|null, Closure\(App\\Models\\Reward\)\: bool given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/RewardService.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: app/Services/Seo/EventBiteSitemap.php
+
+		-
+			message: '#^Offset ''name'' on array\{id\: string, name\: string, description\: string\|null, price\: float, available\: int\|null, max\: int, sold_out\: bool, sale_window\: string, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Seo/SchemaService.php
+
+		-
+			message: '#^Offset ''price'' on array\{id\: string, name\: string, description\: string\|null, price\: float, available\: int\|null, max\: int, sold_out\: bool, sale_window\: string, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Seo/SchemaService.php
+
+		-
+			message: '#^Offset ''provider'' on array\{provider\: string, provider_id\: string, email\: string\|null, email_verified\?\: bool\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/SocialAuthService.php
+
+		-
+			message: '#^Offset ''provider_id'' on array\{provider\: string, provider_id\: string, email\: string\|null, email_verified\?\: bool\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/SocialAuthService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$first_scan\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/StaffPerformanceService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$last_scan\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/StaffPerformanceService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$scans\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/StaffPerformanceService.php
+
+		-
+			message: '#^Instanceof between App\\Enums\\EventWorkerRole and App\\Enums\\EventWorkerRole will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Services/StaffPerformanceService.php
+
+		-
+			message: '#^Parameter \#1 \$array of function usort contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Services/StaffPerformanceService.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function usort contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Services/StaffPerformanceService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Services/StaffPerformanceService.php
+
+		-
+			message: '#^Instanceof between Carbon\\Carbon and DateTimeInterface will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Services/TicketVerificationService.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 2
+			path: app/Services/TicketVerificationService.php
+
+		-
+			message: '#^Variable \$rejectionReason on left side of \?\? always exists and is always null\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: app/Services/TicketVerificationService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>flyer_path" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Wallet/AppleWalletImages.php
+
+		-
+			message: '#^Offset ''mime'' on array\{0\: int\<0, max\>, 1\: int\<0, max\>, 2\: int, 3\: string, mime\: string, channels\?\: int, bits\?\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Wallet/AppleWalletPackageValidator.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between ''2''\|''3'' and '''' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Services/Wallet/AppleWalletPackageValidator.php
+
+		-
+			message: '#^Method App\\Services\\Wallet\\AppleWalletPassBuilder\:\:whenField\(\) should return array\<string, string\>\|null but returns array\<string, string\|true\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Wallet/AppleWalletPassBuilder.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 2
+			path: app/Services/Wallet/AppleWalletPassBuilder.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>event_date_iso" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Wallet/AppleWalletPassBuilder.php
+
+		-
+			message: '#^Parameter \#1 \$array \(array\{array\{header\: ''Order'', body\: string\}, array\{header\: ''Tickets'', body\: non\-empty\-string\}, array\{header\: ''Holder'', body\: string\}\}\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Services/Wallet/GoogleWalletService.php
+
+		-
+			message: '#^Parameter \#1 \$array \(array\{array\{header\: ''Order'', body\: string\}, array\{header\: ''Tickets'', body\: non\-empty\-string\}, array\{header\: ''Holder'', body\: string\}\}\) to function array_filter does not contain falsy values, the array will always stay the same\.$#'
+			identifier: arrayFilter.same
+			count: 1
+			path: app/Services/Wallet/GoogleWalletService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>starts_at" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Wallet/GoogleWalletService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Wallet/GoogleWalletService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>\(Expression\)" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Support/AdminAuthorization.php
+
+		-
+			message: '#^Offset 1 on array\{0\: string, 1\: ''''\|''\+''\|''\-'', 2\: ''''\|numeric\-string, 3\?\: ''''\|numeric\-string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Support/Money.php
+
+		-
+			message: '#^Method App\\Support\\TicketLifecycle\:\:eventMoment\(\) should return Illuminate\\Support\\Carbon\|null but returns Carbon\\Carbon\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Support/TicketLifecycle.php
+
+		-
+			message: '#^Method App\\Support\\TicketLifecycle\:\:overAt\(\) should return Illuminate\\Support\\Carbon\|null but returns Carbon\\Carbon\.$#'
+			identifier: return.type
+			count: 2
+			path: app/Support/TicketLifecycle.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>event_date_iso" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Support/TicketLifecycle.php
+
+		-
+			message: '#^Parameter \#1 \$groupBy of method Illuminate\\Support\\Collection\<\(int\|string\),mixed\>\:\:groupBy\(\) expects \(callable\(mixed, int\|string\)\: \(int\|string\|Stringable\|UnitEnum\)\)\|list\<Closure\|string\>\|string, 0 given\.$#'
+			identifier: argument.type
+			count: 1
+			path: database/seeders/ComplianceDatabaseSeeder.php

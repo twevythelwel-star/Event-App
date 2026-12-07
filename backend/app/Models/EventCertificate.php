@@ -17,11 +17,17 @@ class EventCertificate extends Model
 
     protected $casts = ['issued_at' => 'datetime'];
 
+    /**
+     * @return BelongsTo<Event, $this>
+     */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class)->withoutGlobalScopes();
     }
 
+    /**
+     * @return BelongsTo<Order, $this>
+     */
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class)->withoutGlobalScopes();

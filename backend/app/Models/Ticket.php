@@ -44,26 +44,41 @@ class Ticket extends Model
         'token_encrypted' => 'encrypted',
     ];
 
+    /**
+     * @return BelongsTo<Order, $this>
+     */
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class, 'order_id');
     }
 
+    /**
+     * @return BelongsTo<OrderItem, $this>
+     */
     public function orderItem(): BelongsTo
     {
         return $this->belongsTo(OrderItem::class, 'order_item_id');
     }
 
+    /**
+     * @return BelongsTo<VenueSeat, $this>
+     */
     public function venueSeat(): BelongsTo
     {
         return $this->belongsTo(VenueSeat::class, 'venue_seat_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function checkedInBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'checked_in_by');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function holder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'holder_user_id');

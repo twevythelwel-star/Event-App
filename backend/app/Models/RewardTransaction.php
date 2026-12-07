@@ -57,21 +57,33 @@ class RewardTransaction extends Model
         'points' => 'integer',
     ];
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * @return BelongsTo<RewardCampaign, $this>
+     */
     public function campaign(): BelongsTo
     {
         return $this->belongsTo(RewardCampaign::class, 'campaign_id');
     }
 
+    /**
+     * @return BelongsTo<Reward, $this>
+     */
     public function reward(): BelongsTo
     {
         return $this->belongsTo(Reward::class, 'reward_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

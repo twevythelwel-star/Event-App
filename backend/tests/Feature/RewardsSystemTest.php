@@ -413,6 +413,11 @@ class RewardsSystemTest extends TestCase
             'name' => 'Nope', 'points_reward' => 10,
         ])->assertForbidden();
 
+        // Asking for the campaigns page as JSON gets a JSON 403, not a server error.
+        $this->actingAs($attendee)->getJson(route('host.reward-campaigns'))
+            ->assertForbidden()
+            ->assertJson(['error' => 'Forbidden']);
+
         // Host can create, list, update, and view analytics.
         $create = $this->actingAs($host)->postJson('/api/v1/host/reward-campaigns', [
             'name' => 'Host Bonus',

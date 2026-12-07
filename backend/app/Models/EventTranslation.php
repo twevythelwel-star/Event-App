@@ -15,6 +15,9 @@ class EventTranslation extends Model
 
     protected $fillable = ['event_id', 'locale', 'title', 'summary', 'description', 'venue_instructions'];
 
+    /**
+     * @return BelongsTo<Event, $this>
+     */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class)->withoutGlobalScopes();

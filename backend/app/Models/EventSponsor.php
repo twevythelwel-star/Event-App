@@ -21,6 +21,9 @@ class EventSponsor extends Model
 
     protected $casts = ['logo_variants' => 'array', 'show_on_page' => 'boolean', 'show_on_flyer' => 'boolean', 'show_on_ticket' => 'boolean', 'sort_order' => 'integer'];
 
+    /**
+     * @return BelongsTo<SponsorshipPackage, $this>
+     */
     public function package(): BelongsTo
     {
         return $this->belongsTo(SponsorshipPackage::class, 'package_id');

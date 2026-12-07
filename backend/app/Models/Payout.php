@@ -59,11 +59,17 @@ class Payout extends Model
         'metadata' => 'array',
     ];
 
+    /**
+     * @return BelongsTo<Organizer, $this>
+     */
     public function organizer(): BelongsTo
     {
         return $this->belongsTo(Organizer::class);
     }
 
+    /**
+     * @return HasMany<Settlement, $this>
+     */
     public function settlements(): HasMany
     {
         return $this->hasMany(Settlement::class);

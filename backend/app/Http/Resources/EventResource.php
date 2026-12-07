@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\AccountType;
+use App\Models\Event;
 use App\Services\Checkout\TicketTierCatalog;
 use App\Services\Events\EventSchedule;
 use App\Services\Events\MapLocationService;
@@ -16,6 +17,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * Serializes a public event (with its active menu) in the shape of the SPA's EventDetails type.
+ *
+ * @mixin Event
  */
 class EventResource extends JsonResource
 {

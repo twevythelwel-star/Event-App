@@ -13,10 +13,23 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
+/**
+ * Refund and cancellation policy columns (added to events and host_payment_policies in one migration loop, which
+ * static analysis cannot read):
+ *
+ * @property string $refund_policy_mode
+ * @property string $host_cancellation_policy
+ * @property string $postponement_policy
+ * @property string $weather_cancellation_policy
+ * @property int|null $food_order_cancellation_deadline_hours
+ * @property int|null $food_order_modification_deadline_hours
+ * @property array<int, string>|null $non_refundable_ticket_categories
+ */
 class Event extends Model
 {
     use BelongsToTenant, HasFactory, HasUuids, SoftDeletes, SyncsMinorUnits;
@@ -323,27 +336,43 @@ class Event extends Model
         return array_values(array_filter((array) ($this->food_pickup_windows ?? []), fn ($w) => is_array($w) && ! empty($w['start']) && ! empty($w['end'])));
     }
 
-    /** The recurring series this event was generated from, if any. */
+    /**
+     * The recurring series this event was generated from, if any.
+     *
+     * @return BelongsTo<EventSeries, $this>
+     */
     public function series(): BelongsTo
     {
         return $this->belongsTo(EventSeries::class, 'event_series_id');
     }
 
+    /**
+     * @return HasMany<MenuItem, $this>
+     */
     public function menuItems(): HasMany
     {
         return $this->hasMany(MenuItem::class, 'event_id');
     }
 
+    /**
+     * @return BelongsToMany<CulturalCategory, $this>
+     */
     public function culturalCategories(): BelongsToMany
     {
         return $this->belongsToMany(CulturalCategory::class, 'event_cultural_categories');
     }
 
+    /**
+     * @return BelongsToMany<Country, $this>
+     */
     public function countries(): BelongsToMany
     {
         return $this->belongsToMany(Country::class, 'event_countries');
     }
 
+    /**
+     * @return BelongsToMany<Dish, $this, Pivot, 'pivot'>
+     */
     public function dishes(): BelongsToMany
     {
         return $this->belongsToMany(Dish::class, 'event_dishes')->withPivot([
@@ -351,21 +380,33 @@ class Event extends Model
         ])->withTimestamps();
     }
 
+    /**
+     * @return HasMany<EventDish, $this>
+     */
     public function customDishes(): HasMany
     {
         return $this->hasMany(EventDish::class)->whereNull('dish_id');
     }
 
+    /**
+     * @return BelongsTo<UsState, $this>
+     */
     public function state(): BelongsTo
     {
         return $this->belongsTo(UsState::class, 'state_code', 'code');
     }
 
+    /**
+     * @return BelongsTo<TargetMarket, $this>
+     */
     public function targetMarket(): BelongsTo
     {
         return $this->belongsTo(TargetMarket::class);
     }
 
+    /**
+     * @return HasMany<Order, $this>
+     */
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class, 'event_id');
@@ -473,42 +514,69 @@ class Event extends Model
         return $media->where('media_type', $kind)->where('moderation_status', '!=', 'hidden')->sortBy('sort_order')->values();
     }
 
-    /** The schedule: activities in time order. */
+    /**
+     * The schedule: activities in time order.
+     *
+     * @return HasMany<EventActivity, $this>
+     */
     public function activities(): HasMany
     {
         return $this->hasMany(EventActivity::class)->orderBy('starts_at');
     }
 
-    /** The stages and places activities happen at. */
+    /**
+     * The stages and places activities happen at.
+     *
+     * @return HasMany<EventStage, $this>
+     */
     public function stages(): HasMany
     {
         return $this->hasMany(EventStage::class)->orderBy('sort_order');
     }
 
-    /** The DJs, performers, bands, speakers and hosts on the bill. */
+    /**
+     * The DJs, performers, bands, speakers and hosts on the bill.
+     *
+     * @return HasMany<EventPerformer, $this>
+     */
     public function performers(): HasMany
     {
         return $this->hasMany(EventPerformer::class)->orderBy('sort_order');
     }
 
+    /**
+     * @return HasMany<EventMedia, $this>
+     */
     public function mediaItems(): HasMany
     {
         return $this->hasMany(EventMedia::class)->orderBy('sort_order')->orderBy('created_at');
     }
 
-    /** Everything drawn on the venue plan — admission areas, tables, food stations, vendor booths, parking. */
+    /**
+     * Everything drawn on the venue plan — admission areas, tables, food stations, vendor booths, parking.
+     *
+     * @return HasMany<VenueArea, $this>
+     */
     public function venueAreas(): HasMany
     {
         return $this->hasMany(VenueArea::class)->orderBy('sort_order');
     }
 
-    /** Translated content for the languages declared in `languages`. */
+    /**
+     * Translated content for the languages declared in `languages`.
+     *
+     * @return HasMany<EventTranslation, $this>
+     */
     public function translations(): HasMany
     {
         return $this->hasMany(EventTranslation::class);
     }
 
-    /** Customer reviews; only visible ones count toward the public rating. */
+    /**
+     * Customer reviews; only visible ones count toward the public rating.
+     *
+     * @return HasMany<EventReview, $this>
+     */
     public function reviews(): HasMany
     {
         return $this->hasMany(EventReview::class);
@@ -633,12 +701,18 @@ class Event extends Model
         $this->payment_methods = array_intersect($methods, $validMethods);
     }
 
+    /**
+     * @return HasMany<EventComplianceAcknowledgement, $this>
+     */
     public function complianceAcknowledgements(): HasMany
     {
         return $this->hasMany(EventComplianceAcknowledgement::class, 'event_id', 'id')
             ->orderByDesc('accepted_at_utc');
     }
 
+    /**
+     * @return BelongsTo<EventComplianceAcknowledgement, $this>
+     */
     public function activeComplianceAcknowledgement(): BelongsTo
     {
         return $this->belongsTo(EventComplianceAcknowledgement::class, 'compliance_acknowledgement_id', 'id');

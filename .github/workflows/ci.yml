@@ -43,6 +43,10 @@ jobs:
       - name: Code style (Laravel Pint)
         run: vendor/bin/pint --test
 
+      # Larastan with phpstan-baseline.neon: existing errors are recorded there, any new one fails the build.
+      - name: Static analysis (Larastan)
+        run: composer analyse -- --no-progress --error-format=github
+
       - name: Prepare environment
         run: |
           cp .env.example .env

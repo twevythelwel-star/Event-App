@@ -27,6 +27,8 @@ trait BelongsToTenant
 
     /**
      * Relationship to the Organizer tenant model.
+     *
+     * @return BelongsTo<Organizer, $this>
      */
     public function organizer(): BelongsTo
     {

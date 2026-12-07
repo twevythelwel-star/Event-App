@@ -44,11 +44,17 @@ class CashPayment extends Model
         'received_at' => 'datetime',
     ];
 
+    /**
+     * @return BelongsTo<Order, $this>
+     */
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class, 'order_id');
     }
 
+    /**
+     * @return BelongsTo<self, $this>
+     */
     public function originalRecord(): BelongsTo
     {
         return $this->belongsTo(self::class, 'original_record_id');

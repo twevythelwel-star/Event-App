@@ -40,16 +40,25 @@ class HostApplication extends Model
         'compliance_acknowledged_at' => 'datetime',
     ];
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
     }
 
+    /**
+     * @return HasOne<HostIdentityVerification, $this>
+     */
     public function identityVerification(): HasOne
     {
         return $this->hasOne(HostIdentityVerification::class, 'host_application_id')->latestOfMany();

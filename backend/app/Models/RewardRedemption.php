@@ -36,21 +36,33 @@ class RewardRedemption extends Model
         'redeemed_at' => 'datetime',
     ];
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * @return BelongsTo<Reward, $this>
+     */
     public function reward(): BelongsTo
     {
         return $this->belongsTo(Reward::class, 'reward_id');
     }
 
+    /**
+     * @return BelongsTo<Order, $this>
+     */
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class, 'order_id');
     }
 
+    /**
+     * @return BelongsTo<RewardCampaign, $this>
+     */
     public function campaign(): BelongsTo
     {
         return $this->belongsTo(RewardCampaign::class, 'campaign_id');

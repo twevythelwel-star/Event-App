@@ -15,6 +15,9 @@ class WaitlistEntry extends Model
 
     protected $casts = ['quantity' => 'integer', 'offered_at' => 'datetime', 'offer_expires_at' => 'datetime'];
 
+    /**
+     * @return BelongsTo<Event, $this>
+     */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class)->withoutGlobalScopes();

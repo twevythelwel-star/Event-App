@@ -16,11 +16,17 @@ class Cuisine extends Model
 
     protected $casts = ['is_active' => 'boolean'];
 
+    /**
+     * @return BelongsTo<Country, $this>
+     */
     public function country(): BelongsTo
     {
         return $this->belongsTo(Country::class);
     }
 
+    /**
+     * @return HasMany<Dish, $this>
+     */
     public function dishes(): HasMany
     {
         return $this->hasMany(Dish::class)->where('is_active', true)->orderBy('sort_order');

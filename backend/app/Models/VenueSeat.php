@@ -21,11 +21,17 @@ class VenueSeat extends Model
 
     protected $casts = ['number' => 'integer', 'x' => 'integer', 'y' => 'integer', 'is_blocked' => 'boolean', 'is_accessible' => 'boolean', 'claimed_at' => 'datetime'];
 
+    /**
+     * @return BelongsTo<VenueArea, $this>
+     */
     public function area(): BelongsTo
     {
         return $this->belongsTo(VenueArea::class, 'area_id');
     }
 
+    /**
+     * @return BelongsTo<Order, $this>
+     */
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class)->withoutGlobalScopes();

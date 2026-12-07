@@ -21,16 +21,25 @@ class EventActivity extends Model
 
     protected $casts = ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'is_public' => 'boolean'];
 
+    /**
+     * @return BelongsTo<Event, $this>
+     */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
     }
 
+    /**
+     * @return BelongsTo<EventStage, $this>
+     */
     public function stage(): BelongsTo
     {
         return $this->belongsTo(EventStage::class, 'stage_id');
     }
 
+    /**
+     * @return BelongsToMany<EventPerformer, $this>
+     */
     public function performers(): BelongsToMany
     {
         return $this->belongsToMany(EventPerformer::class, 'event_activity_performer', 'activity_id', 'performer_id')->orderBy('sort_order');

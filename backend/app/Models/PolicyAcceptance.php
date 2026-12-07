@@ -37,6 +37,9 @@ class PolicyAcceptance extends Model
         static::deleting(fn () => throw new \LogicException('Acknowledgement records cannot be deleted.'));
     }
 
+    /**
+     * @return BelongsTo<CompliancePolicyVersion, $this>
+     */
     public function policyVersion(): BelongsTo
     {
         return $this->belongsTo(CompliancePolicyVersion::class, 'policy_version_id');
@@ -61,6 +64,9 @@ class PolicyAcceptance extends Model
         'metadata' => 'array',
     ];
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');

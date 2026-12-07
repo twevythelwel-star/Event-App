@@ -20,11 +20,17 @@ class DiscountCode extends Model
     protected $casts = ['amount' => 'integer', 'ticket_tier_ids' => 'array', 'min_tickets' => 'integer', 'max_uses' => 'integer',
         'max_uses_per_customer' => 'integer', 'starts_at' => 'datetime', 'ends_at' => 'datetime', 'is_active' => 'boolean'];
 
+    /**
+     * @return HasMany<DiscountRedemption, $this>
+     */
     public function redemptions(): HasMany
     {
         return $this->hasMany(DiscountRedemption::class);
     }
 
+    /**
+     * @return BelongsTo<Affiliate, $this>
+     */
     public function affiliate(): BelongsTo
     {
         return $this->belongsTo(Affiliate::class);

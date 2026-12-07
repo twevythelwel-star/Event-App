@@ -15,12 +15,19 @@ class TicketTransfer extends Model
 
     protected $casts = ['expires_at' => 'datetime', 'accepted_at' => 'datetime'];
 
+    /**
+     * @return BelongsTo<Order, $this>
+     */
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class)->withoutGlobalScopes();
     }
 
-    /** Null means the transfer covers the whole order (the original behavior). */
+    /**
+     * Null means the transfer covers the whole order (the original behavior).
+     *
+     * @return BelongsTo<Ticket, $this>
+     */
     public function ticket(): BelongsTo
     {
         return $this->belongsTo(Ticket::class, 'ticket_id');

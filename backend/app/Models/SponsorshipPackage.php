@@ -15,6 +15,9 @@ class SponsorshipPackage extends Model
 
     protected $casts = ['price_minor' => 'integer', 'quantity' => 'integer'];
 
+    /**
+     * @return HasMany<EventSponsor, $this>
+     */
     public function sponsors(): HasMany
     {
         return $this->hasMany(EventSponsor::class, 'package_id');

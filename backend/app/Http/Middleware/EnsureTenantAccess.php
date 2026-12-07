@@ -1,146 +1,88 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Middleware;
 
-use App\Enums\TenantRole;
-use App\Models\Organizer;
-use App\Models\OrganizerUser;
+use App\Models\Event;
+use App\Models\Order;
+use App\Services\Tenancy\TenantBoundary;
 use App\Services\TenantContext;
 use Closure;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * Keeps a management route inside one organizer. The organizer is taken from the event (or order) the route names;
+ * anyone outside it gets a 404, so the record's existence is not confirmed. For the rest of the request the
+ * organizer is the active tenant, so every tenant-scoped query is limited to it.
+ *
+ * Usage: ->middleware('tenant') for routes naming an event ({event}, {id} or {eventId}),
+ * ->middleware('tenant:order') for routes naming an order ({orderId} or {order}).
+ */
 class EnsureTenantAccess
 {
+    private const EVENT_PARAMETERS = ['event', 'id', 'eventId'];
+
+    private const ORDER_PARAMETERS = ['orderId', 'order'];
+
+    public function __construct(private readonly TenantBoundary $boundary) {}
+
     /**
-     * Handle an incoming request and enforce tenant isolation.
-     *
-     * @param  Closure(Request): (Response)  $next
-     * @param  string|null  $requiredRole  Optional minimum role required for this endpoint
+     * @param  Closure(Request): Response  $next
      */
-    public function handle(Request $request, Closure $next, ?string $requiredRole = null): Response
+    public function handle(Request $request, Closure $next, string $resource = 'event'): Response
     {
-        // 1. Resolve Tenant from Header, Route Parameter, or Subdomain
-        $tenantIdentifier = $request->header('X-Organizer-ID')
-            ?? $request->route('organizer')
-            ?? $this->resolveFromSubdomain($request);
-
-        if (! $tenantIdentifier) {
-            return response()->json([
-                'error' => 'tenant_unresolved',
-                'message' => 'Missing required X-Organizer-ID header or tenant route context.',
-            ], 400);
-        }
-
-        // 2. Fetch Organizer
-        $organizer = Organizer::where('id', $tenantIdentifier)
-            ->orWhere('slug', $tenantIdentifier)
-            ->first();
-
-        if (! $organizer) {
-            return response()->json([
-                'error' => 'tenant_not_found',
-                'message' => 'The specified organizer tenant does not exist or has been removed.',
-            ], 404);
-        }
-
-        if ($organizer->status === 'suspended') {
-            return response()->json([
-                'error' => 'tenant_suspended',
-                'message' => 'This organizer account is currently suspended. Contact platform administrator.',
-            ], 403);
-        }
-
         $user = $request->user();
+        $event = $this->resolveEvent($request, $resource);
 
-        // 3. Authenticate Tenant Membership & Role (Unless public endpoint like customer event page)
-        if ($user) {
-            // Check if user is a global platform admin
-            $isPlatformAdmin = $user->is_platform_admin ?? false;
-
-            // Check organizer membership
-            $membership = OrganizerUser::where('organizer_id', $organizer->id)
-                ->where('user_id', $user->id)
-                ->where('is_active', true)
-                ->first();
-
-            if (! $membership && ! $isPlatformAdmin) {
-                // Strict isolation boundary: prevent IDOR cross-tenant access
-                return response()->json([
-                    'error' => 'tenant_forbidden',
-                    'message' => 'Tenant Isolation Boundary Violation: Cross-organizer access blocked.',
-                    'attempted_tenant' => $organizer->id,
-                    'authenticated_user_id' => $user->id,
-                ], 403);
-            }
-
-            // Verify role requirements if specified
-            if ($requiredRole && ! $isPlatformAdmin) {
-                $userRole = $membership?->role;
-                if (! $this->satisfiesRoleRequirement($userRole, $requiredRole)) {
-                    return response()->json([
-                        'error' => 'insufficient_tenant_role',
-                        'message' => "This action requires [{$requiredRole}] authority on this organizer.",
-                        'current_role' => $userRole?->value,
-                    ], 403);
-                }
-            }
-
-            // Update user's last active timestamp on this organizer
-            $membership?->update(['last_active_at' => now()]);
-            $request->attributes->set('tenant_role', $isPlatformAdmin ? TenantRole::PLATFORM_ADMIN : $membership->role);
+        if ($user === null || $event === null || ! $this->boundary->allowsEvent($user, $event)) {
+            abort(404);
         }
 
-        // 4. Bind Tenant to Global Request Context
-        TenantContext::set($organizer);
+        TenantContext::set($event->organizer);
 
         try {
-            $response = $next($request);
-            // Append tenant verification header in non-production for observability
-            $response->headers->set('X-Active-Tenant', $organizer->slug);
-
-            return $response;
+            return $next($request);
         } finally {
-            // Guarantee context cleanup
             TenantContext::clear();
         }
     }
 
-    /**
-     * Resolve organizer slug from custom subdomain or host.
-     */
-    protected function resolveFromSubdomain(Request $request): ?string
+    private function resolveEvent(Request $request, string $resource): ?Event
     {
-        $host = $request->getHost();
-        $parts = explode('.', $host);
+        if ($resource === 'order') {
+            $order = $this->routeRecord($request, self::ORDER_PARAMETERS, Order::class);
 
-        // e.g. "kingstonyouth.events.app" -> "kingstonyouth"
-        if (count($parts) >= 3 && ! in_array($parts[0], ['www', 'api', 'app', 'localhost'])) {
-            return $parts[0];
+            return $order instanceof Order
+                ? Event::allTenants()->whereKey($order->event_id)->first()
+                : null;
         }
 
-        return null;
+        $event = $this->routeRecord($request, self::EVENT_PARAMETERS, Event::class);
+
+        return $event instanceof Event ? $event : null;
     }
 
     /**
-     * Check if user's role satisfies minimum role tier.
+     * The first named route parameter, loaded across tenants (the boundary check comes next).
+     *
+     * @param  list<string>  $parameters
+     * @param  class-string<Event|Order>  $model
      */
-    protected function satisfiesRoleRequirement(?TenantRole $userRole, string $requiredRole): bool
+    private function routeRecord(Request $request, array $parameters, string $model): ?Model
     {
-        if (! $userRole) {
-            return false;
+        foreach ($parameters as $parameter) {
+            $value = $request->route($parameter);
+            if ($value instanceof $model) {
+                return $value;
+            }
+            if (is_string($value) && $value !== '') {
+                return $model::allTenants()->whereKey($value)->first();
+            }
         }
 
-        $hierarchy = [
-            TenantRole::FOOD_COLLECTOR->value => 1,
-            TenantRole::PAYMENT_VERIFIER->value => 2,
-            TenantRole::EVENT_OWNER->value => 3,
-            TenantRole::PLATFORM_ADMIN->value => 4,
-        ];
-
-        $userLevel = $hierarchy[$userRole->value] ?? 0;
-        $requiredLevel = $hierarchy[$requiredRole] ?? 99;
-
-        return $userLevel >= $requiredLevel;
+        return null;
     }
 }

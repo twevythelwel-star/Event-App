@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\MenuItem;
 use App\Services\MediaStorageService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -9,6 +10,8 @@ use Illuminate\Support\Str;
 
 /**
  * Serializes a menu item in the camelCase shape of the SPA's MenuItem type.
+ *
+ * @mixin MenuItem
  */
 class MenuItemResource extends JsonResource
 {

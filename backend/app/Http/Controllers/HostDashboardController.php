@@ -7,38 +7,27 @@ namespace App\Http\Controllers;
 use App\Enums\AccountType;
 use App\Exceptions\SecurityException;
 use App\Models\CancellationRequest;
-use App\Models\CashPayment;
 use App\Models\DataExportLog;
 use App\Models\Event;
-use App\Models\EventWorkerAssignment;
-use App\Models\HostOperationalRule;
 use App\Models\Order;
-use App\Models\OrderCharge;
-use App\Models\OrderItem;
 use App\Models\Organizer;
 use App\Models\OrganizerUser;
 use App\Models\Payout;
-use App\Models\RefundRequest;
 use App\Models\Reward;
 use App\Models\Settlement;
 use App\Services\AttendeeDataExportService;
 use App\Services\CancellationService;
 use App\Services\CashLedgerService;
-use App\Services\Checkout\TicketPricing;
-use App\Services\Checkout\TicketTierCatalog;
-use App\Services\Compliance\HostComplianceOverview;
 use App\Services\EventManagementService;
+use App\Services\Host\HostDashboardScope;
+use App\Services\Host\HostDashboardService;
 use App\Services\PayoutService;
-use App\Services\Pricing\RevenueSummary;
 use App\Services\RewardService;
 use App\Services\SettlementService;
 use App\Services\TenantContext;
-use App\Support\Money;
-use App\Support\PaymentStatusPresenter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -48,7 +37,7 @@ class HostDashboardController extends Controller
     /**
      * Event Host Dashboard Overview: Ticketing, Kitchen Operations & Worker Oversight.
      */
-    public function index(Request $request): JsonResponse|View|RedirectResponse
+    public function index(Request $request, HostDashboardService $dashboard): JsonResponse|View|RedirectResponse
     {
         $user = $request->user();
 
@@ -64,18 +53,9 @@ class HostDashboardController extends Controller
             return redirect()->route('attendee.dashboard')->with('error', 'You must apply and be approved as an Event Host to access the Host Dashboard.');
         }
 
-        $tenantId = TenantContext::id();
-
-        // Enforce ownership: user must have membership on this organizer or be system admin
-        $membership = null;
-        if ($tenantId) {
-            $membership = OrganizerUser::where('organizer_id', $tenantId)
-                ->where('user_id', $user->id)
-                ->where('is_active', true)
-                ->first();
-        }
-
-        if ($tenantId && ! $membership && ! $user->hasRole(AccountType::SYSTEM_ADMIN)) {
+        // Enforce ownership: in an organizer's context the user must be a member of it or a system admin.
+        $scope = HostDashboardScope::for($user);
+        if ($scope === null) {
             if ($request->wantsJson()) {
                 return response()->json([
                     'error' => 'Forbidden',
@@ -85,399 +65,7 @@ class HostDashboardController extends Controller
             abort(403, 'You are not authorized to access this event organizer workspace.');
         }
 
-        // Scope every query to organizers this user belongs to. Without a tenant context, a host sees all of
-        // their own organizers, never the whole platform; only a system administrator sees everything.
-        if ($tenantId) {
-            $organizerIds = [$tenantId];
-        } elseif ($user->hasRole(AccountType::SYSTEM_ADMIN)) {
-            $organizerIds = null;
-        } else {
-            $organizerIds = OrganizerUser::where('user_id', $user->id)
-                ->where('is_active', true)
-                ->pluck('organizer_id')
-                ->toArray();
-            if (count($organizerIds) === 1) {
-                $tenantId = $organizerIds[0];
-                $membership = OrganizerUser::where('organizer_id', $tenantId)->where('user_id', $user->id)->where('is_active', true)->first();
-            }
-        }
-
-        $eventsQuery = Event::withoutGlobalScopes()->whereNull('deleted_at');
-        $ordersQuery = Order::withoutGlobalScopes()->whereNull('deleted_at');
-        $cashQuery = CashPayment::withoutGlobalScopes();
-        $workersQuery = EventWorkerAssignment::withoutGlobalScopes();
-
-        if ($organizerIds !== null) {
-            $eventsQuery->whereIn('organizer_id', $organizerIds);
-            $ordersQuery->whereIn('organizer_id', $organizerIds);
-            $cashQuery->whereIn('organizer_id', $organizerIds);
-            $workersQuery->whereIn('organizer_id', $organizerIds);
-        }
-
-        $events = $eventsQuery->orderByDesc('created_at')->get();
-        $orders = $ordersQuery->orderByDesc('created_at')->get();
-        $cashRecords = $cashQuery->orderByDesc('created_at')->get();
-        $workers = $workersQuery->with('user')->get();
-        $opsRule = $tenantId ? HostOperationalRule::where('organizer_id', $tenantId)->first() : null;
-
-        // Reporting period: the same `days` window the charts use now scopes every
-        // analytics figure (financials, order/payment breakdowns, event performance).
-        // days=0 means all time. Operational queues (payments to review, refunds,
-        // cancellations, food prep, unpaid orders) intentionally stay unfiltered —
-        // a stale pending payment still needs a decision regardless of the window.
-        $analyticsDays = (int) $request->query('days', 0);
-        $analyticsDays = in_array($analyticsDays, [0, 7, 30, 90, 365], true) ? $analyticsDays : 0;
-        $analyticsSince = $analyticsDays > 0 ? now()->subDays($analyticsDays)->startOfDay() : null;
-        $inPeriod = fn ($record, string $field) => $analyticsSince === null
-            || ($record->{$field} !== null && Carbon::parse($record->{$field})->gte($analyticsSince));
-        $ordersA = $analyticsSince === null ? $orders : $orders->filter(fn ($o) => $inPeriod($o, 'created_at'))->values();
-        $cashA = $analyticsSince === null ? $cashRecords : $cashRecords->filter(fn ($c) => $inPeriod($c, 'created_at'))->values();
-        $paidOrders = $ordersA->where('status', 'paid');
-        $bufferPercent = $opsRule->food_prep_buffer_percent ?? 10;
-        $eventTitles = [];
-        foreach ($events as $event) {
-            $eventTitles[$event->id] = $event->title;
-        }
-        $settledOrderEvents = [];
-        foreach ($orders as $order) {
-            if (in_array($order->status, ['paid', 'partially_refunded'], true)) {
-                $settledOrderEvents[$order->id] = $order->event_id;
-            }
-        }
-        $prep = [];
-        if ($settledOrderEvents !== []) {
-            $foodLines = OrderItem::whereIn('order_id', array_keys($settledOrderEvents))->get();
-            foreach ($foodLines as $line) {
-                // Kitchen prep counts what is cooked: package components, not the package lines that group them.
-                if ($line->ticket_tier_id !== null || $line->category === 'Tickets' || $line->line_type === OrderItem::PACKAGE) {
-                    continue;
-                }
-                $eventId = $settledOrderEvents[$line->order_id] ?? '';
-                $key = $eventId.'|'.$line->name;
-                $prep[$key] ??= ['event' => $eventTitles[$eventId] ?? 'Event', 'item' => $line->name, 'category' => $line->category, 'sold' => 0, 'collected' => 0];
-                $prep[$key]['sold'] += (int) $line->quantity;
-                $prep[$key]['collected'] += (int) $line->collected_quantity;
-            }
-        }
-        ksort($prep);
-        $totalSoldPortions = 0;
-        $remainingPortions = 0;
-        foreach ($prep as $key => $row) {
-            $remaining = max(0, $row['sold'] - $row['collected']);
-            $prep[$key]['remaining'] = $remaining;
-            $prep[$key]['prep_target'] = (int) ceil(($remaining * (100 + $bufferPercent)) / 100);
-            $totalSoldPortions += $row['sold'];
-            $remainingPortions += $remaining;
-        }
-        $prepItems = array_values($prep);
-
-        // Manual payments waiting for the host's decision, oldest first.
-        $reviewOrders = [];
-        foreach ($orders as $order) {
-            if (in_array($order->status, ['payment_submitted', 'under_verification'], true)) {
-                $reviewOrders[] = $order;
-            }
-        }
-        usort($reviewOrders, fn ($a, $b) => strcmp((string) $a->created_at, (string) $b->created_at));
-        $prepWithBuffer = $opsRule
-            ? $opsRule->calculatePrepForecast($remainingPortions)
-            : (int) ceil(($remainingPortions * (100 + $bufferPercent)) / 100);
-
-        // Money per currency from the integer *_minor columns; currencies are never added together.
-        $financials = RevenueSummary::byCurrency($ordersA, $cashA);
-
-        // Event performance & ticket sales chart data (strictly from real orders and order items)
-        $allOrderIds = $ordersA->pluck('id')->all();
-        $allOrderItems = $allOrderIds !== []
-            ? OrderItem::whereIn('order_id', $allOrderIds)->get()->groupBy('order_id')
-            : collect();
-
-        $eventPerformance = [];
-        $ticketSalesByTier = [];
-        $totalTicketsSold = 0;
-
-        foreach ($events as $ev) {
-            $evOrders = $ordersA->where('event_id', $ev->id);
-            $evSettledOrders = $evOrders->whereIn('status', ['paid', 'partially_refunded']);
-            $evTicketsSold = 0;
-            $evFoodPortions = 0;
-
-            foreach ($evSettledOrders as $sOrder) {
-                foreach (($allOrderItems->get($sOrder->id) ?? []) as $line) {
-                    if ($line->ticket_tier_id !== null || $line->category === 'Tickets') {
-                        $evTicketsSold += (int) $line->quantity;
-                        $tierKey = $ev->id.'|'.($line->ticket_tier_id ?: $line->name);
-                        $ticketSalesByTier[$tierKey] ??= [
-                            'event_title' => $ev->title,
-                            'tier_name' => $line->name,
-                            'sold' => 0,
-                        ];
-                        $ticketSalesByTier[$tierKey]['sold'] += (int) $line->quantity;
-                    } elseif ($line->line_type !== OrderItem::PACKAGE) {
-                        $evFoodPortions += (int) $line->quantity;
-                    }
-                }
-            }
-
-            $totalTicketsSold += $evTicketsSold;
-            $evCurrency = $ev->currency ?: 'USD';
-            $evConfirmedMinor = (int) $evSettledOrders->where('currency', $evCurrency)->sum('total_minor')
-                + (int) $evOrders->where('currency', $evCurrency)->where('status', 'partially_paid')->sum('amount_paid_minor');
-
-            $eventPerformance[$ev->id] = [
-                'orders_count' => $evOrders->count(),
-                'paid_orders_count' => $evSettledOrders->count(),
-                'tickets_sold' => $evTicketsSold,
-                'food_portions' => $evFoodPortions,
-                'confirmed_revenue_formatted' => Money::formatMinor($evConfirmedMinor, $evCurrency),
-            ];
-        }
-
-        // Order analytics: status breakdown & payment method distribution
-        $totalOrdersCount = max(1, $ordersA->count());
-        $orderStatusBreakdown = [
-            ['label' => 'Verified / Paid', 'count' => $ordersA->whereIn('status', ['paid', 'partially_refunded'])->count(), 'tone' => 'emerald'],
-            ['label' => 'Awaiting verification', 'count' => $ordersA->whereIn('status', ['payment_submitted', 'under_verification'])->count(), 'tone' => 'amber'],
-            ['label' => 'Pending payment / Partial', 'count' => $ordersA->whereIn('status', ['pending', 'awaiting_payment', 'partially_paid'])->count(), 'tone' => 'sky'],
-            ['label' => 'Refunded / Cancelled / Rejected', 'count' => $ordersA->whereIn('status', ['refunded', 'cancelled', 'rejected', 'expired'])->count(), 'tone' => 'neutral'],
-        ];
-        foreach ($orderStatusBreakdown as &$sRow) {
-            $sRow['percent'] = $ordersA->isEmpty() ? 0 : (int) round(($sRow['count'] / $totalOrdersCount) * 100);
-        }
-        unset($sRow);
-
-        $paymentMethodBreakdown = $ordersA
-            ->groupBy(fn ($o) => (string) ($o->method ?: 'other'))
-            ->map(fn ($group, $method) => [
-                'method' => $method,
-                'label' => PaymentStatusPresenter::methodLabel($method),
-                'count' => $group->count(),
-                'percent' => $ordersA->isEmpty() ? 0 : (int) round(($group->count() / $totalOrdersCount) * 100),
-            ])
-            ->values()
-            ->all();
-
-        // USD financial metrics for U.S. operations
-        $usd = $ordersA->where('currency', 'USD');
-        $usdPaid = $paidOrders->where('currency', 'USD');
-        $usdMajor = fn (int $minor) => Money::ofMinor($minor, 'USD')->toMajorNumber();
-
-        // Gross sales (total orders regardless of status)
-        $grossVolumeUSD = $usdMajor((int) $usd->sum('total_minor'));
-
-        // Verified/paid orders (status = paid or confirmed)
-        $verifiedPaymentsUSD = $usdMajor((int) $usdPaid->sum('total_minor'));
-
-        // Confirmed payments including partially paid
-        $confirmedPaymentsUSD = $usdMajor(
-            (int) $usdPaid->sum('total_minor') +
-            (int) $usd->where('status', 'partially_paid')->sum('amount_paid_minor')
-        );
-
-        // Pending payments (awaiting payment, payment_submitted, under_verification)
-        // Do NOT count pending manual-transfer orders as paid revenue
-        $pendingPaymentsUSD = $usdMajor(
-            (int) $usd->whereIn('status', ['payment_submitted', 'under_verification', 'pending_verification', 'awaiting_payment'])->sum('total_minor') +
-            (int) $usd->where('status', 'partially_paid')->sum(fn ($o) => max(0, (int) $o->total_minor - (int) $o->amount_paid_minor))
-        );
-
-        // Forecast revenue (confirmed + pending)
-        $forecastRevenueUSD = $confirmedPaymentsUSD + $pendingPaymentsUSD;
-
-        // Refunds
-        $refundsTotalUSD = $usdMajor((int) $usd->where('status', 'refunded')->sum('total_minor'));
-
-        // Cash received
-        $cashReceivedUSD = $usdMajor((int) $cashA->where('currency', 'USD')->sum('amount_minor'));
-
-        // Settled funds (confirmed - refunds)
-        $settledFundsUSD = max(0, $confirmedPaymentsUSD - $refundsTotalUSD);
-
-        // Fees and taxes (from order_charges)
-        $usdOrderIds = $usd->pluck('id');
-        $feesUSD = $usdMajor((int) OrderCharge::whereIn('order_id', $usdOrderIds)
-            ->where('currency', 'USD')
-            ->where('type', 'fee')
-            ->sum('amount_minor'));
-
-        $taxesUSD = $usdMajor((int) OrderCharge::whereIn('order_id', $usdOrderIds)
-            ->where('currency', 'USD')
-            ->where('type', 'tax')
-            ->sum('amount_minor'));
-
-        // Net amount (gross - fees - taxes - refunds)
-        $netUSD = max(0, $grossVolumeUSD - $feesUSD - $taxesUSD - $refundsTotalUSD);
-
-        // Pending manual-transfer count
-        $pendingTransfersCount = $orders->whereIn('status', ['payment_submitted', 'under_verification'])->count();
-
-        // Legacy JMD support
-        $jmd = $ordersA->where('currency', 'JMD');
-        $jmdPaid = $paidOrders->where('currency', 'JMD');
-        $jmdMajor = fn (int $minor) => Money::ofMinor($minor, 'JMD')->toMajorNumber();
-        $grossVolumeJMD = $jmdMajor((int) $jmd->sum('total_minor'));
-        $verifiedPaymentsJMD = $jmdMajor((int) $jmdPaid->sum('total_minor'));
-        $confirmedPaymentsJMD = $jmdMajor((int) $jmdPaid->sum('total_minor') + (int) $jmd->where('status', 'partially_paid')->sum('amount_paid_minor'));
-        $pendingPaymentsJMD = $jmdMajor(
-            (int) $jmd->whereIn('status', ['payment_submitted', 'under_verification', 'pending_verification', 'awaiting_payment'])->sum('total_minor')
-            + (int) $jmd->where('status', 'partially_paid')->sum(fn ($o) => max(0, (int) $o->total_minor - (int) $o->amount_paid_minor))
-        );
-        $forecastRevenueJMD = $confirmedPaymentsJMD + $pendingPaymentsJMD;
-        $refundsTotalJMD = $jmdMajor((int) $jmd->where('status', 'refunded')->sum('total_minor'));
-        $cashReceivedJMD = $jmdMajor((int) $cashA->where('currency', 'JMD')->sum('amount_minor'));
-        $settledFundsJMD = max(0, $confirmedPaymentsJMD - $refundsTotalJMD);
-
-        // Settlement & payout transparency: per-currency totals of funds in flight, settled and upcoming.
-        $settlementSummary = app(PayoutService::class)->summaryForOrganizers($organizerIds);
-
-        // ── Command-center KPIs, computed from the collections already loaded above ──
-        $unpaidOrdersCount = $orders->whereIn('status', ['awaiting_payment', 'pending', 'payment_submitted', 'under_verification', 'partially_paid'])->count();
-        $checkedInCount = $analyticsSince === null
-            ? (int) $orders->whereNotNull('checked_in_at')->count()
-            : (int) $orders->filter(fn ($o) => $o->checked_in_at !== null && Carbon::parse($o->checked_in_at)->gte($analyticsSince))->count();
-        $fulfilledPortions = array_sum(array_map(fn ($r) => (int) ($r['collected'] ?? 0), $prep));
-
-        $cancellationRequests = CancellationRequest::with(['order.event'])->whereIn('order_id', $orders->pluck('id'))
-            ->whereIn('status', ['pending', 'approved', 'partially_refunded'])->latest('requested_at')->limit(100)->get();
-        $refundRequests = RefundRequest::with(['order.event' => fn ($q) => $q->withoutGlobalScopes()])
-            ->whereIn('order_id', $orders->pluck('id'))
-            ->whereIn('status', [RefundRequest::PENDING, RefundRequest::APPROVED])
-            ->latest('created_at')->limit(100)->get();
-
-        // Published events, soonest first — drives "Upcoming events" and the tickets-remaining count.
-        $eventStartTs = fn (Event $e) => $e->starts_at?->getTimestamp()
-            ?? ($e->event_date_iso ? strtotime((string) $e->event_date_iso) : null);
-        $publishedEvents = $events->filter(fn (Event $e) => $e->status === 'published')->values();
-        $todayTs = strtotime('today');
-        $upcomingList = $publishedEvents
-            ->map(fn (Event $e) => ['event' => $e, 'ts' => $eventStartTs($e)])
-            ->filter(fn ($row) => $row['ts'] !== null && $row['ts'] >= $todayTs)
-            ->sortBy('ts')->take(6)->pluck('event')->values();
-        if ($upcomingList->isEmpty()) {
-            $upcomingList = $publishedEvents->sortBy($eventStartTs)->take(6)->values();
-        }
-
-        // Tickets left on sale: tier capacity minus settled sales. Checkout holds are
-        // transient (minutes) and intentionally not subtracted here.
-        $ticketsRemaining = 0;
-        $ticketsLimited = false;
-        foreach ($upcomingList as $ev) {
-            $rawTiers = is_array($ev->ticket_tiers) ? $ev->ticket_tiers : [];
-            if ($rawTiers === []) {
-                continue;
-            }
-            $soldByTier = TicketPricing::soldByTier($ev);
-            foreach ($rawTiers as $tier) {
-                if (! is_array($tier) || ($tier['isActive'] ?? true) === false || ($tier['visibility'] ?? 'public') !== 'public') {
-                    continue;
-                }
-                $capacity = TicketTierCatalog::available($tier);
-                if ($capacity === null) {
-                    continue;
-                }
-                $ticketsLimited = true;
-                $ticketsRemaining += max(0, $capacity - (int) ($soldByTier[(string) ($tier['id'] ?? '')] ?? 0));
-            }
-        }
-
-        // Recent activity: newest orders and gate check-ins merged into one timeline.
-        $toTs = fn ($time) => $time ? (Carbon::parse($time)->getTimestamp()) : 0;
-        $activity = collect();
-        foreach ($orders->take(40) as $o) {
-            $activity->push([
-                'ts' => $toTs($o->created_at),
-                'at' => $o->created_at,
-                'label' => "Order {$o->order_number} · {$o->customer_name}",
-                'detail' => PaymentStatusPresenter::label((string) $o->status),
-                'event_id' => $o->event_id,
-            ]);
-        }
-        foreach ($orders->filter(fn ($o) => $o->checked_in_at !== null) as $o) {
-            $activity->push([
-                'ts' => $toTs($o->checked_in_at),
-                'at' => $o->checked_in_at,
-                'label' => "Checked in · {$o->customer_name}",
-                'detail' => "Order {$o->order_number}",
-                'event_id' => $o->event_id,
-            ]);
-        }
-        $recentActivity = $activity->sortByDesc('ts')->take(8)->values();
-
-        // Headline revenue: the currency with the most received funds (USD preferred on ties).
-        $primaryCurrency = isset($financials['USD']) ? 'USD' : (string) (array_key_first($financials ?? []) ?: 'USD');
-        $primaryRevenue = $financials[$primaryCurrency]['received']['formatted'] ?? '—';
-
-        $data = [
-            'dashboard' => 'Event Host Command Center',
-            'host_name' => $user->name,
-            'organizer_id' => $tenantId,
-            'role_on_event' => $membership->role->value ?? 'owner',
-            'total_events' => $events->count(),
-            'total_orders' => $ordersA->count(),
-            'analytics_days' => $analyticsDays,
-            'paid_orders_count' => $paidOrders->count(),
-            'pending_verification_count' => $pendingTransfersCount,
-            'financials' => $financials,
-            // USD Financial Metrics
-            'gross_volume_usd' => $grossVolumeUSD,
-            'verified_payments_usd' => $verifiedPaymentsUSD,
-            'confirmed_payments_usd' => $confirmedPaymentsUSD,
-            'pending_payments_usd' => $pendingPaymentsUSD,
-            'forecast_revenue_usd' => $forecastRevenueUSD,
-            'refunds_total_usd' => $refundsTotalUSD,
-            'cash_received_usd' => $cashReceivedUSD,
-            'settled_funds_usd' => $settledFundsUSD,
-            'fees_usd' => $feesUSD,
-            'taxes_usd' => $taxesUSD,
-            'net_usd' => $netUSD,
-            // Legacy JMD Financial Metrics
-            'cash_receipts_total' => $cashReceivedJMD,
-            'gross_volume_jmd' => $grossVolumeJMD,
-            'verified_payments_jmd' => $verifiedPaymentsJMD,
-            'confirmed_payments_jmd' => $confirmedPaymentsJMD,
-            'pending_payments_jmd' => $pendingPaymentsJMD,
-            'forecast_revenue_jmd' => $forecastRevenueJMD,
-            'refunds_total_jmd' => $refundsTotalJMD,
-            'settled_funds_jmd' => $settledFundsJMD,
-            // Food and Staff
-            'sold_portions' => $totalSoldPortions,
-            'prep_with_buffer' => $prepWithBuffer,
-            'buffer_percent' => $bufferPercent,
-            'prep_items' => $prepItems,
-            'active_workers_count' => $workers->where('is_active', true)->count(),
-            'events' => $events,
-            'recent_orders' => $orders->take(10),
-            'review_orders' => $reviewOrders,
-            'cancellation_requests' => $cancellationRequests,
-            // Customer-initiated refund requests awaiting (or recently past) organizer review.
-            'refund_requests' => $refundRequests,
-            'workers' => $workers,
-            'total_tickets_sold' => $totalTicketsSold,
-            'event_performance' => $eventPerformance,
-            'ticket_sales_by_tier' => array_values($ticketSalesByTier),
-            'order_status_breakdown' => $orderStatusBreakdown,
-            'payment_method_breakdown' => $paymentMethodBreakdown,
-            'settlement_summary' => $settlementSummary,
-            'settlements_pending_count' => collect($settlementSummary)->sum('pending_minor') > 0
-                ? collect($settlementSummary)->where('pending_minor', '>', 0)->count() : 0,
-            // Command-center KPIs
-            'unpaid_orders_count' => $unpaidOrdersCount,
-            'checked_in_count' => $checkedInCount,
-            'fulfilled_portions' => $fulfilledPortions,
-            'tickets_remaining' => $ticketsLimited ? $ticketsRemaining : null,
-            'upcoming_events' => $upcomingList->map(fn (Event $e) => ['event' => $e, 'ts' => $eventStartTs($e)])->values(),
-            'recent_activity' => $recentActivity,
-            'pending_refund_count' => $refundRequests->where('status', RefundRequest::PENDING)->count(),
-            'pending_cancellation_count' => $cancellationRequests->where('status', 'pending')->count(),
-            'primary_currency' => $primaryCurrency,
-            'primary_revenue' => $primaryRevenue,
-            'event_titles' => $eventTitles,
-        ];
-
-        // Compliance and verification summary for the host's own account (the full page is host.compliance).
-        $data['compliance'] = $user->hasRole(AccountType::EVENT_HOST)
-            ? app(HostComplianceOverview::class)->for($user)
-            : null;
+        $data = $dashboard->build($user, $scope, HostDashboardService::analyticsPeriod($request->query('days', 0)));
 
         if ($request->wantsJson()) {
             return response()->json(array_diff_key($data, ['compliance' => 1]) + ['compliance' => $data['compliance'] ? [
@@ -794,7 +382,7 @@ class HostDashboardController extends Controller
     /**
      * Host Reward Campaigns page: create/manage point campaigns and host rewards.
      */
-    public function rewardCampaigns(Request $request): View|RedirectResponse
+    public function rewardCampaigns(Request $request): View|RedirectResponse|JsonResponse
     {
         $user = $request->user();
 

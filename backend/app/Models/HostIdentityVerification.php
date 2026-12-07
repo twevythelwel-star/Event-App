@@ -66,16 +66,25 @@ class HostIdentityVerification extends Model
         'document_purged_at_utc' => 'datetime',
     ];
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    /**
+     * @return BelongsTo<HostApplication, $this>
+     */
     public function hostApplication(): BelongsTo
     {
         return $this->belongsTo(HostApplication::class, 'host_application_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,7 +14,7 @@ use Illuminate\Support\Carbon;
 /** A membership / season / multi-event pass product an organizer sells or issues. */
 class EventPassProduct extends Model
 {
-    use HasUuids;
+    use BelongsToTenant, HasUuids;
 
     protected $fillable = ['organizer_id', 'name', 'description', 'price_minor', 'currency',
         'valid_from', 'valid_until', 'max_redemptions', 'is_active'];
@@ -26,11 +27,17 @@ class EventPassProduct extends Model
         'is_active' => 'boolean',
     ];
 
+    /**
+     * @return BelongsTo<Organizer, $this>
+     */
     public function organizer(): BelongsTo
     {
         return $this->belongsTo(Organizer::class);
     }
 
+    /**
+     * @return HasMany<PassPurchase, $this>
+     */
     public function purchases(): HasMany
     {
         return $this->hasMany(PassPurchase::class, 'product_id');

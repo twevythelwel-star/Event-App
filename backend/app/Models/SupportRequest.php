@@ -27,11 +27,17 @@ class SupportRequest extends Model
 
     public const STATUSES = ['open', 'in_progress', 'resolved', 'closed'];
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function responder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'responded_by');

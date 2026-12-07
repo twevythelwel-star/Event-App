@@ -17,6 +17,9 @@ class SearchLog extends Model
 
     protected $casts = ['filters' => 'array', 'results_count' => 'integer'];
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

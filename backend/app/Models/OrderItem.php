@@ -78,16 +78,25 @@ class OrderItem extends Model
         'handed_over_at' => 'datetime',
     ];
 
+    /**
+     * @return BelongsTo<Order, $this>
+     */
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class, 'order_id');
     }
 
+    /**
+     * @return BelongsTo<MenuItem, $this>
+     */
     public function menuItem(): BelongsTo
     {
         return $this->belongsTo(MenuItem::class, 'menu_item_id');
     }
 
+    /**
+     * @return BelongsTo<OrderItem, $this>
+     */
     public function packageLine(): BelongsTo
     {
         return $this->belongsTo(OrderItem::class, 'package_line_id');
@@ -100,6 +109,15 @@ class OrderItem extends Model
     public function isHandoverItem(): bool
     {
         return $this->menu_item_id !== null && $this->line_type !== self::PACKAGE;
+    }
+
+    /**
+     * Whether a worker at $station hands this item over. A food station is the item's menu section (category);
+     * "all" serves every station.
+     */
+    public function isServedAt(string $station): bool
+    {
+        return $station === 'all' || strcasecmp((string) $this->category, $station) === 0;
     }
 
     /** Paid when its order is paid; a refunded or cancelled order's items are not payable any more. */
@@ -116,7 +134,11 @@ class OrderItem extends Model
         return $order->isEligibleForHandover() ? 'paid' : 'unpaid';
     }
 
-    /** Not collected, partly collected, or collected. */
+    /**
+     * Not collected, partly collected, or collected.
+     *
+     * @return 'not_collected'|'partly_collected'|'collected'
+     */
     public function getPickupStatusAttribute(): string
     {
         $collected = (int) ($this->collected_quantity ?? 0);

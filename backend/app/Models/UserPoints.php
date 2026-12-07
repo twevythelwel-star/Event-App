@@ -29,11 +29,17 @@ class UserPoints extends Model
         'points_expire_at' => 'datetime',
     ];
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * @return HasMany<RewardTransaction, $this>
+     */
     public function transactions(): HasMany
     {
         return $this->hasMany(RewardTransaction::class, 'user_id', 'user_id');
