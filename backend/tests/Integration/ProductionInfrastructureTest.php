@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Integration;
 
 use App\Notifications\TransferSubmittedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -55,6 +55,23 @@ class ProductionInfrastructureTest extends TestCase
         $run = $this->runArtisan('env', $this->productionEnv(['AWS_BUCKET' => '']));
         $this->assertFalse($run->successful());
         $this->assertStringContainsString("storage disk 's3'", $run->output().$run->errorOutput());
+    }
+
+    public function test_production_refuses_to_start_without_daily_logs_and_a_slack_alert_channel(): void
+    {
+        // Regression: an operations doc once told operators to set LOG_CHANNEL=daily, which this guard refuses.
+        $unsafeLogging = [
+            'a daily channel on its own' => ['LOG_CHANNEL' => 'daily'],
+            'a stack without Slack' => ['LOG_STACK' => 'daily'],
+            'a Slack webhook over plain HTTP' => ['LOG_SLACK_WEBHOOK_URL' => 'http://hooks.slack.example.test/x'],
+        ];
+
+        foreach ($unsafeLogging as $case => $overrides) {
+            $run = $this->runArtisan('env', $this->productionEnv($overrides));
+
+            $this->assertFalse($run->successful(), "{$case} is refused");
+            $this->assertStringContainsString('LOG_CHANNEL=stack, LOG_STACK=daily,slack', $run->output().$run->errorOutput(), $case);
+        }
     }
 
     public function test_responses_carry_security_headers(): void

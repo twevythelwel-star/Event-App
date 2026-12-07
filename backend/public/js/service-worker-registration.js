@@ -71,8 +71,8 @@
             })
             .catch(function (error) {
                 // Offline or unsupported: the app works online-only, so this is not fatal.
-                if (window.console && console.debug) {
-                    console.debug('Service worker registration failed:', error);
+                if (window.console && console.warn) {
+                    console.warn('Service worker registration failed:', error);
                 }
             });
 
