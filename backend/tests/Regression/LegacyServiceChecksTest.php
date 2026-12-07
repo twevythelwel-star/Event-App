@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Regression;
 
 use App\Enums\AccountType;
 use App\Enums\EventWorkerRole;
@@ -36,6 +36,7 @@ use App\Services\USTimezoneAndLocationService;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -813,7 +814,7 @@ class LegacyServiceChecksTest extends TestCase
 
         // Password hashing verification
         $plainPassword = 'IslandSecure#Enterprise2026!';
-        $hashed = password_hash($plainPassword, PASSWORD_DEFAULT);
+        $hashed = Hash::make($plainPassword);
         $this->assert(password_verify($plainPassword, $hashed), 'Password hashing correctly verifies with standard bcrypt/Argon2');
 
         // 4. Role Assignment & Anti-Self-Elevation
@@ -1419,7 +1420,7 @@ class LegacyServiceChecksTest extends TestCase
         $user = (new User)->forceFill([
             'id' => 50,
             'email' => 'reset.me@islandevents.app',
-            'password' => password_hash('OldPassword2026!', PASSWORD_DEFAULT),
+            'password' => Hash::make('OldPassword2026!'),
             'status' => 'active',
             'current_context_role' => 'attendee',
         ]);

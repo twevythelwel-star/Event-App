@@ -8,6 +8,7 @@ use App\Models\UserRole;
 use App\Services\DisputeService;
 use App\Services\HostApplicationService;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 /**
  * Local development review queue for administrators: one pending Event Host application (from a demo
@@ -24,7 +25,7 @@ class DemoSupportRequestsSeeder extends Seeder
         $applicant = User::updateOrCreate(['email' => 'applicant@islandevents.example'], [
             'name' => 'Demo Host Applicant',
             'phone' => '+1 (305) 555-0155',
-            'password' => password_hash(DemoAccountsSeeder::DEMO_PASSWORD, PASSWORD_DEFAULT),
+            'password' => Hash::make(DemoAccountsSeeder::DEMO_PASSWORD),
             'status' => 'active',
             'email_verified_at' => now(),
         ]);

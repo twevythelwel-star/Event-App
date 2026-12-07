@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Models\UserRole;
 use App\Services\LegalComplianceService;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 /**
  * Local development sign-in accounts, one per account type.
@@ -39,7 +40,7 @@ class DemoAccountsSeeder extends Seeder
             $user = User::updateOrCreate(['email' => $account['email']], [
                 'name' => $account['name'],
                 'phone' => '+1 (305) 555-0199',
-                'password' => password_hash(self::DEMO_PASSWORD, PASSWORD_DEFAULT),
+                'password' => Hash::make(self::DEMO_PASSWORD),
                 'status' => 'active',
                 'email_verified_at' => now(),
                 // Each demo account signs in to its own dashboard, even after an earlier context switch.

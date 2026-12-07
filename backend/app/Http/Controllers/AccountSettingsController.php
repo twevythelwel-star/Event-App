@@ -31,6 +31,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -157,7 +158,7 @@ class AccountSettingsController extends Controller
         $user = $request->user();
         $validated = $request->validated();
 
-        if (! password_verify($validated['current_password'], $user->password)) {
+        if (! Hash::check($validated['current_password'], (string) $user->password)) {
             if ($request->wantsJson()) {
                 return response()->json(['error' => 'Current password does not match.'], 422);
             }
@@ -165,7 +166,7 @@ class AccountSettingsController extends Controller
             return redirect(route('settings.show').'#security')->withErrors(['current_password' => 'Your current password is not correct.']);
         }
 
-        $user->password = password_hash($validated['new_password'], PASSWORD_DEFAULT);
+        $user->password = Hash::make($validated['new_password']);
         $user->save();
 
         // A new password must not leave old sessions alive on other devices.
@@ -392,7 +393,7 @@ class AccountSettingsController extends Controller
 
     /**
      * Self-service account closure. Refused for administrators and for hosts whose
-     * organizers still have published upcoming events â€” closing then would strand
+     * organizers still have published upcoming events — closing then would strand
      * ticket holders. The account is deactivated (not deleted): orders, tickets and
      * audit history are preserved as required records.
      */
@@ -642,7 +643,7 @@ class AccountSettingsController extends Controller
     }
 
     /**
-     * GDPR self-service export: a JSON download of everything this account owns â€”
+     * GDPR self-service export: a JSON download of everything this account owns —
      * profile, orders, settings and support history. Audited before streaming.
      */
     public function exportAccountData(Request $request): StreamedResponse|JsonResponse|RedirectResponse

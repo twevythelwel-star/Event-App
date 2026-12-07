@@ -8,6 +8,7 @@ use App\Models\User;
 use Database\Seeders\DemoAccountsSeeder;
 use Database\Seeders\FishFryEventsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class SpaApiTest extends TestCase
@@ -62,7 +63,7 @@ class SpaApiTest extends TestCase
             User::create([
                 'name' => "Gate Staff {$i}",
                 'email' => "gate{$i}@example.test",
-                'password' => password_hash('correct-horse', PASSWORD_DEFAULT),
+                'password' => Hash::make('correct-horse'),
                 'status' => 'active',
             ]);
             $this->postJson('/api/v1/session', ['email' => "gate{$i}@example.test", 'password' => 'correct-horse'])->assertOk();

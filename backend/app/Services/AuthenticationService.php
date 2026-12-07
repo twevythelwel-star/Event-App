@@ -12,6 +12,7 @@ use App\Models\UserRole;
 use App\Support\AuthEmails;
 use App\Support\Currency;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -69,7 +70,7 @@ class AuthenticationService
 
         // 4. Atomic multi-record registration transaction
         $user = DB::transaction(function () use ($firstName, $lastName, $email, $password, $data) {
-            $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
+            $hashedPassword = Hash::make($password);
 
             $user = User::create([
                 'name' => "{$firstName} {$lastName}",
@@ -158,7 +159,7 @@ class AuthenticationService
         $user = User::where('email', $normalizedEmail)->first();
 
         // Generic error on missing user or incorrect password to prevent user enumeration
-        if (! $user || ! password_verify($password, $user->password)) {
+        if (! $user || ! Hash::check($password, (string) $user->password)) {
             return [
                 'success' => false,
                 'error' => 'Invalid email address or password.',
@@ -338,7 +339,7 @@ class AuthenticationService
             ];
         }
 
-        $user->password = password_hash($newPassword, PASSWORD_DEFAULT);
+        $user->password = Hash::make($newPassword);
         $user->remember_token = Str::random(60);
         $user->save();
 

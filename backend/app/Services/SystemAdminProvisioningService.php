@@ -7,6 +7,7 @@ use App\Exceptions\SecurityException;
 use App\Models\SecurityAuditLog;
 use App\Models\User;
 use App\Models\UserRole;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 class SystemAdminProvisioningService
@@ -31,7 +32,7 @@ class SystemAdminProvisioningService
         $user = User::firstOrNew(['email' => strtolower(trim($data['email']))]);
         $user->name = trim($data['name']);
         $user->phone = $data['phone'] ?? '+1 (305) 555-0100';
-        $user->password = password_hash($data['password'], PASSWORD_DEFAULT);
+        $user->password = Hash::make($data['password']);
         $user->status = 'active';
         $user->is_system_admin = true;
         $user->current_context_role = AccountType::SYSTEM_ADMIN->value;

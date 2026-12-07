@@ -10,6 +10,7 @@ use App\Models\UserRole;
 use App\Services\OrderPlacementService;
 use App\Services\TenantContext;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 /**
  * Local development orders for the South Florida Jamaican Fish Fry sample event (owned by the demo host), in each payment state
@@ -77,7 +78,7 @@ class DemoOrdersSeeder extends Seeder
         $staff = User::updateOrCreate(['email' => 'staff@islandevents.example'], [
             'name' => 'Demo Food Station Staff',
             'phone' => '+1 (305) 555-0177',
-            'password' => password_hash(DemoAccountsSeeder::DEMO_PASSWORD, PASSWORD_DEFAULT),
+            'password' => Hash::make(DemoAccountsSeeder::DEMO_PASSWORD),
             'status' => 'active',
             'email_verified_at' => now(),
         ]);
