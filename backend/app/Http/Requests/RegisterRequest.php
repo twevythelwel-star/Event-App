@@ -20,7 +20,7 @@ class RegisterRequest extends FormRequest
     {
         // The mandatory policies are always accepted one by one; there is no way to register without them.
         $policyRule = ['required', 'accepted'];
-        $emailRule = app()->environment('testing') ? 'email:rfc' : 'email:rfc,dns';
+        $emailRule = config('security.verify_registration_email_domain') ? 'email:rfc,dns' : 'email:rfc';
 
         return [
             'first_name' => ['required', 'string', 'max:100'],

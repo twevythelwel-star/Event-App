@@ -22,4 +22,10 @@ return [
     | Flip to "enforce" only after report-mode traffic shows no legitimate violations.
     */
     'csp_mode' => env('CSP_MODE', 'report'),
+
+    /*
+    | Whether registration checks that the email's domain can receive mail (a DNS lookup, App\Http\Requests\
+    | RegisterRequest). On everywhere by default; the test suite turns it off (phpunit.xml) because it has no network.
+    */
+    'verify_registration_email_domain' => (bool) env('SECURITY_VERIFY_REGISTRATION_EMAIL_DOMAIN', true),
 ];
