@@ -256,6 +256,11 @@ final class AdminAuthorization
 
     /**
      * Restrict a query to the administrator's organizers.
+     *
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  Builder<TModel>  $query
+     * @return Builder<TModel>
      */
     public static function applyOrganizerScope(Builder $query, User $user, string $column = 'organizer_id'): Builder
     {
@@ -295,6 +300,11 @@ final class AdminAuthorization
     /**
      * Scoped administrators only see audit records tied to their organizers;
      * platform-level records (no organizer) stay with platform-wide administrators.
+     *
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  Builder<TModel>  $query
+     * @return Builder<TModel>
      */
     public static function applyAuditScope(Builder $query, User $user): Builder
     {

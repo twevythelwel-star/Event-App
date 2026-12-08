@@ -8,7 +8,6 @@ use App\Models\Compliance\ComplianceAuthority;
 use App\Models\Compliance\ComplianceRecordReview;
 use App\Models\Compliance\ComplianceRequirement;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -154,7 +153,7 @@ final class ComplianceReviewWorkflow
         return (bool) preg_match('/(^|\.)[a-z0-9-]+\.(gov|mil|us)$/i', $parts['host']);
     }
 
-    private function transition(Model $record, string $to, string $action, ?User $user, ?string $comment, array $extra = []): void
+    private function transition(ComplianceAuthority|ComplianceRequirement $record, string $to, string $action, ?User $user, ?string $comment, array $extra = []): void
     {
         DB::transaction(function () use ($record, $to, $action, $user, $comment, $extra) {
             $from = $record->status;
@@ -163,7 +162,7 @@ final class ComplianceReviewWorkflow
         });
     }
 
-    private function log(Model $record, string $action, ?string $from, ?string $to, ?User $user, ?string $comment): void
+    private function log(ComplianceAuthority|ComplianceRequirement $record, string $action, ?string $from, ?string $to, ?User $user, ?string $comment): void
     {
         ComplianceRecordReview::create([
             'record_type' => $record::RECORD_TYPE, 'record_id' => $record->id, 'action' => $action,

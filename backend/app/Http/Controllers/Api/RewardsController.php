@@ -117,7 +117,7 @@ class RewardsController extends Controller
             'redemption' => [
                 'id' => $result['redemption']->id,
                 'points_spent' => $result['redemption']->points_spent,
-                'redeemed_at' => $result['redemption']->redeemed_at?->toIso8601String(),
+                'redeemed_at' => $result['redemption']->redeemed_at->toIso8601String(),
             ],
             'balance' => app(PointsService::class)->balance($user->fresh()),
         ], 201);

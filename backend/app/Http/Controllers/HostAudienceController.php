@@ -208,7 +208,7 @@ class HostAudienceController extends Controller
         return $lapsed ? 'Lapsed' : 'New';
     }
 
-    /** @return array{0: Collection, 1: ?\Illuminate\Support\Collection} */
+    /** @return array{0: Collection<int, Order>, 1: ?\Illuminate\Support\Collection<int, mixed>} */
     private function scopedOrders(User $user): array
     {
         $organizerIds = app(EventManagementService::class)->manageableOrganizerIds($user);

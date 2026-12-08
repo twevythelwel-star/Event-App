@@ -88,6 +88,8 @@ class RewardService
 
     /**
      * A user's redemption history, newest first.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, RewardRedemption>
      */
     public function historyFor(User $user, int $limit = 50): \Illuminate\Database\Eloquent\Collection
     {

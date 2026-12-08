@@ -98,6 +98,8 @@ class RewardCampaign extends Model
 
     /**
      * Point-earning campaigns whose window covers the given moment.
+     *
+     * @return Collection<int, self>
      */
     public static function liveForEvent(?string $eventId = null): Collection
     {
