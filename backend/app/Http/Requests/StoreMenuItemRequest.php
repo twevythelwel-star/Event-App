@@ -9,6 +9,7 @@ use App\Models\Event;
 use App\Models\OrganizerUser;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 class StoreMenuItemRequest extends FormRequest
@@ -27,7 +28,8 @@ class StoreMenuItemRequest extends FormRequest
     }
 
     /**
-     * Only platform admins or managers of the event's own organizer can modify its food menu.
+     * Managers of the event's own organizer can modify its food menu; anyone else needs EventPolicy::update (system
+     * administrators, and delegated administrators who may manage events for that organizer).
      * The organizer is always taken from the event, never from client input.
      */
     public static function canManageMenu(?User $user, Event $event): bool
@@ -41,7 +43,7 @@ class StoreMenuItemRequest extends FormRequest
             ->first();
 
         if (! $membership) {
-            return $user->role === TenantRole::PLATFORM_ADMIN->value;
+            return Gate::forUser($user)->allows('update', $event);
         }
 
         // OrganizerUser casts role to TenantRole; tolerate raw strings from uncast queries

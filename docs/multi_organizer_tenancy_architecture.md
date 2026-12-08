@@ -34,7 +34,7 @@ To guarantee that a single database never leaks records between organizers, we e
 1. **Layer 1: HTTP Middleware (`EnsureTenantAccess.php`):** Resolves tenant from request header `X-Organizer-ID`, route parameter `slug`, or host subdomain (`kingstonyouth.events.app`); validates active membership in `organizer_users`.
 2. **Layer 2: Eloquent Global Scope (`TenantScope.php`):** Intercepts all Eloquent queries (`SELECT`, `UPDATE`, `DELETE`) on tenant models, automatically injecting `WHERE organizer_id = ?`.
 3. **Layer 3: Model Trait (`BelongsToTenant.php`):** Automatically injects `organizer_id = TenantContext::id()` on record creation.
-4. **Layer 4: Laravel Authorization Policies (`EventPolicy`, `OrderPolicy`, `PaymentPolicy`, `TicketPolicy`, `StaffPolicy`, `ReportPolicy`):** Enforces strict permission checks on every mutation and view.
+4. **Layer 4: Laravel Authorization Policies (`EventPolicy`, `OrderPolicy`, `EventWorkerAssignmentPolicy`, and the policies in `app/Policies`):** Permission checks on the actions that call them. Worker assignments defer to `EventPolicy::manageStaff`. (`PaymentPolicy`, `TicketPolicy`, `StaffPolicy` and `ReportPolicy` were listed here but never invoked; they were removed. See backend/docs/decisions/0008.)
 5. **Layer 5: PostgreSQL Row-Level Security (RLS) & S3 Prefixing:** Database engine enforcement and media namespace isolation (`/tenants/{organizer_id}/flyers/`).
 
 ---

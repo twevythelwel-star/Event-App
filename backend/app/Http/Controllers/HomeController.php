@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\AccountType;
 use App\Models\TargetMarket;
 use App\Services\Discovery\HomeSections;
 use Illuminate\Http\JsonResponse;
@@ -23,13 +24,12 @@ class HomeController extends Controller
         if ($user = $request->user()) {
             // One experience for every device: signed-in users go straight to their own dashboard.
             // (Responsive design replaced the old User-Agent mobile detection — see docs/responsive-design.md.)
-            $activeRole = $user->current_context_role ?? $user->role;
-
-            return redirect()->route(match ($activeRole) {
-                'system_admin' => 'system-admin.dashboard',
-                'admin' => 'admin.dashboard',
-                'event_host' => 'host.dashboard',
-                default => 'attendee.dashboard',
+            // getActiveRole() falls back to attendee when the stored context role is no longer held.
+            return redirect()->route(match ($user->getActiveRole()) {
+                AccountType::SYSTEM_ADMIN => 'system-admin.dashboard',
+                AccountType::ADMINISTRATOR => 'admin.dashboard',
+                AccountType::EVENT_HOST => 'host.dashboard',
+                AccountType::ATTENDEE => 'attendee.dashboard',
             });
         }
 

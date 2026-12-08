@@ -12,3 +12,4 @@ after the fact. A later decision that changes an earlier one gets a new record t
 | [0005](0005-environment-differences-as-settings.md) | Behaviour that differs by environment is a named setting, not an environment check | Accepted |
 | [0006](0006-entry-restrictions-fail-closed.md) | Entry restrictions the gate cannot evaluate refuse admission | Accepted |
 | [0007](0007-failed-stripe-webhooks-are-retried.md) | A failed Stripe webhook is reprocessed when Stripe redelivers it | Accepted |
+| [0008](0008-staff-and-menu-access-defer-to-event-policy.md) | Staff and menu access for non-members defer to EventPolicy | Accepted |
