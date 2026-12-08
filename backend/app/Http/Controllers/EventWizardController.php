@@ -54,7 +54,7 @@ class EventWizardController extends Controller
 
         $manageable = $user ? app(EventManagementService::class)->manageableOrganizerIds($user) : null;
         $activeOrg = TenantContext::id();
-        $organizerId = $draft?->organizer_id
+        $organizerId = $draft->organizer_id
             ?? ($activeOrg !== null && ($manageable === null || $manageable->contains($activeOrg)) ? $activeOrg : ($manageable && $manageable->count() === 1 ? (string) $manageable->first() : null));
         $paymentPolicy = $organizerId
             ? HostPaymentPolicy::firstOrNew(['organizer_id' => $organizerId])

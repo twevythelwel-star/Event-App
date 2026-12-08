@@ -279,7 +279,7 @@ class OrderModificationService
             }
 
             // Choices and the custom amount are kept from the stored line when the change doesn't resend them.
-            $customizations = (array) ($line?->customizations ?? []);
+            $customizations = (array) ($line->customizations ?? []);
             $choices = array_key_exists('selected_choices', $entry)
                 ? (array) $entry['selected_choices']
                 : (array) ($customizations['selected_choices'] ?? []);

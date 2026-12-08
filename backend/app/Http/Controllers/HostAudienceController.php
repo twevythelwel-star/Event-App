@@ -175,7 +175,7 @@ class HostAudienceController extends Controller
 
             return [
                 'order' => $o,
-                'event_title' => $e?->title ?? 'Event',
+                'event_title' => $e->title ?? 'Event',
                 'event_when' => $e?->starts_at?->format('M j, Y') ?? ($e?->event_date_iso ? Carbon::parse($e->event_date_iso)->format('M j, Y') : ''),
             ];
         });
@@ -183,13 +183,13 @@ class HostAudienceController extends Controller
         return view('host.audience-customer', [
             'customer' => $customer,
             'history' => $history,
-            'eventsAttended' => $customerOrders->whereNotNull('checked_in_at')->pluck('event_id')->unique()->map(fn ($id) => $events[$id]?->title)->filter()->values(),
+            'eventsAttended' => $customerOrders->whereNotNull('checked_in_at')->pluck('event_id')->unique()->map(fn ($id) => $events->get($id)?->title)->filter()->values(),
             'reviews' => $reviews,
             'points' => $points,
             'segment' => $this->segment([
                 'orders' => $customerOrders->count(),
                 'events' => $customerOrders->pluck('event_id')->unique()->count(),
-                'last_order' => $customerOrders->first()?->created_at,
+                'last_order' => $customerOrders->first()->created_at,
             ]),
         ]);
     }

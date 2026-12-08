@@ -27,7 +27,7 @@ class ComplianceDocumentReviewedNotification extends Notification implements Sho
 
     public function toMail(object $notifiable): MailMessage
     {
-        $event = $this->evidence->event?->title ?? 'your event';
+        $event = $this->evidence->event->title ?? 'your event';
         $mail = (new MailMessage)->greeting('Hello '.$notifiable->name.',');
         if ($this->evidence->status === 'verified') {
             $mail->success()->subject("Verified: {$this->evidence->item_title}")

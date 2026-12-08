@@ -45,7 +45,7 @@ final class MealPackage
         $item = function (string $id) use ($menuById, $package, $now): MenuItem {
             $found = $menuById->get($id);
             if (! $found || $found->item_type === 'package' || ! $found->isAvailableAt($now)) {
-                $name = $found?->name ?? 'An item';
+                $name = $found->name ?? 'An item';
                 throw new OrderPlacementException("{$name} in '{$package->name}' is not available right now.");
             }
 
@@ -64,7 +64,7 @@ final class MealPackage
                 }
                 $part = $item($chosenId);
                 $extras += max(0, (int) ($swap['extra_minor'] ?? 0));
-                $summary[] = self::qty($quantity).$part->name.' (instead of '.($menuById->get($original)?->name ?? 'the original').')';
+                $summary[] = self::qty($quantity).$part->name.' (instead of '.($menuById->get($original)->name ?? 'the original').')';
                 $parts[] = ['item' => $part, 'quantity' => $quantity, 'label' => $part->name, 'role' => 'substitute'];
 
                 continue;
@@ -108,7 +108,7 @@ final class MealPackage
             }
             $max = max(1, (int) ($addOn['max'] ?? 5));
             if ($quantity > $max) {
-                throw new OrderPlacementException("At most {$max} extra ".($menuById->get($id)?->name ?? 'portions')." per '{$package->name}'.");
+                throw new OrderPlacementException("At most {$max} extra ".($menuById->get($id)->name ?? 'portions')." per '{$package->name}'.");
             }
             $part = $item($id);
             $extras += max(0, (int) ($addOn['price_minor'] ?? 0)) * $quantity;

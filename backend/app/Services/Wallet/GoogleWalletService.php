@@ -131,7 +131,7 @@ final class GoogleWalletService
             'classId' => $pass->class_id,
             'genericType' => 'GENERIC_TYPE_UNSPECIFIED',
             'state' => 'ACTIVE',
-            'cardTitle' => ['defaultValue' => ['language' => 'en-US', 'value' => (string) ($event?->title ?? 'EventBite ticket')]],
+            'cardTitle' => ['defaultValue' => ['language' => 'en-US', 'value' => (string) ($event->title ?? 'EventBite ticket')]],
             'subheader' => ['defaultValue' => ['language' => 'en-US', 'value' => 'EventBite admission']],
             'header' => ['defaultValue' => ['language' => 'en-US', 'value' => (string) $order->ticket_code]],
             'hexBackgroundColor' => '#1e1b4b',
@@ -154,7 +154,7 @@ final class GoogleWalletService
     /** @return list<array>|null */
     private function datetimeModules(Order $order, $event): ?array
     {
-        $start = $event?->starts_at ?? ($event?->event_date_iso ? Carbon::parse((string) $event->event_date_iso) : null);
+        $start = $event->starts_at ?? ($event?->event_date_iso ? Carbon::parse((string) $event->event_date_iso) : null);
         if (! $start) {
             return null;
         }

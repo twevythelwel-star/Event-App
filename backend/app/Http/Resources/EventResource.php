@@ -42,7 +42,7 @@ class EventResource extends JsonResource
         $packagePrice = fn (int $minor) => Money::ofMinor($minor, $currency)->toMajorNumber();
         $packages = $menuItems->filter(fn ($item) => $item->isPackage())->map(function ($package) use ($menuItems, $currency, $packagePrice) {
             $config = (array) ($package->package_config ?? []);
-            $itemName = fn ($id) => $menuItems->firstWhere('id', $id)?->name ?? '';
+            $itemName = fn ($id) => $menuItems->firstWhere('id', $id)->name ?? '';
             $pricePair = fn (int $minor) => $currency === 'JMD'
                 ? ['upgradePriceUSD' => 0, 'upgradePriceJMD' => $packagePrice($minor)]
                 : ['upgradePriceUSD' => $packagePrice($minor), 'upgradePriceJMD' => 0];
@@ -161,7 +161,7 @@ class EventResource extends JsonResource
             'streetAddress' => $this->street_address ?? '',
             'city' => $this->city ?? '',
             'stateCode' => $this->state_code ?? '',
-            'stateName' => $this->state?->name ?? '',
+            'stateName' => $this->state->name ?? '',
             'zipCode' => $this->zip_code ?? '',
             'countryCode' => $this->country_code ?? '',
             'latitude' => $this->location_verified_at && $this->latitude !== null ? (float) $this->latitude : null,

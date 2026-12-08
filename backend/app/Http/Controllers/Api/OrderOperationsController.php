@@ -264,7 +264,7 @@ class OrderOperationsController extends Controller
 
         return response()->json(['data' => $rows->map(fn ($row) => [
             'id' => $row->id, 'status' => $row->status, 'customerReason' => $row->customer_reason,
-            'reviewReason' => $row->review_reason, 'requestedAt' => $row->requested_at?->toIso8601String(),
+            'reviewReason' => $row->review_reason, 'requestedAt' => $row->requested_at->toIso8601String(),
             'order' => $row->order ? ['id' => $row->order->id, 'orderNumber' => $row->order->order_number,
                 'eventTitle' => $row->order->event?->title, 'customerName' => $row->order->customer_name,
                 'status' => $row->order->status, 'totalMinor' => (int) $row->order->total_minor,
@@ -272,7 +272,7 @@ class OrderOperationsController extends Controller
                 'currency' => $row->order->currency, 'refunds' => $row->order->adjustments
                     ->map(fn ($adjustment) => ['amountMinor' => (int) $adjustment->amount_minor, 'currency' => $adjustment->currency,
                         'reason' => $adjustment->reason, 'reference' => $adjustment->metadata['manual_refund_reference'] ?? null,
-                        'refundedAt' => $adjustment->occurred_at?->toIso8601String(), 'refundedBy' => $adjustment->actor_name])->values(),
+                        'refundedAt' => $adjustment->occurred_at->toIso8601String(), 'refundedBy' => $adjustment->actor_name])->values(),
                 'cancellation' => $cancellations->statusFor($row->order)] : null,
         ])->values()]);
     }
@@ -325,7 +325,7 @@ class OrderOperationsController extends Controller
             'amount' => $row->money('amount_minor')->toMajorNumber(),
             'amountMinor' => (int) $row->amount_minor,
             'currency' => $row->currency,
-            'receivedAt' => $row->received_at?->toIso8601String(),
+            'receivedAt' => $row->received_at->toIso8601String(),
             'receivedBy' => $row->received_by,
             'notes' => $row->notes,
             'originalRecordId' => $row->original_record_id,

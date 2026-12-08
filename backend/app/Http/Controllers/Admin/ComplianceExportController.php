@@ -84,7 +84,7 @@ class ComplianceExportController extends Controller
                     $status = app(EventComplianceService::class)->status($event);
                     $ack = $status['acknowledgement'];
 
-                    return [$event->title, $event->status, $event->state_code, $ack?->jurisdiction_county ?? $event->compliance_jurisdiction_county,
+                    return [$event->title, $event->status, $event->state_code, $ack->jurisdiction_county ?? $event->compliance_jurisdiction_county,
                         $ack?->jurisdiction_municipality, ['current' => 'Current', 'outdated' => 'Out of date', 'missing' => 'Missing'][$status['state']],
                         $ack?->accepted_at_utc?->format('Y-m-d H:i'), $ack?->user?->email];
                 })->all(),
@@ -116,7 +116,7 @@ class ComplianceExportController extends Controller
                 ['When (UTC)', 'Actor', 'Role', 'Action', 'Target', 'Target id', 'Details', 'Outcome'],
                 Admin::applyAuditScope(SecurityAuditLog::query(), $admin)->whereIn('action', ComplianceCentreController::AUDIT_ACTIONS)
                     ->with('user')->latest('created_at')->limit(20000)->get()
-                    ->map(fn ($l) => [$time($l->created_at), $l->user?->email ?? 'system', $l->actor_role, $l->action, $l->target_entity, $l->target_id, $l->details, $l->outcome])->all(),
+                    ->map(fn ($l) => [$time($l->created_at), $l->user->email ?? 'system', $l->actor_role, $l->action, $l->target_entity, $l->target_id, $l->details, $l->outcome])->all(),
             ],
         };
     }

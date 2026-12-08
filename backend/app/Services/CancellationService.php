@@ -27,26 +27,26 @@ class CancellationService
             ?? Event::withoutGlobalScopes()->find($order->event_id);
         $policy = HostPaymentPolicy::where('organizer_id', $order->organizer_id)->first();
         $start = $event?->event_date_iso ?: $event?->date_str;
-        if ($start && $event?->start_time) {
+        if ($start && $event->start_time) {
             $start .= ' '.$event->start_time;
         }
-        $hours = $event?->refund_policy_deadline_hours ?? $policy?->refund_policy_deadline_hours ?? 48;
+        $hours = $event->refund_policy_deadline_hours ?? $policy->refund_policy_deadline_hours ?? 48;
         $notes = $event?->refund_policy_notes ?: $policy?->refund_policy_notes;
         $deadline = null;
         if ($start) {
             try {
-                $deadline = Carbon::parse($start, $event?->timezone ?: config('app.timezone'))->subHours((int) $hours);
+                $deadline = Carbon::parse($start, $event->timezone ?: config('app.timezone'))->subHours((int) $hours);
             } catch (\Throwable) {
                 // If an event date cannot be interpreted, fail closed and don't promise cancellation eligibility.
             }
         }
-        $foodHours = $event?->food_order_cancellation_deadline_hours ?? $policy?->food_order_cancellation_deadline_hours;
+        $foodHours = $event->food_order_cancellation_deadline_hours ?? $policy?->food_order_cancellation_deadline_hours;
         $hasFood = $order->relationLoaded('items')
             ? $order->items->contains(fn ($item) => $item->menu_item_id !== null)
             : $order->items()->whereNotNull('menu_item_id')->exists();
         if ($hasFood && $start && $foodHours !== null) {
             try {
-                $foodDeadline = Carbon::parse($start, $event?->timezone ?: config('app.timezone'))->subHours((int) $foodHours);
+                $foodDeadline = Carbon::parse($start, $event->timezone ?: config('app.timezone'))->subHours((int) $foodHours);
                 if ($deadline === null || $foodDeadline->lessThan($deadline)) {
                     $deadline = $foodDeadline;
                 }
@@ -65,7 +65,7 @@ class CancellationService
                 ? $order->payments->contains(fn ($p) => $p->status === Payment::SUCCEEDED)
                 : Payment::where('order_id', $order->id)->where('status', Payment::SUCCEEDED)->exists()
         );
-        $refundMode = $event?->refund_policy_mode ?? $policy?->refund_policy_mode ?? 'manual_full_and_partial';
+        $refundMode = $event->refund_policy_mode ?? $policy->refund_policy_mode ?? 'manual_full_and_partial';
         $nonRefundableCategory = $event ? self::nonRefundableTicketCategory($event, $order) : null;
         $refundBlocked = $outstandingPaid > 0 && ($providerPaid || $refundMode === 'non_refundable' || $nonRefundableCategory !== null);
         $eligible = $deadline !== null && ! $pending && ! $refundBlocked && ! in_array($order->status, ['cancelled', 'refunded', 'rejected', 'expired'], true)
@@ -89,7 +89,7 @@ class CancellationService
             'refundHistory' => CashLedgerService::refundEntries($order),
             'history' => $requests->map(fn ($r) => [
                 'id' => $r->id, 'status' => $r->status, 'customerReason' => $r->customer_reason,
-                'reviewReason' => $r->review_reason, 'requestedAt' => $r->requested_at?->toIso8601String(),
+                'reviewReason' => $r->review_reason, 'requestedAt' => $r->requested_at->toIso8601String(),
                 'reviewedAt' => $r->reviewed_at?->toIso8601String(),
             ])->values(),
         ];

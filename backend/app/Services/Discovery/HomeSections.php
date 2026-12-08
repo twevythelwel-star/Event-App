@@ -108,7 +108,7 @@ final class HomeSections
         // The whole payload is cached per market (config/performance.php); event/market writes call
         // self::flush() so stale sections never outlive a publish or an edit by more than the TTL.
         return self::rememberHomepage(
-            self::cachePrefix().'home-sections:'.($market?->id ?? 'all'),
+            self::cachePrefix().'home-sections:'.($market->id ?? 'all'),
             (int) config('performance.cache.homepage_ttl', 120),
             fn (): array => self::buildUncached($market)
         );

@@ -138,7 +138,7 @@ class AttendeeDashboardController extends Controller
                     $foodOrderLines->push([
                         'order' => $order,
                         'item' => $item,
-                        'event_title' => $order->event?->title ?? 'Event',
+                        'event_title' => $order->event->title ?? 'Event',
                         'pickup_number' => $order->pickup_number,
                     ]);
                 }

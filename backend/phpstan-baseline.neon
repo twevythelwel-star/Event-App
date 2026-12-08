@@ -1,12 +1,6 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Events/Compliance/PublishingSuspensionChanged.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\HostPaymentPolicy\:\:\$cashapp_handle\.$#'
 			identifier: property.notFound
 			count: 2
@@ -63,18 +57,6 @@ parameters:
 		-
 			message: '#^Parameter \#5 \$host of event class App\\Events\\Compliance\\PublishingSuspensionChanged constructor expects App\\Models\\User\|null in App\\Events\\Compliance\\PublishingSuspensionChanged\:\:dispatch\(\), Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
 			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceCentreController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceCentreController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Http/Controllers/Admin/ComplianceCentreController.php
 
@@ -177,18 +159,6 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
 			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceExportController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>email" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceExportController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>jurisdiction_county" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Http/Controllers/Admin/ComplianceExportController.php
 
@@ -379,12 +349,6 @@ parameters:
 			path: app/Http/Controllers/Api/OrderOperationsController.php
 
 		-
-			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 3
-			path: app/Http/Controllers/Api/OrderOperationsController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 1
@@ -439,22 +403,10 @@ parameters:
 			path: app/Http/Controllers/Api/SessionController.php
 
 		-
-			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Controllers/Api/SettlementController.php
-
-		-
 			message: '#^Parameter \#1 \$dispute of static method App\\Services\\DisputeService\:\:present\(\) expects App\\Models\\TicketDispute, Illuminate\\Database\\Eloquent\\Model given\.$#'
 			identifier: argument.type
 			count: 2
 			path: app/Http/Controllers/Api/SupportRequestsController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Controllers/AttendeeDashboardController.php
 
 		-
 			message: '#^Right side of && is always true\.$#'
@@ -515,12 +467,6 @@ parameters:
 			identifier: notIdentical.alwaysTrue
 			count: 1
 			path: app/Http/Controllers/EventController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>organizer_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Controllers/EventWizardController.php
 
 		-
 			message: '#^Offset ''discount_code'' on array\{tiers\: array\<string, int\>, items\: array\<string, array\>, key\: string\} on left side of \?\? does not exist\.$#'
@@ -595,33 +541,9 @@ parameters:
 			path: app/Http/Controllers/HostAudienceController.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Controllers/HostAudienceController.php
-
-		-
-			message: '#^Using nullsafe property access on non\-nullable type App\\Models\\Event\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Controllers/HostAudienceController.php
-
-		-
-			message: '#^Using nullsafe property access on non\-nullable type Illuminate\\Database\\Eloquent\\Model\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Controllers/HostAudienceController.php
-
-		-
 			message: '#^Parameter \#1 \$campaign of method App\\Services\\RewardService\:\:campaignAnalytics\(\) expects App\\Models\\RewardCampaign, Illuminate\\Database\\Eloquent\\Model given\.$#'
 			identifier: argument.type
 			count: 1
-			path: app/Http/Controllers/HostDashboardController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>currency" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
 			path: app/Http/Controllers/HostDashboardController.php
 
 		-
@@ -658,12 +580,6 @@ parameters:
 			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$units\.$#'
 			identifier: property.notFound
 			count: 3
-			path: app/Http/Controllers/HostEventFinancesController.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
 			path: app/Http/Controllers/HostEventFinancesController.php
 
 		-
@@ -715,12 +631,6 @@ parameters:
 			path: app/Http/Controllers/SystemAdminDashboardController.php
 
 		-
-			message: '#^Using nullsafe method call on non\-nullable type App\\Models\\TicketTransfer\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Controllers/TicketTransferController.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\WidgetEvent\:\:\$day\.$#'
 			identifier: property.notFound
 			count: 1
@@ -736,18 +646,6 @@ parameters:
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\WidgetEvent\>\>\:\:map\(\) contains unresolvable type\.$#'
 			identifier: argument.unresolvableType
 			count: 1
-			path: app/Http/Controllers/WidgetController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>config" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Controllers/WidgetController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>type" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
 			path: app/Http/Controllers/WidgetController.php
 
 		-
@@ -796,12 +694,6 @@ parameters:
 			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 3
-			path: app/Http/Resources/EventResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
 			path: app/Http/Resources/EventResource.php
 
 		-
@@ -937,12 +829,6 @@ parameters:
 			path: app/Models/WalletPass.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Notifications/Compliance/ComplianceDocumentReviewedNotification.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\HostPaymentPolicy\:\:\$cashapp_handle\.$#'
 			identifier: property.notFound
 			count: 1
@@ -961,52 +847,16 @@ parameters:
 			path: app/Payments/PaymentMethods.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>payment_processors" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Payments/PaymentMethods.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>require_sender_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Payments/PaymentMethods.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>require_transfer_reference" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Payments/PaymentMethods.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organizer_id\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Policies/ComplianceSafetyReportPolicy.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>can_manage_events" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 3
-			path: app/Policies/EventPolicy.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\User\:\:\$organizer_id\.$#'
 			identifier: property.notFound
 			count: 4
 			path: app/Policies/EventWorkerAssignmentPolicy.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>can_support_orders" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Policies/UserPolicy.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: app/Providers/AppServiceProvider.php
 
 		-
 			message: '#^Strict comparison using \!\=\= between float and null will always evaluate to true\.$#'
@@ -1081,12 +931,6 @@ parameters:
 			path: app/Services/AnalyticsService.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>food_prep_buffer_percent" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/AnalyticsService.php
-
-		-
 			message: '#^Parameter \#1 \$order of method App\\Services\\AttendeeDataExportService\:\:rowFor\(\) expects App\\Models\\Order, Illuminate\\Database\\Eloquent\\Model given\.$#'
 			identifier: argument.type
 			count: 1
@@ -1111,51 +955,9 @@ parameters:
 			path: app/Services/CancellationService.php
 
 		-
-			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/CancellationService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>food_order_cancellation_deadline_hours" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/CancellationService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>refund_policy_deadline_hours" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: app/Services/CancellationService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>refund_policy_mode" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: app/Services/CancellationService.php
-
-		-
-			message: '#^Using nullsafe property access on non\-nullable type App\\Models\\Event\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 3
-			path: app/Services/CancellationService.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$currency\.$#'
 			identifier: property.notFound
-			count: 7
-			path: app/Services/CashLedgerService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$customer_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/CashLedgerService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$customer_phone\.$#'
-			identifier: property.notFound
-			count: 1
+			count: 6
 			path: app/Services/CashLedgerService.php
 
 		-
@@ -1185,7 +987,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organizer_id\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: app/Services/CashLedgerService.php
 
 		-
@@ -1221,36 +1023,6 @@ parameters:
 		-
 			message: '#^Parameter \#2 \$order of method App\\Services\\OrderOperationsService\:\:capabilities\(\) expects App\\Models\\Order, Illuminate\\Database\\Eloquent\\Model given\.$#'
 			identifier: argument.type
-			count: 1
-			path: app/Services/CashLedgerService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>currency" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/CashLedgerService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>customer_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/CashLedgerService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>customer_phone" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/CashLedgerService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>organizer_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/CashLedgerService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>refund_policy_mode" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Services/CashLedgerService.php
 
@@ -1393,12 +1165,6 @@ parameters:
 			path: app/Services/Checkout/PaymentOptions.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/Checkout/TicketTransferService.php
-
-		-
 			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 2
@@ -1483,59 +1249,10 @@ parameters:
 			path: app/Services/Compliance/EventComplianceService.php
 
 		-
-			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Http\\Request\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: app/Services/Compliance/EventComplianceService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>effective_at" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/Compliance/EventComplianceService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>version" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/Compliance/EventComplianceService.php
-
-
-		-
 			message: '#^Offset ''alcohol_service''\|''event''\|''food_preparation'' on array\{event\: array\{''special_event_permit'', ''restrictions'', ''required…''\}, event_food\: array\{''food_permit'', ''temporary_food_event''\}, food_preparation\: array\{''food_establishment'', ''food_handler…''\}, alcohol_service\: array\{''alcohol_licensing'', ''minimum_drinking_age''\}\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
 			path: app/Services/Compliance/EventRequirementChecklist.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 3
-			path: app/Services/Compliance/HostComplianceOverview.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>category" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/Compliance/PolicyCatalog.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>source" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: app/Services/Compliance/PolicyCatalog.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>timestamp" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/Compliance/PolicyCatalog.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>version" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/Compliance/PolicyCatalog.php
 
 		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: App\\Models\\Event, Closure\(App\\Models\\Event\)\: App\\Models\\Event given\.$#'
@@ -1562,20 +1279,8 @@ parameters:
 			path: app/Services/Discovery/EventSearchService.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>timestamp" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/Discovery/EventSearchService.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\TargetMarket\:\:\$upcoming_count\.$#'
 			identifier: property.notFound
-			count: 1
-			path: app/Services/Discovery/HomeSections.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Services/Discovery/HomeSections.php
 
@@ -1664,12 +1369,6 @@ parameters:
 			path: app/Services/EventManagementService.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
 			message: '#^Call to function filled\(\) with mixed will always evaluate to false\.$#'
 			identifier: function.impossibleType
 			count: 1
@@ -1719,96 +1418,6 @@ parameters:
 
 		-
 			message: '#^Using nullsafe method call on non\-nullable type App\\Enums\\TenantRole\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>default_currency" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>default_location" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>default_order_deadline_hours" in isset\(\) is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>default_pickup_instructions" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>default_timezone" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>food_order_cancellation_deadline_hours" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>food_order_modification_deadline_hours" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>host_cancellation_policy" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>non_refundable_ticket_categories" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>postponement_policy" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>refund_policy_deadline_hours" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>refund_policy_mode" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>weather_cancellation_policy" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Services/EventManagementService.php
@@ -1864,26 +1473,8 @@ parameters:
 		-
 			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
-			count: 2
-			path: app/Services/EventWorkerService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: app/Services/EventWorkerService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>currency" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: app/Services/Events/EventDetails.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>timezone" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
 			count: 1
-			path: app/Services/Events/EventDetails.php
+			path: app/Services/EventWorkerService.php
 
 		-
 			message: '#^Offset ''max_orders'' on array\{start\?\: string\|null, end\?\: string\|null, max_orders\: mixed\} on left side of \?\? always exists and is not nullable\.$#'
@@ -1918,12 +1509,6 @@ parameters:
 		-
 			message: '#^Parameter \#3 \$kind of method App\\Services\\MediaStorageService\:\:storeImage\(\) expects ''event\-media''\|''flyers''\|''menu'', ''sponsors'' given\.$#'
 			identifier: argument.type
-			count: 1
-			path: app/Services/Events/PartnersService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>price_minor" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Services/Events/PartnersService.php
 
@@ -1964,12 +1549,6 @@ parameters:
 			path: app/Services/HostIdentityVerificationService.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: app/Services/HostIdentityVerificationService.php
-
-		-
 			message: '#^Comparison operation "\>" between float\<0\.14285714285714285, max\>\|int\<1, max\> and 0 is always true\.$#'
 			identifier: greater.alwaysTrue
 			count: 1
@@ -1980,12 +1559,6 @@ parameters:
 			identifier: classConstant.unused
 			count: 1
 			path: app/Services/Insights/EventInsightsService.php
-
-		-
-			message: '#^Using nullsafe property access on non\-nullable type App\\Models\\Ingredient\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/Inventory/IngredientStockService.php
 
 		-
 			message: '#^Right side of && is always true\.$#'
@@ -2054,18 +1627,6 @@ parameters:
 			path: app/Services/LocationAddressNormalizer.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>code" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/LocationAddressNormalizer.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>default_timezone" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/LocationAddressNormalizer.php
-
-		-
 			message: '#^Static property App\\Services\\MarketConfigurationService\:\:\$marketRegistry is never read, only written\.$#'
 			identifier: property.onlyWritten
 			count: 1
@@ -2078,20 +1639,8 @@ parameters:
 			path: app/Services/MediaStorageService.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 3
-			path: app/Services/Menu/MealPackage.php
-
-		-
 			message: '#^Match expression does not handle remaining value\: string$#'
 			identifier: match.unhandled
-			count: 1
-			path: app/Services/Notifications/NotificationService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Services/Notifications/NotificationService.php
 
@@ -2128,12 +1677,6 @@ parameters:
 		-
 			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
-			count: 1
-			path: app/Services/OrderModificationService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>customizations" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Services/OrderModificationService.php
 
@@ -2196,30 +1739,6 @@ parameters:
 			identifier: notIdentical.alwaysTrue
 			count: 1
 			path: app/Services/OrderPlacementService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>email" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/OrderPlacementService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/OrderPlacementService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>phone" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: app/Services/OrderPlacementService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>stripe_account_id" in empty\(\) is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/Payments/StripeConnectService.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\Settlement\:\:\$net_minor\.$#'
@@ -2286,24 +1805,6 @@ parameters:
 			identifier: parameter.notFound
 			count: 1
 			path: app/Services/Pricing/OrderTotals.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>event_date_iso" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: app/Services/ReceiptService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>time_str" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/ReceiptService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/ReceiptService.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\RefundRequest\:\:\$count\.$#'
@@ -2390,12 +1891,6 @@ parameters:
 			path: app/Services/StaffPerformanceService.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: app/Services/StaffPerformanceService.php
-
-		-
 			message: '#^Instanceof between Carbon\\Carbon and DateTimeInterface will always evaluate to true\.$#'
 			identifier: instanceof.alwaysTrue
 			count: 1
@@ -2406,12 +1901,6 @@ parameters:
 			identifier: nullCoalesce.variable
 			count: 1
 			path: app/Services/TicketVerificationService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>flyer_path" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/Wallet/AppleWalletImages.php
 
 		-
 			message: '#^Offset ''mime'' on array\{0\: int\<0, max\>, 1\: int\<0, max\>, 2\: int, 3\: string, mime\: string, channels\?\: int, bits\?\: int\} on left side of \?\? always exists and is not nullable\.$#'
@@ -2438,12 +1927,6 @@ parameters:
 			path: app/Services/Wallet/AppleWalletPassBuilder.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>event_date_iso" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/Wallet/AppleWalletPassBuilder.php
-
-		-
 			message: '#^Parameter \#1 \$array \(array\{array\{header\: ''Order'', body\: string\}, array\{header\: ''Tickets'', body\: non\-empty\-string\}, array\{header\: ''Holder'', body\: string\}\}\) of array_values is already a list, call has no effect\.$#'
 			identifier: arrayValues.list
 			count: 1
@@ -2452,18 +1935,6 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$array \(array\{array\{header\: ''Order'', body\: string\}, array\{header\: ''Tickets'', body\: non\-empty\-string\}, array\{header\: ''Holder'', body\: string\}\}\) to function array_filter does not contain falsy values, the array will always stay the same\.$#'
 			identifier: arrayFilter.same
-			count: 1
-			path: app/Services/Wallet/GoogleWalletService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>starts_at" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/Wallet/GoogleWalletService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Services/Wallet/GoogleWalletService.php
 
@@ -2489,12 +1960,6 @@ parameters:
 			message: '#^Method App\\Support\\TicketLifecycle\:\:overAt\(\) should return Illuminate\\Support\\Carbon\|null but returns Carbon\\Carbon\.$#'
 			identifier: return.type
 			count: 2
-			path: app/Support/TicketLifecycle.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>event_date_iso" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
 			path: app/Support/TicketLifecycle.php
 
 		-

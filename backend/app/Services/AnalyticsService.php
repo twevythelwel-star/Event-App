@@ -154,7 +154,7 @@ class AnalyticsService
         $projectedAdditional = (int) round($velocityPerHour * $hoursLeft);
 
         $rule = HostOperationalRule::where('organizer_id', $event->organizer_id)->first();
-        $bufferPercent = $rule?->food_prep_buffer_percent ?? 10;
+        $bufferPercent = $rule->food_prep_buffer_percent ?? 10;
 
         return [
             'ordered_portions' => $ordered,

@@ -99,7 +99,7 @@ class LocationAddressNormalizer
             $data['target_market_id'] = $market?->id;
             $data['city'] = mb_convert_case($data['city'], MB_CASE_TITLE, 'UTF-8');
             if (empty($data['timezone'])) {
-                $data['timezone'] = $market?->default_timezone ?? $state->default_timezone;
+                $data['timezone'] = $market->default_timezone ?? $state->default_timezone;
             }
         } elseif (array_key_exists('city', $data) || array_key_exists('state_code', $data)) {
             $data['target_market_id'] = null;
@@ -110,7 +110,7 @@ class LocationAddressNormalizer
                 $data['street_address'],
                 $data['venue_building_name'] ?? null,
                 $data['city'],
-                $state?->code ?? ($data['state_code'] ?? null),
+                $state->code ?? ($data['state_code'] ?? null),
                 $data['zip_code'] ?? null,
                 $usesStateCatalog ? 'United States' : $data['country_code'],
             ]);

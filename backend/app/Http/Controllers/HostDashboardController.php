@@ -286,7 +286,7 @@ class HostDashboardController extends Controller
         $paid = $orders->whereIn('status', $paidStatuses);
 
         // Daily buckets: orders placed and settled revenue per day.
-        $defaultCurrency = $paid->first()?->currency ?? $orders->first()?->currency ?? 'USD';
+        $defaultCurrency = $paid->first()->currency ?? $orders->first()->currency ?? 'USD';
         $byDay = [];
         for ($i = $days - 1; $i >= 0; $i--) {
             $day = now()->subDays($i)->toDateString();

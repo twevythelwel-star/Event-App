@@ -91,7 +91,7 @@ final class TicketLifecycle
         if ($event?->starts_at) {
             return $event->starts_at->copy();
         }
-        $date = substr((string) ($event?->event_date_iso ?? ''), 0, 10);
+        $date = substr((string) ($event->event_date_iso ?? ''), 0, 10);
 
         return $date !== '' ? Carbon::parse($date, $event->timezone ?: 'America/New_York') : null;
     }

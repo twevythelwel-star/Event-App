@@ -57,7 +57,7 @@ final class PolicyCatalog
                 if (Schema::hasTable('compliance_policy_versions')) {
                     $rows = CompliancePolicyVersion::whereIn('status', ['published', 'retired'])
                         ->where(fn ($q) => $q->whereNull('effective_at')->orWhere('effective_at', '<=', now()))
-                        ->get()->sortBy(fn ($v) => [($v->effective_at ?? $v->published_at)?->timestamp ?? 0, $v->id]);
+                        ->get()->sortBy(fn ($v) => [($v->effective_at ?? $v->published_at)->timestamp ?? 0, $v->id]);
                     foreach ($rows as $row) {
                         $this->inForce[$row->policy_name][] = $row;
                     }
@@ -195,7 +195,7 @@ final class PolicyCatalog
         }
         $out = [];
         foreach ($this->applicable($user) as $name => $spec) {
-            if ($updatesOnly && ($this->required($name)?->source ?? 'built_in') === 'built_in') {
+            if ($updatesOnly && ($this->required($name)->source ?? 'built_in') === 'built_in') {
                 continue;
             }
             $state = $this->state($user, $name);
@@ -282,7 +282,7 @@ final class PolicyCatalog
     private function hasAdministratorVersions(): bool
     {
         foreach ($this->published() as $name => $version) {
-            if (($this->required($name)?->source ?? 'built_in') !== 'built_in' && $version->acknowledgement_mandatory) {
+            if (($this->required($name)->source ?? 'built_in') !== 'built_in' && $version->acknowledgement_mandatory) {
                 return true;
             }
         }
@@ -342,12 +342,12 @@ final class PolicyCatalog
             'group' => $group,
             'built_in' => ($this->versions()[$name][0]->source ?? 'built_in') === 'built_in',
             'version_id' => $current?->id,
-            'category' => $current?->category ?? ($group === 'host' ? 'host_responsibility' : 'other'),
+            'category' => $current->category ?? ($group === 'host' ? 'host_responsibility' : 'other'),
             'roles' => $current ? $current->roles() : ($group === 'host' ? ['event_host'] : ['all']),
             'jurisdictions' => $current ? $current->jurisdictions() : [],
             'mandatory' => $current ? (bool) $current->acknowledgement_mandatory : true,
             'requires_reacknowledgement' => $current ? (bool) $current->requires_reacknowledgement : true,
-            'required_version' => $required?->version ?? ($spec['version'] ?? null),
+            'required_version' => $required->version ?? ($spec['version'] ?? null),
             'effective_at' => $current?->effective_at,
             'change_summary' => $current?->change_summary,
         ];

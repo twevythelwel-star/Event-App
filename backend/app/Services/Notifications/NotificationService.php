@@ -235,7 +235,7 @@ class NotificationService
     private function compose(Order $order, string $trigger, array $context): array
     {
         $eventModel = $order->event;
-        $event = $eventModel?->title ?? 'your event';
+        $event = $eventModel->title ?? 'your event';
         $money = fn (int $minor) => Money::formatMinor($minor, $order->currency);
         $total = $money((int) $order->total_minor);
         $code = $order->ticket_code;

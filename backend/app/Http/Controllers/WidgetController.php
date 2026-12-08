@@ -39,7 +39,7 @@ class WidgetController extends Controller
             'show_date' => true,
             'show_venue' => true,
             'size' => 'medium',
-        ], (array) ($widget?->config ?? []));
+        ], (array) ($widget->config ?? []));
         // Query-string overrides let a host preview variants without saving.
         foreach (['theme', 'accent', 'size'] as $key) {
             if ($request->filled($key)) {
@@ -52,7 +52,7 @@ class WidgetController extends Controller
         return response()->view('widgets.event-embed', [
             'event' => $event,
             'widget' => $widget,
-            'type' => $widget?->type ?? 'event_card',
+            'type' => $widget->type ?? 'event_card',
             'config' => $config,
             'eventUrl' => route('events.show', $event->id),
             'trackUrl' => route('widgets.track', $event->id),
@@ -86,7 +86,7 @@ class WidgetController extends Controller
             'widget' => $widget,
             'types' => self::TYPES,
             'embedUrl' => route('widgets.embed', $event->id),
-            'snippet' => $this->snippet($event, $widget?->type ?? 'event_card'),
+            'snippet' => $this->snippet($event, $widget->type ?? 'event_card'),
             'analytics' => $this->analyticsFor($event->id, 30),
             'calendarUrl' => route('host.events.widget.calendar', $event->id),
         ]);

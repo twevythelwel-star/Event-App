@@ -141,7 +141,7 @@ final class PaymentMethods
     public static function approvals(?SystemPlatformSetting $settings = null): array
     {
         $settings ??= SystemPlatformSetting::first();
-        $stored = (array) ($settings?->payment_processors ?? []);
+        $stored = (array) ($settings->payment_processors ?? []);
 
         $approvals = [];
         foreach (array_keys(self::APPROVALS) as $key) {
@@ -186,8 +186,8 @@ final class PaymentMethods
                 'instructions' => $instructions !== '' ? $instructions : null,
                 'handle' => $handle !== '' ? $handle : null,
                 'buyer_instructions' => $parts !== [] ? implode("\n\n", $parts) : null,
-                'require_transfer_reference' => $isManual ? (bool) ($policy?->require_transfer_reference ?? true) : false,
-                'require_sender_name' => $isManual ? (bool) ($policy?->require_sender_name ?? true) : false,
+                'require_transfer_reference' => $isManual ? (bool) ($policy->require_transfer_reference ?? true) : false,
+                'require_sender_name' => $isManual ? (bool) ($policy->require_sender_name ?? true) : false,
                 'available' => $reason === null,
                 'reason' => $reason,
             ];

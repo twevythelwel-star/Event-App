@@ -168,7 +168,7 @@ class HostEventFinancesController extends Controller
             fputcsv($out, ['Date', 'Category', 'Payee', 'Description', 'Status', 'Currency', 'Amount (minor)']);
             foreach ($expenses as $e) {
                 fputcsv($out, [
-                    $e->expense_on?->toDateString(), $e->categoryLabel(), $e->payee,
+                    $e->expense_on->toDateString(), $e->categoryLabel(), $e->payee,
                     $e->description, $e->status, $e->currency, $e->amount_minor,
                 ]);
             }

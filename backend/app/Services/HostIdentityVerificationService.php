@@ -93,7 +93,7 @@ class HostIdentityVerificationService
                     actor: $actor,
                     action: 'host_id_malware_blocked',
                     targetEntity: 'host_identity_verifications',
-                    targetId: (string) ($actor?->id ?? 'anonymous'),
+                    targetId: (string) ($actor->id ?? 'anonymous'),
                     details: "Blocked government ID upload due to security/malware signature check: {$threatReason}",
                     isPiiAccess: false
                 );
@@ -172,7 +172,7 @@ class HostIdentityVerificationService
 
         $attributes = [
             'user_id' => $user->id,
-            'host_application_id' => $application?->id ?? $existing?->host_application_id,
+            'host_application_id' => $application->id ?? $existing?->host_application_id,
             'status' => HostVerificationStatus::PENDING_REVIEW->value,
             'document_type' => $documentType,
             'document_type_other_note' => $documentType === 'other_government_id'

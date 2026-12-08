@@ -145,7 +145,7 @@ class EventManagementService
         // Saved host defaults (Settings → Event defaults) pre-fill anything the wizard/form left blank.
         $defaults = HostEventSetting::where('organizer_id', $organizerId)->first();
 
-        $timezone = $data['timezone'] ?? $defaults?->default_timezone ?? config('events.market.default_timezone', 'America/New_York');
+        $timezone = $data['timezone'] ?? $defaults->default_timezone ?? config('events.market.default_timezone', 'America/New_York');
         $this->assertValidTimezone($timezone);
 
         if (isset($data['ticket_tiers']) && is_array($data['ticket_tiers'])) {
@@ -159,7 +159,7 @@ class EventManagementService
         $this->syncPaymentPolicy($user, $organizerId, $paymentInputs);
 
         $deadlineRaw = $data['advance_order_deadline']
-            ?? (isset($defaults?->default_order_deadline_hours)
+            ?? (isset($defaults->default_order_deadline_hours)
                 ? now($timezone)->addHours((int) $defaults->default_order_deadline_hours)->toIso8601String()
                 : now($timezone)->addDays(14)->toIso8601String());
         $deadlineUtc = Carbon::parse($deadlineRaw, $timezone)->utc();
@@ -196,7 +196,7 @@ class EventManagementService
             'start_time' => $data['start_time'] ?? null,
             'end_time' => $data['end_time'] ?? null,
             'timezone' => $timezone,
-            'venue_name' => $data['venue_name'] ?? $defaults?->default_location ?? '',
+            'venue_name' => $data['venue_name'] ?? $defaults->default_location ?? '',
             'venue_building_name' => $data['venue_building_name'] ?? null,
             'street_address' => $data['street_address'] ?? null,
             'city' => $data['city'] ?? null,
@@ -210,7 +210,7 @@ class EventManagementService
             'coordinates' => $data['coordinates'] ?? '',
             'description' => $data['description'] ?? '',
             'traditions' => $data['traditions'] ?? null,
-            'currency' => $data['currency'] ?? $defaults?->default_currency ?? config('events.market.default_currency', 'USD'),
+            'currency' => $data['currency'] ?? $defaults->default_currency ?? config('events.market.default_currency', 'USD'),
             'organizer_name' => $data['organizer_name'] ?? $user->name,
             'organizer_phone' => $data['organizer_phone'] ?? ($user->phone ?? '+1 (305) 555-0100'),
             'organizer_whatsapp' => $data['organizer_whatsapp'] ?? '',
@@ -218,19 +218,19 @@ class EventManagementService
             'advance_order_deadline' => $deadlineUtc,
             'is_ordering_open' => false,
             'status' => 'draft',
-            'pickup_instructions' => $data['pickup_instructions'] ?? $defaults?->default_pickup_instructions ?? '',
+            'pickup_instructions' => $data['pickup_instructions'] ?? $defaults->default_pickup_instructions ?? '',
             'packaging_fee_usd' => $data['packaging_fee_usd'] ?? 0,
             'packaging_fee_jmd' => $data['packaging_fee_jmd'] ?? 0,
             'supports_food_ordering' => $data['supports_food_ordering'] ?? true,
-            'refund_policy_deadline_hours' => $data['refund_policy_deadline_hours'] ?? $organizerPolicy?->refund_policy_deadline_hours ?? 48,
+            'refund_policy_deadline_hours' => $data['refund_policy_deadline_hours'] ?? $organizerPolicy->refund_policy_deadline_hours ?? 48,
             'refund_policy_notes' => $data['refund_policy_notes'] ?? $organizerPolicy?->refund_policy_notes,
-            'refund_policy_mode' => $data['refund_policy_mode'] ?? $organizerPolicy?->refund_policy_mode ?? 'manual_full_and_partial',
-            'host_cancellation_policy' => $data['host_cancellation_policy'] ?? $organizerPolicy?->host_cancellation_policy ?? 'contact_organizer',
-            'postponement_policy' => $data['postponement_policy'] ?? $organizerPolicy?->postponement_policy ?? 'tickets_valid_for_new_date',
-            'weather_cancellation_policy' => $data['weather_cancellation_policy'] ?? $organizerPolicy?->weather_cancellation_policy ?? 'contact_organizer',
-            'food_order_cancellation_deadline_hours' => $data['food_order_cancellation_deadline_hours'] ?? $organizerPolicy?->food_order_cancellation_deadline_hours ?? 24,
-            'food_order_modification_deadline_hours' => $data['food_order_modification_deadline_hours'] ?? $organizerPolicy?->food_order_modification_deadline_hours ?? 24,
-            'non_refundable_ticket_categories' => $data['non_refundable_ticket_categories'] ?? $organizerPolicy?->non_refundable_ticket_categories ?? [],
+            'refund_policy_mode' => $data['refund_policy_mode'] ?? $organizerPolicy->refund_policy_mode ?? 'manual_full_and_partial',
+            'host_cancellation_policy' => $data['host_cancellation_policy'] ?? $organizerPolicy->host_cancellation_policy ?? 'contact_organizer',
+            'postponement_policy' => $data['postponement_policy'] ?? $organizerPolicy->postponement_policy ?? 'tickets_valid_for_new_date',
+            'weather_cancellation_policy' => $data['weather_cancellation_policy'] ?? $organizerPolicy->weather_cancellation_policy ?? 'contact_organizer',
+            'food_order_cancellation_deadline_hours' => $data['food_order_cancellation_deadline_hours'] ?? $organizerPolicy->food_order_cancellation_deadline_hours ?? 24,
+            'food_order_modification_deadline_hours' => $data['food_order_modification_deadline_hours'] ?? $organizerPolicy->food_order_modification_deadline_hours ?? 24,
+            'non_refundable_ticket_categories' => $data['non_refundable_ticket_categories'] ?? $organizerPolicy->non_refundable_ticket_categories ?? [],
             'ticket_tiers' => $data['ticket_tiers'] ?? [],
             'flyer_alt_text' => $data['flyer_alt_text'] ?? ($title.' event flyer'),
             'flyer_position_x' => $data['flyer_position_x'] ?? 50,
@@ -338,7 +338,7 @@ class EventManagementService
             'organizer_phone' => $source->organizer_phone,
             'organizer_whatsapp' => $source->organizer_whatsapp,
             'organizer_email' => $source->organizer_email,
-            'advance_order_deadline' => $source->advance_order_deadline?->toIso8601String(),
+            'advance_order_deadline' => $source->advance_order_deadline->toIso8601String(),
             'pickup_instructions' => $source->pickup_instructions,
             'packaging_fee_usd' => $source->packaging_fee_usd,
             'packaging_fee_jmd' => $source->packaging_fee_jmd,
@@ -834,7 +834,7 @@ class EventManagementService
         // override of a requirement item shows as a note and no longer blocks.
         foreach (app(EventPublicationGates::class)->check($event, $user) as $gate) {
             if ($gate['override']) {
-                $add($gate['section'], 'Overridden by '.($gate['override']->grantor?->name ?? 'a compliance administrator').' until '
+                $add($gate['section'], 'Overridden by '.($gate['override']->grantor->name ?? 'a compliance administrator').' until '
                     .$gate['override']->review_by->format('j M Y')." ({$gate['override']->reason}): {$gate['message']}", false);
             } else {
                 $add($gate['section'], $gate['message']);

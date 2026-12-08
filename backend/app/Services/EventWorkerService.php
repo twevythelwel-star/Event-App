@@ -148,7 +148,7 @@ class EventWorkerService
                 return ['success' => true, 'already_admitted' => false, 'valid' => true, 'replayed' => true,
                     'rejection_reason' => null, 'ticket' => ['order_number' => $locked->order_number,
                         'ticket_code' => $locked->ticket_code, 'customer_name' => $locked->customer_name,
-                        'status' => $locked->status, 'checked_in_at' => $locked->checked_in_at?->format('Y-m-d H:i:s'),
+                        'status' => $locked->status, 'checked_in_at' => $locked->checked_in_at->format('Y-m-d H:i:s'),
                         'party_size' => (int) ($replayAdmission['ticket_quantity'] ?? 1),
                         'ticket_summary' => (string) ($replayAdmission['ticket_summary'] ?? '')]];
             }
@@ -415,7 +415,7 @@ class EventWorkerService
             AuditLogService::log(
                 action: 'ticket_redemption_verified',
                 targetEntity: $ticketUnit !== null ? 'tickets' : 'orders',
-                targetId: (string) ($ticketUnit?->id ?? $order->id),
+                targetId: (string) ($ticketUnit->id ?? $order->id),
                 details: ($ticketUnit !== null
                         ? "Individual ticket #{$ticketUnit->serial} for Order #{$order->order_number}"
                         : "Ticket {$order->ticket_code} (Order #{$order->order_number})")
@@ -439,7 +439,7 @@ class EventWorkerService
             AuditLogService::log(
                 action: 'ticket_redemption_rejected',
                 targetEntity: $ticketUnit !== null ? 'tickets' : 'orders',
-                targetId: (string) ($ticketUnit?->id ?? $order->id),
+                targetId: (string) ($ticketUnit->id ?? $order->id),
                 details: "Ticket {$order->ticket_code} redemption rejected by {$worker->email}. Reason: {$rejectionReason}",
                 actor: $worker
             );

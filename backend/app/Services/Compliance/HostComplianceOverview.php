@@ -256,7 +256,7 @@ final class HostComplianceOverview
         }
         foreach ($documents as $doc) {
             if ($doc['evidence']->status === 'verified') {
-                $add($doc['evidence']->item_title, $doc['evidence']->event?->title ?? 'Event', $doc['evidence']->expires_on, $doc['url']);
+                $add($doc['evidence']->item_title, $doc['evidence']->event->title ?? 'Event', $doc['evidence']->expires_on, $doc['url']);
             }
         }
         usort($rows, fn ($a, $b) => $a['date'] <=> $b['date']);
@@ -315,13 +315,13 @@ final class HostComplianceOverview
         }
         $reviewed = collect($documents)->pluck('evidence')->filter(fn (EventComplianceEvidence $evidence): bool => $evidence->reviewed_at !== null);
         foreach ($reviewed as $evidence) {
-            $messages[] = ['from' => $evidence->event?->title ?? 'Event', 'subject' => $evidence->item_title.': '.(EventComplianceEvidence::STATUSES[$evidence->status] ?? $evidence->status),
+            $messages[] = ['from' => $evidence->event->title ?? 'Event', 'subject' => $evidence->item_title.': '.(EventComplianceEvidence::STATUSES[$evidence->status] ?? $evidence->status),
                 'body' => $evidence->review_comment ?: ($evidence->status === 'verified' ? 'EventBite verified this permit or licence.' : 'EventBite reviewed this permit or licence.'),
                 'at' => $evidence->reviewed_at, 'tone' => $evidence->status === 'verified' ? 'success' : ($evidence->status === 'rejected' ? 'error' : 'info')];
         }
         foreach (CompliancePublicationOverride::whereIn('event_id', $events->pluck('id'))->get() as $override) {
             $active = $override->isActive();
-            $messages[] = ['from' => $events->firstWhere('id', $override->event_id)?->title ?? 'Event',
+            $messages[] = ['from' => $events->firstWhere('id', $override->event_id)->title ?? 'Event',
                 'subject' => $active ? 'Requirement temporarily waived until '.$override->review_by->format('j M Y') : 'Requirement waiver ended',
                 'body' => $active
                     ? 'An EventBite compliance administrator allowed this event to proceed without one requirement until the date shown. The requirement applies again after that date.'

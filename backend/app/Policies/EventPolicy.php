@@ -54,7 +54,7 @@ class EventPolicy
 
         if ($user->hasRole(AccountType::ADMINISTRATOR)) {
             return AdminAuthorization::isActiveAdmin($user)
-                && (bool) ($user->adminPermissions?->can_manage_events ?? false)
+                && (bool) ($user->adminPermissions->can_manage_events ?? false)
                 && AdminAuthorization::organizerInScope($user, $event->organizer_id);
         }
 
@@ -85,7 +85,7 @@ class EventPolicy
 
         if ($user->hasRole(AccountType::ADMINISTRATOR)) {
             return AdminAuthorization::isActiveAdmin($user)
-                && (bool) ($user->adminPermissions?->can_manage_events ?? false)
+                && (bool) ($user->adminPermissions->can_manage_events ?? false)
                 && AdminAuthorization::organizerInScope($user, $event->organizer_id);
         }
 
@@ -130,7 +130,7 @@ class EventPolicy
 
         if ($user->hasRole(AccountType::ADMINISTRATOR)) {
             return AdminAuthorization::isActiveAdmin($user)
-                && (bool) ($user->adminPermissions?->can_manage_events ?? false)
+                && (bool) ($user->adminPermissions->can_manage_events ?? false)
                 && AdminAuthorization::organizerInScope($user, $event->organizer_id);
         }
 

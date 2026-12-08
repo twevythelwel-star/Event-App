@@ -28,7 +28,7 @@ final class EventDetails
      */
     public static function prepare(array $data, ?Event $event = null): array
     {
-        $timezone = (string) ($data['timezone'] ?? $event?->timezone ?? config('events.market.default_timezone', 'America/New_York'));
+        $timezone = (string) ($data['timezone'] ?? $event->timezone ?? config('events.market.default_timezone', 'America/New_York'));
 
         $scheduleKeys = ['event_date_iso', 'end_date_iso', 'start_time', 'end_time', 'doors_open_time', 'setup_time',
             'food_service_start_time', 'food_service_end_time', 'ticket_sales_start_at', 'ticket_sales_end_at', 'early_bird_starts_at', 'early_bird_ends_at'];
@@ -56,13 +56,13 @@ final class EventDetails
         if (array_key_exists('food_service_fee', $data)) {
             $fee = $data['food_service_fee'];
             $data['food_service_fee_minor'] = ($fee === null || $fee === '') ? 0
-                : Money::parse((string) $fee, (string) ($data['currency'] ?? $event?->currency ?? 'USD'))->minor();
+                : Money::parse((string) $fee, (string) ($data['currency'] ?? $event->currency ?? 'USD'))->minor();
         }
         unset($data['food_service_fee']);
         if (array_key_exists('fundraising_goal', $data)) {
             $goal = $data['fundraising_goal'];
             $data['fundraising_goal_minor'] = ($goal === null || $goal === '') ? null
-                : Money::parse((string) $goal, (string) ($data['currency'] ?? $event?->currency ?? 'USD'))->minor();
+                : Money::parse((string) $goal, (string) ($data['currency'] ?? $event->currency ?? 'USD'))->minor();
         }
         unset($data['fundraising_goal']);
         // The form sends a marker with its pickup windows, so removing the last window clears them.

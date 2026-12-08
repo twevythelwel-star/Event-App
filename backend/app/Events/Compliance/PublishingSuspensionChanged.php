@@ -25,7 +25,7 @@ final class PublishingSuspensionChanged extends ComplianceActionRecorded
         parent::__construct(
             action: 'compliance_'.$subject.'_'.($suspended ? 'suspended' : 'reinstated'),
             targetEntity: $event ? 'events' : 'users',
-            targetId: (string) ($event?->id ?? $host?->id),
+            targetId: (string) ($event->id ?? $host?->id),
             details: $details,
             actor: $actor,
             organizerId: $event?->organizer_id,

@@ -303,7 +303,7 @@ final class EventSearchService
             default => $priced->sortBy(fn (Event $e) => sprintf('%s|%s|%s',
                 $e->event_date_iso ? '0'.$e->event_date_iso : '1',
                 $e->start_time ?: '99:99',
-                $e->created_at?->timestamp ?? 0
+                $e->created_at->timestamp ?? 0
             ))->values(),
         };
 

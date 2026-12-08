@@ -158,7 +158,7 @@ final class EventComplianceService
         $catalog = app(PolicyCatalog::class);
         foreach (self::POLICY_NAMES as $name) {
             $required = $catalog->required($name);
-            $since = $required?->effective_at ?? $required?->published_at;
+            $since = $required->effective_at ?? $required?->published_at;
             if ($required && $required->source !== 'built_in' && $since && $ack->accepted_at_utc && $ack->accepted_at_utc->lt($since)) {
                 return ['state' => 'outdated', 'acknowledgement' => $ack, 'policy_updated' => true];
             }
@@ -221,8 +221,8 @@ final class EventComplianceService
         $snapshot = fn (string $group) => collect(self::declarations()[$group]['items'])
             ->map(fn ($statement) => ['statement' => $statement, 'accepted' => true])->all();
         $request = request();
-        $ip = $request?->ip();
-        $agent = mb_substr((string) $request?->userAgent(), 0, 512) ?: null;
+        $ip = $request->ip();
+        $agent = mb_substr((string) $request->userAgent(), 0, 512) ?: null;
         $now = now()->utc();
 
         return DB::transaction(function () use ($user, $event, $context, $where, $state, $fingerprint, $snapshot, $ip, $agent, $now) {
@@ -279,7 +279,7 @@ final class EventComplianceService
                 PolicyAcceptance::create([
                     'user_id' => $user->id,
                     'policy_name' => $policyName,
-                    'policy_version' => app(PolicyCatalog::class)->current($policyName)?->version ?? LegalComplianceService::CURRENT_POLICY_VERSION,
+                    'policy_version' => app(PolicyCatalog::class)->current($policyName)->version ?? LegalComplianceService::CURRENT_POLICY_VERSION,
                     'acceptance_status' => 'accepted',
                     'accepted_at_utc' => $now,
                     'ip_address' => $ip,

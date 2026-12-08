@@ -519,7 +519,7 @@ final class StripeConnectService
         $metadata = is_array($payment->metadata) ? $payment->metadata : [];
         $hasDestination = array_key_exists('destination_account', $metadata)
             ? ! empty($metadata['destination_account'])
-            : ! empty(Organizer::find($payment->organizer_id)?->stripe_account_id);
+            : ! empty(Organizer::find($payment->organizer_id)->stripe_account_id);
 
         $params = [
             'payment_intent' => $payment->provider_reference,

@@ -150,7 +150,7 @@ class SettlementController extends Controller
             'fees_minor' => (int) $p->fees_minor,
             'net_minor' => (int) $p->net_minor,
             'net' => Money::formatMinor((int) $p->net_minor, (string) $p->currency),
-            'scheduled_for' => $p->scheduled_for?->toDateString(),
+            'scheduled_for' => $p->scheduled_for->toDateString(),
             'initiated_at' => $p->initiated_at?->toIso8601String(),
             'completed_at' => $p->completed_at?->toIso8601String(),
             'settlement_count' => $p->settlements_count ?? $p->settlements()->count(),

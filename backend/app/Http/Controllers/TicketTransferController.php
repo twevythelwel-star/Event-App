@@ -67,7 +67,7 @@ class TicketTransferController extends Controller
         // A single transferred ticket does not move the order, so the recipient
         // cannot open "My tickets" for it — show its fresh QR once, right here.
         if ($ticketScoped) {
-            $ticket = $transfer?->ticket()->first();
+            $ticket = $transfer->ticket()->first();
 
             return redirect()->route('tickets.transfer.accept', ['token' => $token])
                 ->with('status', 'Ticket accepted — it is yours now.')

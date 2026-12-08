@@ -71,8 +71,8 @@ class OrderPlacementService
         // ticket sales windows per ticket line, inside the transaction below.
 
         // 2. Validate Customer Details
-        $customerName = trim($payload['customer_name'] ?? ($authUser?->name ?? ''));
-        $customerPhone = preg_replace('/\D/', '', $payload['customer_phone'] ?? ($authUser?->phone ?? ''));
+        $customerName = trim($payload['customer_name'] ?? ($authUser->name ?? ''));
+        $customerPhone = preg_replace('/\D/', '', $payload['customer_phone'] ?? ($authUser->phone ?? ''));
 
         if (strlen($customerName) < 2) {
             return ['success' => false, 'error' => 'Customer name is required.'];
@@ -363,8 +363,8 @@ class OrderPlacementService
                     'ticket_code' => $ticketCode,
                     'order_number' => $orderNumber,
                     'customer_name' => $customerName,
-                    'customer_phone' => $payload['customer_phone'] ?? ($authUser?->phone ?? ''),
-                    'email' => $authUser?->email ?? ($payload['email'] ?? $guestEmail),
+                    'customer_phone' => $payload['customer_phone'] ?? ($authUser->phone ?? ''),
+                    'email' => $authUser->email ?? ($payload['email'] ?? $guestEmail),
                     'method' => $method,
                     ...$totals->orderAttributes(),
                     'amount_paid_minor' => 0, // Never auto-credited without verification

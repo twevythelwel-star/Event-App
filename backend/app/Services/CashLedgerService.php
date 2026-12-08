@@ -78,12 +78,12 @@ class CashLedgerService
             }
         }
 
-        $organizerId = $order?->organizer_id ?? $event->organizer_id;
+        $organizerId = $order->organizer_id ?? $event->organizer_id;
         if (! $this->operations->capabilitiesFor($user, $organizerId, $event?->id)['cash']) {
             throw new SecurityException('Unauthorized: you are not permitted to record cash for this event.');
         }
 
-        $currency = $order?->currency ?? ($data['currency'] ?? $event->currency ?? Currency::defaultCode());
+        $currency = $order->currency ?? ($data['currency'] ?? $event->currency ?? Currency::defaultCode());
         try {
             $amount = Money::parse($data['amount'], $currency);
         } catch (\InvalidArgumentException) {
@@ -107,8 +107,8 @@ class CashLedgerService
             }
         }
 
-        $customerName = trim((string) ($order?->customer_name ?? $data['customer_name'] ?? ''));
-        $customerPhone = trim((string) ($order?->customer_phone ?? $data['customer_phone'] ?? ''));
+        $customerName = trim((string) ($order->customer_name ?? $data['customer_name'] ?? ''));
+        $customerPhone = trim((string) ($order->customer_phone ?? $data['customer_phone'] ?? ''));
         if ($customerName === '' || $customerPhone === '') {
             throw new \InvalidArgumentException('Customer name and phone are required for a walk-up cash receipt.');
         }
@@ -302,7 +302,7 @@ class CashLedgerService
                 throw new \InvalidArgumentException('Refund must be more than zero and at most '.$refundable->max(Money::zero($order->currency))->display()." ({$order->currency}), the amount received and not yet refunded.");
             }
             $event = Event::withoutGlobalScopes()->find($order->event_id);
-            if (($event?->refund_policy_mode ?? 'manual_full_and_partial') === 'manual_full_only' && $amount->compareTo($refundable) !== 0) {
+            if (($event->refund_policy_mode ?? 'manual_full_and_partial') === 'manual_full_only' && $amount->compareTo($refundable) !== 0) {
                 throw new \InvalidArgumentException('This event policy allows full refunds only.');
             }
 

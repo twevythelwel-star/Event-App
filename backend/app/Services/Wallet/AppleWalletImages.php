@@ -104,7 +104,7 @@ final class AppleWalletImages
     /** @return array{path: string, bytes: string, fx: int, fy: int, focus: string}|null */
     private function hostFlyer(?Event $event): ?array
     {
-        $path = (string) ($event?->flyer_path ?? '');
+        $path = (string) ($event->flyer_path ?? '');
         if ($event === null || ! MediaStorageService::isStoredPath($path) || $event->flyerIsHidden()) {
             return null;
         }

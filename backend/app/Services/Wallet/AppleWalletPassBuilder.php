@@ -158,7 +158,7 @@ final class AppleWalletPassBuilder
             return ['key' => 'when', 'label' => 'DATE & TIME', 'value' => $event->starts_at->copy()->setTimezone($tz)->toIso8601String(),
                 'dateStyle' => 'PKDateStyleMedium', 'timeStyle' => 'PKDateStyleShort', 'changeMessage' => 'Event time changed to %@'];
         }
-        $date = substr((string) ($event?->event_date_iso ?? ''), 0, 10);
+        $date = substr((string) ($event->event_date_iso ?? ''), 0, 10);
         if ($date !== '') {
             return ['key' => 'when', 'label' => 'DATE', 'value' => Carbon::parse($date, $tz)->toIso8601String(),
                 'dateStyle' => 'PKDateStyleMedium', 'timeStyle' => 'PKDateStyleNone', 'ignoresTimeZone' => true,

@@ -127,7 +127,7 @@ class StaffPerformanceService
             $staff[] = [
                 'assignment_id' => $assignment->id,
                 'user_id' => $userId,
-                'name' => $assignment->user?->name ?? ($assignment->invite_email ?? 'Pending invite'),
+                'name' => $assignment->user->name ?? ($assignment->invite_email ?? 'Pending invite'),
                 'email' => $assignment->user?->email,
                 'role' => $assignment->worker_role instanceof EventWorkerRole
                     ? $assignment->worker_role->value
@@ -159,7 +159,7 @@ class StaffPerformanceService
             $staff[] = [
                 'assignment_id' => null,
                 'user_id' => $userId,
-                'name' => $user?->name ?? 'Staff #'.$userId,
+                'name' => $user->name ?? 'Staff #'.$userId,
                 'email' => $user?->email,
                 'role' => 'organizer_member',
                 'station' => null,

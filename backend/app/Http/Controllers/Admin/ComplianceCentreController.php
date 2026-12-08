@@ -405,14 +405,14 @@ class ComplianceCentreController extends Controller
         $evidence = EventComplianceEvidence::with('event')->where('status', 'verified')->whereNotNull('expires_on')->where('expires_on', '<=', $limit)
             ->whereIn('event_id', $this->scopedEvents($admin, $state)->select('id'))->get();
         foreach ($evidence as $item) {
-            $rows[] = ['kind' => 'Permit or licence', 'title' => $item->item_title, 'subject' => $item->event?->title ?? $item->event_id,
+            $rows[] = ['kind' => 'Permit or licence', 'title' => $item->item_title, 'subject' => $item->event->title ?? $item->event_id,
                 'date' => $item->expires_on, 'url' => route('admin.console.compliance-centre.declaration', $item->event_id)];
         }
         if (Gate::forUser($admin)->allows('viewAny', HostIdentityVerification::class) && $state === '') {
             $ids = HostIdentityVerification::with('user')->where('status', HostVerificationStatus::APPROVED->value)
                 ->whereNotNull('document_expires_at')->where('document_expires_at', '<=', $limit)->get();
             foreach ($ids as $verification) {
-                $rows[] = ['kind' => 'Host government ID', 'title' => $verification->documentTypeLabel(), 'subject' => $verification->user?->name ?? 'Former user',
+                $rows[] = ['kind' => 'Host government ID', 'title' => $verification->documentTypeLabel(), 'subject' => $verification->user->name ?? 'Former user',
                     'date' => $verification->document_expires_at, 'url' => route('admin.console.compliance-centre.identity', ['status' => 'all', 'q' => $verification->user?->email])];
             }
         }

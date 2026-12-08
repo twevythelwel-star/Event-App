@@ -204,7 +204,7 @@ class PartnersService
             if ($offer && $application->status !== 'approved' && $offer->remaining() === 0) {
                 throw new \InvalidArgumentException("'{$offer->name}' is fully booked.");
             }
-            $fee = filled($data['fee'] ?? null) ? Money::parse($data['fee'], $event->currency ?: 'USD')->minor() : (int) ($offer?->price_minor ?? 0);
+            $fee = filled($data['fee'] ?? null) ? Money::parse($data['fee'], $event->currency ?: 'USD')->minor() : (int) ($offer->price_minor ?? 0);
             $application->forceFill([
                 'status' => 'approved', 'offer_id' => $offer?->id, 'decision_note' => $note, 'decided_by' => $user->id, 'decided_at' => now(),
                 'booth_label' => $this->text($data['booth_label'] ?? null, 60),

@@ -203,7 +203,7 @@ final class TicketTransferService
     private function audit(User $actor, Order $order, string $action, string $details, ?Ticket $ticket = null): void
     {
         AuditLogService::log(action: $action, targetEntity: $ticket !== null ? 'tickets' : 'orders',
-            targetId: (string) ($ticket?->id ?? $order->id), details: $details,
+            targetId: (string) ($ticket->id ?? $order->id), details: $details,
             actor: $actor, organizerId: (string) $order->organizer_id, eventId: (string) $order->event_id);
     }
 }

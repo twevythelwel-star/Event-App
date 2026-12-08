@@ -55,7 +55,7 @@ class ReceiptService
         $manual = in_array($order->method, ['bank', 'zelle', 'cashapp'], true);
 
         return [
-            'event_name' => $event?->title ?? 'Event',
+            'event_name' => $event->title ?? 'Event',
             'event_date' => self::eventDate($event),
             'event_time' => self::eventTime($event),
             'venue' => self::venue($event),
@@ -135,7 +135,7 @@ class ReceiptService
     /** e.g. "Saturday, November 21, 2026" */
     public static function eventDate(?Event $event): ?string
     {
-        $iso = substr((string) ($event?->event_date_iso ?? ''), 0, 10);
+        $iso = substr((string) ($event->event_date_iso ?? ''), 0, 10);
         if ($iso !== '') {
             try {
                 return Carbon::parse($iso, self::timezone($event))->format('l, F j, Y');
@@ -150,11 +150,11 @@ class ReceiptService
     /** The host's time text with the event's time-zone abbreviation for that date, e.g. "6:00 PM – 11:00 PM EST". */
     public static function eventTime(?Event $event): ?string
     {
-        $time = trim((string) ($event?->time_str ?? ''));
+        $time = trim((string) ($event->time_str ?? ''));
         if ($time === '') {
             return null;
         }
-        $iso = substr((string) ($event?->event_date_iso ?? ''), 0, 10);
+        $iso = substr((string) ($event->event_date_iso ?? ''), 0, 10);
         try {
             $abbr = Carbon::parse(($iso !== '' ? $iso : 'now').' 12:00', self::timezone($event))->format('T');
         } catch (\Throwable) {

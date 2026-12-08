@@ -34,7 +34,7 @@ class UserPolicy
     {
         // System Admin or Delegated Admin with user support permissions
         if ($user->hasRole(AccountType::ADMINISTRATOR)) {
-            return $user->adminPermissions?->can_support_orders ?? false;
+            return $user->adminPermissions->can_support_orders ?? false;
         }
 
         return false;

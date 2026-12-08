@@ -69,7 +69,7 @@ final class IngredientStockService
         $total = 0;
         foreach ($recipes as $r) {
             $cost = $r->ingredient?->unit_cost_minor;
-            if ($cost === null || $r->ingredient?->currency !== $item->currency) {
+            if ($cost === null || $r->ingredient->currency !== $item->currency) {
                 return null;
             }
             $total += (int) round($cost * (float) $r->quantity_per_unit);
