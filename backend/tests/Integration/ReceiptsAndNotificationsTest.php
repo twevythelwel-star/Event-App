@@ -2,6 +2,7 @@
 
 namespace Tests\Integration;
 
+use App\Jobs\SendNotificationJob;
 use App\Models\Event;
 use App\Models\NotificationLog;
 use App\Models\Order;
@@ -14,6 +15,8 @@ use Database\Seeders\FishFryEventsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -96,6 +99,34 @@ class ReceiptsAndNotificationsTest extends TestCase
         $this->actingAs($this->user('host'))->postJson("/api/v1/operations/orders/{$order->id}/payment", ['status' => 'partially_paid', 'amount_paid' => 5])->assertOk();
         $this->assertFalse($this->sms($order)->contains('trigger', 'payment_verified'));
         $this->assertFalse($this->sms($order)->contains('trigger', 'ticket_issued'));
+    }
+
+    public function test_a_confirmation_queued_in_a_transaction_that_rolls_back_is_never_sent(): void
+    {
+        $order = $this->placeOrder();
+        Bus::fake([SendNotificationJob::class]);
+
+        try {
+            DB::transaction(function () use ($order): void {
+                $order->forceFill(['status' => 'paid'])->save();
+                NotificationService::notifyOrder($order, 'payment_verified');
+
+                throw new \RuntimeException('Payment update failed after the confirmation was queued.');
+            });
+        } catch (\RuntimeException) {
+            // The rollback is the point of the test.
+        }
+
+        Bus::assertNotDispatched(SendNotificationJob::class);
+        $this->assertFalse($this->sms($order)->contains('trigger', 'payment_verified'));
+
+        DB::transaction(function () use ($order): void {
+            $order->forceFill(['status' => 'paid'])->save();
+            NotificationService::notifyOrder($order, 'payment_verified');
+        });
+
+        Bus::assertDispatched(SendNotificationJob::class);
+        $this->assertTrue($this->sms($order)->contains('trigger', 'payment_verified'));
     }
 
     public function test_a_rejected_payment_reports_a_failure_and_no_ticket(): void
