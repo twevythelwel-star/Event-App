@@ -88,6 +88,8 @@ class DisputeService
 
     /**
      * Disputes this administrator may work on.
+     *
+     * @return Builder<TicketDispute>
      */
     public function adminQuery(User $admin): Builder
     {

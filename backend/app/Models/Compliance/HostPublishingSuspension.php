@@ -19,16 +19,25 @@ class HostPublishingSuspension extends Model
 
     protected $casts = ['suspended_at' => 'datetime', 'review_by' => 'date', 'lifted_at' => 'datetime'];
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function suspender(): BelongsTo
     {
         return $this->belongsTo(User::class, 'suspended_by');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function lifter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'lifted_by');

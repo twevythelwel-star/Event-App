@@ -81,7 +81,11 @@ final class EventSearchService
         ];
     }
 
-    /** The published, public, not-yet-ended catalog every search starts from. */
+    /**
+     * The published, public, not-yet-ended catalog every search starts from.
+     *
+     * @return Builder<Event>
+     */
     private function baseQuery(): Builder
     {
         return Event::allTenants()->with(['menuItems' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order'),

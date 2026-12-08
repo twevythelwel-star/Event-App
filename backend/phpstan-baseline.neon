@@ -13,25 +13,7 @@ parameters:
 			path: app/Http/Controllers/Admin/ChargeRuleController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/Admin/ComplianceCentreController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organizer_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceCentreController.php
-
-		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{event\: App\\Models\\Event, state\: ''current''\|''missing''\|''outdated'', acknowledgement\: App\\Models\\EventComplianceAcknowledgement\|null\}, Closure\(App\\Models\\Event\)\: array\{event\: App\\Models\\Event, state\: ''current''\|''missing''\|''outdated'', acknowledgement\: App\\Models\\EventComplianceAcknowledgement\|null\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceCentreController.php
-
-		-
-			message: '#^Parameter \#5 \$host of event class App\\Events\\Compliance\\PublishingSuspensionChanged constructor expects App\\Models\\User\|null in App\\Events\\Compliance\\PublishingSuspensionChanged\:\:dispatch\(\), Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Admin/ComplianceCentreController.php
@@ -46,12 +28,6 @@ parameters:
 			message: '#^Match expression does not handle remaining value\: string$#'
 			identifier: match.unhandled
 			count: 2
-			path: app/Http/Controllers/Admin/ComplianceDatabaseController.php
-
-		-
-			message: '#^Parameter \#2 \$jurisdiction of method App\\Http\\Controllers\\Admin\\ComplianceDatabaseController\:\:rules\(\) expects App\\Models\\Compliance\\ComplianceJurisdiction, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
-			identifier: argument.type
-			count: 1
 			path: app/Http/Controllers/Admin/ComplianceDatabaseController.php
 
 		-
@@ -79,18 +55,6 @@ parameters:
 			path: app/Http/Controllers/Admin/ComplianceExportController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceExportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceExportController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$outcome\.$#'
 			identifier: property.notFound
 			count: 1
@@ -109,26 +73,8 @@ parameters:
 			path: app/Http/Controllers/Admin/ComplianceExportController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceExportController.php
-
-		-
 			message: '#^Match expression does not handle remaining value\: string$#'
 			identifier: match.unhandled
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceExportController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Compliance\\ComplianceSafetyReport\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceExportController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Compliance\\HostPublishingSuspension\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
 			count: 1
 			path: app/Http/Controllers/Admin/ComplianceExportController.php
 
@@ -307,24 +253,6 @@ parameters:
 			path: app/Http/Controllers/Api/LiveDashboardController.php
 
 		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array, Closure\(App\\Models\\CashPayment\)\: array given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/OrderOperationsController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array, Closure\(App\\Models\\NotificationLog\)\: array given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/OrderOperationsController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array, Closure\(App\\Models\\Order\)\: array given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/OrderOperationsController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 1
@@ -381,7 +309,7 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$dispute of static method App\\Services\\DisputeService\:\:present\(\) expects App\\Models\\TicketDispute, Illuminate\\Database\\Eloquent\\Model given\.$#'
 			identifier: argument.type
-			count: 2
+			count: 1
 			path: app/Http/Controllers/Api/SupportRequestsController.php
 
 		-
@@ -817,12 +745,6 @@ parameters:
 			path: app/Payments/PaymentMethods.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organizer_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Policies/ComplianceSafetyReportPolicy.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\User\:\:\$organizer_id\.$#'
 			identifier: property.notFound
 			count: 4
@@ -923,78 +845,6 @@ parameters:
 			identifier: assign.propertyType
 			count: 1
 			path: app/Services/CancellationService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$currency\.$#'
-			identifier: property.notFound
-			count: 6
-			path: app/Services/CashLedgerService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$event_id\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Services/CashLedgerService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Services/CashLedgerService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$inventory_released_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/CashLedgerService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$order_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/CashLedgerService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organizer_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/CashLedgerService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$receipt_number\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/CashLedgerService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Services/CashLedgerService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$transaction_type\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/CashLedgerService.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:balanceMinor\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Services/CashLedgerService.php
-
-		-
-			message: '#^Parameter \#1 \$order of method App\\Services\\CashLedgerService\:\:assertEventRefundPolicyAllows\(\) expects App\\Models\\Order, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/CashLedgerService.php
-
-		-
-			message: '#^Parameter \#2 \$order of method App\\Services\\OrderOperationsService\:\:capabilities\(\) expects App\\Models\\Order, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/CashLedgerService.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$event_id\.$#'
@@ -1239,7 +1089,7 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:reject\(\) expects bool\|\(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: bool\)\|Illuminate\\Database\\Eloquent\\Model, Closure\(App\\Models\\Event\)\: bool given\.$#'
 			identifier: argument.type
-			count: 2
+			count: 1
 			path: app/Services/Discovery/EventSearchService.php
 
 		-
@@ -1255,62 +1105,8 @@ parameters:
 			path: app/Services/Discovery/HomeSections.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$assigned_admin_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/DisputeService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$assigned_admin_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/DisputeService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$dispute_number\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/DisputeService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$resolution_notes\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/DisputeService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$resolved_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/DisputeService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Services/DisputeService.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isOpen\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Services/DisputeService.php
-
-		-
 			message: '#^Call to function in_array\(\) with arguments ''rejected''\|''resolved''\|''under_review'', array\{''under_review'', ''resolved'', ''rejected''\} and true will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
-			count: 1
-			path: app/Services/DisputeService.php
-
-		-
-			message: '#^Method App\\Services\\DisputeService\:\:updateStatus\(\) should return App\\Models\\TicketDispute but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Services/DisputeService.php
-
-		-
-			message: '#^Parameter \#3 \$dispute of method App\\Services\\DisputeService\:\:audit\(\) expects App\\Models\\TicketDispute, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Services/DisputeService.php
 
@@ -1329,12 +1125,6 @@ parameters:
 		-
 			message: '#^Instanceof between App\\Enums\\TenantRole and App\\Enums\\TenantRole will always evaluate to true\.$#'
 			identifier: instanceof.alwaysTrue
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Method App\\Services\\EventManagementService\:\:findEvent\(\) should return App\\Models\\Event but returns Illuminate\\Database\\Eloquent\\Model\.$#'
-			identifier: return.type
 			count: 1
 			path: app/Services/EventManagementService.php
 
@@ -1525,12 +1315,6 @@ parameters:
 			path: app/Services/LiveEventService.php
 
 		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: string, title\: string, status\: string, starts_at\: string\|null, ends_at\: string\|null, live\: array\<string, mixed\>\}, Closure\(App\\Models\\Event\)\: array\{id\: string, title\: string, status\: string, starts_at\: string\|null, ends_at\: string\|null, live\: array\<string, mixed\>\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/LiveEventService.php
-
-		-
 			message: '#^Call to function array_key_exists\(\) with ''city'' and non\-empty\-array\<string, mixed\> will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
@@ -1629,30 +1413,6 @@ parameters:
 		-
 			message: '#^Instanceof between App\\Enums\\TenantRole and App\\Enums\\TenantRole will always evaluate to true\.$#'
 			identifier: instanceof.alwaysTrue
-			count: 1
-			path: app/Services/OrderOperationsService.php
-
-		-
-			message: '#^Method App\\Services\\OrderOperationsService\:\:findByCode\(\) should return App\\Models\\Order\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Services/OrderOperationsService.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:filter\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: bool\)\|null, Closure\(App\\Models\\Order\)\: bool given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Services/OrderOperationsService.php
-
-		-
-			message: '#^Parameter \#1 \$log of method App\\Services\\Notifications\\NotificationService\:\:retry\(\) expects App\\Models\\NotificationLog, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/OrderOperationsService.php
-
-		-
-			message: '#^Parameter \#1 \$order of method App\\Services\\Notifications\\NotificationService\:\:queueForOrder\(\) expects App\\Models\\Order, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Services/OrderOperationsService.php
 

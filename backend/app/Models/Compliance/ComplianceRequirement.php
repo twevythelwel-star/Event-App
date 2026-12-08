@@ -34,6 +34,9 @@ class ComplianceRequirement extends Model
 
     protected $casts = self::REVIEW_CASTS;
 
+    /**
+     * @return BelongsTo<ComplianceAuthority, $this>
+     */
     public function authority(): BelongsTo
     {
         return $this->belongsTo(ComplianceAuthority::class, 'authority_id');

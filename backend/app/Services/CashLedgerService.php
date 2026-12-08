@@ -37,6 +37,8 @@ class CashLedgerService
 
     /**
      * Ledger rows visible to the user: organizers where they may handle cash, or events they are assigned to as cashier.
+     *
+     * @return Builder<CashPayment>
      */
     public function ledgerQuery(User $user): Builder
     {

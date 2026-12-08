@@ -17,11 +17,17 @@ class CompliancePolicy extends Model
 {
     protected $fillable = ['policy_name', 'category'];
 
+    /**
+     * @return HasMany<CompliancePolicyVersion, $this>
+     */
     public function versions(): HasMany
     {
         return $this->hasMany(CompliancePolicyVersion::class, 'policy_id')->orderBy('id');
     }
 
+    /**
+     * @return HasManyThrough<PolicyAcceptance, CompliancePolicyVersion, $this>
+     */
     public function acknowledgements(): HasManyThrough
     {
         return $this->hasManyThrough(PolicyAcceptance::class, CompliancePolicyVersion::class, 'policy_id', 'policy_version_id');

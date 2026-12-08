@@ -87,6 +87,9 @@ class EventManagementService
             ->values();
     }
 
+    /**
+     * @return Builder<Event>
+     */
     public function eventsQuery(User $user): Builder
     {
         $query = Event::withoutGlobalScopes()

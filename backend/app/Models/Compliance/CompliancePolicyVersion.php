@@ -80,21 +80,33 @@ class CompliancePolicyVersion extends Model
         });
     }
 
+    /**
+     * @return BelongsTo<CompliancePolicy, $this>
+     */
     public function policy(): BelongsTo
     {
         return $this->belongsTo(CompliancePolicy::class, 'policy_id');
     }
 
+    /**
+     * @return HasMany<PolicyAcceptance, $this>
+     */
     public function acknowledgements(): HasMany
     {
         return $this->hasMany(PolicyAcceptance::class, 'policy_version_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function drafter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'drafted_by');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function publisher(): BelongsTo
     {
         return $this->belongsTo(User::class, 'published_by');

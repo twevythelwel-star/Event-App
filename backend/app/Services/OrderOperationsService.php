@@ -120,6 +120,8 @@ class OrderOperationsService
 
     /**
      * Orders this user may operate on in some capacity, newest first.
+     *
+     * @return Builder<Order>
      */
     public function operableOrdersQuery(User $user): Builder
     {
@@ -517,6 +519,8 @@ class OrderOperationsService
 
     /**
      * Customer messages for orders whose payments this user may handle (messages carry customer contact details).
+     *
+     * @return Builder<NotificationLog>
      */
     public function notificationsQuery(User $user): Builder
     {

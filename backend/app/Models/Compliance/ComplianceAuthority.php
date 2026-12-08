@@ -26,6 +26,9 @@ class ComplianceAuthority extends Model
 
     protected $casts = self::REVIEW_CASTS;
 
+    /**
+     * @return HasMany<ComplianceRequirement, $this>
+     */
     public function requirements(): HasMany
     {
         return $this->hasMany(ComplianceRequirement::class, 'authority_id');

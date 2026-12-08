@@ -15,21 +15,33 @@ class ComplianceJurisdiction extends Model
 
     protected $fillable = ['parent_id', 'type', 'name', 'code', 'state_code', 'census_class', 'data_source'];
 
+    /**
+     * @return BelongsTo<self, $this>
+     */
     public function parent(): BelongsTo
     {
         return $this->belongsTo(self::class, 'parent_id');
     }
 
+    /**
+     * @return HasMany<self, $this>
+     */
     public function children(): HasMany
     {
         return $this->hasMany(self::class, 'parent_id');
     }
 
+    /**
+     * @return HasMany<ComplianceAuthority, $this>
+     */
     public function authorities(): HasMany
     {
         return $this->hasMany(ComplianceAuthority::class, 'jurisdiction_id');
     }
 
+    /**
+     * @return HasMany<ComplianceRequirement, $this>
+     */
     public function requirements(): HasMany
     {
         return $this->hasMany(ComplianceRequirement::class, 'jurisdiction_id');

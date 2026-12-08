@@ -21,16 +21,25 @@ class CompliancePublicationOverride extends Model
 
     protected $casts = ['granted_at' => 'datetime', 'review_by' => 'date', 'revoked_at' => 'datetime'];
 
+    /**
+     * @return BelongsTo<Event, $this>
+     */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class, 'event_id')->withoutGlobalScopes();
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function grantor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'granted_by');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function revoker(): BelongsTo
     {
         return $this->belongsTo(User::class, 'revoked_by');

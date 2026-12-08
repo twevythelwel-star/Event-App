@@ -35,21 +35,33 @@ trait ReviewedRecord
         'approved_at' => 'datetime',
     ];
 
+    /**
+     * @return BelongsTo<ComplianceJurisdiction, $this>
+     */
     public function jurisdiction(): BelongsTo
     {
         return $this->belongsTo(ComplianceJurisdiction::class, 'jurisdiction_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function submitter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'submitted_by');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function approver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');
     }
 
+    /**
+     * @return HasMany<ComplianceRecordReview, $this>
+     */
     public function reviews(): HasMany
     {
         return $this->hasMany(ComplianceRecordReview::class, 'record_id')

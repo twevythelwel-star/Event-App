@@ -34,11 +34,17 @@ class ComplianceEventRule extends Model
         return $this->approved_at === null && ! $this->is_active;
     }
 
+    /**
+     * @return BelongsTo<ComplianceJurisdiction, $this>
+     */
     public function jurisdiction(): BelongsTo
     {
         return $this->belongsTo(ComplianceJurisdiction::class, 'jurisdiction_id');
     }
 
+    /**
+     * @return BelongsTo<ComplianceRequirement, $this>
+     */
     public function requirement(): BelongsTo
     {
         return $this->belongsTo(ComplianceRequirement::class, 'requirement_id');

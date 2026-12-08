@@ -366,6 +366,9 @@ class ComplianceCentreController extends Controller
             ->when($state !== '', fn ($q) => $q->whereRaw('lower(state_code) = ?', [$state]));
     }
 
+    /**
+     * @return Builder<ComplianceSafetyReport>
+     */
     private function safetyQuery(User $admin, string $state = ''): Builder
     {
         $scope = Admin::organizerScope($admin);
