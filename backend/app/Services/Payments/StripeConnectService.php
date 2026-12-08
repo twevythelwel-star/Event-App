@@ -29,6 +29,12 @@ use RuntimeException;
  */
 final class StripeConnectService
 {
+    /**
+     * How long a delivery may stay "received" before a redelivery may take it over. A worker that
+     * dies mid-event leaves its row "received"; past this window the event is treated as abandoned.
+     */
+    public const WEBHOOK_STALE_MINUTES = 10;
+
     public function configured(): bool
     {
         return $this->secretKey() !== '';
@@ -271,8 +277,10 @@ final class StripeConnectService
     }
 
     /**
-     * Apply a signature-verified Stripe event. Idempotent per (provider, event_id): a
-     * repeated delivery is recognised and skipped.
+     * Apply a signature-verified Stripe event. Idempotent per (provider, event_id): a delivery
+     * already applied, ignored or still being processed is answered as a duplicate. A delivery
+     * that failed, or was abandoned by a crashed worker, is taken over by the redelivery Stripe
+     * sends in response to the 500, so no event is lost after one failed attempt.
      *
      * @return string 'applied'|'duplicate'|'ignored'
      */
@@ -289,7 +297,7 @@ final class StripeConnectService
             ['provider' => $provider, 'event_id' => $eventId],
             ['type' => $type, 'payload_sha256' => hash('sha256', (string) json_encode($event)), 'result' => 'received']
         );
-        if (! $record->wasRecentlyCreated) {
+        if (! $record->wasRecentlyCreated && ! $this->claimRetryableDelivery($record)) {
             return 'duplicate';
         }
 
@@ -313,6 +321,30 @@ final class StripeConnectService
             Log::error('payments.webhook.failed', ['provider' => 'stripe', 'event_id' => $eventId, 'type' => $type, 'exception' => $e::class]);
             throw $e;
         }
+    }
+
+    /**
+     * Take over an earlier delivery that failed or was abandoned. The conditional update is
+     * atomic, so when two redeliveries race only one of them reprocesses the event.
+     */
+    private function claimRetryableDelivery(PaymentWebhookEvent $record): bool
+    {
+        $claimed = PaymentWebhookEvent::whereKey($record->getKey())
+            ->where(function ($query): void {
+                $query->where('result', 'failed')
+                    ->orWhere(function ($stale): void {
+                        $stale->where('result', 'received')
+                            ->where('updated_at', '<', now()->subMinutes(self::WEBHOOK_STALE_MINUTES));
+                    });
+            })
+            ->update(['result' => 'received', 'note' => null, 'processed_at' => null, 'updated_at' => now()]);
+
+        if ($claimed === 1) {
+            Log::warning('payments.webhook.retrying', ['provider' => 'stripe', 'event_id' => $record->event_id,
+                'previous_result' => $record->result]);
+        }
+
+        return $claimed === 1;
     }
 
     /** Mark a PaymentIntent's payment succeeded/failed and move the order accordingly. */
