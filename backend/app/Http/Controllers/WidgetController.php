@@ -197,7 +197,7 @@ class WidgetController extends Controller
 
         $byDay = WidgetEvent::where('event_id', $eventId)->where('created_at', '>=', $since)
             ->selectRaw('DATE(created_at) as day, type, COUNT(*) as count')
-            ->groupBy('day', 'type')->orderBy('day')->get()
+            ->groupBy('day', 'type')->orderBy('day')->toBase()->get()
             ->groupBy('day')->map(fn ($rows) => [
                 'day' => $rows->first()->day,
                 'impressions' => (int) ($rows->firstWhere('type', 'impression')->count ?? 0) + (int) ($rows->firstWhere('type', 'embed_view')->count ?? 0),

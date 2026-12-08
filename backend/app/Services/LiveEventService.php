@@ -166,6 +166,7 @@ class LiveEventService
             ->whereIn('orders.status', ['paid', 'confirmed', 'partially_refunded'])
             ->whereNotNull('order_items.menu_item_id')
             ->where('order_items.line_type', '!=', OrderItem::PACKAGE)
+            ->toBase()
             ->get([
                 'order_items.id',
                 'order_items.name',
@@ -234,7 +235,7 @@ class LiveEventService
         $revenue = (clone $orders)
             ->whereIn('status', ['paid', 'confirmed', 'partially_refunded'])
             ->select('currency', DB::raw('SUM(total_minor) as gross'), DB::raw('SUM(amount_paid_minor) as collected'), DB::raw('COUNT(*) as orders'))
-            ->groupBy('currency')->get()
+            ->groupBy('currency')->toBase()->get()
             ->map(fn ($row) => [
                 'currency' => $row->currency ?: 'USD',
                 'gross_minor' => (int) $row->gross,

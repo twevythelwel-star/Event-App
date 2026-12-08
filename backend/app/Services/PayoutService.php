@@ -249,7 +249,7 @@ class PayoutService
             ->when($organizerIds !== null, fn ($q) => $q->whereIn('organizer_id', $organizerIds));
 
         $rows = $query->selectRaw('currency, status, COALESCE(SUM(net_amount_minor),0) as net_minor, COALESCE(SUM(fees_minor),0) as fees_minor')
-            ->groupBy('currency', 'status')->get();
+            ->groupBy('currency', 'status')->toBase()->get();
 
         $summary = [];
         foreach ($rows as $row) {

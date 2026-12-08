@@ -318,7 +318,7 @@ final class RefundRequestService
         }
 
         $rows = (clone $query)->selectRaw('status, currency, COUNT(*) as count, COALESCE(SUM(amount_minor),0) as amount_minor')
-            ->groupBy('status', 'currency')->get();
+            ->groupBy('status', 'currency')->toBase()->get();
 
         $byStatus = [];
         $byCurrency = [];

@@ -19,68 +19,14 @@ parameters:
 			path: app/Http/Controllers/Admin/ComplianceCentreController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Compliance\\ComplianceAuthority\|App\\Models\\Compliance\\ComplianceRequirement\:\:\$status\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceDatabaseController.php
-
-		-
 			message: '#^Match expression does not handle remaining value\: string$#'
 			identifier: match.unhandled
 			count: 2
 			path: app/Http/Controllers/Admin/ComplianceDatabaseController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$action\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceExportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$actor_role\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceExportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceExportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$details\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceExportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$outcome\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceExportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$target_entity\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceExportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$target_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceExportController.php
-
-		-
 			message: '#^Match expression does not handle remaining value\: string$#'
 			identifier: match.unhandled
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceExportController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
 			count: 1
 			path: app/Http/Controllers/Admin/ComplianceExportController.php
 
@@ -103,12 +49,6 @@ parameters:
 			path: app/Http/Controllers/Admin/FeatureFlagController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\SecurityAuditLog\:\:\$rejections\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/FraudMonitorController.php
-
-		-
 			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
 			identifier: argument.type
 			count: 1
@@ -121,76 +61,10 @@ parameters:
 			path: app/Http/Controllers/Admin/NotificationSettingsController.php
 
 		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\Relation\<\*, \*, \*\>\:\:allTenants\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/OrderOversightController.php
-
-		-
 			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Admin/QrCodeConfigurationController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$collected\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$currency\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$event_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$orders\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$pending\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$refunded\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$refunded_money\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$rejected\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$submitted\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$verified\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
 
 		-
 			message: '#^If condition is always true\.$#'
@@ -217,21 +91,9 @@ parameters:
 			path: app/Http/Controllers/Api/EventReportsController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$collected\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/Api/EventReportsController.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$order_number\.$#'
 			identifier: property.notFound
 			count: 1
-			path: app/Http/Controllers/Api/EventReportsController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$total\.$#'
-			identifier: property.notFound
-			count: 2
 			path: app/Http/Controllers/Api/EventReportsController.php
 
 		-
@@ -251,42 +113,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/Api/LiveDashboardController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/RewardsController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$points_spent\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/RewardsController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$redeemed_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/RewardsController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$reward\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/RewardsController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/RewardsController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/Api/RewardsController.php
 
 		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: array, Closure\(App\\Models\\RewardCampaign\)\: array given\.$#'
@@ -355,60 +181,6 @@ parameters:
 			path: app/Http/Controllers/EventController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Http/Controllers/HostAudienceController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$currency\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/HostAudienceController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$event_id\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/HostAudienceController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$total_minor\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/HostAudienceController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$user\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/HostAudienceController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$user_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/HostAudienceController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),array\<string, mixed\>\>\:\:filter\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/HostAudienceController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),array\<string, mixed\>\>\:\:sortByDesc\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/HostAudienceController.php
-
-		-
-			message: '#^Parameter \#1 \$value of function collect contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 2
-			path: app/Http/Controllers/HostAudienceController.php
-
-		-
 			message: '#^Parameter \#1 \$campaign of method App\\Services\\RewardService\:\:campaignAnalytics\(\) expects App\\Models\\RewardCampaign, Illuminate\\Database\\Eloquent\\Model given\.$#'
 			identifier: argument.type
 			count: 1
@@ -431,24 +203,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/HostEmergencyController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$collected\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/HostEventFinancesController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$revenue_minor\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/HostEventFinancesController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$units\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Http/Controllers/HostEventFinancesController.php
 
 		-
 			message: '#^Match expression does not handle remaining value\: mixed$#'
@@ -475,12 +229,6 @@ parameters:
 			path: app/Http/Controllers/MobileController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\EventReview\:\:\$average_rating\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/OrganizerStorefrontController.php
-
-		-
 			message: '#^Offset ''claim_code_id'' does not exist on array\{valid\: true, claim_code\?\: App\\Models\\StaffClaimCode, masked_name\?\: string, message\?\: string\}\.$#'
 			identifier: offsetAccess.notFound
 			count: 1
@@ -499,20 +247,8 @@ parameters:
 			path: app/Http/Controllers/SystemAdminDashboardController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\WidgetEvent\:\:\$day\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/WidgetController.php
-
-		-
 			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, Carbon\\Carbon\|null given\.$#'
 			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/WidgetController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\WidgetEvent\>\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
 			count: 1
 			path: app/Http/Controllers/WidgetController.php
 
@@ -559,40 +295,10 @@ parameters:
 			path: app/Http/Resources/EventResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Compliance\\ComplianceAuthority\:\:\$next_review_date\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Models/Compliance/ComplianceAuthority.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Compliance\\ComplianceAuthority\:\:\$status\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Models/Compliance/ComplianceAuthority.php
-
-		-
 			message: '#^Strict comparison using \!\=\= between Carbon\\Carbon and null will always evaluate to true\.$#'
 			identifier: notIdentical.alwaysTrue
 			count: 1
 			path: app/Models/Compliance/CompliancePublicationOverride.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Compliance\\ComplianceRequirement\:\:\$next_review_date\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Models/Compliance/ComplianceRequirement.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Compliance\\ComplianceRequirement\:\:\$status\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Models/Compliance/ComplianceRequirement.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\EventReview\:\:\$avg_rating\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Models/Event.php
 
 		-
 			message: '#^Instanceof between Carbon\\Carbon and DateTimeInterface will always evaluate to true\.$#'
@@ -715,66 +421,6 @@ parameters:
 			path: app/Services/AI/ScheduleOptimizer.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Order\:\:\$collected_minor\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/AnalyticsService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Order\:\:\$day\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/AnalyticsService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Order\:\:\$gross_minor\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/AnalyticsService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Order\:\:\$guests\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/AnalyticsService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Order\:\:\$minor\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/AnalyticsService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Order\:\:\$orders\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Services/AnalyticsService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$bucket\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/AnalyticsService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$minor\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/AnalyticsService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$units\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/AnalyticsService.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Order\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Services/AnalyticsService.php
-
-		-
 			message: '#^Parameter \#1 \$order of method App\\Services\\AttendeeDataExportService\:\:rowFor\(\) expects App\\Models\\Order, Illuminate\\Database\\Eloquent\\Model given\.$#'
 			identifier: argument.type
 			count: 1
@@ -797,30 +443,6 @@ parameters:
 			identifier: assign.propertyType
 			count: 1
 			path: app/Services/CancellationService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$event_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Checkout/ListingStock.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$sold\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Checkout/ListingStock.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\TicketHold\:\:\$qty\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Checkout/ListingStock.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between int\<0, max\> and null will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: app/Services/Checkout/ListingStock.php
 
 		-
 			message: '#^Empty array passed to foreach\.$#'
@@ -941,72 +563,6 @@ parameters:
 			identifier: function.alreadyNarrowedType
 			count: 2
 			path: app/Services/Checkout/TicketingStudioService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Compliance\\ComplianceAuthority\|App\\Models\\Compliance\\ComplianceRequirement\:\:\$approved_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Compliance/ComplianceReviewWorkflow.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Compliance\\ComplianceAuthority\|App\\Models\\Compliance\\ComplianceRequirement\:\:\$approved_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Compliance/ComplianceReviewWorkflow.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Compliance\\ComplianceAuthority\|App\\Models\\Compliance\\ComplianceRequirement\:\:\$last_verified_date\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Compliance/ComplianceReviewWorkflow.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Compliance\\ComplianceAuthority\|App\\Models\\Compliance\\ComplianceRequirement\:\:\$next_review_date\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Compliance/ComplianceReviewWorkflow.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Compliance\\ComplianceAuthority\|App\\Models\\Compliance\\ComplianceRequirement\:\:\$source_confirmed_official\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Compliance/ComplianceReviewWorkflow.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Compliance\\ComplianceAuthority\|App\\Models\\Compliance\\ComplianceRequirement\:\:\$source_url\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Services/Compliance/ComplianceReviewWorkflow.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Compliance\\ComplianceAuthority\|App\\Models\\Compliance\\ComplianceRequirement\:\:\$status\.$#'
-			identifier: property.notFound
-			count: 6
-			path: app/Services/Compliance/ComplianceReviewWorkflow.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Compliance\\ComplianceAuthority\|App\\Models\\Compliance\\ComplianceRequirement\:\:\$submitted_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Compliance/ComplianceReviewWorkflow.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Compliance/ComplianceReviewWorkflow.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Compliance/ComplianceReviewWorkflow.php
-
-		-
-			message: '#^Access to undefined constant Illuminate\\Database\\Eloquent\\Model\:\:RECORD_TYPE\.$#'
-			identifier: classConstant.notFound
-			count: 1
-			path: app/Services/Compliance/ComplianceReviewWorkflow.php
 
 		-
 			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
@@ -1207,12 +763,6 @@ parameters:
 			path: app/Services/Events/SeatingService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$units\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Food/FoodDemandService.php
-
-		-
 			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
@@ -1241,24 +791,6 @@ parameters:
 			identifier: booleanAnd.rightAlwaysTrue
 			count: 4
 			path: app/Services/LegalComplianceService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Order\:\:\$collected\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/LiveEventService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Order\:\:\$gross\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/LiveEventService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Order\:\:\$orders\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/LiveEventService.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$fulfillment_status\.$#'
@@ -1387,12 +919,6 @@ parameters:
 			path: app/Services/OrderPlacementService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Settlement\:\:\$net_minor\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PayoutService.php
-
-		-
 			message: '#^Property App\\Models\\Payout\:\:\$completed_at \(Carbon\\Carbon\|null\) does not accept DateTimeInterface\.$#'
 			identifier: assign.propertyType
 			count: 1
@@ -1409,24 +935,6 @@ parameters:
 			identifier: assign.propertyType
 			count: 1
 			path: app/Services/PhotoLibrary.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Services/PointsService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Services/PointsService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$points_reward\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Services/PointsService.php
 
 		-
 			message: '#^Expression on left side of \?\? is not nullable\.$#'
@@ -1451,12 +959,6 @@ parameters:
 			identifier: parameter.notFound
 			count: 1
 			path: app/Services/Pricing/OrderTotals.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\RefundRequest\:\:\$count\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Services/RefundRequestService.php
 
 		-
 			message: '#^Method App\\Services\\RewardService\:\:catalog\(\) should return Illuminate\\Support\\Collection\<int, App\\Models\\Reward\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
@@ -1501,38 +1003,8 @@ parameters:
 			path: app/Services/SocialAuthService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Order\:\:\$first_scan\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/StaffPerformanceService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Order\:\:\$last_scan\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Services/StaffPerformanceService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Order\:\:\$scans\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/StaffPerformanceService.php
-
-		-
 			message: '#^Instanceof between App\\Enums\\EventWorkerRole and App\\Enums\\EventWorkerRole will always evaluate to true\.$#'
 			identifier: instanceof.alwaysTrue
-			count: 1
-			path: app/Services/StaffPerformanceService.php
-
-		-
-			message: '#^Parameter \#1 \$array of function usort contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Services/StaffPerformanceService.php
-
-		-
-			message: '#^Parameter \#2 \$callback of function usort contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
 			count: 1
 			path: app/Services/StaffPerformanceService.php
 

@@ -588,7 +588,7 @@ class Event extends Model
     public function ratingSummary(): array
     {
         $row = $this->reviews()->where('is_visible', true)
-            ->selectRaw('COUNT(*) as cnt, AVG(rating) as avg_rating')->first();
+            ->selectRaw('COUNT(*) as cnt, AVG(rating) as avg_rating')->toBase()->first();
         $count = (int) ($row->cnt ?? 0);
 
         return [

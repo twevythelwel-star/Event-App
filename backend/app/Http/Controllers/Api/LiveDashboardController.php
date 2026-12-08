@@ -175,7 +175,7 @@ class LiveDashboardController extends Controller
             OrderItem::query()->join('orders', 'orders.id', '=', 'order_items.order_id')
                 ->where('orders.event_id', $event->id)->whereNull('orders.deleted_at')
                 ->orderBy('orders.created_at')
-                ->select('orders.order_number', 'order_items.*')
+                ->select('orders.order_number', 'order_items.*')->toBase()
                 ->chunk(500, function ($items) use ($out) {
                     foreach ($items as $item) {
                         fputcsv($out, [

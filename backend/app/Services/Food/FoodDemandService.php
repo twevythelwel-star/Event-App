@@ -38,7 +38,7 @@ final class FoodDemandService
             ->where('order_items.line_type', '!=', 'package')
             ->groupBy('order_items.menu_item_id')
             ->selectRaw('order_items.menu_item_id as mid, SUM(order_items.quantity) as units, SUM(CASE WHEN order_items.quantity > order_items.collected_quantity THEN order_items.quantity - order_items.collected_quantity ELSE 0 END) as uncollected')
-            ->get()->keyBy('mid');
+            ->toBase()->get()->keyBy('mid');
 
         $paidOrders = (int) DB::table('orders')->where('event_id', $event->id)
             ->whereIn('status', self::SETTLED)->count();

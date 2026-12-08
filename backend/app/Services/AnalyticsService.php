@@ -53,7 +53,7 @@ class AnalyticsService
                 DB::raw('SUM(amount_paid_minor) as collected_minor'),
                 DB::raw('SUM(refunded_minor) as refunded_minor'),
                 DB::raw('COUNT(*) as orders'))
-            ->groupBy('currency')->get()
+            ->groupBy('currency')->toBase()->get()
             ->map(fn ($r) => [
                 'currency' => $r->currency ?: 'USD',
                 'gross_minor' => (int) $r->gross_minor,
@@ -74,14 +74,14 @@ class AnalyticsService
                 DB::raw('SUM(order_items.line_total_minor) as minor'),
                 DB::raw('SUM(order_items.quantity) as units')
             )
-            ->groupBy('bucket')->get()
+            ->groupBy('bucket')->toBase()->get()
             ->mapWithKeys(fn ($r) => [$r->bucket => ['minor' => (int) $r->minor, 'units' => (int) $r->units]])
             ->all();
 
         // Orders per day for the sales trend sparkline.
         $daily = (clone $orders)
             ->select(DB::raw('DATE(created_at) as day'), DB::raw('COUNT(*) as orders'), DB::raw('SUM(total_minor) as minor'))
-            ->groupBy('day')->orderBy('day')->get()
+            ->groupBy('day')->orderBy('day')->toBase()->get()
             ->map(fn ($r) => ['day' => $r->day, 'orders' => (int) $r->orders, 'minor' => (int) $r->minor])
             ->all();
 
@@ -250,7 +250,7 @@ class AnalyticsService
             ->whereNull('deleted_at')
             ->whereIn('status', ['paid', 'confirmed', 'partially_refunded'])
             ->select('method', DB::raw('COUNT(*) as orders'), DB::raw('COUNT(DISTINCT customer_phone) as guests'))
-            ->groupBy('method')->get()
+            ->groupBy('method')->toBase()->get()
             ->map(fn ($r) => ['method' => $r->method ?: 'other', 'orders' => (int) $r->orders, 'guests' => (int) $r->guests])
             ->all();
 

@@ -88,7 +88,7 @@ class ReportController extends Controller
                 SUM(CASE WHEN status IN ('paid','partially_paid') THEN amount_paid_minor ELSE 0 END) as collected,
                 SUM(refunded_minor) as refunded_money")
             ->groupBy('event_id', 'currency')
-            ->get();
+            ->toBase()->get();
 
         $titles = Event::allTenants()->whereIn('id', $rows->pluck('event_id')->filter())->pluck('title', 'id');
 

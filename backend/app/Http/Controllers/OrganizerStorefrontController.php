@@ -70,7 +70,7 @@ class OrganizerStorefrontController extends Controller
             ->where('events.organizer_id', $organizer->id)
             ->where('event_reviews.is_visible', true)
             ->selectRaw('COUNT(*) as review_count, AVG(event_reviews.rating) as average_rating')
-            ->first();
+            ->toBase()->first();
         $ratingCounts = EventReview::query()
             ->join('events', 'events.id', '=', 'event_reviews.event_id')
             ->where('events.organizer_id', $organizer->id)

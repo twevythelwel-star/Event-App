@@ -291,7 +291,7 @@ class HostEventFinancesController extends Controller
 
         $rows = OrderItem::whereIn('order_id', $settledIds)->whereNotNull('vendor_assignment')->where('vendor_assignment', '!=', '')
             ->selectRaw('vendor_assignment, SUM(quantity) as units, SUM(line_total_minor) as revenue_minor, SUM(collected_quantity) as collected')
-            ->groupBy('vendor_assignment')->orderByDesc('revenue_minor')->get();
+            ->groupBy('vendor_assignment')->orderByDesc('revenue_minor')->toBase()->get();
 
         $applications = VendorApplication::where('event_id', $event->id)->where('status', 'approved')->get()->keyBy('business_name');
 

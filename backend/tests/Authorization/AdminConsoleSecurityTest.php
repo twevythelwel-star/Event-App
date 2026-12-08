@@ -231,6 +231,33 @@ class AdminConsoleSecurityTest extends TestCase
         }
     }
 
+    public function test_fraud_monitor_flags_an_actor_with_repeated_rejected_scans(): void
+    {
+        $root = $this->systemAdmin();
+        $scanner = $this->demo('attendee');
+        $event = Event::withoutGlobalScopes()->where('organizer_id', self::KINGSTON)->firstOrFail();
+        foreach (range(1, 5) as $attempt) {
+            SecurityAuditLog::create([
+                'user_id' => $scanner->id,
+                'actor_role' => 'event_worker',
+                'action' => 'ticket_redemption_rejected',
+                'target_entity' => 'ticket',
+                'target_id' => "scan-{$attempt}",
+                'details' => 'Ticket already redeemed',
+                'outcome' => 'denied',
+                'ip_address' => '203.0.113.7',
+                'organizer_id' => self::KINGSTON,
+                'event_id' => $event->id,
+            ]);
+        }
+
+        $this->actingAs($root)->get('/admin/console/fraud-monitor')
+            ->assertOk()
+            ->assertViewHas('suspiciousActors', fn ($actors) => $actors->count() === 1
+                && (string) $actors->first()->user_id === (string) $scanner->id
+                && (int) $actors->first()->rejections === 5);
+    }
+
     // ---- Role assignment restrictions ------------------------------------------------------
 
     public function test_delegated_admin_cannot_change_roles_or_permissions(): void

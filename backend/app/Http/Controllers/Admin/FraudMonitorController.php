@@ -42,7 +42,7 @@ class FraudMonitorController extends Controller
             ->groupBy('user_id', 'event_id', 'ip_address')
             ->orderByDesc('rejections')
             ->limit(25)
-            ->get();
+            ->toBase()->get();
 
         // Action mix over the last 7 days so spikes are visible at a glance.
         $actionMix = (clone $base)->where('created_at', '>=', $since7d)

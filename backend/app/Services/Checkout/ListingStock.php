@@ -39,7 +39,7 @@ final class ListingStock
             ->whereNotNull('order_items.ticket_tier_id')
             ->groupBy('orders.event_id', 'order_items.ticket_tier_id')
             ->select('orders.event_id', 'order_items.ticket_tier_id', DB::raw('SUM(order_items.quantity) as sold'))
-            ->get();
+            ->toBase()->get();
 
         $sold = [];
         foreach ($soldRows as $row) {
@@ -48,7 +48,7 @@ final class ListingStock
 
         $heldRows = TicketHold::active()->whereIn('event_id', $ids)
             ->selectRaw('event_id, ticket_tier_id, user_id, SUM(quantity) as qty')
-            ->groupBy('event_id', 'ticket_tier_id', 'user_id')->get();
+            ->groupBy('event_id', 'ticket_tier_id', 'user_id')->toBase()->get();
 
         $held = [];
         foreach ($heldRows as $row) {

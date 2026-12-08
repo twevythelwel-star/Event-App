@@ -84,7 +84,7 @@ class StaffPerformanceService
             ->whereNotNull('checked_in_by')
             ->select('checked_in_by', DB::raw('COUNT(*) as scans'), DB::raw('MIN(checked_in_at) as first_scan'), DB::raw('MAX(checked_in_at) as last_scan'))
             ->groupBy('checked_in_by')
-            ->get()
+            ->toBase()->get()
             ->keyBy('checked_in_by');
 
         // Duplicate/invalid attempts are recorded as rejected audit entries; count them per actor.
