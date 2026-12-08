@@ -23,6 +23,15 @@ use Illuminate\Support\Str;
  * @property int|null $food_order_cancellation_deadline_hours
  * @property int|null $food_order_modification_deadline_hours
  * @property array<int, string>|null $non_refundable_ticket_categories
+ *
+ * Payment method switches (added in a migration loop, 2026_10_30_000021) and the Cash App handle (2026_11_23_000098):
+ * @property bool $enable_card
+ * @property bool $enable_cash_app_pay
+ * @property bool $enable_paypal
+ * @property bool $enable_zelle
+ * @property bool $enable_cashapp
+ * @property bool $enable_bank
+ * @property string|null $cashapp_handle
  */
 class HostPaymentPolicy extends Model
 {

@@ -1,30 +1,6 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Access to an undefined property App\\Models\\HostPaymentPolicy\:\:\$cashapp_handle\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/AccountSettingsController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\HostPaymentPolicy\:\:\$enable_bank\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/AccountSettingsController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\HostPaymentPolicy\:\:\$enable_cashapp\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/AccountSettingsController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\HostPaymentPolicy\:\:\$enable_zelle\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/AccountSettingsController.php
-
-		-
 			message: '#^Right side of && is always true\.$#'
 			identifier: booleanAnd.rightAlwaysTrue
 			count: 1
@@ -829,12 +805,6 @@ parameters:
 			path: app/Models/WalletPass.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\HostPaymentPolicy\:\:\$cashapp_handle\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Payments/PaymentMethods.php
-
-		-
 			message: '#^Method App\\Payments\\PaymentMethods\:\:availableFor\(\) should return list\<array\{value\: string, kind\: string, label\: string, description\: string, icon\: string, instructions\: string\|null, handle\: string\|null, buyer_instructions\: string\|null, \.\.\.\}\> but returns list\<array\{value\: string, kind\: string, label\: string, description\: string, icon\: string, instructions\: string\|null, handle\: string\|null\}\>\.$#'
 			identifier: return.type
 			count: 1
@@ -1345,42 +1315,6 @@ parameters:
 			path: app/Services/DisputeService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\HostPaymentPolicy\:\:\$cashapp_handle\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\HostPaymentPolicy\:\:\$enable_bank\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\HostPaymentPolicy\:\:\$enable_cashapp\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\HostPaymentPolicy\:\:\$enable_zelle\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Call to function filled\(\) with mixed will always evaluate to false\.$#'
-			identifier: function.impossibleType
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Call to function filled\(\) with string\|null will always evaluate to false\.$#'
-			identifier: function.impossibleType
-			count: 3
-			path: app/Services/EventManagementService.php
-
-		-
 			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 2
@@ -1407,7 +1341,7 @@ parameters:
 		-
 			message: '#^Result of && is always false\.$#'
 			identifier: booleanAnd.alwaysFalse
-			count: 3
+			count: 1
 			path: app/Services/EventManagementService.php
 
 		-

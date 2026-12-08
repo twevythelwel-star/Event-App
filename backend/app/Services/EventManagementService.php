@@ -642,9 +642,10 @@ class EventManagementService
 
         $policy = HostPaymentPolicy::firstOrNew(['organizer_id' => $organizerId]);
         $wasNew = ! $policy->exists;
-        $hadZelleDest = filled($policy->zelle_handle) || filled($policy->zelle_instructions);
-        $hadCashAppDest = filled($policy->cashapp_handle) || filled($policy->cash_app_instructions);
-        $hadBankDest = filled($policy->bank_transfer_instructions);
+        $hasDestination = fn (string ...$fields): bool => collect($fields)->contains(fn (string $field) => filled($policy->getAttribute($field)));
+        $hadZelleDest = $hasDestination('zelle_handle', 'zelle_instructions');
+        $hadCashAppDest = $hasDestination('cashapp_handle', 'cash_app_instructions');
+        $hadBankDest = $hasDestination('bank_transfer_instructions');
 
         if ($wasNew) {
             $policy->enable_cash = true;
@@ -666,13 +667,13 @@ class EventManagementService
         }
 
         // Auto-enable when a host enters a brand-new handle or transfer instructions during setup.
-        if (! $hadZelleDest && (filled($policy->zelle_handle) || filled($policy->zelle_instructions))) {
+        if (! $hadZelleDest && $hasDestination('zelle_handle', 'zelle_instructions')) {
             $policy->enable_zelle = true;
         }
-        if (! $hadCashAppDest && (filled($policy->cashapp_handle) || filled($policy->cash_app_instructions))) {
+        if (! $hadCashAppDest && $hasDestination('cashapp_handle', 'cash_app_instructions')) {
             $policy->enable_cashapp = true;
         }
-        if (! $hadBankDest && filled($policy->bank_transfer_instructions) && ! array_key_exists('enable_bank', $data)) {
+        if (! $hadBankDest && $hasDestination('bank_transfer_instructions') && ! array_key_exists('enable_bank', $data)) {
             $policy->enable_bank = true;
         }
 
