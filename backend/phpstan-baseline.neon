@@ -325,24 +325,6 @@ parameters:
 			path: app/Http/Controllers/CertificateController.php
 
 		-
-			message: '#^Offset ''discount_code'' on array\{tiers\: array\<string, int\>, items\: array\<string, array\>, key\: string\} on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Http/Controllers/CheckoutController.php
-
-		-
-			message: '#^Offset ''food'' on array\{tiers\: array\<string, int\>, items\: array\<string, array\>, key\: string\} on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 2
-			path: app/Http/Controllers/CheckoutController.php
-
-		-
-			message: '#^Offset ''seats'' on array\{tiers\: array\<string, int\>, items\: array\<string, array\>, key\: string\} on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Http/Controllers/CheckoutController.php
-
-		-
 			message: '#^Offset ''verify'' on array\{verify\: bool, collect\: bool, scan\: bool, cash\: bool, reverse\: bool, refund\: bool\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 2
@@ -371,18 +353,6 @@ parameters:
 			identifier: notIdentical.alwaysTrue
 			count: 1
 			path: app/Http/Controllers/EventController.php
-
-		-
-			message: '#^Offset ''discount_code'' on array\{tiers\: array\<string, int\>, items\: array\<string, array\>, key\: string\} on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Http/Controllers/GuestCheckoutController.php
-
-		-
-			message: '#^Offset ''food'' on array\{tiers\: array\<string, int\>, items\: array\<string, array\>, key\: string\} on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 2
-			path: app/Http/Controllers/GuestCheckoutController.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\User\:\:\$role\.$#'

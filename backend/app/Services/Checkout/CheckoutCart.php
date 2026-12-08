@@ -17,7 +17,12 @@ final class CheckoutCart
 {
     public function __construct(private readonly Session $session) {}
 
-    /** @return array{tiers: array<string, int>, items: array<string, array>, key: string} */
+    /**
+     * The cart always has tiers, items and key; the setters below add the rest once the buyer gets that far.
+     *
+     * @return array{tiers: array<string, int>, items: array<string, array>, key: string, seats?: list<string>,
+     *               discount_code?: string|null, packages?: list<array>, food?: array<string, mixed>}
+     */
     public function get(Event $event): array
     {
         $cart = $this->session->get($this->sessionKey($event));
