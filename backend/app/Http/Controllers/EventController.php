@@ -96,8 +96,8 @@ class EventController extends Controller
             'facets' => $result['facets'],
             'filters' => $result['filters'],
             'savedEventIds' => $savedEventIds,
-            'stock' => $result['stock'] ?? [],
-            'mapPins' => $result['map_pins'] ?? [],
+            'stock' => $result['stock'],
+            'mapPins' => $result['map_pins'],
         ]);
     }
 

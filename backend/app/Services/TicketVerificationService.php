@@ -484,7 +484,7 @@ class TicketVerificationService
             && $issuance->outstandingCount($order) > 0
             && $issuance->admittableOutstandingCount($order) === 0) {
             $isValid = false;
-            $rejectionReason = $rejectionReason ?? 'None of this order\'s tickets are inside their admission window right now.';
+            $rejectionReason = 'None of this order\'s tickets are inside their admission window right now.';
         }
 
         // If valid, record the admission

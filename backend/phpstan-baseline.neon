@@ -31,12 +31,6 @@ parameters:
 			path: app/Http/Controllers/Admin/ComplianceExportController.php
 
 		-
-			message: '#^Variable \$regionIds might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: app/Http/Controllers/Admin/CulturalCatalogController.php
-
-		-
 			message: '#^Match expression does not handle remaining value\: string$#'
 			identifier: match.unhandled
 			count: 1
@@ -79,42 +73,6 @@ parameters:
 			path: app/Http/Controllers/AdminDashboardController.php
 
 		-
-			message: '#^Offset ''total'' does not exist on array\{headers\: array\<int, string\>, rows\: array\<int, array\<int, string\>\>, truncated\: bool\}\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: app/Http/Controllers/Api/AttendeeExportController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Order\:\:\$checked_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/EventReportsController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$order_number\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/EventReportsController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Order\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/Api/EventReportsController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Pagination\\AbstractPaginator\<int,App\\Models\\OrderItem\>\:\:through\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/Api/EventReportsController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$order_number\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/LiveDashboardController.php
-
-		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: array, Closure\(App\\Models\\RewardCampaign\)\: array given\.$#'
 			identifier: argument.type
 			count: 1
@@ -151,26 +109,8 @@ parameters:
 			path: app/Http/Controllers/CertificateController.php
 
 		-
-			message: '#^Offset ''verify'' on array\{verify\: bool, collect\: bool, scan\: bool, cash\: bool, reverse\: bool, refund\: bool\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 2
-			path: app/Http/Controllers/CheckoutController.php
-
-		-
 			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
-			count: 1
-			path: app/Http/Controllers/EventController.php
-
-		-
-			message: '#^Offset ''map_pins'' on array\{paginator\: Illuminate\\Pagination\\LengthAwarePaginator, facets\: array, filters\: array, sort\: string\} on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Http/Controllers/EventController.php
-
-		-
-			message: '#^Offset ''stock'' on array\{paginator\: Illuminate\\Pagination\\LengthAwarePaginator, facets\: array, filters\: array, sort\: string\} on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
 			count: 1
 			path: app/Http/Controllers/EventController.php
 
@@ -185,12 +125,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/HostDashboardController.php
-
-		-
-			message: '#^Offset 0 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Http/Controllers/HostEmergencyController.php
 
 		-
 			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, App\\Models\\EventWorkerAssignment\|null given\.$#'
@@ -211,28 +145,10 @@ parameters:
 			path: app/Http/Controllers/HostInventoryController.php
 
 		-
-			message: '#^Offset ''max'' on array\{menu_item_id\: string\} on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Http/Controllers/MenuStudioController.php
-
-		-
-			message: '#^Offset ''price'' on array\{menu_item_id\: string\} on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Http/Controllers/MenuStudioController.php
-
-		-
 			message: '#^Expression on left side of \?\? is not nullable\.$#'
 			identifier: nullCoalesce.expr
 			count: 1
 			path: app/Http/Controllers/MobileController.php
-
-		-
-			message: '#^Offset ''claim_code_id'' does not exist on array\{valid\: true, claim_code\?\: App\\Models\\StaffClaimCode, masked_name\?\: string, message\?\: string\}\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: app/Http/Controllers/StaffAssignmentController.php
 
 		-
 			message: '#^If condition is always true\.$#'
@@ -349,26 +265,8 @@ parameters:
 			path: app/Models/EventWorkerAssignment.php
 
 		-
-			message: '#^Call to function is_array\(\) with string\|null will always evaluate to false\.$#'
-			identifier: function.impossibleType
-			count: 1
-			path: app/Models/MenuItem.php
-
-		-
 			message: '#^Expression on left side of \?\? is not nullable\.$#'
 			identifier: nullCoalesce.expr
-			count: 1
-			path: app/Models/MenuItem.php
-
-		-
-			message: '#^Negated boolean expression is always false\.$#'
-			identifier: booleanNot.alwaysFalse
-			count: 2
-			path: app/Models/MenuItem.php
-
-		-
-			message: '#^Right side of && is always true\.$#'
-			identifier: booleanAnd.rightAlwaysTrue
 			count: 1
 			path: app/Models/MenuItem.php
 
@@ -427,12 +325,6 @@ parameters:
 			path: app/Services/AttendeeDataExportService.php
 
 		-
-			message: '#^Variable \$dietary on left side of \?\? always exists and is always null\.$#'
-			identifier: nullCoalesce.variable
-			count: 1
-			path: app/Services/AttendeeDataExportService.php
-
-		-
 			message: '#^Negated boolean expression is always false\.$#'
 			identifier: booleanNot.alwaysFalse
 			count: 1
@@ -443,114 +335,6 @@ parameters:
 			identifier: assign.propertyType
 			count: 1
 			path: app/Services/CancellationService.php
-
-		-
-			message: '#^Empty array passed to foreach\.$#'
-			identifier: foreach.emptyArray
-			count: 1
-			path: app/Services/Checkout/OrderQuoteService.php
-
-		-
-			message: '#^Offset ''bundle_items'' does not exist on array\{id\: string, name\: string, description\: string\|null, price\: float, available\: int\|null, max\: int, sold_out\: bool, sale_window\: string, \.\.\.\}\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: app/Services/Checkout/OrderQuoteService.php
-
-		-
-			message: '#^Offset ''delivery_location'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Services/Checkout/OrderQuoteService.php
-
-		-
-			message: '#^Offset ''discount_code'' on array\{tiers\?\: array\<string, int\>, items\?\: array\<string, array\{quantity\: int, choices\?\: array, amount\?\: float\|string\|null\}\>\} on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Services/Checkout/OrderQuoteService.php
-
-		-
-			message: '#^Offset ''food'' on array\{tiers\?\: array\<string, int\>, items\: non\-empty\-array\<string, array\{quantity\: int, choices\?\: array, amount\?\: float\|string\|null\}\>\} on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Services/Checkout/OrderQuoteService.php
-
-		-
-			message: '#^Offset ''menu_item_id'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Services/Checkout/OrderQuoteService.php
-
-		-
-			message: '#^Offset ''method'' on array\{\} on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Services/Checkout/OrderQuoteService.php
-
-		-
-			message: '#^Offset ''min'' does not exist on array\{id\: string, name\: string, description\: string\|null, price\: float, available\: int\<1, max\>\|null, max\: int\<1, max\>, sold_out\: bool, sale_window\: ''open'', \.\.\.\}\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: app/Services/Checkout/OrderQuoteService.php
-
-		-
-			message: '#^Offset ''packages'' on array\{tiers\?\: array\<string, int\>, items\?\: array\<string, array\{quantity\: int, choices\?\: array, amount\?\: float\|string\|null\}\>\} on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 2
-			path: app/Services/Checkout/OrderQuoteService.php
-
-		-
-			message: '#^Offset ''pickup_window'' on array\{\} on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Services/Checkout/OrderQuoteService.php
-
-		-
-			message: '#^Offset ''quantity'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Services/Checkout/OrderQuoteService.php
-
-		-
-			message: '#^Offset ''quantity'' on array\{quantity\: int, choices\?\: array, amount\?\: float\|string\|null\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Services/Checkout/OrderQuoteService.php
-
-		-
-			message: '#^Offset ''removals'' on array\{quantity\: int, choices\?\: array, amount\?\: float\|string\|null\} on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Services/Checkout/OrderQuoteService.php
-
-		-
-			message: '#^Offset ''selection'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Services/Checkout/OrderQuoteService.php
-
-		-
-			message: '#^Parameter \#1 \$array \(array\{\}\) to function array_filter is empty, call has no effect\.$#'
-			identifier: arrayFilter.empty
-			count: 1
-			path: app/Services/Checkout/OrderQuoteService.php
-
-		-
-			message: '#^Parameter \#1 \$array \(array\{\}\) to function array_values is empty, call has no effect\.$#'
-			identifier: arrayValues.empty
-			count: 1
-			path: app/Services/Checkout/OrderQuoteService.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between array\{\} and array\{\} will always evaluate to false\.$#'
-			identifier: notIdentical.alwaysFalse
-			count: 2
-			path: app/Services/Checkout/OrderQuoteService.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between ''pickup'' and ''delivery'' will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: app/Services/Checkout/OrderQuoteService.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>\(Expression\)" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
@@ -605,12 +389,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Services/Discovery/EventSearchService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\TargetMarket\:\:\$upcoming_count\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Discovery/HomeSections.php
 
 		-
 			message: '#^Call to function in_array\(\) with arguments ''rejected''\|''resolved''\|''under_review'', array\{''under_review'', ''resolved'', ''rejected''\} and true will always evaluate to true\.$#'
@@ -682,18 +460,6 @@ parameters:
 			message: '#^Instanceof between App\\Enums\\TenantRole and App\\Enums\\TenantRole will always evaluate to true\.$#'
 			identifier: instanceof.alwaysTrue
 			count: 1
-			path: app/Services/EventWorkerService.php
-
-		-
-			message: '#^Offset ''ticket_quantity'' on array\{ticket_quantity\: int, ticket_summary\: string\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 3
-			path: app/Services/EventWorkerService.php
-
-		-
-			message: '#^Offset ''ticket_summary'' on array\{ticket_quantity\: int, ticket_summary\: string\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 2
 			path: app/Services/EventWorkerService.php
 
 		-
@@ -793,12 +559,6 @@ parameters:
 			path: app/Services/LegalComplianceService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$fulfillment_status\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/LiveEventService.php
-
-		-
 			message: '#^Call to function array_key_exists\(\) with ''city'' and non\-empty\-array\<string, mixed\> will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
@@ -855,18 +615,6 @@ parameters:
 		-
 			message: '#^Method App\\Services\\Offline\\OfflineTicketValidator\:\:buildTicketEntries\(\) should return Illuminate\\Support\\Collection\<int, array\<string, mixed\>\> but returns Illuminate\\Support\\Collection\<int, array\{order_id\: string, order_number\: string, ticket_code\: string, customer_name\: string, token_sha256\: string, status\: string, party_size\: int, ticket_summary\: string, \.\.\.\}\>\.$#'
 			identifier: return.type
-			count: 1
-			path: app/Services/Offline/OfflineTicketValidator.php
-
-		-
-			message: '#^Offset ''ticket_quantity'' on array\{ticket_quantity\: int, ticket_summary\: string\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Services/Offline/OfflineTicketValidator.php
-
-		-
-			message: '#^Offset ''ticket_summary'' on array\{ticket_quantity\: int, ticket_summary\: string\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
 			count: 1
 			path: app/Services/Offline/OfflineTicketValidator.php
 
@@ -943,52 +691,10 @@ parameters:
 			path: app/Services/PriceCalculationService.php
 
 		-
-			message: '#^Variable \$extra on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.variable
-			count: 1
-			path: app/Services/PriceCalculationService.php
-
-		-
-			message: '#^Variable \$minimumRaw on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.variable
-			count: 1
-			path: app/Services/PriceCalculationService.php
-
-		-
-			message: '#^PHPDoc tag @param references unknown parameter\: \$lines$#'
-			identifier: parameter.notFound
-			count: 1
-			path: app/Services/Pricing/OrderTotals.php
-
-		-
-			message: '#^Method App\\Services\\RewardService\:\:catalog\(\) should return Illuminate\\Support\\Collection\<int, App\\Models\\Reward\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Services/RewardService.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:filter\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: bool\)\|null, Closure\(App\\Models\\Reward\)\: bool given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/RewardService.php
-
-		-
 			message: '#^Ternary operator condition is always true\.$#'
 			identifier: ternary.alwaysTrue
 			count: 1
 			path: app/Services/Seo/EventBiteSitemap.php
-
-		-
-			message: '#^Offset ''name'' on array\{id\: string, name\: string, description\: string\|null, price\: float, available\: int\|null, max\: int, sold_out\: bool, sale_window\: string, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Services/Seo/SchemaService.php
-
-		-
-			message: '#^Offset ''price'' on array\{id\: string, name\: string, description\: string\|null, price\: float, available\: int\|null, max\: int, sold_out\: bool, sale_window\: string, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Services/Seo/SchemaService.php
 
 		-
 			message: '#^Offset ''provider'' on array\{provider\: string, provider_id\: string, email\: string\|null, email_verified\?\: bool\} on left side of \?\? always exists and is not nullable\.$#'
@@ -1011,12 +717,6 @@ parameters:
 		-
 			message: '#^Instanceof between Carbon\\Carbon and DateTimeInterface will always evaluate to true\.$#'
 			identifier: instanceof.alwaysTrue
-			count: 1
-			path: app/Services/TicketVerificationService.php
-
-		-
-			message: '#^Variable \$rejectionReason on left side of \?\? always exists and is always null\.$#'
-			identifier: nullCoalesce.variable
 			count: 1
 			path: app/Services/TicketVerificationService.php
 

@@ -186,7 +186,7 @@ class AttendeeDataExportService
      * Collect rows into memory (bounded by $limit) — used by the printable PDF report.
      *
      * @param  array<string, mixed>  $filters
-     * @return array{headers: array<int, string>, rows: array<int, array<int, string>>, truncated: bool}
+     * @return array{headers: array<int, string>, rows: array<int, array<int, string>>, truncated: bool, total: int}
      */
     public function collectRows(Event $event, array $filters = [], bool $anonymize = false, int $limit = self::PDF_ROW_LIMIT): array
     {
@@ -226,10 +226,7 @@ class AttendeeDataExportService
         $ticketNames = $ticketItems->pluck('name')->filter()->unique()->implode('; ');
         $foodSummary = $foodItems->map(fn (OrderItem $i) => trim($i->quantity.' × '.$i->name))->implode('; ');
 
-        $dietary = $order->dietary_requirements;
-        $dietaryText = is_array($dietary)
-            ? collect($dietary)->map(fn ($v, $k) => is_int($k) ? $v : $k.': '.$v)->implode('; ')
-            : (string) ($dietary ?? '');
+        $dietaryText = collect($order->dietary_requirements ?? [])->map(fn ($v, $k) => is_int($k) ? $v : $k.': '.$v)->implode('; ');
 
         [$name, $email, $phone] = $this->contactFields($order, $anonymize);
 

@@ -107,7 +107,7 @@ class StaffClaimCodeService
      * Validate a staff claim code for an Event Host and return minimal masked identification.
      * Prevents user enumeration by returning generic failure messages.
      *
-     * @return array{valid: bool, claim_code?: StaffClaimCode, masked_name?: string, message?: string}
+     * @return array{valid: false, message: string}|array{valid: true, claim_code: StaffClaimCode, claim_code_id: int, masked_name: string}
      */
     public static function validateAndPreview(User $host, Event $event, string $rawCode): array
     {

@@ -50,8 +50,8 @@ class SchemaService
             $data['offers'] = collect($sellableTiers)->map(function ($tier) use ($event) {
                 return [
                     '@type' => 'Offer',
-                    'name' => $tier['name'] ?? 'General Admission',
-                    'price' => $tier['price'] ?? 0,
+                    'name' => $tier['name'],
+                    'price' => $tier['price'],
                     'priceCurrency' => $event->currency ?? 'USD',
                     'availability' => 'https://schema.org/InStock',
                     'url' => route('events.show', $event->id).'#tickets',

@@ -37,12 +37,13 @@ class CulturalCatalogController extends Controller
         } elseif ($type === 'cuisines') {
             $data['id'] ??= Str::slug($data['country_id'].'-'.$data['name']);
         }
+        $regionIds = null;
         if ($type === 'countries') {
             $regionIds = $data['region_ids'];
             unset($data['region_ids']);
         }
         $record = $model::create($data);
-        if ($type === 'countries') {
+        if ($regionIds !== null) {
             $record->regions()->sync($regionIds);
         }
 

@@ -240,7 +240,7 @@ class MenuItem extends Model
      */
     public function getAvailablePortions(): array
     {
-        if ($this->portion_sizes && is_array($this->portion_sizes)) {
+        if ($this->portion_sizes) {
             return $this->portion_sizes;
         }
 
@@ -278,7 +278,7 @@ class MenuItem extends Model
      */
     public function ingredientList(): array
     {
-        $raw = is_array($this->ingredients) ? $this->ingredients : preg_split('/[,;\n]+/', (string) $this->ingredients);
+        $raw = preg_split('/[,;\n]+/', (string) $this->ingredients);
 
         return array_values(array_filter(array_map(
             fn ($part) => trim((string) $part),
@@ -291,7 +291,7 @@ class MenuItem extends Model
      */
     public function hasDietaryTag(string $tag): bool
     {
-        if (! $this->dietary_tags || ! is_array($this->dietary_tags)) {
+        if (! $this->dietary_tags) {
             return false;
         }
 
@@ -303,7 +303,7 @@ class MenuItem extends Model
      */
     public function hasAllergen(string $allergen): bool
     {
-        if (! $this->allergens || ! is_array($this->allergens)) {
+        if (! $this->allergens) {
             return false;
         }
 

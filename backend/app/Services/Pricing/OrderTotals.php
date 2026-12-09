@@ -14,7 +14,6 @@ use App\Support\Money;
 final class OrderTotals
 {
     /**
-     * @param  list<array{line_total_minor: int}>  $lines
      * @param  list<array{kind: string, amount_minor: int}>  $charges
      */
     public function __construct(

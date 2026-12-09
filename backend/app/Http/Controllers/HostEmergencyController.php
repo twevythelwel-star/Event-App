@@ -72,7 +72,7 @@ class HostEmergencyController extends Controller
         $parse = function (?string $raw): array {
             return collect(preg_split('/\r\n|\r|\n/', (string) $raw))
                 ->map(fn ($l) => array_map('trim', explode('|', $l)))
-                ->filter(fn ($p) => ($p[0] ?? '') !== '')
+                ->filter(fn ($p) => $p[0] !== '')
                 ->map(fn ($p) => ['name' => mb_substr($p[0], 0, 120), 'role' => mb_substr($p[1] ?? '', 0, 80), 'phone' => mb_substr($p[2] ?? '', 0, 40)])
                 ->take(20)->values()->all();
         };

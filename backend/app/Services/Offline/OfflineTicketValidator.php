@@ -68,8 +68,8 @@ class OfflineTicketValidator
                 || $order->authorized_unpaid === true;
 
             $admission = $order->ticketAdmissionSummary();
-            $partySize = (int) ($admission['ticket_quantity'] ?? 1);
-            $ticketSummary = (string) ($admission['ticket_summary'] ?? '');
+            $partySize = $admission['ticket_quantity'];
+            $ticketSummary = $admission['ticket_summary'];
 
             return [
                 'order_id' => (string) $order->id,

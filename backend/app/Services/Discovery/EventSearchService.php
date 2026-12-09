@@ -30,7 +30,7 @@ final class EventSearchService
         'price_min', 'price_max', 'available', 'free', 'near', 'sort', 'per_page',
     ];
 
-    /** @return array{paginator: LengthAwarePaginator, facets: array, filters: array, sort: string} */
+    /** @return array{paginator: LengthAwarePaginator, facets: array, filters: array, sort: string, stock: array<string, array{sold: array<string, int>, held: array<string, int>}>, map_pins: list<array<string, mixed>>} */
     public function search(Request $request): array
     {
         $filters = $this->filtersFrom($request);

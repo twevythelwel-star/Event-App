@@ -154,12 +154,9 @@ final class TicketTierCatalog
      *
      * A tier outside its sale window is still listed (so the page can say why) but has max 0 and on_sale false.
      *
-     * @return list<array{id: string, name: string, description: ?string, price: float, available: ?int, max: int, sold_out: bool, sale_window: string, on_sale: bool}>
-     */
-    /**
      * @param  array{sold?: array<string, int>, held?: array<string, int>}|null  $stock  precomputed counts for this
      *                                                                                   event (ListingStock::forEvents) so listing pages don't query per card; null keeps the live lookups
-     * @return list<array{id: string, name: string, description: ?string, price: float, available: ?int, max: int, sold_out: bool, sale_window: string, on_sale: bool}>
+     * @return list<array{id: string, name: string, description: ?string, min: int, price: float, price_minor: int, available: ?int, max: int, sold_out: bool, sale_window: string, on_sale: bool, bundle_items: list<array{menu_item_id: string, quantity: int}>, sold: int, ...}>
      */
     public static function sellable(Event $event, ?int $userId = null, ?array $stock = null): array
     {

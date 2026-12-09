@@ -70,6 +70,8 @@ class Reward extends Model
      * The active catalog: platform rewards plus every host/organizer reward.
      * Host rewards are discoverable by all attendees; hosts manage their own
      * rewards through the campaign tools.
+     *
+     * @return Collection<int, self>
      */
     public static function catalogFor(User $user): Collection
     {

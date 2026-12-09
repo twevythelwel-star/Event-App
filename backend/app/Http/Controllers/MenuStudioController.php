@@ -270,7 +270,7 @@ class MenuStudioController extends Controller
     /**
      * Checkbox lists of the event's items ([id => [on, extra|price, max]]) as a list of the ticked ones.
      *
-     * @return list<array{menu_item_id: string}>
+     * @return list<array{menu_item_id: string, ...}> each also carrying $priceKey and every key in $extraKeys
      */
     private function picked(array $rows, string $priceKey, array $extraKeys = []): array
     {

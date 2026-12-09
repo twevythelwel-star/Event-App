@@ -152,7 +152,7 @@ final class HomeSections
 
                 return $m;
             })
-            ->filter(fn (TargetMarket $m) => $m->upcoming_count > 0)->take(12)->values();
+            ->filter(fn (TargetMarket $m) => $m->getAttribute('upcoming_count') > 0)->take(12)->values();
 
         $traditionCounts = [];
         foreach (array_column((array) config('traditions', []), 'label') as $label) {

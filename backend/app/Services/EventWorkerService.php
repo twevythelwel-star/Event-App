@@ -149,8 +149,8 @@ class EventWorkerService
                     'rejection_reason' => null, 'ticket' => ['order_number' => $locked->order_number,
                         'ticket_code' => $locked->ticket_code, 'customer_name' => $locked->customer_name,
                         'status' => $locked->status, 'checked_in_at' => $locked->checked_in_at->format('Y-m-d H:i:s'),
-                        'party_size' => (int) ($replayAdmission['ticket_quantity'] ?? 1),
-                        'ticket_summary' => (string) ($replayAdmission['ticket_summary'] ?? '')]];
+                        'party_size' => $replayAdmission['ticket_quantity'],
+                        'ticket_summary' => $replayAdmission['ticket_summary']]];
             }
 
             return self::admitLockedTicket($worker, $locked, $order, $expectedEventId, $manual, $assignment, $requestId, null, $admitQuantity);
@@ -402,7 +402,7 @@ class EventWorkerService
                 if ($issuance->orderHasTickets($locked)) {
                     $admittedNow = $issuance->admitAdmittable($locked, null, (int) $worker->id, $requestId);
                 } else {
-                    $admittedNow = (int) ($locked->ticketAdmissionSummary()['ticket_quantity'] ?? 1);
+                    $admittedNow = $locked->ticketAdmissionSummary()['ticket_quantity'];
                 }
             }
 
@@ -448,10 +448,10 @@ class EventWorkerService
         // Party size and tier summary for the gate: an individual credential admits
         // exactly one guest; the group credential admits the order's full party.
         $admission = $order->ticketAdmissionSummary();
-        $partySize = $ticketUnit !== null ? 1 : (int) ($admission['ticket_quantity'] ?? 1);
+        $partySize = $ticketUnit !== null ? 1 : $admission['ticket_quantity'];
         $ticketSummary = $ticketUnit !== null
             ? 'Individual ticket #'.(int) $ticketUnit->serial
-            : (string) ($admission['ticket_summary'] ?? '');
+            : $admission['ticket_summary'];
 
         // Prepare raw order array
         $orderData = [
@@ -738,8 +738,8 @@ class EventWorkerService
 
         // Validate claim code
         $preview = StaffClaimCodeService::validateAndPreview($host, $event, $rawCode);
-        if (! $preview['valid'] || empty($preview['claim_code'])) {
-            throw new SecurityException($preview['message'] ?? 'Unable to verify this code. Ask the account holder to generate a new one.');
+        if (! $preview['valid']) {
+            throw new SecurityException($preview['message']);
         }
 
         /** @var StaffClaimCode $claimCode */

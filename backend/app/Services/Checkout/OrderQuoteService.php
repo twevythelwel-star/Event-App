@@ -29,7 +29,7 @@ final class OrderQuoteService
     ) {}
 
     /**
-     * @param  array{tiers?: array<string, int>, items?: array<string, array{quantity: int, choices?: array, amount?: string|float|null}>}  $cart
+     * @param  array{tiers?: array<string, int>, items?: array<string, array{quantity?: int, choices?: array, amount?: string|float|null, removals?: array}>, packages?: list<array{menu_item_id?: string, quantity?: int, selection?: array}>, discount_code?: string|null, food?: array<string, mixed>, ...}  $cart
      * @return array{currency: string, lines: list<array>, totals: OrderTotals, subtotal: float, fee: float, tax: float, discount: float, total: float, total_minor: int, problems: list<string>, has_food: bool, empty: bool}
      */
     public function quote(Event $event, array $cart, ?int $userId = null): array

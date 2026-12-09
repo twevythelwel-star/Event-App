@@ -542,7 +542,7 @@ class CheckoutController extends Controller
     public function reissueTicket(Request $request, Order $order): RedirectResponse
     {
         $user = $request->user();
-        $canManage = app(OrderOperationsService::class)->capabilities($user, $order)['verify'] ?? false;
+        $canManage = app(OrderOperationsService::class)->capabilities($user, $order)['verify'];
         abort_unless($this->orders->isUserAuthorizedForOrder($order, $user) || $canManage, 404);
 
         $data = $request->validate([
@@ -564,7 +564,7 @@ class CheckoutController extends Controller
     public function revokeTicket(Request $request, Order $order): RedirectResponse
     {
         $user = $request->user();
-        $canManage = app(OrderOperationsService::class)->capabilities($user, $order)['verify'] ?? false;
+        $canManage = app(OrderOperationsService::class)->capabilities($user, $order)['verify'];
         abort_unless($canManage, 403);
 
         $data = $request->validate([

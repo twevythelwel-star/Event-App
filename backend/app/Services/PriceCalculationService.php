@@ -50,7 +50,7 @@ class PriceCalculationService
             $minimumRaw = $currency === 'JMD'
                 ? ($config['minJMD'] ?? $config['min_jmd'] ?? 0)
                 : ($config['minUSD'] ?? $config['min_usd'] ?? 0);
-            $minimum = Money::parse($minimumRaw ?? 0, $currency);
+            $minimum = Money::parse($minimumRaw, $currency);
 
             try {
                 $amount = Money::parse($customDonationAmount ?? 0, $currency);
@@ -90,7 +90,7 @@ class PriceCalculationService
             foreach ($item->custom_option_groups as $group) {
                 foreach (self::chosen($item, $group, $selectedChoiceIndices) as $choice) {
                     $extra = $currency === 'JMD' ? ($choice['extraPriceJMD'] ?? 0) : ($choice['extraPriceUSD'] ?? 0);
-                    $options = $options->plus(Money::parse($extra ?? 0, $currency));
+                    $options = $options->plus(Money::parse($extra, $currency));
                     $summaryList[] = "{$group['title']}: {$choice['label']}";
                 }
             }

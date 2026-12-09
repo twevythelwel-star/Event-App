@@ -156,7 +156,7 @@ class StaffAssignmentController extends Controller
         if (! $preview['valid']) {
             return response()->json([
                 'success' => false,
-                'message' => $preview['message'] ?? 'Unable to verify this code. Ask the account holder to generate a new one.',
+                'message' => $preview['message'],
             ], 422);
         }
 
