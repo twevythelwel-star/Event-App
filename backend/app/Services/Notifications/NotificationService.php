@@ -8,7 +8,9 @@ use App\Jobs\SendNotificationJob;
 use App\Models\Event;
 use App\Models\NotificationLog;
 use App\Models\Order;
+use App\Models\PushSubscription;
 use App\Services\AccountSettingsService;
+use App\Services\Notifications\WebPush\WebPushSender;
 use App\Services\ReceiptService;
 use App\Support\Money;
 use App\Support\PaymentStatusPresenter;
@@ -42,7 +44,22 @@ class NotificationService
         'order_status_update',   // "Your order is confirmed / being prepared / picked up"
         'host_announcement',     // Host-published event update (feed post) pushed to buyers
         'checkout_reminder',     // "Your tickets are waiting — complete payment"
+        'gate_admitted',         // "Your ticket was just scanned at the gate" (lock-screen only)
+        'resale_listed',         // "Your ticket is listed for face-value resale"
+        'resale_sold',           // "Your resale ticket sold — refund requested"
     ];
+
+    /** Moments also sent as a lock-screen Web Push to the buyer's subscribed browsers. */
+    public const PUSH_TRIGGERS = [
+        'pickup_instructions', 'order_status_update', 'ticket_issued', 'ticket_reissued', 'ticket_revoked',
+        'host_announcement', 'gate_admitted', 'resale_sold',
+    ];
+
+    /** Moments that are only worth a lock-screen alert, never an SMS or email. */
+    public const PUSH_ONLY_TRIGGERS = ['gate_admitted'];
+
+    /** Lock-screen alerts the buyer should see right away (push "Urgency: high"). */
+    public const URGENT_PUSH_TRIGGERS = ['pickup_instructions', 'gate_admitted', 'ticket_revoked'];
 
     /** Messages that say money was received. They are only ever sent for an order whose payment is settled. */
     public const REQUIRES_SETTLED_PAYMENT = ['payment_verified', 'ticket_issued'];
@@ -152,11 +169,18 @@ class NotificationService
         [$title, $text] = $this->compose($order, $trigger, $context);
 
         $targets = [];
-        if (trim((string) $order->customer_phone) !== '') {
-            $targets['sms'] = $order->customer_phone;
+        if (! in_array($trigger, self::PUSH_ONLY_TRIGGERS, true)) {
+            if (trim((string) $order->customer_phone) !== '') {
+                $targets['sms'] = $order->customer_phone;
+            }
+            if (filter_var($order->email, FILTER_VALIDATE_EMAIL)) {
+                $targets['email'] = $order->email;
+            }
         }
-        if (filter_var($order->email, FILTER_VALIDATE_EMAIL)) {
-            $targets['email'] = $order->email;
+        // Lock-screen alerts reach the account's subscribed browsers (recipient: the user id).
+        if ($order->user_id && in_array($trigger, self::PUSH_TRIGGERS, true) && WebPushSender::configured()
+            && PushSubscription::where('user_id', $order->user_id)->exists()) {
+            $targets['web_push'] = (string) $order->user_id;
         }
 
         $created = [];
@@ -176,7 +200,11 @@ class NotificationService
                 'message' => $text,
                 'email_subject' => $channel === 'email' ? "EventBite: {$title}" : null,
                 'status' => 'queued',
-                'provider' => $channel === 'sms' ? 'Twilio SMS' : 'Email ('.config('mail.default').')',
+                'provider' => match ($channel) {
+                    'sms' => 'Twilio SMS',
+                    'web_push' => 'Web Push (VAPID)',
+                    default => 'Email ('.config('mail.default').')',
+                },
                 'retry_count' => 0,
                 'queued_at' => now(),
                 'attempts_history' => [['timestamp' => now()->toIso8601String(), 'status' => 'queued', 'note' => 'Queued for delivery.']],
@@ -357,6 +385,24 @@ class NotificationService
                 "EventBite: your order {$number} for {$event} ({$total}) is still waiting for payment. "
                     ."Tickets are not held forever — complete payment by {$method} to secure ticket {$code}. "
                     .'Guests: use the tracking link from your confirmation email.',
+            ],
+            'gate_admitted' => [
+                'Ticket scanned at the gate',
+                "EventBite: ticket {$code} for {$event} was just admitted"
+                    .(filled($context['gate'] ?? null) ? ' at '.$context['gate'] : '')
+                    .'. Enjoy! Not you? Contact the organizer right away.',
+            ],
+            'resale_listed' => [
+                'Ticket listed for resale',
+                "EventBite: a ticket from order {$number} ({$event}) is listed for official resale at face value ("
+                    .Money::formatMinor((int) ($context['face_value_minor'] ?? 0), $order->currency)
+                    .'). It cannot be used while listed. You can cancel the listing from My tickets until it sells.',
+            ],
+            'resale_sold' => [
+                'Resale ticket sold',
+                "EventBite: your resale ticket for {$event} (order {$number}) sold to the next fan on the waitlist. "
+                    .'A face-value refund of '.Money::formatMinor((int) ($context['face_value_minor'] ?? 0), $order->currency)
+                    .' has been requested from the organizer.',
             ],
             'ticket_revoked' => [
                 'Ticket QR deactivated',

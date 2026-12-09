@@ -10,6 +10,7 @@ use App\Models\Order;
 use App\Services\Notifications\NotificationNotSent;
 use App\Services\Notifications\NotificationService;
 use App\Services\Notifications\TwilioSmsSender;
+use App\Services\Notifications\WebPush\WebPushSender;
 use App\Services\ReceiptService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -39,7 +40,7 @@ class SendNotificationJob implements ShouldQueue
         public string $notificationLogId
     ) {}
 
-    public function handle(TwilioSmsSender $sms): void
+    public function handle(TwilioSmsSender $sms, WebPushSender $push): void
     {
         $log = NotificationLog::withoutGlobalScopes()->find($this->notificationLogId);
         if (! $log) {
@@ -61,6 +62,12 @@ class SendNotificationJob implements ShouldQueue
             $providerId = match ($log->channel) {
                 'sms' => $sms->send($log->recipient, $log->message),
                 'email' => $this->sendEmail($log),
+                'web_push' => $push->sendToUser((int) $log->recipient, [
+                    'title' => (string) $log->title,
+                    'body' => (string) $log->message,
+                    'url' => $log->order_id ? route('tickets.show', $log->order_id) : route('wallet.index'),
+                    'tag' => $log->order_id ? 'order-'.$log->order_id.'-'.$log->trigger : null,
+                ], in_array($log->trigger, NotificationService::URGENT_PUSH_TRIGGERS, true) ? 'high' : 'normal'),
                 default => throw new NotificationNotSent("Channel '{$log->channel}' is not supported."),
             };
         } catch (NotificationNotSent $e) {

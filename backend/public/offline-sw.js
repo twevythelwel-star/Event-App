@@ -76,3 +76,39 @@ self.addEventListener('fetch', (event) => {
         })
     );
 });
+
+// Lock-screen Web Push (Food ready, gate admission, ticket changes). The payload is end-to-end encrypted by the
+// server for this browser (RFC 8291); the push service only relays it.
+self.addEventListener('push', (event) => {
+    let data = {};
+    try {
+        data = event.data ? event.data.json() : {};
+    } catch (e) {
+        data = { title: 'EventBite', body: event.data ? event.data.text() : '' };
+    }
+    const title = data.title || 'EventBite';
+    event.waitUntil(self.registration.showNotification(title, {
+        body: data.body || '',
+        tag: data.tag || undefined,
+        renotify: Boolean(data.tag),
+        icon: '/favicon.ico',
+        badge: '/favicon.ico',
+        data: { url: data.url || '/' },
+    }));
+});
+
+// Tapping the alert opens (or focuses) the order it is about; only same-origin URLs are followed.
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    let target = new URL('/', self.location.origin);
+    try {
+        const candidate = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin);
+        if (candidate.origin === self.location.origin) target = candidate;
+    } catch (e) { /* keep the home page */ }
+
+    event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+        const open = windows.find((w) => w.url === target.href);
+        if (open) return open.focus();
+        return self.clients.openWindow(target.href);
+    }));
+});

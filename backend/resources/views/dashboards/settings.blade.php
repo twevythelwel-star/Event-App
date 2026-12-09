@@ -220,6 +220,27 @@
                 @endif
             @endforeach
         </x-settings-form>
+
+        @if(\App\Services\Notifications\WebPush\WebPushSender::configured())
+            <div class="eb-panel card settings-card" style="margin-top: var(--space-4);"
+                 data-webpush
+                 data-public-key="{{ config('services.webpush.public_key') }}"
+                 data-subscribe-url="{{ route('push.subscribe') }}">
+                <div class="eb-card-header card-header">
+                    <div>
+                        <h3 class="eb-card-title card-title">Lock-screen alerts</h3>
+                        <p class="eb-card-subtitle card-subtitle">Get a notification on this phone or computer, even with EventBite closed, when your food is ready, when your ticket is scanned at the gate, and when a ticket changes. Turn it on separately on each device.</p>
+                    </div>
+                </div>
+                <div class="eb-cluster" style="gap: var(--space-3); align-items: center;">
+                    <button type="button" class="eb-btn eb-btn-secondary" data-webpush-toggle disabled>Checking this device…</button>
+                    <p class="eb-help-text eb-m-0" role="status" aria-live="polite" data-webpush-status></p>
+                </div>
+            </div>
+            @push('scripts')
+                <script nonce="{{ $cspNonce ?? '' }}" src="{{ asset('js/web-push.js') }}" defer></script>
+            @endpush
+        @endif
     </section>
 
     @if(!$hostOrganizer)
@@ -443,30 +464,9 @@
                         <h2 class="eb-card-title card-title">Payments &amp; refunds</h2>
                         <p class="eb-card-subtitle card-subtitle">Configure card checkout via Stripe Connect alongside manual transfers (Zelle, Cash App, Bank) and on-site cash.</p>
                     </div>
+                    <x-button variant="ghost" size="sm" :href="route('host.settlements')">Settlements &amp; payouts</x-button>
                 </div>
                 <div class="eb-stack">
-                    {!! $toggle('enable_cash', 'Accept cash at the event', (bool) old('enable_cash', $hostPolicy->enable_cash ?? true)) !!}
-                    {!! $toggle('enable_zelle', 'Accept Zelle payments (USD food & ticket orders)', (bool) old('enable_zelle', $hostPolicy->enable_zelle || filled($hostPolicy->zelle_handle) || filled($hostPolicy->zelle_instructions))) !!}
-                    {!! $toggle('enable_cashapp', 'Accept Cash App transfers (USD food & ticket orders)', (bool) old('enable_cashapp', $hostPolicy->enable_cashapp || filled($hostPolicy->cashapp_handle) || filled($hostPolicy->cash_app_instructions))) !!}
-                    <div class="eb-grid-2">
-                        <x-form-field name="cashapp_handle" label="Cash App $Cashtag" placeholder="$YourCashtag"
-                                      :value="old('cashapp_handle', $hostPolicy->cashapp_handle)"
-                                      help="Where buyers send Cash App payments. Shown on checkout and their ticket." />
-                        <x-form-field name="zelle_handle" label="Zelle email or phone" placeholder="payments@yourorg.example"
-                                      :value="old('zelle_handle', $hostPolicy->zelle_handle)"
-                                      help="The email or U.S. phone number registered with Zelle." />
-                    </div>
-                    <div class="eb-grid-3">
-                        <x-form-field name="zelle_instructions" type="textarea" label="Zelle instructions (optional)" :rows="3"
-                                      :value="old('zelle_instructions', $hostPolicy->zelle_instructions)" placeholder="e.g. Put your order number in the memo." />
-                        <x-form-field name="cash_app_instructions" type="textarea" label="Cash App instructions (optional)" :rows="3"
-                                      :value="old('cash_app_instructions', $hostPolicy->cash_app_instructions)" placeholder="e.g. Put your order number in the message." />
-                        <x-form-field name="bank_transfer_instructions" type="textarea" label="Bank transfer instructions" :rows="3"
-                                      :value="old('bank_transfer_instructions', $hostPolicy->bank_transfer_instructions)" />
-                    </div>
-                    <x-button variant="ghost" size="sm" :href="route('host.settlements')">Settlements &amp; payouts</x-button>
-                    <div class="eb-grid-2">
-                        {!! $toggle('require_transfer_reference', 'Require a transfer reference', (bool) old('require_transfer_reference', $hostPolicy->require_transfer_reference ?? true), 'Customers must enter the confirmation number from their app or bank.') !!}
                     @php
                         $stripeStatus = (string) ($hostOrganizer->stripe_connect_status ?? '');
                         $stripeBadge = match ($stripeStatus) {
@@ -507,6 +507,27 @@
                             {!! $toggle('enable_card', 'Accept debit/credit cards, Apple Pay & Google Pay (Stripe)', (bool) old('enable_card', $hostPolicy->enable_card ?? false), 'Offered automatically on events once Stripe is configured and enabled.') !!}
                         </div>
                     </div>
+                    {!! $toggle('enable_cash', 'Accept cash at the event', (bool) old('enable_cash', $hostPolicy->enable_cash ?? true)) !!}
+                    {!! $toggle('enable_zelle', 'Accept Zelle payments (USD food & ticket orders)', (bool) old('enable_zelle', $hostPolicy->enable_zelle || filled($hostPolicy->zelle_handle) || filled($hostPolicy->zelle_instructions))) !!}
+                    {!! $toggle('enable_cashapp', 'Accept Cash App transfers (USD food & ticket orders)', (bool) old('enable_cashapp', $hostPolicy->enable_cashapp || filled($hostPolicy->cashapp_handle) || filled($hostPolicy->cash_app_instructions))) !!}
+                    <div class="eb-grid-2">
+                        <x-form-field name="cashapp_handle" label="Cash App $Cashtag" placeholder="$YourCashtag"
+                                      :value="old('cashapp_handle', $hostPolicy->cashapp_handle)"
+                                      help="Where buyers send Cash App payments. Shown on checkout and their ticket." />
+                        <x-form-field name="zelle_handle" label="Zelle email or phone" placeholder="payments@yourorg.example"
+                                      :value="old('zelle_handle', $hostPolicy->zelle_handle)"
+                                      help="The email or U.S. phone number registered with Zelle." />
+                    </div>
+                    <div class="eb-grid-3">
+                        <x-form-field name="zelle_instructions" type="textarea" label="Zelle instructions (optional)" :rows="3"
+                                      :value="old('zelle_instructions', $hostPolicy->zelle_instructions)" placeholder="e.g. Put your order number in the memo." />
+                        <x-form-field name="cash_app_instructions" type="textarea" label="Cash App instructions (optional)" :rows="3"
+                                      :value="old('cash_app_instructions', $hostPolicy->cash_app_instructions)" placeholder="e.g. Put your order number in the message." />
+                        <x-form-field name="bank_transfer_instructions" type="textarea" label="Bank transfer instructions" :rows="3"
+                                      :value="old('bank_transfer_instructions', $hostPolicy->bank_transfer_instructions)" />
+                    </div>
+                    <div class="eb-grid-2">
+                        {!! $toggle('require_transfer_reference', 'Require a transfer reference', (bool) old('require_transfer_reference', $hostPolicy->require_transfer_reference ?? true), 'Customers must enter the confirmation number from their app or bank.') !!}
                         {!! $toggle('require_sender_name', 'Require the sender\'s name', (bool) old('require_sender_name', $hostPolicy->require_sender_name ?? false)) !!}
                     </div>
                     <div class="eb-grid-2">
@@ -564,27 +585,6 @@
         <form id="organizer-logo-remove-form" action="{{ route('settings.host.logo.remove') }}" method="POST">
             @csrf @method('DELETE')
         </form>
-    @endif
-
-    @if($isAdmin || $isSystemAdmin)
-        <section id="access" class="eb-panel card eb-m-0">
-            <div class="eb-card-header card-header">
-                <div>
-                    <h2 class="eb-card-title card-title">Administration access</h2>
-                    <p class="eb-card-subtitle card-subtitle">
-                        {{ $isSystemAdmin ? 'You have full platform access. Platform-wide settings, fees, locations and roles are managed in the admin console.' : 'What a system administrator has allowed you to do. Ask them to change it.' }}
-                    </p>
-                </div>
-            </div>
-            @if(!$isSystemAdmin && isset($settings['admin_scope']))
-                <ul class="eb-grid-2" style="list-style: none; padding: 0; margin: 0 0 var(--space-4);">
-                    @foreach(['can_manage_events' => 'Manage events', 'can_moderate_content' => 'Moderate content', 'can_support_orders' => 'Support orders', 'can_view_payments' => 'View payments', 'can_view_reports' => 'View reports', 'can_access_audit_logs' => 'View audit logs'] as $key => $label)
-                        <li class="eb-cluster"><span class="eb-badge {{ $settings['admin_scope'][$key] ? 'eb-badge-success' : '' }}">{{ $settings['admin_scope'][$key] ? 'Allowed' : 'Not allowed' }}</span> {{ $label }}</li>
-                    @endforeach
-                </ul>
-            @endif
-            @can(\App\Support\AdminAuthorization::ACCESS)
-                <x-button variant="secondary" icon="shield" :href="$isSystemAdmin ? route('admin.console.settings.edit') : route('admin.console.overview')">Open the admin console</x-button>
         <form id="stripe-connect-form" action="{{ route('settings.host.stripe.connect') }}" method="POST">
             @csrf
         </form>
@@ -661,6 +661,27 @@
                 @endforelse
             </x-data-table>
         </section>
+    @endif
+
+    @if($isAdmin || $isSystemAdmin)
+        <section id="access" class="eb-panel card eb-m-0">
+            <div class="eb-card-header card-header">
+                <div>
+                    <h2 class="eb-card-title card-title">Administration access</h2>
+                    <p class="eb-card-subtitle card-subtitle">
+                        {{ $isSystemAdmin ? 'You have full platform access. Platform-wide settings, fees, locations and roles are managed in the admin console.' : 'What a system administrator has allowed you to do. Ask them to change it.' }}
+                    </p>
+                </div>
+            </div>
+            @if(!$isSystemAdmin && isset($settings['admin_scope']))
+                <ul class="eb-grid-2" style="list-style: none; padding: 0; margin: 0 0 var(--space-4);">
+                    @foreach(['can_manage_events' => 'Manage events', 'can_moderate_content' => 'Moderate content', 'can_support_orders' => 'Support orders', 'can_view_payments' => 'View payments', 'can_view_reports' => 'View reports', 'can_access_audit_logs' => 'View audit logs'] as $key => $label)
+                        <li class="eb-cluster"><span class="eb-badge {{ $settings['admin_scope'][$key] ? 'eb-badge-success' : '' }}">{{ $settings['admin_scope'][$key] ? 'Allowed' : 'Not allowed' }}</span> {{ $label }}</li>
+                    @endforeach
+                </ul>
+            @endif
+            @can(\App\Support\AdminAuthorization::ACCESS)
+                <x-button variant="secondary" icon="shield" :href="$isSystemAdmin ? route('admin.console.settings.edit') : route('admin.console.overview')">Open the admin console</x-button>
             @endcan
         </section>
     @endif

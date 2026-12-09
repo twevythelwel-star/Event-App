@@ -14,6 +14,18 @@ return [
     |
     */
 
+    // Lock-screen Web Push (W3C Push API with VAPID, RFC 8292). Generate a key pair with `php artisan webpush:vapid`.
+    // Leave the keys empty to disable push: messages are then recorded as not sent.
+    'webpush' => [
+        'public_key' => env('VAPID_PUBLIC_KEY'),
+        'private_key' => env('VAPID_PRIVATE_KEY'),
+        'subject' => env('VAPID_SUBJECT', 'mailto:'.env('MAIL_FROM_ADDRESS', 'support@eventbite.app')),
+        // The server POSTs to subscription endpoints, so only the browser vendors' push services are accepted
+        // (a host matches itself or any subdomain). This keeps the endpoint from being used to reach other hosts.
+        'allowed_hosts' => array_filter(explode(',', (string) env('VAPID_ALLOWED_PUSH_HOSTS',
+            'fcm.googleapis.com,android.googleapis.com,updates.push.services.mozilla.com,push.services.mozilla.com,push.apple.com,notify.windows.com'))),
+    ],
+
     // SMS (and optional WhatsApp) notifications. Leave TWILIO_ACCOUNT_SID empty to disable sending:
     // messages are then recorded as not sent instead of being simulated.
     'twilio' => [
