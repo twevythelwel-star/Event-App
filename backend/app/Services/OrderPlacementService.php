@@ -434,7 +434,7 @@ class OrderPlacementService
                     $seating->claim($event, $order, $ticketQuantities, array_values((array) ($payload['seats'] ?? [])));
                 }
 
-                if ($isGuestCheckout && $guestToken !== null) {
+                if ($guestToken !== null) {
                     // Guests get a tracking link instead of "My tickets" (they have no account yet).
                     $guestOrders = app(GuestOrderService::class);
                     NotificationService::notifyOrder($order, 'guest_order_confirmation', [
@@ -864,7 +864,7 @@ class OrderPlacementService
                         'category' => 'Tickets',
                         'pricing_type' => 'fixed',
                         'base_price' => Money::ofMinor($part['unit_price_minor'], $currency)->toDecimalString(),
-                        'selected_options_summary' => array_values(array_filter(['Digital Admission Pass', $part['label'] ? ucfirst($part['label']) : null])),
+                        'selected_options_summary' => array_filter(['Digital Admission Pass', $part['label'] ? ucfirst($part['label']) : null]),
                         'options_minor' => 0,
                         'custom_donation_amount' => null,
                         'unit_price_minor' => $part['unit_price_minor'],

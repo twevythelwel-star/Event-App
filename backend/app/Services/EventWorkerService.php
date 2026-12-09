@@ -907,9 +907,8 @@ class EventWorkerService
         if (! $membership) {
             return false;
         }
-        $role = $membership->role instanceof TenantRole ? $membership->role : TenantRole::tryFrom((string) $membership->role);
 
-        return $role?->canManageEventWorkers() ?? false;
+        return $membership->role->canManageEventWorkers();
     }
 
     /**

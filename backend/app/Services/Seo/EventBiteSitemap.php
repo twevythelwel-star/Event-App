@@ -43,11 +43,11 @@ class EventBiteSitemap
                         'lastmod' => $event->updated_at->toAtomString(),
                         'changefreq' => 'weekly',
                         'priority' => '0.8',
-                        'image' => $coverImage ? [
+                        'image' => [
                             'loc' => $coverImage->src,
                             'title' => $event->title,
                             'caption' => $event->description,
-                        ] : null,
+                        ],
                     ];
                 }
             });

@@ -203,15 +203,7 @@ class EventWorkerAssignment extends Model
             return false;
         }
 
-        $role = $this->worker_role instanceof EventWorkerRole
-            ? $this->worker_role
-            : EventWorkerRole::tryFrom((string) $this->worker_role);
-
-        if (! $role) {
-            return false;
-        }
-
-        return $role->canPerform($action, $this->custom_permissions ?? []);
+        return $this->worker_role->canPerform($action, $this->custom_permissions ?? []);
     }
 
     /**
@@ -219,15 +211,7 @@ class EventWorkerAssignment extends Model
      */
     public function isProhibited(string $action): bool
     {
-        $role = $this->worker_role instanceof EventWorkerRole
-            ? $this->worker_role
-            : EventWorkerRole::tryFrom((string) $this->worker_role);
-
-        if (! $role) {
-            return true;
-        }
-
-        return $role->isProhibited($action);
+        return $this->worker_role->isProhibited($action);
     }
 
     /**
@@ -238,15 +222,7 @@ class EventWorkerAssignment extends Model
      */
     public function sanitizeOrder(array $orderData): array
     {
-        $role = $this->worker_role instanceof EventWorkerRole
-            ? $this->worker_role
-            : EventWorkerRole::tryFrom((string) $this->worker_role);
-
-        if (! $role) {
-            return [];
-        }
-
-        return $role->sanitizeOrderForWorker($orderData, $this->station_assignment ?? 'all');
+        return $this->worker_role->sanitizeOrderForWorker($orderData, $this->station_assignment ?? 'all');
     }
 
     /**

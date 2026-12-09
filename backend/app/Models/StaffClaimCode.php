@@ -67,11 +67,7 @@ class StaffClaimCode extends Model
             return false;
         }
 
-        $dt = $this->expires_at instanceof \DateTimeInterface
-            ? $this->expires_at
-            : new \DateTimeImmutable((string) $this->expires_at, new \DateTimeZone('UTC'));
-
-        return $dt < now();
+        return $this->expires_at->lt(now());
     }
 
     public function isRedeemed(): bool

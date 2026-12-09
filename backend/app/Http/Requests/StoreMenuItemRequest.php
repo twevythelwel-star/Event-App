@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
-use App\Enums\TenantRole;
 use App\Models\Event;
 use App\Models\OrganizerUser;
 use App\Models\User;
@@ -46,10 +45,7 @@ class StoreMenuItemRequest extends FormRequest
             return Gate::forUser($user)->allows('update', $event);
         }
 
-        // OrganizerUser casts role to TenantRole; tolerate raw strings from uncast queries
-        $role = $membership->role instanceof TenantRole ? $membership->role : TenantRole::tryFrom((string) $membership->role);
-
-        return $role && $role->canManageEventConfiguration();
+        return $membership->role->canManageEventConfiguration();
     }
 
     public function rules(): array

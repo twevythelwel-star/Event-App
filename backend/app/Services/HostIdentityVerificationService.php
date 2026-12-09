@@ -229,8 +229,8 @@ class HostIdentityVerificationService
                 'policy_version' => LegalComplianceService::CURRENT_POLICY_VERSION,
                 'acceptance_status' => 'accepted',
                 'accepted_at_utc' => gmdate('Y-m-d H:i:s'),
-                'ip_address' => function_exists('request') && request() ? (request()->ip() ?? '127.0.0.1') : '127.0.0.1',
-                'user_agent' => substr((string) (function_exists('request') && request() ? (request()->userAgent() ?? 'WebBrowser/1.0') : 'WebBrowser/1.0'), 0, 512),
+                'ip_address' => request()->ip() ?? '127.0.0.1',
+                'user_agent' => substr((string) (request()->userAgent() ?? 'WebBrowser/1.0'), 0, 512),
                 'context' => 'host_identity_verification',
                 'context_entity_id' => (string) $verification->id,
                 'metadata' => [
@@ -707,7 +707,7 @@ class HostIdentityVerificationService
         }
 
         $realPath = $file->getRealPath() ?: $file->getPathname();
-        if (is_string($realPath) && $realPath !== '' && is_file($realPath)) {
+        if ($realPath !== '' && is_file($realPath)) {
             $contents = @file_get_contents($realPath);
             if (is_string($contents)) {
                 return $contents;
@@ -818,8 +818,8 @@ class HostIdentityVerificationService
                     'action' => $action,
                     'target_entity' => $targetEntity,
                     'target_id' => $targetId,
-                    'ip_address' => function_exists('request') && request() ? (request()->ip() ?? '127.0.0.1') : '127.0.0.1',
-                    'user_agent' => substr((string) (function_exists('request') && request() ? (request()->userAgent() ?? 'System/1.0') : 'System/1.0'), 0, 512),
+                    'ip_address' => request()->ip() ?? '127.0.0.1',
+                    'user_agent' => substr((string) (request()->userAgent() ?? 'System/1.0'), 0, 512),
                     'details' => $details,
                     'is_pii_access' => $isPiiAccess,
                     'created_at' => now(),

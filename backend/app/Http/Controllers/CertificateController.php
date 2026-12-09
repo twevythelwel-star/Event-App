@@ -35,7 +35,7 @@ class CertificateController extends Controller
             ->get()
             ->first(fn (Order $o) => $this->eligible($o, $event));
 
-        abort_unless($order, 404);
+        abort_if($order === null, 404);
 
         $certificate = EventCertificate::firstOrCreate(
             ['order_id' => $order->id],

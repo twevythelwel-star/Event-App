@@ -141,7 +141,7 @@ class WidgetController extends Controller
     {
         $event = $this->managedEvent($request, $event);
         $start = $event->starts_at ?? ($event->event_date_iso ? Carbon::parse((string) $event->event_date_iso) : null);
-        abort_unless($start, 404);
+        abort_if($start === null, 404);
         $tz = $event->timezone ?: config('app.timezone');
         $end = $event->ends_at ?? $start->copy()->addHours(3);
         $location = collect([$event->venue_name, $event->street_address, $event->city, $event->state_code])->filter()->implode(', ');

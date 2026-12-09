@@ -840,7 +840,7 @@ class Order extends Model
      */
     public function hasTicketRestriction(string $type): bool
     {
-        if (empty($this->ticket_restrictions) || ! is_array($this->ticket_restrictions)) {
+        if (empty($this->ticket_restrictions)) {
             return false;
         }
 
@@ -858,7 +858,7 @@ class Order extends Model
      */
     public function getTicketRestriction(string $type): mixed
     {
-        if (empty($this->ticket_restrictions) || ! is_array($this->ticket_restrictions)) {
+        if (empty($this->ticket_restrictions)) {
             return null;
         }
 

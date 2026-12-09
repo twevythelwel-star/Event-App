@@ -15,14 +15,13 @@ use App\Support\Currency;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
 
 class SystemAdminDashboardController extends Controller
 {
     /**
      * System Administrator Dashboard Overview and Health Indicators.
      */
-    public function index(Request $request): JsonResponse|View|RedirectResponse
+    public function index(Request $request): JsonResponse|RedirectResponse
     {
         $user = $request->user();
 
@@ -85,11 +84,6 @@ class SystemAdminDashboardController extends Controller
             'platform' => $platform,
         ];
 
-        if ($request->wantsJson()) {
-            return response()->json($data);
-        }
-
-        // Browsers use the admin console; this summary is JSON only.
-        return redirect()->route('admin.console.overview');
+        return response()->json($data);
     }
 }

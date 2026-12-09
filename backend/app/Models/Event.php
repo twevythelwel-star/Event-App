@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -31,6 +32,9 @@ use Illuminate\Support\Str;
  * @property int|null $food_order_cancellation_deadline_hours
  * @property int|null $food_order_modification_deadline_hours
  * @property array<int, string>|null $non_refundable_ticket_categories
+ *
+ * The column is required once saved, but a draft built in memory (wizard previews, tests) may not have one yet:
+ * @property Carbon|null $advance_order_deadline
  */
 class Event extends Model
 {
@@ -290,8 +294,7 @@ class Event extends Model
         $now ??= now();
         $mode = $this->food_ordering_mode ?: 'preorder';
         $deadline = $this->advance_order_deadline;
-        $deadlineTs = $deadline instanceof \DateTimeInterface ? $deadline->getTimestamp() : (trim((string) $deadline) !== '' ? strtotime((string) $deadline) : null);
-        $preorderOpen = $deadlineTs === null || $deadlineTs === false || $now->getTimestamp() <= $deadlineTs;
+        $preorderOpen = $deadline === null || $now->getTimestamp() <= $deadline->getTimestamp();
         $serviceOpen = $this->isDuringFoodService($now);
 
         if ($mode === 'preorder') {
@@ -673,7 +676,7 @@ class Event extends Model
      */
     public function hasPaymentMethod(string $method): bool
     {
-        if (empty($this->payment_methods) || ! is_array($this->payment_methods)) {
+        if (empty($this->payment_methods)) {
             // Default: all methods enabled if not configured
             return true;
         }
@@ -686,7 +689,7 @@ class Event extends Model
      */
     public function getEnabledPaymentMethods(): array
     {
-        if (empty($this->payment_methods) || ! is_array($this->payment_methods)) {
+        if (empty($this->payment_methods)) {
             // Default payment methods
             return ['bank', 'zelle', 'cashapp', 'cash', 'card'];
         }

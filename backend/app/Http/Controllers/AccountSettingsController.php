@@ -435,9 +435,7 @@ class AccountSettingsController extends Controller
             actor: $user
         );
 
-        if (function_exists('auth') && auth()->guard()) {
-            auth()->logout();
-        }
+        auth()->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 

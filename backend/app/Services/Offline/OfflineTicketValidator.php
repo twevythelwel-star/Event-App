@@ -8,7 +8,6 @@ use App\Models\Event;
 use App\Models\EventWorkerAssignment;
 use App\Models\Order;
 use App\Models\User;
-use App\Services\TicketVerificationService;
 use App\Support\TicketLifecycle;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -40,10 +39,6 @@ class OfflineTicketValidator
     private const RETRY_BASE_SECONDS = 5;
 
     private const RETRY_MAX_SECONDS = 300;
-
-    public function __construct(
-        private readonly TicketVerificationService $ticketVerification,
-    ) {}
 
     /**
      * All ticket-bearing orders for the event, with the minimum gate data.

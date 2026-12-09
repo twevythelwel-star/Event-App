@@ -24,8 +24,6 @@ final class EventInsightsService
 {
     private const SETTLED = ['paid', 'partially_refunded', 'confirmed'];
 
-    private const TICKET_LINE = 'order_items.ticket_tier_id IS NOT NULL';
-
     /** @return array<string, mixed> */
     public function forEvent(Event $event): array
     {
@@ -88,7 +86,7 @@ final class EventInsightsService
                 ? (int) now()->startOfDay()->diffInDays(Carbon::parse($event->event_date_iso)->startOfDay(), false)
                 : null;
             $perDay = $recent > 0 && $daysToEvent !== null && $daysToEvent > 0 ? $recent / 7 : null;
-            if ($perDay !== null && $perDay > 0) {
+            if ($perDay !== null) {
                 $expected = min($capacity, (int) round($sold + $perDay * max(0, $daysToEvent)));
                 $insights[] = $this->insight('estimate', 'Expected ticket sales',
                     'At the current pace (~'.round($perDay, 1)." orders/day), expect roughly {$expected} total sales by doors — leaving ".($capacity - $expected).' tickets likely unsold.',

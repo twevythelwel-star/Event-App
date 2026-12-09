@@ -46,7 +46,7 @@ class MediaStorageService
     ];
 
     /**
-     * @param  'flyers'|'menu'|'event-media'  $kind
+     * @param  key-of<self::LIMITS>  $kind
      * @return array{path: string, mime: string, size: int, width: int, height: int}
      */
     public function storeImage(UploadedFile $file, string $organizerId, string $kind): array

@@ -86,9 +86,7 @@ class OrderOperationsService
             ->where('is_active', true)
             ->first();
 
-        $role = $membership?->role instanceof TenantRole
-            ? $membership->role
-            : ($membership ? TenantRole::tryFrom((string) $membership->role) : null);
+        $role = $membership?->role;
 
         if ($role) {
             $isOwner = in_array($role, [TenantRole::PLATFORM_ADMIN, TenantRole::EVENT_OWNER], true);
@@ -532,9 +530,7 @@ class OrderOperationsService
         // verify payments or take cash. A food station or ticket scanner never sees customers' contact details.
         $organizers = OrganizerUser::where('user_id', $user->id)->where('is_active', true)->get()
             ->filter(function (OrganizerUser $membership) {
-                $role = $membership->role instanceof TenantRole ? $membership->role : TenantRole::tryFrom((string) $membership->role);
-
-                return $role?->canVerifyPayments() ?? false;
+                return $membership->role->canVerifyPayments();
             })->pluck('organizer_id');
         $events = EventWorkerAssignment::where('user_id', $user->id)->where('is_active', true)->get()
             ->filter(fn (EventWorkerAssignment $assignment) => $assignment->isCurrentlyActive()

@@ -1,12 +1,6 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Right side of && is always true\.$#'
-			identifier: booleanAnd.rightAlwaysTrue
-			count: 1
-			path: app/Http/Controllers/AccountSettingsController.php
-
-		-
 			message: '#^Called ''pluck'' on Laravel collection, but could have been retrieved as a query\.$#'
 			identifier: larastan.noUnnecessaryCollectionCall
 			count: 1
@@ -61,18 +55,6 @@ parameters:
 			path: app/Http/Controllers/Admin/QrCodeConfigurationController.php
 
 		-
-			message: '#^If condition is always true\.$#'
-			identifier: if.alwaysTrue
-			count: 1
-			path: app/Http/Controllers/AdminDashboardController.php
-
-		-
-			message: '#^Unreachable statement \- code above always terminates\.$#'
-			identifier: deadCode.unreachable
-			count: 1
-			path: app/Http/Controllers/AdminDashboardController.php
-
-		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: array, Closure\(App\\Models\\RewardCampaign\)\: array given\.$#'
 			identifier: argument.type
 			count: 1
@@ -97,18 +79,6 @@ parameters:
 			path: app/Http/Controllers/Api/SupportRequestsController.php
 
 		-
-			message: '#^Right side of && is always true\.$#'
-			identifier: booleanAnd.rightAlwaysTrue
-			count: 3
-			path: app/Http/Controllers/Auth/AuthController.php
-
-		-
-			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, App\\Models\\Order\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/CertificateController.php
-
-		-
 			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
@@ -127,18 +97,6 @@ parameters:
 			path: app/Http/Controllers/HostDashboardController.php
 
 		-
-			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, App\\Models\\EventWorkerAssignment\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/HostEmergencyController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int\<0, max\>,string\|false\>\:\:map\(\) expects callable\(string\|false, int\<0, max\>\)\: string, ''trim'' given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/HostEmergencyController.php
-
-		-
 			message: '#^Match expression does not handle remaining value\: mixed$#'
 			identifier: match.unhandled
 			count: 1
@@ -149,24 +107,6 @@ parameters:
 			identifier: nullCoalesce.expr
 			count: 1
 			path: app/Http/Controllers/MobileController.php
-
-		-
-			message: '#^If condition is always true\.$#'
-			identifier: if.alwaysTrue
-			count: 1
-			path: app/Http/Controllers/SystemAdminDashboardController.php
-
-		-
-			message: '#^Unreachable statement \- code above always terminates\.$#'
-			identifier: deadCode.unreachable
-			count: 1
-			path: app/Http/Controllers/SystemAdminDashboardController.php
-
-		-
-			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, Carbon\\Carbon\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/WidgetController.php
 
 		-
 			message: '#^Offset ''error'' on array\{success\: bool, valid\: false, already_admitted\: bool, rejection_reason\: string\|null, ticket\: array, pass\?\: bool, reason_code\: ''already_admitted''\|''invalid_pass''\} on left side of \?\?\= does not exist\.$#'
@@ -181,18 +121,6 @@ parameters:
 			path: app/Http/Controllers/WorkerTerminalController.php
 
 		-
-			message: '#^Instanceof between App\\Enums\\TenantRole and App\\Enums\\TenantRole will always evaluate to true\.$#'
-			identifier: instanceof.alwaysTrue
-			count: 1
-			path: app/Http/Requests/StoreMenuItemRequest.php
-
-		-
-			message: '#^Left side of && is always true\.$#'
-			identifier: booleanAnd.leftAlwaysTrue
-			count: 1
-			path: app/Http/Requests/StoreMenuItemRequest.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\Dish\:\:\$pivot\.$#'
 			identifier: property.notFound
 			count: 4
@@ -202,97 +130,7 @@ parameters:
 			message: '#^Expression on left side of \?\? is not nullable\.$#'
 			identifier: nullCoalesce.expr
 			count: 1
-			path: app/Http/Resources/EventResource.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 3
-			path: app/Http/Resources/EventResource.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between Carbon\\Carbon and null will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 1
-			path: app/Models/Compliance/CompliancePublicationOverride.php
-
-		-
-			message: '#^Instanceof between Carbon\\Carbon and DateTimeInterface will always evaluate to true\.$#'
-			identifier: instanceof.alwaysTrue
-			count: 1
-			path: app/Models/Event.php
-
-		-
-			message: '#^Left side of && is always true\.$#'
-			identifier: booleanAnd.leftAlwaysTrue
-			count: 1
-			path: app/Models/Event.php
-
-		-
-			message: '#^Negated boolean expression is always false\.$#'
-			identifier: booleanNot.alwaysFalse
-			count: 2
-			path: app/Models/Event.php
-
-		-
-			message: '#^Result of \|\| is always false\.$#'
-			identifier: booleanOr.alwaysFalse
-			count: 1
-			path: app/Models/Event.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between int and false will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: app/Models/Event.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between int and null will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: app/Models/Event.php
-
-		-
-			message: '#^Instanceof between App\\Enums\\EventWorkerRole and App\\Enums\\EventWorkerRole will always evaluate to true\.$#'
-			identifier: instanceof.alwaysTrue
-			count: 3
-			path: app/Models/EventWorkerAssignment.php
-
-		-
-			message: '#^Negated boolean expression is always false\.$#'
-			identifier: booleanNot.alwaysFalse
-			count: 3
-			path: app/Models/EventWorkerAssignment.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 1
 			path: app/Models/MenuItem.php
-
-		-
-			message: '#^Negated boolean expression is always false\.$#'
-			identifier: booleanNot.alwaysFalse
-			count: 2
-			path: app/Models/Order.php
-
-		-
-			message: '#^Instanceof between Carbon\\Carbon and DateTimeInterface will always evaluate to true\.$#'
-			identifier: instanceof.alwaysTrue
-			count: 1
-			path: app/Models/StaffClaimCode.php
-
-		-
-			message: '#^Left side of && is always true\.$#'
-			identifier: booleanAnd.leftAlwaysTrue
-			count: 1
-			path: app/Models/WalletPass.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Models/WalletPass.php
 
 		-
 			message: '#^Method App\\Payments\\PaymentMethods\:\:availableFor\(\) should return list\<array\{value\: string, kind\: string, label\: string, description\: string, icon\: string, instructions\: string\|null, handle\: string\|null, buyer_instructions\: string\|null, \.\.\.\}\> but returns list\<array\{value\: string, kind\: string, label\: string, description\: string, icon\: string, instructions\: string\|null, handle\: string\|null\}\>\.$#'
@@ -403,36 +241,6 @@ parameters:
 			path: app/Services/EventManagementService.php
 
 		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Instanceof between App\\Enums\\TenantRole and App\\Enums\\TenantRole will always evaluate to true\.$#'
-			identifier: instanceof.alwaysTrue
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Result of && is always false\.$#'
-			identifier: booleanAnd.alwaysFalse
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between int\<0, max\> and null will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type App\\Enums\\TenantRole\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
 			message: '#^Match expression does not handle remaining value\: mixed$#'
 			identifier: match.unhandled
 			count: 1
@@ -451,46 +259,10 @@ parameters:
 			path: app/Services/EventSeriesService.php
 
 		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 1
-			path: app/Services/EventWorkerService.php
-
-		-
-			message: '#^Instanceof between App\\Enums\\TenantRole and App\\Enums\\TenantRole will always evaluate to true\.$#'
-			identifier: instanceof.alwaysTrue
-			count: 1
-			path: app/Services/EventWorkerService.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type App\\Enums\\TenantRole\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/EventWorkerService.php
-
-		-
 			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Services/EventWorkerService.php
-
-		-
-			message: '#^Offset ''max_orders'' on array\{start\?\: string\|null, end\?\: string\|null, max_orders\: mixed\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Services/Events/EventSchedule.php
-
-		-
-			message: '#^Parameter \#1 \$array \(list\<array\{start\?\: string\|null, end\?\: string\|null, max_orders\?\: mixed\}\>\) of array_values is already a list, call has no effect\.$#'
-			identifier: arrayValues.list
-			count: 1
-			path: app/Services/Events/EventSchedule.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between mixed and null will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: app/Services/Events/EventSchedule.php
 
 		-
 			message: '#^Strict comparison using \=\=\= between null and null will always evaluate to true\.$#'
@@ -505,20 +277,8 @@ parameters:
 			path: app/Services/Events/PartnersService.php
 
 		-
-			message: '#^Parameter \#3 \$kind of method App\\Services\\MediaStorageService\:\:storeImage\(\) expects ''event\-media''\|''flyers''\|''menu'', ''sponsors'' given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/Events/PartnersService.php
-
-		-
 			message: '#^Method App\\Services\\Events\\ScheduleService\:\:publicSchedule\(\) should return Illuminate\\Support\\Collection\<string, Illuminate\\Support\\Collection\<int, array\{title\: string, kind\: string, kind_label\: string, description\: string\|null, stage\: string\|null, starts\: Illuminate\\Support\\Carbon, ends\: Illuminate\\Support\\Carbon, performers\: Illuminate\\Support\\Collection, \.\.\.\}\>\> but returns Illuminate\\Support\\Collection\<\(int\|string\), Illuminate\\Support\\Collection\<int, array\{title\: string, kind\: string, kind_label\: string, description\: string\|null, stage\: string\|null, starts\: Carbon\\Carbon, ends\: Carbon\\Carbon, performers\: Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\EventPerformer\>, \.\.\.\}\>\>\.$#'
 			identifier: return.type
-			count: 1
-			path: app/Services/Events/ScheduleService.php
-
-		-
-			message: '#^Parameter \#3 \$kind of method App\\Services\\MediaStorageService\:\:storeImage\(\) expects ''event\-media''\|''flyers''\|''menu'', ''performers'' given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Services/Events/ScheduleService.php
 
@@ -527,66 +287,6 @@ parameters:
 			identifier: arrayValues.list
 			count: 1
 			path: app/Services/Events/SeatingService.php
-
-		-
-			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: app/Services/HostIdentityVerificationService.php
-
-		-
-			message: '#^Right side of && is always true\.$#'
-			identifier: booleanAnd.rightAlwaysTrue
-			count: 4
-			path: app/Services/HostIdentityVerificationService.php
-
-		-
-			message: '#^Comparison operation "\>" between float\<0\.14285714285714285, max\>\|int\<1, max\> and 0 is always true\.$#'
-			identifier: greater.alwaysTrue
-			count: 1
-			path: app/Services/Insights/EventInsightsService.php
-
-		-
-			message: '#^Constant App\\Services\\Insights\\EventInsightsService\:\:TICKET_LINE is unused\.$#'
-			identifier: classConstant.unused
-			count: 1
-			path: app/Services/Insights/EventInsightsService.php
-
-		-
-			message: '#^Right side of && is always true\.$#'
-			identifier: booleanAnd.rightAlwaysTrue
-			count: 4
-			path: app/Services/LegalComplianceService.php
-
-		-
-			message: '#^Call to function array_key_exists\(\) with ''city'' and non\-empty\-array\<string, mixed\> will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: app/Services/LocationAddressNormalizer.php
-
-		-
-			message: '#^Call to function array_key_exists\(\) with ''state_code'' and \*NEVER\* will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: app/Services/LocationAddressNormalizer.php
-
-		-
-			message: '#^Offset ''city'' on non\-empty\-array\<string, mixed\> in empty\(\) always exists and is not falsy\.$#'
-			identifier: empty.offset
-			count: 1
-			path: app/Services/LocationAddressNormalizer.php
-
-		-
-			message: '#^Offset ''street_address'' on non\-empty\-array\<string, mixed\> in empty\(\) always exists and is not falsy\.$#'
-			identifier: empty.offset
-			count: 1
-			path: app/Services/LocationAddressNormalizer.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 2
-			path: app/Services/LocationAddressNormalizer.php
 
 		-
 			message: '#^Static property App\\Services\\MarketConfigurationService\:\:\$marketRegistry is never read, only written\.$#'
@@ -619,64 +319,16 @@ parameters:
 			path: app/Services/Offline/OfflineTicketValidator.php
 
 		-
-			message: '#^Property App\\Services\\Offline\\OfflineTicketValidator\:\:\$ticketVerification is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: app/Services/Offline/OfflineTicketValidator.php
-
-		-
 			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
 			path: app/Services/OrderModificationService.php
 
 		-
-			message: '#^Cannot cast App\\Enums\\TenantRole to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: app/Services/OrderOperationsService.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 1
-			path: app/Services/OrderOperationsService.php
-
-		-
-			message: '#^Instanceof between App\\Enums\\TenantRole and App\\Enums\\TenantRole will always evaluate to true\.$#'
-			identifier: instanceof.alwaysTrue
-			count: 1
-			path: app/Services/OrderOperationsService.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type App\\Enums\\TenantRole\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/OrderOperationsService.php
-
-		-
-			message: '#^Parameter \#1 \$array \(array\{0\: ''Digital Admission…'', 1\?\: non\-falsy\-string\}\) of array_values is already a list, call has no effect\.$#'
-			identifier: arrayValues.list
-			count: 1
-			path: app/Services/OrderPlacementService.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between non\-falsy\-string and null will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 1
-			path: app/Services/OrderPlacementService.php
-
-		-
 			message: '#^Property App\\Models\\Payout\:\:\$completed_at \(Carbon\\Carbon\|null\) does not accept DateTimeInterface\.$#'
 			identifier: assign.propertyType
 			count: 1
 			path: app/Services/PayoutService.php
-
-		-
-			message: '#^Parameter \#3 \$kind of method App\\Services\\MediaStorageService\:\:storeImage\(\) expects ''event\-media''\|''flyers''\|''menu'', ''library'' given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/PhotoLibrary.php
 
 		-
 			message: '#^Property App\\Services\\PhotoLibrary\:\:\$approved \(Illuminate\\Support\\Collection\<string, Illuminate\\Support\\Collection\<int, App\\Models\\LibraryPhoto\>\>\|null\) does not accept Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\), Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\LibraryPhoto\>\>\.$#'
@@ -691,12 +343,6 @@ parameters:
 			path: app/Services/PriceCalculationService.php
 
 		-
-			message: '#^Ternary operator condition is always true\.$#'
-			identifier: ternary.alwaysTrue
-			count: 1
-			path: app/Services/Seo/EventBiteSitemap.php
-
-		-
 			message: '#^Offset ''provider'' on array\{provider\: string, provider_id\: string, email\: string\|null, email_verified\?\: bool\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
@@ -707,18 +353,6 @@ parameters:
 			identifier: nullCoalesce.offset
 			count: 1
 			path: app/Services/SocialAuthService.php
-
-		-
-			message: '#^Instanceof between App\\Enums\\EventWorkerRole and App\\Enums\\EventWorkerRole will always evaluate to true\.$#'
-			identifier: instanceof.alwaysTrue
-			count: 1
-			path: app/Services/StaffPerformanceService.php
-
-		-
-			message: '#^Instanceof between Carbon\\Carbon and DateTimeInterface will always evaluate to true\.$#'
-			identifier: instanceof.alwaysTrue
-			count: 1
-			path: app/Services/TicketVerificationService.php
 
 		-
 			message: '#^Offset ''mime'' on array\{0\: int\<0, max\>, 1\: int\<0, max\>, 2\: int, 3\: string, mime\: string, channels\?\: int, bits\?\: int\} on left side of \?\? always exists and is not nullable\.$#'

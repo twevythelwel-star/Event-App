@@ -87,11 +87,12 @@ class LocationAddressNormalizer
             throw ValidationException::withMessages(['street_address' => $message]);
         }
 
-        if ((isset($data['latitude']) && $data['latitude'] !== null) !== (isset($data['longitude']) && $data['longitude'] !== null)) {
+        if (isset($data['latitude']) !== isset($data['longitude'])) {
             throw ValidationException::withMessages(['latitude' => 'Provide both coordinates or leave both blank.']);
         }
 
-        if (! empty($data['city']) && $state) {
+        // Past this point street_address and city are filled: a draft without them returned above.
+        if ($state) {
             $market = TargetMarket::where('state_code', $stateCode)
                 ->whereRaw('LOWER(city) = ?', [mb_strtolower($data['city'])])
                 ->where('is_enabled', true)
@@ -101,11 +102,11 @@ class LocationAddressNormalizer
             if (empty($data['timezone'])) {
                 $data['timezone'] = $market->default_timezone ?? $state->default_timezone;
             }
-        } elseif (array_key_exists('city', $data) || array_key_exists('state_code', $data)) {
+        } else {
             $data['target_market_id'] = null;
         }
 
-        if (! empty($data['street_address']) && ! empty($data['city']) && ($state || ! $usesStateCatalog)) {
+        if ($state || ! $usesStateCatalog) {
             $parts = array_filter([
                 $data['street_address'],
                 $data['venue_building_name'] ?? null,

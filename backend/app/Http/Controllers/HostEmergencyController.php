@@ -80,8 +80,8 @@ class HostEmergencyController extends Controller
         EventEmergencyProfile::updateOrCreate(['event_id' => $eventModel->id], [
             'organizer_id' => $eventModel->organizer_id,
             'contacts' => $parse($data['contacts'] ?? null),
-            'assembly_points' => collect(preg_split('/\r\n|\r|\n/', (string) ($data['assembly_points'] ?? '')))
-                ->map('trim')->filter()->take(10)->map(fn ($l) => ['label' => mb_substr($l, 0, 160)])->values()->all(),
+            'assembly_points' => collect(preg_split('/\r\n|\r|\n/', (string) ($data['assembly_points'] ?? '')) ?: [])
+                ->map(fn (string $line): string => trim($line))->filter()->take(10)->map(fn ($l) => ['label' => mb_substr($l, 0, 160)])->values()->all(),
             'plan' => filled($data['plan'] ?? null) ? mb_substr(trim((string) $data['plan']), 0, 10000) : null,
             'updated_by' => $request->user()->id,
         ]);
@@ -189,7 +189,7 @@ class HostEmergencyController extends Controller
     {
         $eventModel = Event::withoutGlobalScopes()->whereNull('deleted_at')->findOrFail($event);
         $assignment = EventWorkerAssignment::where('event_id', $eventModel->id)->where('user_id', $request->user()->id)->where('is_active', true)->first();
-        abort_unless($assignment, 403);
+        abort_if($assignment === null, 403);
 
         $data = $request->validate([
             'type' => ['required', Rule::in(array_keys(EventIncident::TYPES))],

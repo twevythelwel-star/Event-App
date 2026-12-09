@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\AccountType;
-use App\Enums\TenantRole;
 use App\Exceptions\SecurityException;
 use App\Models\Country;
 use App\Models\Dish;
@@ -79,9 +78,7 @@ class EventManagementService
             ->where('is_active', true)
             ->get()
             ->filter(function (OrganizerUser $membership) {
-                $role = $membership->role instanceof TenantRole ? $membership->role : TenantRole::tryFrom((string) $membership->role);
-
-                return $role?->canManageEventConfiguration() ?? false;
+                return $membership->role->canManageEventConfiguration();
             })
             ->pluck('organizer_id')
             ->values();
@@ -827,7 +824,8 @@ class EventManagementService
         // Refunds: the event's own policy or the organizer's
         if ($event->refund_policy_deadline_hours === null && $blank($event->refund_policy_notes)) {
             $policy = HostPaymentPolicy::where('organizer_id', $event->organizer_id)->first();
-            if (! $policy || ($policy->refund_policy_deadline_hours === null && $blank($policy->refund_policy_notes))) {
+            // A host policy always carries a refund deadline (48 hours unless changed), so only its absence counts.
+            if ($policy === null) {
                 $add('policy', 'Set a refund policy: when guests can ask for a refund, and on what terms.');
             }
         }

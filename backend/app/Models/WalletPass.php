@@ -13,6 +13,8 @@ use Illuminate\Support\Carbon;
 /**
  * An Apple Wallet pass issued to one ticket holder for one order. The pass shows the admission barcode only while
  * the order is valid for entry and still belongs to this holder (App\Services\Wallet\AppleWalletPassBuilder).
+ *
+ * @property Carbon|null $last_modified_at required once saved; unset on a pass not yet stored
  */
 class WalletPass extends Model
 {

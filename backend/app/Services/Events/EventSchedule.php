@@ -178,7 +178,7 @@ final class EventSchedule
     public static function pickupWindows(array $windows, ?string $serviceStart, ?string $serviceEnd): array
     {
         $clean = [];
-        foreach (array_values($windows) as $i => $window) {
+        foreach ($windows as $i => $window) {
             $startTime = trim((string) ($window['start'] ?? ''));
             $endTime = trim((string) ($window['end'] ?? ''));
             if ($startTime === '' && $endTime === '') {
@@ -190,7 +190,8 @@ final class EventSchedule
             if (! self::withinService($startTime, $endTime, $serviceStart, $serviceEnd)) {
                 throw ValidationException::withMessages(["food_pickup_windows.{$i}.start" => "Pickup window {$startTime}–{$endTime} must fall within the food service hours ({$serviceStart}–{$serviceEnd})."]);
             }
-            $max = ($window['max_orders'] ?? '') === '' || ($window['max_orders'] ?? null) === null ? null : (int) $window['max_orders'];
+            $rawMax = $window['max_orders'] ?? null;
+            $max = $rawMax === null || $rawMax === '' ? null : (int) $rawMax;
             $clean[] = ['start' => $startTime, 'end' => $endTime, 'max_orders' => $max !== null && $max > 0 ? $max : null];
         }
         usort($clean, fn ($a, $b) => strcmp($a['start'], $b['start']));

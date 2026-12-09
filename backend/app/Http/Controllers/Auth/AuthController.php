@@ -43,10 +43,8 @@ class AuthController extends Controller
             }
 
             // Authenticate user session
-            if (function_exists('auth') && auth()->guard()) {
-                auth()->login($result['user']);
-                $request->session()->regenerate();
-            }
+            auth()->login($result['user']);
+            $request->session()->regenerate();
 
             return redirect()
                 ->route($result['redirect_route'])
@@ -102,10 +100,8 @@ class AuthController extends Controller
         }
 
         // Authenticate user session in Laravel guard
-        if (function_exists('auth') && auth()->guard()) {
-            auth()->login($result['user'], $remember);
-            $request->session()->regenerate();
-        }
+        auth()->login($result['user'], $remember);
+        $request->session()->regenerate();
 
         return IntendedDestination::redirect($request, $result['user'], route($result['redirect_route']));
     }
@@ -115,9 +111,7 @@ class AuthController extends Controller
      */
     public function logout(Request $request): RedirectResponse
     {
-        if (function_exists('auth') && auth()->guard()) {
-            auth()->logout();
-        }
+        auth()->logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

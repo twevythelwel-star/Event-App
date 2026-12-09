@@ -202,9 +202,9 @@ class LegalComplianceService
         ?string $userAgent = null
     ): array {
         $acceptedAtUtc = gmdate('Y-m-d H:i:s');
-        $resolvedIp = $ipAddress ?? (function_exists('request') && request() ? (request()->ip() ?? '127.0.0.1') : '127.0.0.1');
+        $resolvedIp = $ipAddress ?? request()->ip() ?? '127.0.0.1';
         $resolvedUa = substr(
-            (string) ($userAgent ?? (function_exists('request') && request() ? (request()->userAgent() ?? 'WebBrowser/1.0') : 'WebBrowser/1.0')),
+            (string) ($userAgent ?? request()->userAgent() ?? 'WebBrowser/1.0'),
             0,
             512
         );
@@ -297,9 +297,9 @@ class LegalComplianceService
         ?string $userAgent = null
     ): array {
         $acceptedAtUtc = gmdate('Y-m-d H:i:s');
-        $resolvedIp = $ipAddress ?? (function_exists('request') && request() ? (request()->ip() ?? '127.0.0.1') : '127.0.0.1');
+        $resolvedIp = $ipAddress ?? request()->ip() ?? '127.0.0.1';
         $resolvedUa = substr(
-            (string) ($userAgent ?? (function_exists('request') && request() ? (request()->userAgent() ?? 'WebBrowser/1.0') : 'WebBrowser/1.0')),
+            (string) ($userAgent ?? request()->userAgent() ?? 'WebBrowser/1.0'),
             0,
             512
         );

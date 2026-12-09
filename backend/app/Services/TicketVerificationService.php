@@ -461,9 +461,7 @@ class TicketVerificationService
         // 5. Prior admission check (duplicate redemption prevention)
         $isAlreadyAdmitted = ! empty($order->checked_in_at);
         if ($isAlreadyAdmitted) {
-            $checkInStr = $order->checked_in_at instanceof \DateTimeInterface
-                ? $order->checked_in_at->format('Y-m-d H:i:s')
-                : (string) $order->checked_in_at;
+            $checkInStr = $order->checked_in_at->format('Y-m-d H:i:s');
             $rejectionReason = $rejectionReason ?? "Duplicate redemption prevented: Ticket was already admitted at {$checkInStr}.";
         }
 

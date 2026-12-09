@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Enums\EventWorkerRole;
 use App\Models\Event;
 use App\Models\EventWorkerAssignment;
 use App\Models\HandoverAuditLog;
@@ -129,9 +128,7 @@ class StaffPerformanceService
                 'user_id' => $userId,
                 'name' => $assignment->user->name ?? ($assignment->invite_email ?? 'Pending invite'),
                 'email' => $assignment->user?->email,
-                'role' => $assignment->worker_role instanceof EventWorkerRole
-                    ? $assignment->worker_role->value
-                    : (string) $assignment->worker_role,
+                'role' => $assignment->worker_role->value,
                 'station' => $assignment->station_assignment,
                 'status' => $assignment->status,
                 'is_active' => (bool) $assignment->is_active && $assignment->isCurrentlyActive(),
