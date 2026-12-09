@@ -20,6 +20,10 @@
         ['route' => 'admin.console.fraud-monitor.index', 'match' => 'admin.console.fraud-monitor.*', 'label' => 'Fraud Monitor', 'icon' => 'shield', 'can' => Admin::AUDIT_VIEW],
         ['route' => 'admin.console.support.index', 'match' => 'admin.console.support.*', 'label' => 'Support', 'icon' => 'users', 'can' => Admin::USERS_VIEW],
         ['route' => 'admin.console.settings.edit', 'match' => 'admin.console.settings.*', 'label' => 'Platform Settings', 'icon' => 'settings', 'can' => Admin::SETTINGS_MANAGE],
+        ['route' => 'admin.console.qr-codes.index', 'match' => 'admin.console.qr-codes.*', 'label' => 'QR Codes', 'icon' => 'qr', 'can' => Admin::SETTINGS_MANAGE],
+        ['route' => 'admin.console.notifications.index', 'match' => 'admin.console.notifications.*', 'label' => 'Notifications', 'icon' => 'bell', 'can' => Admin::SETTINGS_MANAGE],
+        ['route' => 'admin.console.fraud.index', 'match' => 'admin.console.fraud.*', 'label' => 'Fraud Prevention', 'icon' => 'lock', 'can' => Admin::SETTINGS_MANAGE],
+        ['route' => 'admin.console.feature-flags.index', 'match' => 'admin.console.feature-flags.*', 'label' => 'Feature Flags', 'icon' => 'sparkles', 'can' => Admin::SETTINGS_MANAGE],
     ])->filter(fn ($item) => Gate::allows($item['can']));
 
     $roleLabel = Admin::isSystemAdmin($adminUser) ? 'System Administrator' : 'Administrator';

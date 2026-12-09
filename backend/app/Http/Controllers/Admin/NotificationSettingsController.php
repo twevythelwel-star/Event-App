@@ -8,7 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\SystemPlatformSetting;
 use App\Services\AuditLogService;
 use App\Support\AdminAuthorization as Admin;
-use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -19,18 +19,18 @@ class NotificationSettingsController extends Controller
     {
         Gate::authorize(Admin::SETTINGS_MANAGE);
 
-        $settings = SystemPlatformSetting::first();
+        $settings = SystemPlatformSetting::current();
 
         return view('admin.notifications.index', [
             'settings' => $settings,
         ]);
     }
 
-    public function update(Request $request): JsonResponse
+    public function update(Request $request): RedirectResponse
     {
         Gate::authorize(Admin::SETTINGS_MANAGE);
 
-        $settings = SystemPlatformSetting::first();
+        $settings = SystemPlatformSetting::current();
 
         $validated = $request->validate([
             'email_notifications_enabled' => ['boolean'],
@@ -50,22 +50,20 @@ class NotificationSettingsController extends Controller
             }
         }
 
-        if ($changes !== []) {
-            $settings->save();
-
-            AuditLogService::log(
-                action: 'notification_settings_changed',
-                targetEntity: 'system_platform_settings',
-                targetId: (string) $settings->id,
-                details: implode('; ', $changes),
-                actor: $request->user(),
-            );
+        if ($changes === []) {
+            return back()->with('success', 'No changes to save.');
         }
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Notification settings updated.',
-            'settings' => $settings->fresh(),
-        ]);
+        $settings->save();
+
+        AuditLogService::log(
+            action: 'notification_settings_changed',
+            targetEntity: 'system_platform_settings',
+            targetId: (string) $settings->id,
+            details: implode('; ', $changes),
+            actor: $request->user(),
+        );
+
+        return back()->with('success', 'Notification settings saved.');
     }
 }

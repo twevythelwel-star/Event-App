@@ -140,9 +140,6 @@ class PlatformSettingsController extends Controller
 
     private function settings(): SystemPlatformSetting
     {
-        return SystemPlatformSetting::first() ?? SystemPlatformSetting::create([
-            'supported_currencies' => self::CURRENCIES,
-            'supported_payment_methods' => ['bank', 'cash'],
-        ])->fresh();
+        return SystemPlatformSetting::current();
     }
 }

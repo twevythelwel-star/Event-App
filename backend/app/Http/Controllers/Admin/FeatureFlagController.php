@@ -8,7 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\SystemPlatformSetting;
 use App\Services\AuditLogService;
 use App\Support\AdminAuthorization as Admin;
-use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -19,7 +19,7 @@ class FeatureFlagController extends Controller
     {
         Gate::authorize(Admin::SETTINGS_MANAGE);
 
-        $settings = SystemPlatformSetting::first();
+        $settings = SystemPlatformSetting::current();
 
         return view('admin.feature-flags.index', [
             'settings' => $settings,
@@ -27,11 +27,11 @@ class FeatureFlagController extends Controller
         ]);
     }
 
-    public function update(Request $request): JsonResponse
+    public function update(Request $request): RedirectResponse
     {
         Gate::authorize(Admin::SETTINGS_MANAGE);
 
-        $settings = SystemPlatformSetting::first();
+        $settings = SystemPlatformSetting::current();
 
         $validated = $request->validate([
             'feature_flags' => ['nullable', 'array'],
@@ -41,26 +41,22 @@ class FeatureFlagController extends Controller
         $oldFlags = $settings->feature_flags ?? [];
         $newFlags = $validated['feature_flags'] ?? [];
 
-        $changes = [];
-        if ($oldFlags !== $newFlags) {
-            $changes[] = 'feature_flags: '.json_encode($oldFlags).' -> '.json_encode($newFlags);
-            $settings->feature_flags = $newFlags;
-            $settings->save();
-
-            AuditLogService::log(
-                action: 'feature_flags_changed',
-                targetEntity: 'system_platform_settings',
-                targetId: (string) $settings->id,
-                details: implode('; ', $changes),
-                actor: $request->user(),
-            );
+        if ($oldFlags === $newFlags) {
+            return back()->with('success', 'No changes to save.');
         }
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Feature flags updated.',
-            'settings' => $settings->fresh(),
-        ]);
+        $settings->feature_flags = $newFlags;
+        $settings->save();
+
+        AuditLogService::log(
+            action: 'feature_flags_changed',
+            targetEntity: 'system_platform_settings',
+            targetId: (string) $settings->id,
+            details: 'feature_flags: '.json_encode($oldFlags).' -> '.json_encode($newFlags),
+            actor: $request->user(),
+        );
+
+        return back()->with('success', 'Feature flags saved.');
     }
 
     private function getAvailableFlags(): array

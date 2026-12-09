@@ -25,6 +25,12 @@ class SystemPlatformSetting extends Model
         });
     }
 
+    /** The platform's single settings row, created with the defaults above on a fresh install. */
+    public static function current(): self
+    {
+        return self::query()->first() ?? self::query()->create()->refresh();
+    }
+
     protected $fillable = [
         'platform_name',
         'logo_url',
