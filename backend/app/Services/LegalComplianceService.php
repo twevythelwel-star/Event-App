@@ -14,6 +14,9 @@ use App\Services\Compliance\PolicyCatalog;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
+/**
+ * @phpstan-import-type BuiltInPolicy from PolicyCatalog
+ */
 class LegalComplianceService
 {
     public const CURRENT_POLICY_VERSION = '2026.11-v1';
@@ -21,18 +24,24 @@ class LegalComplianceService
     /**
      * The account policies at their current version: the built-in text, replaced by the version an administrator
      * last published (PolicyCatalog). Form fields never change, so registration keeps working when a version is published.
+     *
+     * @return array<string, BuiltInPolicy>
      */
     public static function registrationPolicies(): array
     {
         return self::currentVersions(self::builtInRegistrationPolicies());
     }
 
-    /** The host responsibility acknowledgements at their current version (see registrationPolicies). */
+    /** @return array<string, BuiltInPolicy> the host responsibility acknowledgements at their current version (see registrationPolicies) */
     public static function hostResponsibilityPolicies(): array
     {
         return self::currentVersions(self::builtInHostResponsibilityPolicies());
     }
 
+    /**
+     * @param  array<string, BuiltInPolicy>  $specs
+     * @return array<string, BuiltInPolicy>
+     */
     private static function currentVersions(array $specs): array
     {
         if (! function_exists('app')) {
@@ -581,6 +590,7 @@ class LegalComplianceService
      * complimentary, whether a licensed caterer is involved and where food is prepared; whether alcohol is
      * sold, included, complimentary or BYOB, whether a licensed alcohol vendor is involved and where it is served.
      *
+     * @param  array<string, mixed>  $overrides
      * @return array{food_arrangement: string, alcohol_arrangement: string}
      */
     private static function arrangementState(Event $event, array $overrides): array

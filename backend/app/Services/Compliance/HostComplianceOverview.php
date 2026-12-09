@@ -14,6 +14,7 @@ use App\Models\HostIdentityVerification;
 use App\Models\OrganizerUser;
 use App\Models\PolicyAcceptance;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 /**
@@ -26,6 +27,17 @@ use Illuminate\Support\Collection;
  *
  * Every status carries a tone (success, warning, error, info, neutral), a text label (colour is never the only
  * signal) and, where the host has something to do, the action in plain words and where to do it.
+ *
+ * @phpstan-type Status array{state: string, tone: string, label: string, explain: string, action: ?string, url: ?string}
+ * @phpstan-type Identity array{state: string, tone: string, label: string, explain: string, action: ?string, url: ?string, record: ?HostIdentityVerification, can_upload: bool}
+ * @phpstan-type PolicyRow array{policy_name: string, title: string, group: string, description: string, version: string, state: string, accepted_at: \Carbon\CarbonInterface|null, previous_version: ?string, mandatory: bool, change_summary: ?string, tone: string, label: string}
+ * @phpstan-type DocumentRow array{evidence: EventComplianceEvidence, status: string, tone: string, label: string, action: ?string, url: string}
+ * @phpstan-type ExpiringRow array{title: string, what: string, date: \Carbon\CarbonInterface, days: int, tone: string, label: string, action: string, url: string}
+ * @phpstan-type AcknowledgementRow array{title: string, scope: string, tone: string, label: string, action: string, url: string}
+ * @phpstan-type Message array{from: string, subject: string, body: string, at: \Carbon\CarbonInterface|null, tone: string}
+ * @phpstan-type Account array{state: string, tone: string, label: string, summary: string, todo: list<array{text: string, url: string}>}
+ * @phpstan-type Parts array{identity: Identity, policies: list<PolicyRow>, events: list<array<string, mixed>>, events_needing_information: list<array<string, mixed>>, documents: array<int, DocumentRow>, expiring: list<ExpiringRow>, acknowledgements: list<AcknowledgementRow>, messages: list<Message>, suspension: ?HostPublishingSuspension}
+ * @phpstan-type Overview array{identity: Identity, policies: list<PolicyRow>, events: list<array<string, mixed>>, events_needing_information: list<array<string, mixed>>, documents: array<int, DocumentRow>, expiring: list<ExpiringRow>, acknowledgements: list<AcknowledgementRow>, messages: list<Message>, suspension: ?HostPublishingSuspension, account: Account}
  */
 final class HostComplianceOverview
 {
@@ -40,6 +52,7 @@ final class HostComplianceOverview
         private readonly EventComplianceService $acknowledgementService,
     ) {}
 
+    /** @return Overview */
     public function for(User $host): array
     {
         $events = $this->events($host);
@@ -81,7 +94,7 @@ final class HostComplianceOverview
             ->orderByRaw('starts_at is null')->orderBy('starts_at')->get();
     }
 
-    /** The host's identity status, from their latest ID verification (null: none submitted). */
+    /** @return Identity the host's identity status, from their latest ID verification (null: none submitted) */
     private function identity(?HostIdentityVerification $verification): array
     {
         $verified = EventPublicationGates::verificationPasses($verification);
@@ -118,6 +131,8 @@ final class HostComplianceOverview
     /**
      * Every mandatory policy a host must have accepted at its current version: the account policies and the host
      * responsibility acknowledgements. A policy accepted only at an older version is a policy update.
+     *
+     * @return list<PolicyRow>
      */
     private function policies(User $host): array
     {
@@ -204,6 +219,7 @@ final class HostComplianceOverview
      * Permits and licences the host submitted for their events, with EventBite's review status.
      *
      * @param  Collection<int, Event>  $events
+     * @return array<int, DocumentRow>
      */
     private function documents(Collection $events): array
     {
@@ -233,12 +249,18 @@ final class HostComplianceOverview
             })->all();
     }
 
-    /** Documents that have expired or expire within the window, soonest first. */
+    /**
+     * Documents that have expired or expire within the window, soonest first.
+     *
+     * @param  Identity  $identity
+     * @param  array<int, DocumentRow>  $documents
+     * @return list<ExpiringRow>
+     */
     private function expiring(array $identity, array $documents): array
     {
         $rows = [];
         $limit = now()->addDays(self::EXPIRY_WINDOW_DAYS)->endOfDay();
-        $add = function (string $title, string $what, $date, string $url) use (&$rows, $limit) {
+        $add = function (string $title, string $what, ?CarbonInterface $date, string $url) use (&$rows, $limit): void {
             if ($date === null || $date->gt($limit)) {
                 return;
             }
@@ -274,6 +296,7 @@ final class HostComplianceOverview
      *
      * @param  Collection<int, array<string, mixed>>  $eventRows
      * @param  array<string, array{state: string}>  $ackStatuses  EventComplianceService::statuses() by event id
+     * @return list<AcknowledgementRow>
      */
     private function acknowledgements(User $host, Collection $eventRows, array $ackStatuses): array
     {
@@ -303,7 +326,8 @@ final class HostComplianceOverview
      *
      * @param  Collection<int, Event>  $events
      * @param  Collection<int, HostIdentityVerification>  $verifications  the host's five newest ID verifications
-     * @param  array<int, array{evidence: EventComplianceEvidence}>  $documents  documents() for $events
+     * @param  array<int, DocumentRow>  $documents  documents() for $events
+     * @return list<Message>
      */
     private function messages(User $host, Collection $events, Collection $verifications, array $documents): array
     {
@@ -352,7 +376,12 @@ final class HostComplianceOverview
         return array_slice($messages, 0, 30);
     }
 
-    /** The host's overall standing, worst first. */
+    /**
+     * The host's overall standing, worst first.
+     *
+     * @param  Parts  $o
+     * @return Account
+     */
     private function account(array $o): array
     {
         $policyGaps = array_filter($o['policies'], fn ($p) => ! in_array($p['state'], ['accepted', 'optional'], true));
@@ -389,6 +418,7 @@ final class HostComplianceOverview
         return compact('state', 'tone', 'label', 'summary', 'todo');
     }
 
+    /** @return Status */
     private function status(string $state, string $tone, string $label, string $explain, ?string $action, ?string $url): array
     {
         return compact('state', 'tone', 'label', 'explain', 'action', 'url');

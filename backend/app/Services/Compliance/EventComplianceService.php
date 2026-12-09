@@ -51,7 +51,11 @@ final class EventComplianceService
         return LegalComplianceService::eventComplianceDeclarationFieldNames();
     }
 
-    /** Whether the request ticked any declaration (an attempt to acknowledge). */
+    /**
+     * Whether the request ticked any declaration (an attempt to acknowledge).
+     *
+     * @param  array<string, mixed>  $data  request input
+     */
     public function submitted(array $data): bool
     {
         foreach (self::fieldNames() as $field) {
@@ -66,6 +70,7 @@ final class EventComplianceService
     /**
      * The applicable jurisdiction the host gave: the event's state plus a county or municipality.
      *
+     * @param  array<string, mixed>  $data  request input
      * @return array{country: string, state: string, county: string, municipality: string}
      */
     public function jurisdiction(array $data, ?Event $event = null): array
@@ -80,7 +85,11 @@ final class EventComplianceService
         ];
     }
 
-    /** @throws \InvalidArgumentException when the jurisdiction is missing or any declaration is unticked */
+    /**
+     * @param  array<string, mixed>  $data  request input
+     *
+     * @throws \InvalidArgumentException when the jurisdiction is missing or any declaration is unticked
+     */
     public function assertComplete(array $data, ?Event $event = null): void
     {
         $where = $this->jurisdiction($data, $event);
@@ -170,6 +179,7 @@ final class EventComplianceService
     /**
      * What a pending change does to the event's compliance arrangements.
      *
+     * @param  array<string, mixed>  $changes  the event attributes about to be saved
      * @return list<string> the changed categories (keys of CHANGE_LABELS)
      */
     public function materialChanges(Event $event, array $changes): array
@@ -183,6 +193,8 @@ final class EventComplianceService
     /**
      * Check a change before it is saved. Returns true when the request acknowledges the declarations (the caller
      * records them once the change is saved).
+     *
+     * @param  array<string, mixed>  $changes  the event attributes about to be saved, with any declarations ticked
      *
      * @throws \InvalidArgumentException when an acknowledged event would materially change without a new acknowledgement
      */
@@ -207,6 +219,8 @@ final class EventComplianceService
     /**
      * Records a complete acknowledgement for the event, replacing any earlier one. Call it after the event's own
      * changes are saved: the acknowledgement covers the arrangements the event has at that moment.
+     *
+     * @param  array<string, mixed>  $data  request input
      */
     public function record(User $user, Event $event, array $data, string $context): EventComplianceAcknowledgement
     {
@@ -314,7 +328,7 @@ final class EventComplianceService
         return implode(', ', array_slice($labels, 0, -1)).' and '.end($labels);
     }
 
-    /** The arrangements an acknowledgement was given for, in extractComplianceState's shape. */
+    /** @return array<string, string|bool> the arrangements an acknowledgement was given for, in extractComplianceState's shape */
     private function stateOf(EventComplianceAcknowledgement $ack): array
     {
         return [

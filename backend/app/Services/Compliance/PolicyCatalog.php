@@ -33,6 +33,10 @@ use Illuminate\Support\LazyCollection;
  * acknowledgements block event publishing (EventPublicationGates).
  *
  * Bound as a scoped singleton, so versions are read once per request.
+ *
+ * @phpstan-type BuiltInPolicy array{field?: string, policy_name: string, title?: string, version?: string, description?: string, clauses?: list<string>, body?: string}
+ * @phpstan-type PolicySpec array{field?: string, policy_name: string, title: string, version: string, description: string, clauses?: list<string>, body?: string, group: string, built_in: bool, version_id: int|null, category: string, roles: list<string>, jurisdictions: list<string>, mandatory: bool, requires_reacknowledgement: bool, required_version: string|null, effective_at: \Carbon\CarbonInterface|null, change_summary: string|null}
+ * @phpstan-type OutstandingPolicy array{field?: string, policy_name: string, title: string, version: string, description: string, clauses?: list<string>, body?: string, group: string, built_in: bool, version_id: int|null, category: string, roles: list<string>, jurisdictions: list<string>, mandatory: bool, requires_reacknowledgement: bool, required_version: string|null, effective_at: \Carbon\CarbonInterface|null, change_summary: string|null, state: string}
  */
 final class PolicyCatalog
 {
@@ -104,7 +108,12 @@ final class PolicyCatalog
         }
     }
 
-    /** Apply current versions to built-in specs (same keys and form fields; only version, title and text change). */
+    /**
+     * Apply current versions to built-in specs (same keys and form fields; only version, title and text change).
+     *
+     * @param  array<string, BuiltInPolicy>  $specs
+     * @return array<string, BuiltInPolicy>
+     */
     public function overlay(array $specs): array
     {
         foreach ($specs as $key => $spec) {
@@ -119,7 +128,7 @@ final class PolicyCatalog
     /**
      * Every per-person policy for a group: "account" (applies to every user or attendees) or "host" (event hosts).
      *
-     * @return array<string, array>
+     * @return array<string, PolicySpec>
      */
     public function group(string $group): array
     {
@@ -147,13 +156,13 @@ final class PolicyCatalog
         return $specs;
     }
 
-    /** @return array<string, array> every per-person policy */
+    /** @return array<string, PolicySpec> every per-person policy */
     public function all(): array
     {
         return $this->group('account') + $this->group('host');
     }
 
-    /** Mandatory per-person policies that apply to this user (by role and jurisdiction). */
+    /** @return array<string, PolicySpec> mandatory per-person policies that apply to this user (by role and jurisdiction) */
     public function applicable(User $user): array
     {
         return array_filter($this->all(), fn ($spec) => $spec['mandatory'] && $this->appliesTo($user, $spec));
@@ -186,7 +195,7 @@ final class PolicyCatalog
      * Mandatory policies this user must still accept. With $updatesOnly, only versions an administrator published
      * (new policies and material changes); the original versions are accepted at registration and host application.
      *
-     * @return array<string, array>
+     * @return array<string, OutstandingPolicy>
      */
     public function outstanding(User $user, bool $updatesOnly = false): array
     {
@@ -211,6 +220,7 @@ final class PolicyCatalog
      * Record acceptance of the current version of each named policy: one append-only record per policy, linked to
      * the exact version. Earlier records are kept.
      *
+     * @param  list<string>  $names
      * @return int records created
      */
     public function record(User $user, array $names, string $context, ?Request $request = null): int
@@ -218,6 +228,7 @@ final class PolicyCatalog
         return DB::transaction(fn () => $this->recordEach($user, $names, $context, $request));
     }
 
+    /** @param  list<string>  $names */
     private function recordEach(User $user, array $names, string $context, ?Request $request): int
     {
         $created = 0;
@@ -290,6 +301,7 @@ final class PolicyCatalog
         return false;
     }
 
+    /** @param  array{roles: list<string>, jurisdictions: list<string>, ...}  $spec */
     public function appliesTo(User $user, array $spec, bool $ignoreRole = false): bool
     {
         $roles = $spec['roles'];
@@ -307,7 +319,7 @@ final class PolicyCatalog
         return array_intersect($spec['jurisdictions'], $this->userJurisdictions($user)) !== [];
     }
 
-    /** States where the user hosts current events or holds orders. */
+    /** @return list<string> states where the user hosts current events or holds orders */
     private function userJurisdictions(User $user): array
     {
         if (! isset($this->jurisdictions[$user->id])) {
@@ -332,6 +344,10 @@ final class PolicyCatalog
         return $this->accepted[$user->id];
     }
 
+    /**
+     * @param  BuiltInPolicy  $spec
+     * @return PolicySpec
+     */
     private function describe(string $name, array $spec, string $group): array
     {
         $current = $this->current($name);
@@ -353,6 +369,10 @@ final class PolicyCatalog
         ];
     }
 
+    /**
+     * @param  BuiltInPolicy  $spec
+     * @return BuiltInPolicy&array{version: string, title: string, description: string, clauses: list<string>, body: string}
+     */
     private static function withVersion(array $spec, CompliancePolicyVersion $version): array
     {
         $lines = array_values(array_filter(array_map('trim', preg_split('/\R/', (string) $version->body) ?: [])));

@@ -177,7 +177,7 @@ final class EventPublicationGates
         return $gates;
     }
 
-    /** The gates still blocking publication (not overridden). */
+    /** @return list<array{code: string, section: string, message: string, overridable: bool, override: null}> the gates still blocking publication (not overridden) */
     public function blocking(Event $event, ?User $actor = null): array
     {
         return array_values(array_filter($this->check($event, $actor), fn ($gate) => $gate['override'] === null));

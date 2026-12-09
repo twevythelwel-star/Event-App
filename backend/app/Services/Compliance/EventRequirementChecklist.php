@@ -22,6 +22,9 @@ use Illuminate\Support\Collection;
  * - What the host submits moves a Required or Verification Required item to "Submitted"; an administrator then
  *   moves it to "Pending Verification", "Verified" or "Rejected", and a verified item past its expiry date is
  *   "Expired". Ticking a box never makes a host compliant.
+ *
+ * @phpstan-type Facts array{event_type: ?string, food_mode: string, alcohol_mode: string, caterer: bool, alcohol_vendor: bool, locations: array<string, array{0: ?string, 1: ?string, 2: ?string}>}
+ * @phpstan-type Level array{type: string, name: string, key: string, node: ?ComplianceJurisdiction}
  */
 final class EventRequirementChecklist
 {
@@ -76,7 +79,7 @@ final class EventRequirementChecklist
         }
     }
 
-    /** The arrangements and locations of a saved event. */
+    /** @return Facts the arrangements and locations of a saved event */
     public static function factsFromEvent(Event $event): array
     {
         return self::facts([
@@ -99,7 +102,8 @@ final class EventRequirementChecklist
     /**
      * The arrangements and locations from form input (the live preview) or an event's values.
      *
-     * @return array{event_type: ?string, food_mode: string, alcohol_mode: string, caterer: bool, alcohol_vendor: bool, locations: array<string, array{0: ?string, 1: ?string, 2: ?string}>}
+     * @param  array<string, mixed>  $in
+     * @return Facts
      */
     public static function facts(array $in): array
     {
@@ -142,7 +146,8 @@ final class EventRequirementChecklist
     /**
      * @param  Collection<string, EventComplianceEvidence>|null  $evidence  the event's evidence from latestPerItem(), when
      *                                                                      already loaded; otherwise it is read here
-     * @return array{sections: list<array>, counts: array<string, int>, required: int, verified: int}
+     * @param  Facts  $facts
+     * @return array{sections: list<array<string, mixed>>, counts: array<string, int>, required: int, verified: int}
      */
     public function build(array $facts, ?Event $event = null, ?Collection $evidence = null): array
     {
@@ -222,7 +227,10 @@ final class EventRequirementChecklist
         return $this->batchLookups[$key] ??= $load();
     }
 
-    /** @return list<array{type: string, name: string, key: string, node: ?ComplianceJurisdiction}> */
+    /**
+     * @param  array{chain: list<ComplianceJurisdiction>, missing: list<array{type: string, name: string, key: string}>, label: string}  $resolved
+     * @return list<Level>
+     */
     private function levels(array $resolved): array
     {
         $levels = array_map(fn ($node) => ['type' => $node->type, 'name' => $node->name, 'key' => JurisdictionResolver::keyFor($node), 'node' => $node], $resolved['chain']);
@@ -236,6 +244,7 @@ final class EventRequirementChecklist
     /**
      * Active rules for this location in the chain: a jurisdiction's own, and those set to cover places inside another.
      *
+     * @param  list<ComplianceJurisdiction>  $chain
      * @return Collection<int, ComplianceEventRule>
      */
     private function rules(array $chain, string $location): Collection
@@ -247,6 +256,7 @@ final class EventRequirementChecklist
 
     /**
      * @param  Collection<int, ComplianceEventRule>  $rules
+     * @param  Level  $level
      * @return Collection<int, ComplianceEventRule>
      */
     private function applying(Collection $rules, array $level, string $topic): Collection
@@ -263,8 +273,10 @@ final class EventRequirementChecklist
     }
 
     /**
+     * @param  Level  $level
      * @param  Collection<int, ComplianceEventRule>  $rules
      * @param  Collection<string, EventComplianceEvidence>  $evidence
+     * @return array{key: string, title: string, level: Level, base: string, status: string, rule: ?ComplianceEventRule, requirement: ?ComplianceRequirement, evidence: ?EventComplianceEvidence, can_submit: bool}
      */
     private function item(string $location, array $level, string $topic, string $title, Collection $rules, ?ComplianceRequirement $requirement, Collection $evidence): array
     {

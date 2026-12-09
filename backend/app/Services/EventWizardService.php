@@ -243,6 +243,6 @@ class EventWizardService
             return false;
         }
 
-        return ($overview['account']['tone'] ?? 'warning') === 'success';
+        return $overview['account']['tone'] === 'success';
     }
 }

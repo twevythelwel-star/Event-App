@@ -32,7 +32,11 @@ final class ComplianceReviewWorkflow
 
     public const SOURCE_FIELDS = ['source_url', 'source_title', 'source_confirmed_official', 'effective_date', 'last_verified_date', 'next_review_date', 'research_notes', 'admin_notes'];
 
-    /** Saves an administrator's edit. Content changes on a submitted or approved record send it back to draft. */
+    /**
+     * Saves an administrator's edit. Content changes on a submitted or approved record send it back to draft.
+     *
+     * @param  array<string, mixed>  $data  validated form input
+     */
     public function edit(ComplianceAuthority|ComplianceRequirement $record, array $data, User $user): void
     {
         $type = $record::RECORD_TYPE;
@@ -153,6 +157,7 @@ final class ComplianceReviewWorkflow
         return (bool) preg_match('/(^|\.)[a-z0-9-]+\.(gov|mil|us)$/i', $parts['host']);
     }
 
+    /** @param  array<string, mixed>  $extra  further columns to set on the record */
     private function transition(ComplianceAuthority|ComplianceRequirement $record, string $to, string $action, ?User $user, ?string $comment, array $extra = []): void
     {
         DB::transaction(function () use ($record, $to, $action, $user, $comment, $extra) {
