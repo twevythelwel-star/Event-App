@@ -5,14 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\AuditLogFilterRequest;
 use App\Models\Event;
 use App\Models\Organizer;
 use App\Models\SecurityAuditLog;
 use App\Support\AdminAuthorization as Admin;
 use Carbon\Carbon;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -21,19 +19,11 @@ use Illuminate\View\View;
  */
 class AuditLogController extends Controller
 {
-    public function index(Request $request): View
+    public function index(AuditLogFilterRequest $request): View
     {
-        Gate::authorize(Admin::AUDIT_VIEW);
         $admin = $request->user();
 
-        $filters = $request->validate([
-            'action' => ['nullable', 'string', 'max:64'],
-            'actor' => ['nullable', 'string', 'max:100'],
-            'outcome' => ['nullable', Rule::in(['success', 'denied', 'failed'])],
-            'from' => ['nullable', 'date'],
-            'to' => ['nullable', 'date', 'after_or_equal:from'],
-            'pii' => ['nullable', 'boolean'],
-        ]);
+        $filters = $request->validated();
 
         $base = Admin::applyAuditScope(SecurityAuditLog::query(), $admin);
 

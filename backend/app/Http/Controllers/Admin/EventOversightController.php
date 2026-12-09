@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\EventOversightFilterRequest;
+use App\Http\Requests\Admin\ModerateEventImageRequest;
+use App\Http\Requests\Admin\ModerateEventRequest;
 use App\Models\Compliance\CompliancePublicationOverride;
 use App\Models\Event;
 use App\Models\EventWorkerAssignment;
@@ -16,34 +19,28 @@ use App\Support\AdminAuthorization as Admin;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class EventOversightController extends Controller
 {
-    private const STATUSES = ['draft', 'published', 'unpublished', 'cancelled'];
+    public const STATUSES = ['draft', 'published', 'unpublished', 'cancelled'];
 
     /**
      * Moderation actions an administrator may take, the state each needs and what it changes.
      * They mirror the host's own publish/unpublish/ordering switches (EventController).
      */
-    private const ACTIONS = [
+    public const ACTIONS = [
         'unpublish' => ['from' => ['published'], 'label' => 'Unpublish'],
         'republish' => ['from' => ['unpublished'], 'label' => 'Republish'],
         'close_ordering' => ['from' => ['published', 'unpublished', 'draft'], 'label' => 'Close ordering'],
         'open_ordering' => ['from' => ['published'], 'label' => 'Reopen ordering'],
     ];
 
-    public function index(Request $request): View
+    public function index(EventOversightFilterRequest $request): View
     {
-        Gate::authorize(Admin::EVENTS_VIEW);
         $admin = $request->user();
 
-        $filters = $request->validate([
-            'q' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', Rule::in(self::STATUSES)],
-            'ordering' => ['nullable', Rule::in(['open', 'closed'])],
-        ]);
+        $filters = $request->validated();
 
         $query = Admin::applyOrganizerScope(Event::allTenants(), $admin)
             ->with('organizer:id,name')
@@ -95,19 +92,11 @@ class EventOversightController extends Controller
         ]);
     }
 
-    public function moderate(Request $request, string $event): RedirectResponse
+    public function moderate(ModerateEventRequest $request): RedirectResponse
     {
-        $record = $this->findEvent($event);
-        Gate::authorize(Admin::EVENT_MODERATE, $record);
+        $record = $request->record();
 
-        $data = $request->validate([
-            'action' => ['required', Rule::in(array_keys(self::ACTIONS))],
-            'reason' => ['required', 'string', 'min:5', 'max:500'],
-            'confirm' => ['accepted'],
-        ], [
-            'reason.required' => 'Give a reason. The host and the audit log will see it.',
-            'confirm.accepted' => 'Tick the box to confirm this change.',
-        ]);
+        $data = $request->validated();
 
         $action = $data['action'];
         if (! array_key_exists($action, $this->availableActions($record))) {
@@ -144,19 +133,11 @@ class EventOversightController extends Controller
     }
 
     /** Hides or restores one image a host uploaded for this event (flyer, gallery photo or menu photo). */
-    public function moderateImage(Request $request, string $event, ImageModerationService $moderation): RedirectResponse
+    public function moderateImage(ModerateEventImageRequest $request, ImageModerationService $moderation): RedirectResponse
     {
-        $record = $this->findEvent($event);
-        Gate::authorize(Admin::EVENT_MODERATE, $record);
+        $record = $request->record();
 
-        $data = $request->validate([
-            'kind' => ['required', Rule::in(ImageModerationService::KINDS)],
-            'target_id' => ['nullable', 'string', 'max:64'],
-            'decision' => ['required', Rule::in(['hide', 'restore'])],
-            'reason' => ['required', 'string', 'min:5', 'max:500'],
-        ], [
-            'reason.required' => 'Give a reason. The host and the audit log will see it.',
-        ]);
+        $data = $request->validated();
 
         try {
             $message = $moderation->decide($request->user(), $record, $data['kind'], $data['target_id'] ?? null, $data['decision'], $data['reason']);

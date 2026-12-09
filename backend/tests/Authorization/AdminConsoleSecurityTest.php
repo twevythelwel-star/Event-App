@@ -554,6 +554,46 @@ class AdminConsoleSecurityTest extends TestCase
         $this->actingAs($root)->post("/admin/console/users/{$this->demo('attendee')->id}/roles", ['role' => 'root', 'confirm' => 1])->assertSessionHasErrors('role');
     }
 
+    public function test_admin_form_requests_refuse_before_validating_and_keep_their_error_keys(): void
+    {
+        $event = $this->eventOf(self::KINGSTON);
+        $order = $this->orderOf(self::KINGSTON, 'payment_submitted');
+        $viewer = $this->delegatedAdmin(['can_manage_events' => true, 'can_view_payments' => true], [self::KINGSTON]);
+
+        // Without the ability, invalid input is refused as 403, not answered with validation errors.
+        $this->actingAs($viewer)->post("/admin/console/events/{$event->id}/moderate", [])->assertForbidden();
+        $this->actingAs($viewer)->post("/admin/console/events/{$event->id}/images", [])->assertForbidden();
+        $this->actingAs($viewer)->post("/admin/console/orders/{$order->id}/review", [])->assertForbidden();
+        $this->actingAs($viewer)->post('/admin/console/feature-flags', ['feature_flags' => ['nope']])->assertForbidden();
+        $this->actingAs($viewer)->post('/admin/console/fraud', [])->assertForbidden();
+        $this->actingAs($viewer)->post('/admin/console/charges', [])->assertForbidden();
+        $this->actingAs($viewer)->post('/admin/console/locations/states', [])->assertForbidden();
+
+        $root = $this->systemAdmin();
+        $this->actingAs($root)->post('/admin/console/events/not-a-real-id/moderate', [])->assertNotFound();
+        $this->actingAs($root)->post('/admin/console/orders/not-a-real-id/review', [])->assertNotFound();
+
+        $this->actingAs($root)->post("/admin/console/events/{$event->id}/moderate", ['action' => 'unpublish', 'reason' => 'Flyer reported'])
+            ->assertSessionHasErrors(['confirm' => 'Tick the box to confirm this change.']);
+        $this->actingAs($root)->post("/admin/console/events/{$event->id}/images", ['kind' => 'nope', 'decision' => 'hide'])
+            ->assertSessionHasErrors(['kind', 'reason' => 'Give a reason. The host and the audit log will see it.']);
+        $this->actingAs($root)->post("/admin/console/orders/{$order->id}/review", ['status' => 'rejected', 'confirm' => 1])
+            ->assertSessionHasErrors(['rejection_reason' => 'Give a reason for rejecting this payment. The customer is told.']);
+        $this->actingAs($root)->post('/admin/console/feature-flags', ['feature_flags' => ['nope']])->assertSessionHasErrors('feature_flags.0');
+        $this->actingAs($root)->post('/admin/console/fraud', ['max_orders_per_ip_hour' => 0])
+            ->assertSessionHasErrors(['max_orders_per_ip_hour', 'max_amount_per_order_minor', 'require_3ds_above_minor']);
+        $this->actingAs($root)->post('/admin/console/notifications', ['email_notifications_enabled' => 'maybe'])
+            ->assertSessionHasErrors('email_notifications_enabled');
+        $this->actingAs($root)->post('/admin/console/charges', ['kind' => 'fee', 'label' => 'Service', 'method' => 'percent', 'rate_percent' => 'abc', 'applies_to' => 'all'])
+            ->assertSessionHasErrors(['rate_percent' => 'Enter the rate as a percentage, e.g. 7.5 (up to four decimal places).']);
+        $this->actingAs($root)->post('/admin/console/locations/states', ['code' => 'zz', 'name' => 'Zed', 'default_timezone' => 'Mars/Base'])
+            ->assertSessionHasErrors(['code', 'default_timezone']);
+        $this->actingAs($root)->post('/admin/console/locations/markets', ['city' => 'Austin', 'state_code' => 'TX', 'default_timezone' => 'America/Chicago',
+            'discovery_priority' => 1, 'zip_codes' => '78701, 7870'])->assertSessionHasErrors('zip_codes.1');
+        $this->actingAs($root)->get('/admin/console/audit-logs?outcome=maybe')->assertSessionHasErrors('outcome');
+        $this->actingAs($root)->get('/admin/console/events?status=lost')->assertSessionHasErrors('status');
+    }
+
     public function test_settings_validation_and_risky_change_confirmation(): void
     {
         $root = $this->systemAdmin();

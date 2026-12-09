@@ -5,15 +5,16 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StoreUsStateRequest;
+use App\Http\Requests\Admin\UpdateUsStateRequest;
+use App\Http\Requests\Admin\UpsertTargetMarketRequest;
 use App\Models\TargetMarket;
 use App\Models\UsState;
 use App\Services\LocationAddressNormalizer;
 use App\Support\AdminAuthorization as Admin;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -43,15 +44,9 @@ class LocationManagementController extends Controller
         ]);
     }
 
-    public function storeState(Request $request): RedirectResponse
+    public function storeState(StoreUsStateRequest $request): RedirectResponse
     {
-        Gate::authorize(Admin::SETTINGS_MANAGE);
-        $data = $request->validate([
-            'code' => ['required', 'string', 'size:2', 'regex:/^[A-Z]{2}$/', 'unique:us_states,code'],
-            'name' => ['required', 'string', 'max:80', 'unique:us_states,name'],
-            'default_timezone' => ['required', Rule::in(LocationAddressNormalizer::supportedTimezones())],
-            'is_state_or_dc' => ['nullable', 'boolean'],
-        ]);
+        $data = $request->validated();
         $data['is_state_or_dc'] = $request->boolean('is_state_or_dc');
         $data['is_enabled'] = true;
         UsState::create($data);
@@ -59,14 +54,9 @@ class LocationManagementController extends Controller
         return back()->with('success', 'State or territory added.');
     }
 
-    public function updateState(Request $request, UsState $state): RedirectResponse
+    public function updateState(UpdateUsStateRequest $request, UsState $state): RedirectResponse
     {
-        Gate::authorize(Admin::SETTINGS_MANAGE);
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:80', Rule::unique('us_states', 'name')->ignore($state->code, 'code')],
-            'default_timezone' => ['required', Rule::in(LocationAddressNormalizer::supportedTimezones())],
-            'is_enabled' => ['required', 'boolean'],
-        ]);
+        $data = $request->validated();
         if (! $request->boolean('is_enabled') && $state->markets()->where('is_enabled', true)->exists()) {
             return back()->withErrors(['is_enabled' => 'Disable this state’s target markets before disabling the state.']);
         }
@@ -75,9 +65,8 @@ class LocationManagementController extends Controller
         return back()->with('success', 'State or territory updated.');
     }
 
-    public function storeMarket(Request $request): RedirectResponse
+    public function storeMarket(UpsertTargetMarketRequest $request): RedirectResponse
     {
-        Gate::authorize(Admin::SETTINGS_MANAGE);
         $data = $this->validatedMarket($request);
         $data['slug'] = Str::slug($data['city'].'-'.$data['state_code']);
         $data['metadata'] = ['designation' => 'recommended_target_market'];
@@ -86,9 +75,8 @@ class LocationManagementController extends Controller
         return back()->with('success', 'Target market added. This designation does not imply a venue, event, or local partnership.');
     }
 
-    public function updateMarket(Request $request, TargetMarket $market): RedirectResponse
+    public function updateMarket(UpsertTargetMarketRequest $request, TargetMarket $market): RedirectResponse
     {
-        Gate::authorize(Admin::SETTINGS_MANAGE);
         $data = $this->validatedMarket($request, $market);
         $data['slug'] = Str::slug($data['city'].'-'.$data['state_code']);
         $market->update($data);
@@ -96,26 +84,14 @@ class LocationManagementController extends Controller
         return back()->with('success', 'Target market updated.');
     }
 
-    private function validatedMarket(Request $request, ?TargetMarket $market = null): array
+    /**
+     * The validated market with its city normalised; a city already listed in that state is refused.
+     *
+     * @return array<string, mixed>
+     */
+    private function validatedMarket(UpsertTargetMarketRequest $request, ?TargetMarket $market = null): array
     {
-        $zipCodes = $request->input('zip_codes', []);
-        $zipCodes = is_array($zipCodes) ? $zipCodes : [$zipCodes];
-        $zipCodes = array_values(array_filter(array_map(
-            fn ($zip) => trim((string) $zip),
-            array_merge(...array_map(fn ($entry) => explode(',', (string) $entry), $zipCodes)),
-        )));
-        $request->merge(['zip_codes' => $zipCodes]);
-
-        $data = $request->validate([
-            'city' => ['required', 'string', 'max:120'],
-            'state_code' => ['required', 'string', Rule::exists('us_states', 'code')->where('is_enabled', true)],
-            'default_timezone' => ['required', Rule::in(LocationAddressNormalizer::supportedTimezones())],
-            'zip_codes' => ['nullable', 'array', 'max:50'],
-            'zip_codes.*' => ['required', 'regex:/^\d{5}(?:-\d{4})?$/'],
-            'discovery_priority' => ['required', 'integer', 'min:1', 'max:65535'],
-            'is_featured' => ['nullable', 'boolean'],
-            'is_enabled' => [$market ? 'required' : 'nullable', 'boolean'],
-        ]);
+        $data = $request->validated();
         $data['city'] = mb_convert_case(trim($data['city']), MB_CASE_TITLE, 'UTF-8');
         $duplicate = TargetMarket::where('state_code', $data['state_code'])
             ->whereRaw('LOWER(city) = ?', [mb_strtolower($data['city'])])

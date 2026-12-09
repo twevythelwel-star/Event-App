@@ -7,11 +7,11 @@ namespace App\Http\Controllers\Admin;
 use App\Events\Compliance\ComplianceActionRecorded;
 use App\Events\Compliance\ComplianceEvidenceReviewed;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StoreComplianceEventRuleRequest;
 use App\Http\Requests\Compliance\ReviewComplianceEvidenceRequest;
 use App\Models\Compliance\ComplianceEventRule;
 use App\Models\Compliance\ComplianceJurisdiction;
 use App\Models\Compliance\ComplianceRecordReview;
-use App\Models\Compliance\ComplianceRequirement;
 use App\Models\Event;
 use App\Models\EventComplianceEvidence;
 use App\Models\HostIdentityVerification;
@@ -31,26 +31,9 @@ use Illuminate\View\View;
  */
 class ComplianceRulesController extends Controller
 {
-    public function store(Request $request, ComplianceJurisdiction $jurisdiction): RedirectResponse
+    public function store(StoreComplianceEventRuleRequest $request, ComplianceJurisdiction $jurisdiction): RedirectResponse
     {
-        Gate::authorize(Admin::COMPLIANCE_EDIT);
-        $data = $request->validate([
-            'topic' => ['required', Rule::in([...array_keys(ComplianceRequirement::TOPICS), 'local'])],
-            'title' => ['required_if:topic,local', 'nullable', 'string', 'max:160'],
-            'description' => ['nullable', 'string', 'max:2000'],
-            'effect' => ['required', Rule::in(array_keys(ComplianceEventRule::EFFECTS))],
-            'location' => ['required', Rule::in(array_keys(ComplianceEventRule::LOCATIONS))],
-            'include_descendants' => ['nullable', 'boolean'],
-            'event_types' => ['nullable', 'array'], 'event_types.*' => ['string', 'max:128'],
-            'food_modes' => ['nullable', 'array'], 'food_modes.*' => [Rule::in(array_keys(ComplianceEventRule::FOOD_MODES))],
-            'alcohol_modes' => ['nullable', 'array'], 'alcohol_modes.*' => [Rule::in(array_keys(ComplianceEventRule::ALCOHOL_MODES))],
-            'caterer' => ['nullable', Rule::in(['any', 'yes', 'no'])],
-            'alcohol_vendor' => ['nullable', Rule::in(['any', 'yes', 'no'])],
-            'requirement_id' => ['nullable', Rule::exists('compliance_requirements', 'id')->where('jurisdiction_id', $jurisdiction->id)],
-            'source_url' => ['required', 'url:https', 'max:500'],
-            'source_title' => ['nullable', 'string', 'max:255'],
-            'source_confirmed_official' => ['nullable', 'boolean'],
-        ]);
+        $data = $request->validated();
         if ($data['effect'] === 'not_required' && $data['topic'] === 'local') {
             return back()->withErrors(['effect' => 'An additional local requirement is always required; add an exception to a standard topic instead.'])->withInput();
         }

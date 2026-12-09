@@ -6,6 +6,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Exceptions\SecurityException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\OrderOversightFilterRequest;
+use App\Http\Requests\Admin\ReviewOrderPaymentRequest;
 use App\Models\Event;
 use App\Models\Order;
 use App\Services\AuditLogService;
@@ -16,26 +18,17 @@ use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class OrderOversightController extends Controller
 {
     public function __construct(private readonly OrderOperationsService $operations) {}
 
-    public function index(Request $request): View
+    public function index(OrderOversightFilterRequest $request): View
     {
-        Gate::authorize(Admin::PAYMENTS_VIEW);
         $admin = $request->user();
 
-        $filters = $request->validate([
-            'q' => ['nullable', 'string', 'max:64'],
-            'status' => ['nullable', Rule::in(array_keys(Status::GROUPS))],
-            'method' => ['nullable', Rule::in(['bank', 'cash', 'card', 'zelle', 'cashapp'])],
-            'event' => ['nullable', 'string', 'max:36'],
-            'from' => ['nullable', 'date'],
-            'to' => ['nullable', 'date', 'after_or_equal:from'],
-        ]);
+        $filters = $request->validated();
 
         $query = Admin::applyOrganizerScope(Order::allTenants(), $admin)
             ->with(['event' => fn ($q) => $q->allTenants()->select('id', 'title')]);
@@ -95,22 +88,11 @@ class OrderOversightController extends Controller
         ]);
     }
 
-    public function review(Request $request, string $order): RedirectResponse
+    public function review(ReviewOrderPaymentRequest $request): RedirectResponse
     {
-        $record = $this->findOrder($order);
-        Gate::authorize(Admin::PAYMENT_REVIEW, $record);
+        $record = $request->record();
 
-        $data = $request->validate([
-            'status' => ['required', Rule::in(OrderOperationsService::MANUAL_PAYMENT_STATUSES)],
-            'amount_paid' => ['nullable', 'required_if:status,partially_paid', 'numeric', 'min:0.01'],
-            'rejection_reason' => ['nullable', 'required_if:status,rejected', 'string', 'max:500'],
-            'notes' => ['nullable', 'string', 'max:500'],
-            'confirm' => ['accepted'],
-        ], [
-            'amount_paid.required_if' => 'Enter the amount received for a partial payment.',
-            'rejection_reason.required_if' => 'Give a reason for rejecting this payment. The customer is told.',
-            'confirm.accepted' => 'Tick the box to confirm this payment decision.',
-        ]);
+        $data = $request->validated();
 
         try {
             // Same validated path the host's payment desk uses: checks capability, applies the

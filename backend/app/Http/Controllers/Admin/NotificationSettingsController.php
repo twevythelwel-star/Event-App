@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\UpdateNotificationSettingsRequest;
 use App\Models\SystemPlatformSetting;
 use App\Services\AuditLogService;
 use App\Support\AdminAuthorization as Admin;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -26,17 +26,12 @@ class NotificationSettingsController extends Controller
         ]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(UpdateNotificationSettingsRequest $request): RedirectResponse
     {
-        Gate::authorize(Admin::SETTINGS_MANAGE);
 
         $settings = SystemPlatformSetting::current();
 
-        $validated = $request->validate([
-            'email_notifications_enabled' => ['boolean'],
-            'sms_notifications_enabled' => ['boolean'],
-            'push_notifications_enabled' => ['boolean'],
-        ]);
+        $validated = $request->validated();
 
         $validated['email_notifications_enabled'] = $request->boolean('email_notifications_enabled');
         $validated['sms_notifications_enabled'] = $request->boolean('sms_notifications_enabled');

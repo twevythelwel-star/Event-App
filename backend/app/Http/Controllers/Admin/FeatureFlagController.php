@@ -5,16 +5,30 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\UpdateFeatureFlagsRequest;
 use App\Models\SystemPlatformSetting;
 use App\Services\AuditLogService;
 use App\Support\AdminAuthorization as Admin;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class FeatureFlagController extends Controller
 {
+    /** @var array<string, string> flag => label */
+    public const AVAILABLE_FLAGS = [
+        'enable_samsung_pay' => 'Enable Samsung Pay',
+        'enable_cash_app_pay' => 'Enable Cash App Pay',
+        'enable_multi_currency' => 'Enable Multi-Currency Support',
+        'enable_dynamic_pricing' => 'Enable Dynamic Pricing',
+        'enable_early_bird_discounts' => 'Enable Early Bird Discounts',
+        'enable_group_discounts' => 'Enable Group Discounts',
+        'enable_waitlist' => 'Enable Event Waitlist',
+        'enable_rsvp' => 'Enable RSVP System',
+        'enable_donation_tickets' => 'Enable Donation Tickets',
+        'enable_gift_cards' => 'Enable Gift Cards',
+    ];
+
     public function index(): View
     {
         Gate::authorize(Admin::SETTINGS_MANAGE);
@@ -23,20 +37,16 @@ class FeatureFlagController extends Controller
 
         return view('admin.feature-flags.index', [
             'settings' => $settings,
-            'availableFlags' => $this->getAvailableFlags(),
+            'availableFlags' => self::AVAILABLE_FLAGS,
         ]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(UpdateFeatureFlagsRequest $request): RedirectResponse
     {
-        Gate::authorize(Admin::SETTINGS_MANAGE);
 
         $settings = SystemPlatformSetting::current();
 
-        $validated = $request->validate([
-            'feature_flags' => ['nullable', 'array'],
-            'feature_flags.*' => ['string', 'in:'.implode(',', array_keys($this->getAvailableFlags()))],
-        ]);
+        $validated = $request->validated();
 
         $oldFlags = $settings->feature_flags ?? [];
         $newFlags = $validated['feature_flags'] ?? [];
@@ -57,21 +67,5 @@ class FeatureFlagController extends Controller
         );
 
         return back()->with('success', 'Feature flags saved.');
-    }
-
-    private function getAvailableFlags(): array
-    {
-        return [
-            'enable_samsung_pay' => 'Enable Samsung Pay',
-            'enable_cash_app_pay' => 'Enable Cash App Pay',
-            'enable_multi_currency' => 'Enable Multi-Currency Support',
-            'enable_dynamic_pricing' => 'Enable Dynamic Pricing',
-            'enable_early_bird_discounts' => 'Enable Early Bird Discounts',
-            'enable_group_discounts' => 'Enable Group Discounts',
-            'enable_waitlist' => 'Enable Event Waitlist',
-            'enable_rsvp' => 'Enable RSVP System',
-            'enable_donation_tickets' => 'Enable Donation Tickets',
-            'enable_gift_cards' => 'Enable Gift Cards',
-        ];
     }
 }
