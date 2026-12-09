@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Models\UserRole;
 use App\Services\Surveys\PostEventSurveyService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 /**
@@ -98,6 +99,20 @@ class PostEventSurveyTest extends TestCase
         $this->assertSame(1, $code->max_uses);
         $this->assertSame(10, $code->amount);
         $this->get($url)->assertOk()->assertSee($code->code)->assertSee('Next Party');
+    }
+
+    public function test_an_out_of_range_score_is_refused_and_an_ineligible_order_answers_404_before_validation(): void
+    {
+        $order = $this->order('paid');
+        $storeUrl = URL::temporarySignedRoute('surveys.store', now()->addHour(), ['order' => $order->id]);
+
+        $this->post($storeUrl, ['score' => 11])->assertSessionHasErrors('score');
+        $this->post($storeUrl, ['comment' => str_repeat('x', 1001)])->assertSessionHasErrors(['score', 'comment']);
+        $this->assertSame(0, EventSurveyResponse::count());
+
+        $pending = $this->order('pending');
+        $this->post(URL::temporarySignedRoute('surveys.store', now()->addHour(), ['order' => $pending->id]), ['score' => 99])
+            ->assertNotFound();
     }
 
     public function test_the_host_sees_the_net_promoter_score_and_comments(): void

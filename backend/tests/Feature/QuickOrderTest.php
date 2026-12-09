@@ -128,4 +128,26 @@ class QuickOrderTest extends TestCase
         $this->actingAs($host)->get(route('host.events.table-cards', [$this->event->id, 'from' => 5, 'to' => 7]))
             ->assertOk()->assertSee('Table 5')->assertSee('Table 7')->assertDontSee('Table 8')->assertSee('Scan to order food');
     }
+
+    public function test_table_card_ranges_are_validated_and_another_organizers_event_answers_404_first(): void
+    {
+        $host = User::factory()->create(['status' => 'active']);
+        UserRole::create(['user_id' => $host->id, 'role' => AccountType::EVENT_HOST->value]);
+        OrganizerUser::create(['organizer_id' => $this->organizer->id, 'user_id' => $host->id,
+            'role' => TenantRole::EVENT_OWNER->value, 'is_active' => true]);
+
+        $this->actingAs($host)->get(route('host.events.table-cards', [$this->event->id, 'from' => 0]))
+            ->assertSessionHasErrors('from');
+        $this->actingAs($host)->get(route('host.events.table-cards', [$this->event->id, 'to' => 1000]))
+            ->assertSessionHasErrors('to');
+
+        $outsider = User::factory()->create(['status' => 'active']);
+        UserRole::create(['user_id' => $outsider->id, 'role' => AccountType::EVENT_HOST->value]);
+        $otherOrganizer = Organizer::create(['name' => 'Other Org', 'slug' => 'other-org', 'status' => 'active']);
+        OrganizerUser::create(['organizer_id' => $otherOrganizer->id, 'user_id' => $outsider->id,
+            'role' => TenantRole::EVENT_OWNER->value, 'is_active' => true]);
+
+        $this->actingAs($outsider)->get(route('host.events.table-cards', [$this->event->id, 'from' => 0]))
+            ->assertNotFound();
+    }
 }

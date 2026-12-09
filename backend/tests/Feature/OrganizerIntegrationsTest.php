@@ -158,6 +158,30 @@ class OrganizerIntegrationsTest extends TestCase
         $this->assertSame(2, OrganizerWebhookDelivery::where('status', 'delivered')->count());
     }
 
+    public function test_developer_settings_validate_input_and_refuse_non_owners_before_validating(): void
+    {
+        $this->actingAs($this->owner)->post(route('settings.host.api-keys.store'), ['name' => str_repeat('k', 81)])
+            ->assertSessionHasErrors('name');
+        $this->actingAs($this->owner)->post(route('settings.host.webhooks.store'), [
+            'url' => 'not a url', 'events' => ['order.nonsense'],
+        ])->assertSessionHasErrors(['url' => 'Use a full https:// address.', 'events.0']);
+        $this->actingAs($this->owner)->post(route('settings.host.webhooks.store'), ['url' => self::HOOK_URL])
+            ->assertSessionHasErrors('events');
+
+        $supervisor = User::factory()->create(['status' => 'active']);
+        UserRole::create(['user_id' => $supervisor->id, 'role' => AccountType::EVENT_HOST->value]);
+        OrganizerUser::create(['organizer_id' => $this->organizer->id, 'user_id' => $supervisor->id,
+            'role' => TenantRole::EVENT_SUPERVISOR->value, 'is_active' => true]);
+        $this->actingAs($supervisor)->post(route('settings.host.api-keys.store'), [])->assertForbidden();
+        $this->actingAs($supervisor)->post(route('settings.host.webhooks.store'), [])->assertForbidden();
+
+        $attendee = User::factory()->create(['status' => 'active']);
+        $this->actingAs($attendee)->post(route('settings.host.api-keys.store'), [])->assertForbidden();
+
+        $this->assertSame(0, OrganizerApiKey::count());
+        $this->assertSame(0, OrganizerWebhook::count());
+    }
+
     public function test_private_addresses_are_refused_and_a_failing_endpoint_is_retried_then_switched_off(): void
     {
         $this->actingAs($this->owner)->post(route('settings.host.webhooks.store'), [

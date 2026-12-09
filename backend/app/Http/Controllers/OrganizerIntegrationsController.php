@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Enums\AccountType;
+use App\Http\Requests\OrganizerOwnerRequest;
+use App\Http\Requests\StoreOrganizerApiKeyRequest;
+use App\Http\Requests\StoreOrganizerWebhookRequest;
 use App\Models\OrganizerWebhook;
 use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\Integrations\OrganizerApiKeyService;
 use App\Services\Integrations\OrganizerWebhookService;
-use App\Services\Organizers\OwnedOrganizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
 /**
@@ -24,13 +24,12 @@ class OrganizerIntegrationsController extends Controller
 {
     private const BACK = '#developers';
 
-    public function storeKey(Request $request, OrganizerApiKeyService $keys): RedirectResponse
+    public function storeKey(StoreOrganizerApiKeyRequest $request, OrganizerApiKeyService $keys): RedirectResponse
     {
-        $organizerId = $this->organizerId($request->user());
-        $data = $request->validate(['name' => ['required', 'string', 'max:80']]);
+        $organizerId = $request->organizerId();
 
         try {
-            $issued = $keys->issue($organizerId, $request->user(), (string) $data['name']);
+            $issued = $keys->issue($organizerId, $request->user(), (string) $request->validated('name'));
         } catch (InvalidArgumentException $e) {
             return $this->back()->withErrors(['api_key' => $e->getMessage()]);
         }
@@ -48,14 +47,10 @@ class OrganizerIntegrationsController extends Controller
         return $this->back()->with('status', 'API key revoked. Requests using it now fail.');
     }
 
-    public function storeWebhook(Request $request, OrganizerWebhookService $webhooks): RedirectResponse
+    public function storeWebhook(StoreOrganizerWebhookRequest $request, OrganizerWebhookService $webhooks): RedirectResponse
     {
-        $organizerId = $this->organizerId($request->user());
-        $data = $request->validate([
-            'url' => ['required', 'string', 'max:500', 'url:https'],
-            'events' => ['required', 'array', 'min:1'],
-            'events.*' => ['string', Rule::in(array_keys(OrganizerWebhookService::EVENTS))],
-        ], ['url.url' => 'Use a full https:// address.']);
+        $organizerId = $request->organizerId();
+        $data = $request->validated();
 
         try {
             $created = $webhooks->register($organizerId, $request->user(), (string) $data['url'], array_values($data['events']));
@@ -95,11 +90,7 @@ class OrganizerIntegrationsController extends Controller
 
     private function organizerId(?User $user): string
     {
-        abort_unless($user?->hasRole(AccountType::EVENT_HOST), 403);
-        $organizerId = OwnedOrganizer::idFor($user);
-        abort_if($organizerId === null, 403, 'Only an organizer owner can manage API keys and webhooks.');
-
-        return $organizerId;
+        return OrganizerOwnerRequest::ownedOrganizerIdOrFail($user);
     }
 
     private function back(): RedirectResponse

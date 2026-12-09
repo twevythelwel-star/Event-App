@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Http\Requests\QuickOrderRequest;
+use App\Http\Requests\TableCardsRequest;
 use App\Models\Event;
 use App\Services\Checkout\QuickOrderService;
-use App\Services\EventManagementService;
 use App\Services\OrderPlacementException;
 use App\Services\Payments\StripeConnectService;
 use App\Support\QrCode;
@@ -73,12 +73,11 @@ class QuickOrderController extends Controller
     }
 
     /** Host: printable table cards whose QR opens quick ordering with the table filled in. */
-    public function tableCards(Request $request, string $event): View
+    public function tableCards(TableCardsRequest $request): View
     {
-        $model = app(EventManagementService::class)->findEvent($request->user(), $event);
-        $data = $request->validate(['from' => ['nullable', 'integer', 'min:1', 'max:999'], 'to' => ['nullable', 'integer', 'min:1', 'max:999']]);
-        $from = (int) ($data['from'] ?? 1);
-        $to = max($from, min($from + 99, (int) ($data['to'] ?? $from + 19)));
+        $model = $request->event();
+        $from = $request->firstTable();
+        $to = $request->lastTable();
 
         $cards = collect(range($from, $to))->map(fn (int $number) => [
             'table' => (string) $number,
