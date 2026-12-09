@@ -6,6 +6,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\AccountType;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\GrantUserRoleRequest;
+use App\Http\Requests\Admin\RevokeUserRoleRequest;
+use App\Http\Requests\Admin\UpdateUserStatusRequest;
+use App\Http\Requests\Admin\UserFilterRequest;
 use App\Models\AdminPermission;
 use App\Models\EventWorkerAssignment;
 use App\Models\Order;
@@ -22,26 +26,20 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class UserManagementController extends Controller
 {
     /** Roles the console can grant. Attendee is implicit for every account and never granted or revoked. */
-    private const GRANTABLE_ROLES = ['event_host', 'admin', 'system_admin'];
+    public const GRANTABLE_ROLES = ['event_host', 'admin', 'system_admin'];
 
-    private const STATUSES = ['active', 'suspended', 'pending_verification'];
+    public const STATUSES = ['active', 'suspended', 'pending_verification'];
 
-    public function index(Request $request): View
+    public function index(UserFilterRequest $request): View
     {
-        Gate::authorize(Admin::USERS_VIEW);
         $admin = $request->user();
 
-        $filters = $request->validate([
-            'q' => ['nullable', 'string', 'max:100'],
-            'role' => ['nullable', Rule::in(['system_admin', 'admin', 'event_host', 'staff', 'attendee'])],
-            'status' => ['nullable', Rule::in(self::STATUSES)],
-        ]);
+        $filters = $request->validated();
 
         $query = Admin::applyUserScope(User::query(), $admin)
             ->with(['userRoles' => fn ($q) => $q->where('is_active', true)])
@@ -125,19 +123,10 @@ class UserManagementController extends Controller
         ]);
     }
 
-    public function updateStatus(Request $request, User $user): RedirectResponse
+    public function updateStatus(UpdateUserStatusRequest $request, User $user): RedirectResponse
     {
-        Gate::authorize(Admin::USER_VIEW, $user);
-        Gate::authorize(Admin::USER_STATUS, $user);
 
-        $data = $request->validate([
-            'status' => ['required', Rule::in(['active', 'suspended'])],
-            'reason' => ['required', 'string', 'min:5', 'max:500'],
-            'confirm' => ['accepted'],
-        ], [
-            'reason.required' => 'Give a reason. It is saved in the audit log.',
-            'confirm.accepted' => 'Tick the box to confirm this change.',
-        ]);
+        $data = $request->validated();
 
         if ($user->status === $data['status']) {
             return back()->with('error', "This account is already {$data['status']}.");
@@ -164,15 +153,10 @@ class UserManagementController extends Controller
             : 'Account reactivated.');
     }
 
-    public function grantRole(Request $request, User $user): RedirectResponse
+    public function grantRole(GrantUserRoleRequest $request, User $user): RedirectResponse
     {
-        Gate::authorize(Admin::USER_VIEW, $user);
-        Gate::authorize(Admin::ROLES_MANAGE, $user);
 
-        $data = $request->validate([
-            'role' => ['required', Rule::in(self::GRANTABLE_ROLES)],
-            'confirm' => ['accepted'],
-        ], ['confirm.accepted' => 'Tick the box to confirm this change.']);
+        $data = $request->validated();
 
         $role = $data['role'];
         Gate::authorize('assignRole', [$user, $role]);
@@ -214,13 +198,9 @@ class UserManagementController extends Controller
             .($role === 'admin' ? ' Set their permissions under Roles & Permissions; they start with none.' : ''));
     }
 
-    public function revokeRole(Request $request, User $user, string $role): RedirectResponse
+    public function revokeRole(RevokeUserRoleRequest $request, User $user, string $role): RedirectResponse
     {
-        Gate::authorize(Admin::USER_VIEW, $user);
-        Gate::authorize(Admin::ROLES_MANAGE, $user);
 
-        abort_unless(in_array($role, self::GRANTABLE_ROLES, true), 404);
-        $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Tick the box to confirm this change.']);
         Gate::authorize('assignRole', [$user, $role]);
 
         if (! $user->hasRole($role)) {

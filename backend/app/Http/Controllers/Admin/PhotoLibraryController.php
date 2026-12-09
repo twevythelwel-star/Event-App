@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\RetireLibraryPhotoRequest;
+use App\Http\Requests\Admin\UpdateLibraryPhotoRequest;
 use App\Http\Requests\ReviewLibraryPhotoRequest;
 use App\Http\Requests\StoreLibraryPhotoRequest;
 use App\Models\Event;
@@ -58,14 +60,9 @@ class PhotoLibraryController extends Controller
             ->with('success', "Added \"{$photo->title}\". It appears nowhere until a system administrator other than you approves it.");
     }
 
-    public function update(Request $request, LibraryPhoto $photo): RedirectResponse
+    public function update(UpdateLibraryPhotoRequest $request, LibraryPhoto $photo): RedirectResponse
     {
-        Gate::authorize(Admin::PHOTO_LIBRARY_MANAGE);
-        $data = $request->validate([
-            'alt_text' => ['required', 'string', 'min:15', 'max:300'],
-            'focal_x' => ['required', 'integer', 'between:0,100'],
-            'focal_y' => ['required', 'integer', 'between:0,100'],
-        ]);
+        $data = $request->validated();
         $photo->update($data);
         AuditLogService::log(action: 'library_photo_updated', targetEntity: 'library_photos', targetId: (string) $photo->id,
             details: "Alt text and focal point updated for {$photo->title}.", actor: $request->user());
@@ -93,10 +90,9 @@ class PhotoLibraryController extends Controller
         return back()->with('success', $approved ? 'Approved. It can now appear, labelled as illustrative, on events of this kind with no flyer.' : 'Rejected.');
     }
 
-    public function retire(Request $request, LibraryPhoto $photo): RedirectResponse
+    public function retire(RetireLibraryPhotoRequest $request, LibraryPhoto $photo): RedirectResponse
     {
-        Gate::authorize(Admin::PHOTO_LIBRARY_MANAGE);
-        $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']]);
+        $data = $request->validated();
         DB::transaction(function () use ($photo, $data, $request) {
             $photo->forceFill(['status' => 'retired', 'review_notes' => $data['reason']])->save();
             $photo->delete(); // kept (soft deleted) with its provenance; its files stay until purged

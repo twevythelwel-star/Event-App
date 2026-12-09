@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\SupportRequestFilterRequest;
+use App\Http\Requests\Admin\UpdateSupportRequestRequest;
 use App\Models\SupportRequest;
 use App\Services\AuditLogService;
 use App\Support\AdminAuthorization as Admin;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -20,14 +19,10 @@ use Illuminate\View\View;
  */
 class SupportRequestController extends Controller
 {
-    public function index(Request $request): View
+    public function index(SupportRequestFilterRequest $request): View
     {
-        Gate::authorize(Admin::USERS_VIEW);
 
-        $filters = $request->validate([
-            'status' => ['nullable', Rule::in(SupportRequest::STATUSES)],
-            'q' => ['nullable', 'string', 'max:120'],
-        ]);
+        $filters = $request->validated();
 
         $query = SupportRequest::with(['user:id,name,email', 'responder:id,name'])
             ->latest('created_at');
@@ -48,15 +43,11 @@ class SupportRequestController extends Controller
         ]);
     }
 
-    public function update(Request $request, SupportRequest $supportRequest): RedirectResponse
+    public function update(UpdateSupportRequestRequest $request, SupportRequest $supportRequest): RedirectResponse
     {
-        Gate::authorize(Admin::USERS_VIEW);
         $admin = $request->user();
 
-        $data = $request->validate([
-            'status' => ['required', Rule::in(SupportRequest::STATUSES)],
-            'admin_response' => ['nullable', 'string', 'max:4000'],
-        ]);
+        $data = $request->validated();
 
         $supportRequest->status = $data['status'];
         if (array_key_exists('admin_response', $data)) {

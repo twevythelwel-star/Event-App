@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\AccountType;
 use App\Enums\EventWorkerRole;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\UpdateAdministratorPermissionsRequest;
 use App\Models\AdminPermission;
 use App\Models\EventWorkerAssignment;
 use App\Models\Organizer;
@@ -16,7 +17,6 @@ use App\Support\AdminAuthorization as Admin;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class RoleController extends Controller
@@ -76,24 +76,10 @@ class RoleController extends Controller
         ]);
     }
 
-    public function updateAdministrator(Request $request, User $user): RedirectResponse
+    public function updateAdministrator(UpdateAdministratorPermissionsRequest $request, User $user): RedirectResponse
     {
-        Gate::authorize(Admin::ROLES_MANAGE, $user);
 
-        if (! $user->hasRole(AccountType::ADMINISTRATOR) || $user->hasRole(AccountType::SYSTEM_ADMIN)) {
-            return back()->with('error', 'Only delegated administrators have editable permissions.');
-        }
-
-        $rules = [
-            'scope' => ['required', Rule::in(['all', 'assigned_events'])],
-            'organizer_ids' => ['nullable', 'array'],
-            'organizer_ids.*' => ['string', Rule::exists('organizers', 'id')],
-            'confirm' => ['accepted'],
-        ];
-        foreach (array_keys(self::CAPABILITIES) as $flag) {
-            $rules[$flag] = ['nullable', 'boolean'];
-        }
-        $data = $request->validate($rules, ['confirm.accepted' => 'Tick the box to confirm these permission changes.']);
+        $data = $request->validated();
 
         $permissions = AdminPermission::firstOrNew(['user_id' => $user->id]);
         $before = $this->describe($permissions);

@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\UpdateConsoleSettingsRequest;
 use App\Models\SystemPlatformSetting;
 use App\Services\AuditLogService;
 use App\Support\AdminAuthorization as Admin;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -20,13 +19,13 @@ use Illuminate\View\View;
  */
 class PlatformSettingsController extends Controller
 {
-    private const CURRENCIES = ['USD'];
+    public const CURRENCIES = ['USD'];
 
-    private const PAYMENT_METHODS = ['bank' => 'Bank transfer', 'cash' => 'Cash', 'card' => 'Card', 'zelle' => 'Zelle', 'cashapp' => 'Cash App'];
+    public const PAYMENT_METHODS = ['bank' => 'Bank transfer', 'cash' => 'Cash', 'card' => 'Card', 'zelle' => 'Zelle', 'cashapp' => 'Cash App'];
 
-    private const TIMEZONES = ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'America/Phoenix', 'America/Anchorage', 'Pacific/Honolulu'];
+    public const TIMEZONES = ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'America/Phoenix', 'America/Anchorage', 'Pacific/Honolulu'];
 
-    private const LOCALES = ['en-US' => 'English (United States)'];
+    public const LOCALES = ['en-US' => 'English (United States)'];
 
     /** Fields shown in the form; anything else on the model is operational data, not configuration. */
     private const EDITABLE = [
@@ -48,29 +47,11 @@ class PlatformSettingsController extends Controller
         ]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(UpdateConsoleSettingsRequest $request): RedirectResponse
     {
-        Gate::authorize(Admin::SETTINGS_MANAGE);
         $settings = $this->settings();
 
-        $data = $request->validate([
-            'platform_name' => ['required', 'string', 'min:2', 'max:80'],
-            'default_timezone' => ['required', Rule::in(self::TIMEZONES)],
-            'default_locale' => ['required', Rule::in(array_keys(self::LOCALES))],
-            'supported_currencies' => ['required', 'array', 'min:1'],
-            'supported_currencies.*' => [Rule::in(self::CURRENCIES)],
-            'supported_payment_methods' => ['required', 'array', 'min:1'],
-            'supported_payment_methods.*' => [Rule::in(array_keys(self::PAYMENT_METHODS))],
-            'mandatory_2fa_for_admins' => ['nullable', 'boolean'],
-            'admin_session_timeout_minutes' => ['required', 'integer', 'min:5', 'max:480'],
-            'attendee_session_timeout_days' => ['required', 'integer', 'min:1', 'max:90'],
-            'audit_retention_days' => ['required', 'integer', 'min:365', 'max:3650'],
-            'pii_scrub_days' => ['required', 'integer', 'min:30', 'max:3650'],
-            'confirm_risky' => ['nullable', 'boolean'],
-        ], [
-            'audit_retention_days.min' => 'Audit history must be kept for at least 365 days.',
-            'supported_payment_methods.min' => 'Keep at least one payment method so attendees can pay.',
-        ]);
+        $data = $request->validated();
 
         $data['mandatory_2fa_for_admins'] = $request->boolean('mandatory_2fa_for_admins');
         $data['supported_currencies'] = array_values(array_unique($data['supported_currencies']));

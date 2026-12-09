@@ -305,6 +305,29 @@ class AdminConsoleSecurityTest extends TestCase
         $this->assertFalse($attendee->fresh()->hasRole('admin'));
     }
 
+    public function test_role_and_status_forms_keep_their_refusals_ahead_of_validation(): void
+    {
+        $root = $this->systemAdmin();
+        $attendee = $this->demo('attendee');
+
+        // Permissions of someone who is not a delegated administrator are never edited, whatever was sent.
+        $this->actingAs($root)->post("/admin/console/roles/administrators/{$attendee->id}", [])
+            ->assertRedirect()->assertSessionHas('error', 'Only delegated administrators have editable permissions.')->assertSessionHasNoErrors();
+        $admin = $this->delegatedAdmin(['can_support_orders' => true], [], 'all');
+        $this->actingAs($root)->post("/admin/console/roles/administrators/{$admin->id}", ['scope' => 'everything'])
+            ->assertSessionHasErrors(['scope', 'confirm' => 'Tick the box to confirm these permission changes.']);
+
+        // A role that is never granted here is unknown, even without the confirmation box.
+        $this->actingAs($root)->post("/admin/console/users/{$attendee->id}/roles/attendee/revoke", [])->assertNotFound();
+        $this->actingAs($root)->post("/admin/console/users/{$attendee->id}/roles/admin/revoke", [])
+            ->assertSessionHasErrors(['confirm' => 'Tick the box to confirm this change.']);
+
+        $this->actingAs($root)->post("/admin/console/users/{$attendee->id}/status", ['status' => 'suspended', 'confirm' => 1])
+            ->assertSessionHasErrors(['reason' => 'Give a reason. It is saved in the audit log.']);
+        $this->actingAs($admin)->post("/admin/console/users/{$attendee->id}/status", [])->assertForbidden();
+        $this->assertSame('active', $attendee->fresh()->status);
+    }
+
     public function test_system_admin_can_remove_another_but_never_themselves(): void
     {
         $root = $this->systemAdmin();

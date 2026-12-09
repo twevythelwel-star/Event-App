@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\ExportReportRequest;
+use App\Http\Requests\Admin\ReportPeriodRequest;
 use App\Models\Event;
 use App\Models\HandoverAuditLog;
 use App\Models\Order;
@@ -17,19 +19,16 @@ use App\Support\PaymentStatusPresenter as Status;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
 {
-    private const PRESETS = [7, 30, 90];
+    public const PRESETS = [7, 30, 90];
 
-    public function index(Request $request): View
+    public function index(ReportPeriodRequest $request): View
     {
-        Gate::authorize(Admin::REPORTS_VIEW);
         $admin = $request->user();
         [$from, $to, $filters] = $this->period($request);
 
@@ -72,9 +71,8 @@ class ReportController extends Controller
     /**
      * Per-event aggregate export. No customer names, phone numbers or emails leave the platform this way.
      */
-    public function export(Request $request): StreamedResponse
+    public function export(ExportReportRequest $request): StreamedResponse
     {
-        Gate::authorize(Admin::REPORTS_EXPORT);
         $admin = $request->user();
         [$from, $to, $filters] = $this->period($request);
 
@@ -128,14 +126,9 @@ class ReportController extends Controller
     /**
      * @return array{0: CarbonImmutable, 1: CarbonImmutable, 2: array<string, mixed>}
      */
-    private function period(Request $request): array
+    private function period(ReportPeriodRequest $request): array
     {
-        $filters = $request->validate([
-            'days' => ['nullable', 'integer', Rule::in(self::PRESETS)],
-            'from' => ['nullable', 'date', 'required_with:to'],
-            'to' => ['nullable', 'date', 'after_or_equal:from', 'required_with:from'],
-            'event' => ['nullable', 'string', 'max:36'],
-        ]);
+        $filters = $request->validated();
 
         if (! empty($filters['from'])) {
             $from = CarbonImmutable::parse($filters['from'])->startOfDay();

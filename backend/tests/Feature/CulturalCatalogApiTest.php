@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\CulturalCategory;
 use App\Models\Dish;
 use App\Models\Event;
 use App\Models\User;
+use App\Models\UserRole;
 use Database\Seeders\CulturalCatalogSeeder;
 use Database\Seeders\DemoAccountsSeeder;
 use Database\Seeders\FishFryEventsSeeder;
@@ -116,5 +118,22 @@ class CulturalCatalogApiTest extends TestCase
         $this->actingAs($this->host())->postJson('/api/v1/admin/cultural-catalog/categories', [
             'name' => 'New Identity',
         ])->assertForbidden();
+    }
+
+    public function test_catalog_changes_refuse_non_admins_and_unknown_records_before_validating(): void
+    {
+        $this->actingAs($this->host())->postJson('/api/v1/admin/cultural-catalog/categories', [])
+            ->assertForbidden()->assertJson(['message' => 'Only System Administrators may maintain the cultural catalog.']);
+
+        $root = User::create(['name' => 'Root', 'email' => 'catalog-root@example.test', 'password' => bcrypt('password'), 'status' => 'active', 'is_system_admin' => true]);
+        UserRole::create(['user_id' => $root->id, 'role' => 'system_admin', 'is_active' => true, 'assigned_at' => now()]);
+
+        $this->actingAs($root)->postJson('/api/v1/admin/cultural-catalog/planets', [])->assertNotFound();
+        $this->actingAs($root)->putJson('/api/v1/admin/cultural-catalog/categories/no-such-category', ['name' => ''])->assertNotFound();
+        $this->actingAs($root)->postJson('/api/v1/admin/cultural-catalog/countries', ['id' => 'zz', 'name' => 'Zed'])
+            ->assertStatus(422)->assertJsonValidationErrors(['id', 'region_ids']);
+        $category = CulturalCategory::query()->firstOrFail();
+        $this->actingAs($root)->putJson("/api/v1/admin/cultural-catalog/categories/{$category->id}", ['id' => 'renamed'])
+            ->assertStatus(422)->assertJsonValidationErrors('id');
     }
 }

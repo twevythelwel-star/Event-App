@@ -235,6 +235,26 @@ class ComplianceDatabaseTest extends TestCase
         $this->assertSame('verified', $record->fresh()->status);
     }
 
+    public function test_record_forms_answer_unknown_records_and_refusals_before_validating(): void
+    {
+        $researcher = $this->administrator();
+        $florida = $this->state('FL');
+        $record = $florida->requirements()->firstOrFail();
+
+        $this->actingAs($researcher)->patch(route('admin.console.compliance.records.update', ['requirement', 999999]), ['next_review_date' => 'yesterday'])
+            ->assertNotFound();
+        $this->actingAs($researcher)->post(route('admin.console.compliance.records.transition', ['requirement', 999999, 'submit']), ['comment' => str_repeat('x', 2001)])
+            ->assertNotFound();
+        $this->actingAs($researcher)->post(route('admin.console.compliance.records.transition', ['requirement', $record->id, 'approve']), ['comment' => str_repeat('x', 2001)])
+            ->assertForbidden();
+        $this->actingAs($researcher)->post(route('admin.console.compliance.records.transition', ['requirement', $record->id, 'submit']), ['comment' => str_repeat('x', 2001)])
+            ->assertSessionHasErrors('comment');
+        $this->actingAs($researcher)->patch(route('admin.console.compliance.records.update', ['requirement', $record->id]), ['last_verified_date' => now()->addDays(3)->toDateString()])
+            ->assertSessionHasErrors('last_verified_date');
+        $this->actingAs($researcher)->post(route('admin.console.compliance.authorities.store', $florida), ['area' => 'nowhere'])
+            ->assertSessionHasErrors(['area', 'name', 'role']);
+    }
+
     public function test_an_administrator_adds_an_authority_and_opens_research_on_a_county(): void
     {
         $admin = $this->administrator();

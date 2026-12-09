@@ -5,17 +5,17 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\UpdateQrCodeSettingsRequest;
 use App\Models\SystemPlatformSetting;
 use App\Services\AuditLogService;
 use App\Support\AdminAuthorization as Admin;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class QrCodeConfigurationController extends Controller
 {
-    private const PRESETS = [
+    public const PRESETS = [
         'geometric' => 'Geometric',
         'circular' => 'Circular',
         'neon' => 'Neon',
@@ -38,17 +38,12 @@ class QrCodeConfigurationController extends Controller
         ]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(UpdateQrCodeSettingsRequest $request): RedirectResponse
     {
-        Gate::authorize(Admin::SETTINGS_MANAGE);
 
         $settings = SystemPlatformSetting::current();
 
-        $validated = $request->validate([
-            'qr_design_version' => ['required', 'integer', 'min:1', 'max:10'],
-            'qr_default_preset' => ['required', 'string', 'in:'.implode(',', array_keys(self::PRESETS))],
-            'qr_enforce_design_rules' => ['boolean'],
-        ]);
+        $validated = $request->validated();
 
         $validated['qr_enforce_design_rules'] = $request->boolean('qr_enforce_design_rules');
 

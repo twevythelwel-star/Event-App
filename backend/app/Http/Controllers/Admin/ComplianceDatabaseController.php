@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StoreComplianceAuthorityRequest;
+use App\Http\Requests\Admin\TransitionComplianceRecordRequest;
+use App\Http\Requests\Admin\UpdateComplianceRecordRequest;
 use App\Models\Compliance\ComplianceAuthority;
 use App\Models\Compliance\ComplianceEventRule;
 use App\Models\Compliance\ComplianceJurisdiction;
@@ -16,7 +19,6 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -101,32 +103,28 @@ class ComplianceDatabaseController extends Controller
         return back()->with('success', $created ? "Research opened: {$created} requirement records to verify." : 'Every requirement topic already has a record.');
     }
 
-    public function storeAuthority(Request $request, ComplianceJurisdiction $jurisdiction): RedirectResponse
+    public function storeAuthority(StoreComplianceAuthorityRequest $request, ComplianceJurisdiction $jurisdiction): RedirectResponse
     {
-        Gate::authorize(Admin::COMPLIANCE_EDIT);
-        $data = $request->validate($this->rules('authority', $jurisdiction));
-        $authority = ComplianceAuthority::create(['jurisdiction_id' => $jurisdiction->id, 'status' => 'draft'] + $this->normalise($request, $data));
+        $data = $request->recordData();
+        $authority = ComplianceAuthority::create(['jurisdiction_id' => $jurisdiction->id, 'status' => 'draft'] + $data);
         ComplianceRecordReview::create(['record_type' => 'authority', 'record_id' => $authority->id, 'action' => 'created',
             'to_status' => 'draft', 'user_id' => $request->user()->id, 'snapshot' => $authority->only($authority->getFillable())]);
 
         return back()->with('success', "{$authority->name} added as a draft.");
     }
 
-    public function update(Request $request, string $type, int $id): RedirectResponse
+    public function update(UpdateComplianceRecordRequest $request): RedirectResponse
     {
-        Gate::authorize(Admin::COMPLIANCE_EDIT);
-        $record = $this->record($type, $id);
-        $data = $request->validate($this->rules($type, $record->jurisdiction));
-        $this->workflow->edit($record, $this->normalise($request, $data), $request->user());
+        $data = $request->recordData();
+        $record = $request->record();
+        $this->workflow->edit($record, $data, $request->user());
 
         return back()->with('success', 'Saved. '.($record->status === 'draft' ? 'Submit it for review when the source is confirmed.' : ''));
     }
 
-    public function transition(Request $request, string $type, int $id, string $action): RedirectResponse
+    public function transition(TransitionComplianceRecordRequest $request, string $type, int $id, string $action): RedirectResponse
     {
-        $record = $this->record($type, $id);
-        Gate::authorize($action === 'approve' ? Admin::COMPLIANCE_APPROVE : Admin::COMPLIANCE_EDIT);
-        $request->validate(['comment' => ['nullable', 'string', 'max:2000']]);
+        $record = $request->record();
         $comment = (string) $request->input('comment', '');
         try {
             match ($action) {
@@ -145,46 +143,6 @@ class ComplianceDatabaseController extends Controller
             'request-changes' => 'Sent back with your comments.',
             'reset' => 'Marked "Verification Required".',
         });
-    }
-
-    private function record(string $type, int $id): ComplianceAuthority|ComplianceRequirement
-    {
-        return match ($type) {
-            'authority' => ComplianceAuthority::findOrFail($id),
-            'requirement' => ComplianceRequirement::findOrFail($id),
-            default => abort(404),
-        };
-    }
-
-    private function rules(string $type, ComplianceJurisdiction $jurisdiction): array
-    {
-        $url = ['nullable', 'url:https,http', 'max:500'];
-        $common = [
-            'source_url' => $url, 'source_title' => ['nullable', 'string', 'max:255'], 'source_confirmed_official' => ['nullable', 'boolean'],
-            'effective_date' => ['nullable', 'date'], 'last_verified_date' => ['nullable', 'date', 'before_or_equal:today'],
-            'next_review_date' => ['nullable', 'date', 'after:today'],
-            'research_notes' => ['nullable', 'string', 'max:5000'], 'admin_notes' => ['nullable', 'string', 'max:5000'],
-        ];
-
-        return $common + ($type === 'authority' ? [
-            'area' => ['required', Rule::in(array_keys(ComplianceAuthority::AREAS))],
-            'name' => ['required', 'string', 'max:255'], 'role' => ['required', 'string', 'max:255'],
-            'website_url' => $url, 'legislation_url' => $url, 'legislation_title' => ['nullable', 'string', 'max:255'],
-        ] : [
-            'authority_id' => ['nullable', Rule::exists('compliance_authorities', 'id')->whereIn('jurisdiction_id', collect($jurisdiction->lineage())->pluck('id')->all())],
-            'summary' => ['nullable', 'string', 'max:5000'], 'value' => ['nullable', 'string', 'max:120'],
-            'conditions' => ['nullable', 'string', 'max:5000'], 'required_documents' => ['nullable', 'string', 'max:5000'],
-            'legislation_citation' => ['nullable', 'string', 'max:255'],
-        ]);
-    }
-
-    private function normalise(Request $request, array $data): array
-    {
-        if ($request->has('source_confirmed_official_submitted')) {
-            $data['source_confirmed_official'] = $request->boolean('source_confirmed_official');
-        }
-
-        return $data;
     }
 
     /** @return Collection<int, ComplianceAuthority|ComplianceRequirement> */
