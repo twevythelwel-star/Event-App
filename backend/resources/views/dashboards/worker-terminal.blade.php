@@ -52,6 +52,12 @@
                 <span>Payment Verification</span>
             </a>
         @endif
+        @if($canCash)
+            <a href="#walk-up-pos" class="eb-dashboard-nav-pill">
+                <x-icon name="ticket" size="sm" />
+                <span>Walk-up POS</span>
+            </a>
+        @endif
         @if($canFood)
             <a href="#food-fulfillment" class="eb-dashboard-nav-pill">
                 <x-icon name="utensils" size="sm" />
@@ -198,6 +204,100 @@
                 </div>
             </form>
             <p id="cash_result" role="status" aria-live="polite" class="eb-help-text" style="margin-top: 1rem; font-size: 0.9rem;"></p>
+        </section>
+
+        {{-- Walk-up Box Office & Kitchen POS: a buyer at the desk, paying cash now --}}
+        @php
+            $posTickets = $posCatalog['tickets'] ?? collect();
+            $posFood = $posCatalog['food'] ?? collect();
+            $posCurrency = (string) ($event->currency ?: 'USD');
+            $posRequiredQuestions = collect(is_array($event->registration_questions) ? $event->registration_questions : [])
+                ->filter(fn ($q) => is_array($q) && filled($q['id'] ?? null) && filled($q['label'] ?? null) && ($q['required'] ?? false));
+            $posQty = fn (string $id) => (int) data_get(collect(old('items', []))->firstWhere('id', $id), 'quantity', 0);
+        @endphp
+        <section id="walk-up-pos" class="eb-panel card" aria-labelledby="walk-up-pos-heading">
+            <div class="eb-card-header card-header">
+                <div>
+                    <h2 id="walk-up-pos-heading" class="eb-card-title card-title">Walk-up Box Office &amp; Kitchen POS</h2>
+                    <p class="eb-card-subtitle card-subtitle">Sell tickets and food to someone at the desk. The sale is paid in cash on the spot, receipted to you, and the buyer's tickets and pickup alerts go to their phone.</p>
+                </div>
+            </div>
+
+            @if(session('pos_sale'))
+                @php $posSale = session('pos_sale'); @endphp
+                <div class="eb-alert eb-alert-success" role="status" style="margin-bottom: 1rem;">
+                    <strong>Sale complete — {{ $posSale['order_number'] }}</strong>
+                    <div>{{ $posSale['customer_name'] }} · Total {{ $posSale['total'] }} · <strong>Change due {{ $posSale['change'] }}</strong></div>
+                    <div class="eb-help-text">
+                        Ticket code <span style="font-family: var(--font-mono);">{{ $posSale['ticket_code'] }}</span>
+                        @if($posSale['tickets'] > 0) · {{ $posSale['tickets'] }} {{ \Illuminate\Support\Str::plural('ticket', $posSale['tickets']) }} issued @endif
+                        @if($posSale['receipt_number']) · Cash receipt {{ $posSale['receipt_number'] }} @endif
+                    </div>
+                </div>
+            @endif
+            @if(session('pos_error'))
+                <div class="eb-alert eb-alert-error" role="alert" style="margin-bottom: 1rem;">{{ session('pos_error') }}</div>
+            @endif
+
+            @if($posTickets->isEmpty() && $posFood->isEmpty())
+                <p class="eb-help-text">Nothing is on sale for this event right now.</p>
+            @else
+                <form method="POST" action="{{ route('worker.walk-up', $event->id) }}" class="eb-stack" style="gap: 1rem;">
+                    @csrf
+                    <input type="hidden" name="idempotency_key" value="pos-{{ \Illuminate\Support\Str::uuid() }}">
+
+                    <div class="eb-grid-2" style="gap: 1rem;">
+                        @if($posTickets->isNotEmpty())
+                            <fieldset class="eb-stack" style="gap: 0.5rem; border: 0; padding: 0; margin: 0;">
+                                <legend class="eb-text-label">Box office — tickets</legend>
+                                @foreach($posTickets as $i => $line)
+                                    <label class="eb-cluster" style="justify-content: space-between; gap: 0.75rem;">
+                                        <span>{{ $line['name'] }} <span class="eb-help-text">{{ \App\Support\Money::formatMinor($line['price_minor'], $posCurrency) }}</span></span>
+                                        <input type="hidden" name="items[t{{ $i }}][id]" value="{{ $line['id'] }}">
+                                        <input type="number" name="items[t{{ $i }}][quantity]" class="eb-input" min="0" max="50" value="{{ $posQty($line['id']) }}" style="width: 5.5rem;" aria-label="Quantity of {{ $line['name'] }}">
+                                    </label>
+                                @endforeach
+                            </fieldset>
+                        @endif
+                        @if($posFood->isNotEmpty())
+                            <fieldset class="eb-stack" style="gap: 0.5rem; border: 0; padding: 0; margin: 0;">
+                                <legend class="eb-text-label">Kitchen — food &amp; drinks</legend>
+                                @foreach($posFood as $i => $line)
+                                    <label class="eb-cluster" style="justify-content: space-between; gap: 0.75rem;">
+                                        <span>{{ $line['name'] }} <span class="eb-help-text">{{ \App\Support\Money::formatMinor($line['price_minor'], $posCurrency) }}</span></span>
+                                        <input type="hidden" name="items[f{{ $i }}][id]" value="{{ $line['id'] }}">
+                                        <input type="number" name="items[f{{ $i }}][quantity]" class="eb-input" min="0" max="50" value="{{ $posQty($line['id']) }}" style="width: 5.5rem;" aria-label="Quantity of {{ $line['name'] }}">
+                                    </label>
+                                @endforeach
+                            </fieldset>
+                        @endif
+                    </div>
+
+                    <div class="eb-grid-2" style="gap: 1rem;">
+                        <x-form-field name="customer_name" label="Buyer's name" :required="true" :value="old('customer_name')" />
+                        <x-form-field name="customer_phone" type="tel" label="Buyer's phone (tickets & pickup alerts)" :required="true" :value="old('customer_phone')" />
+                        <x-form-field name="email" type="email" label="Email for receipt (optional)" :value="old('email')" />
+                        <x-form-field name="amount_tendered" type="number" label="Cash handed over ({{ $posCurrency }})" :value="old('amount_tendered')" step="0.01" min="0" placeholder="Leave blank for exact change" />
+                    </div>
+
+                    @foreach($posRequiredQuestions as $question)
+                        <x-form-field :name="'registration_answers['.$question['id'].']'" :label="$question['label']" :required="true" :value="old('registration_answers.'.$question['id'])" />
+                    @endforeach
+                    @if(filled($event->waiver_text))
+                        <label class="eb-cluster" style="gap: 0.5rem;">
+                            <input type="checkbox" name="waiver_accepted" value="1" @checked(old('waiver_accepted'))>
+                            <span>The buyer has read and accepted the event waiver.</span>
+                        </label>
+                    @endif
+
+                    <div>
+                        <button type="submit" class="eb-btn eb-btn-primary" data-prevent-double-submit="true">
+                            <x-icon name="cash" size="sm" />
+                            <span>Take cash &amp; complete sale</span>
+                        </button>
+                    </div>
+                </form>
+            @endif
         </section>
     @endif
 

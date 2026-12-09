@@ -49,17 +49,27 @@ class OrderPlacementService
     /**
      * Atomically place an advance food order with stock protection and historical snapshotting.
      *
+     * A walk-up sale ($walkUpStaff set) is rung up by on-site staff for a buyer without an account: the order
+     * belongs to no user (never to the staff member), is always cash at the door, and carries no per-buyer holds.
+     * It is only reachable through code (the terminal's POS), never from request input.
+     *
      * @param  array<string, mixed>  $payload  request input: buyer details, items, payment, food collection, intake answers
      * @return array{success: bool, order?: Order, error?: string, status_code?: int, guest_token?: string|null}
      */
-    public function placeOrder(Event $event, array $payload, ?User $user = null): array
+    public function placeOrder(Event $event, array $payload, ?User $user = null, ?User $walkUpStaff = null): array
     {
-        // Require authenticated user, unless this is an explicit guest checkout
-        $authUser = $user ?? (function_exists('auth') ? auth()->user() : null);
+        $isWalkUp = $walkUpStaff !== null;
+        if ($isWalkUp) {
+            $payload['method'] = 'cash';
+            unset($payload['is_guest'], $payload['_allow_guest_test'], $payload['affiliate_id']);
+            $payload['notes'] = trim('Walk-up sale rung up by '.$walkUpStaff->name.'. '.trim((string) ($payload['notes'] ?? '')));
+        }
+        // Require authenticated user, unless this is an explicit guest checkout or a staff walk-up sale
+        $authUser = $isWalkUp ? null : ($user ?? (function_exists('auth') ? auth()->user() : null));
         // Guest checkout: no account, but a valid email is mandatory so the order
         // confirmation and tracking link can reach the buyer.
         $isGuestCheckout = $authUser === null && ! empty($payload['is_guest']) && empty($payload['_allow_guest_test']);
-        if (! $authUser && ! $isGuestCheckout && empty($payload['_allow_guest_test'])) {
+        if (! $authUser && ! $isGuestCheckout && ! $isWalkUp && empty($payload['_allow_guest_test'])) {
             return [
                 'success' => false,
                 'error' => 'Authentication required: You must be registered and signed in to place an order on EventBite, or check out as a guest.',

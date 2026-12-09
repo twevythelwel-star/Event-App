@@ -547,6 +547,10 @@ Route::middleware(['auth', 'active'])->group(function () {
             Route::post('/cash', [WorkerTerminalController::class, 'recordCash'])
                 ->name('worker.cash')
                 ->middleware('throttle:60,1', 'worker.permission:record_cash_received');
+            // Walk-up Box Office / Kitchen POS: sell at the desk and take cash in one audited step.
+            Route::post('/walk-up', [WorkerTerminalController::class, 'walkUpSale'])
+                ->name('worker.walk-up')
+                ->middleware('throttle:60,1', 'worker.permission:record_cash_received');
             Route::get('/stats', [WorkerTerminalController::class, 'stats'])->name('worker.stats')->middleware('throttle:60,1');
             Route::get('/payments', [WorkerTerminalController::class, 'pendingPayments'])->name('worker.payments')->middleware('throttle:60,1');
             Route::post('/lookup', [WorkerTerminalController::class, 'lookupOrder'])

@@ -9,6 +9,7 @@ use App\Exceptions\SecurityException;
 use App\Http\Requests\RecordCashPaymentRequest;
 use App\Http\Requests\TicketVerificationRequest;
 use App\Http\Requests\UpdateFulfillmentRequest;
+use App\Http\Requests\WalkUpSaleRequest;
 use App\Models\Event;
 use App\Models\EventWorkerAssignment;
 use App\Models\Order;
@@ -16,13 +17,16 @@ use App\Models\OrderItem;
 use App\Models\Ticket;
 use App\Services\AuditLogService;
 use App\Services\CashLedgerService;
+use App\Services\Checkout\WalkUpSaleService;
 use App\Services\EventQr\EventQrService;
 use App\Services\EventWorkerService;
 use App\Services\OrderOperationsService;
+use App\Services\OrderPlacementException;
 use App\Services\Passes\PassService;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -59,6 +63,42 @@ class WorkerTerminalController extends Controller
             'runsEvent' => (bool) $request->attributes->get('worker_runs_event'),
             'station' => $assignment->station_assignment ?? 'all',
             'stats' => $activeRole === EventWorkerRole::EVENT_SUPERVISOR ? $this->supervisorStats($event) : null,
+            'posCatalog' => app(WalkUpSaleService::class)->catalog($event),
+        ]);
+    }
+
+    /**
+     * Walk-up Box Office / Kitchen POS: sell tickets and food to a buyer at the desk and take their cash in one step.
+     */
+    public function walkUpSale(WalkUpSaleRequest $request, Event $event, WalkUpSaleService $sales): RedirectResponse
+    {
+        $back = route('worker.terminal', $event->id).'#walk-up-pos';
+
+        try {
+            $sale = $sales->sell($request->user(), $event, [
+                'customer_name' => (string) $request->validated('customer_name'),
+                'customer_phone' => (string) $request->validated('customer_phone'),
+                'email' => $request->validated('email'),
+                'items' => array_values((array) $request->validated('items')),
+                'amount_tendered' => $request->validated('amount_tendered'),
+                'waiver_accepted' => $request->boolean('waiver_accepted'),
+                'registration_answers' => (array) $request->validated('registration_answers', []),
+                'idempotency_key' => $request->validated('idempotency_key'),
+            ]);
+        } catch (OrderPlacementException|\InvalidArgumentException|SecurityException $e) {
+            return redirect($back)->withInput()->with('pos_error', $e->getMessage());
+        }
+
+        $order = $sale['order'];
+
+        return redirect($back)->with('pos_sale', [
+            'order_number' => $order->order_number,
+            'ticket_code' => $order->ticket_code,
+            'customer_name' => $order->customer_name,
+            'total' => Money::formatMinor((int) $order->total_minor, (string) $order->currency),
+            'change' => Money::formatMinor($sale['change_minor'], (string) $order->currency),
+            'receipt_number' => $sale['receipt']?->receipt_number,
+            'tickets' => (int) $order->tickets()->count(),
         ]);
     }
 
