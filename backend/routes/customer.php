@@ -10,6 +10,7 @@ use App\Http\Controllers\GuestCheckoutController;
 use App\Http\Controllers\GuestOrderController;
 use App\Http\Controllers\OnlineEventAccessController;
 use App\Http\Controllers\PushSubscriptionController;
+use App\Http\Controllers\QuickOrderController;
 use App\Http\Controllers\RefundRequestController;
 use App\Http\Controllers\TicketCalendarController;
 use App\Http\Controllers\TicketCollectionController;
@@ -77,6 +78,10 @@ Route::middleware(['auth', 'active'])->group(function () {
     // Lock-screen Web Push opt-in for this browser (Food ready, gate admission, ticket changes).
     Route::post('/push/subscriptions', [PushSubscriptionController::class, 'store'])->name('push.subscribe')->middleware('throttle:20,1');
     Route::delete('/push/subscriptions', [PushSubscriptionController::class, 'destroy'])->name('push.unsubscribe')->middleware('throttle:20,1');
+    // 1-tap mid-event food ordering (Apple Pay / Google Pay via Stripe), for ticket holders; table cards link here.
+    Route::get('/events/{event}/quick-order', [QuickOrderController::class, 'show'])->name('events.quick-order')->middleware('throttle:60,1');
+    Route::post('/events/{event}/quick-order/quote', [QuickOrderController::class, 'quote'])->name('events.quick-order.quote')->middleware('throttle:60,1');
+    Route::post('/events/{event}/quick-order', [QuickOrderController::class, 'place'])->name('events.quick-order.place')->middleware('throttle:10,1');
     // Official face-value resale to the event's waitlist (seller side).
     Route::post('/resale/tickets/{ticket}', [TicketResaleController::class, 'store'])->name('resale.store')->middleware('throttle:10,1');
     Route::delete('/resale/listings/{listing}', [TicketResaleController::class, 'destroy'])->name('resale.destroy')->middleware('throttle:20,1');

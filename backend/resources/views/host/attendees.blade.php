@@ -34,6 +34,7 @@
             <button type="submit" class="eb-btn eb-btn-primary eb-btn-sm">Filter</button>
             <a href="{{ route('host.events.attendees.export', $eventModel->id) }}" class="eb-btn eb-btn-secondary eb-btn-sm">Export data</a>
             <a href="{{ route('host.events.badges', $eventModel->id) }}" class="eb-btn eb-btn-secondary eb-btn-sm" target="_blank" rel="noopener">Print name badges</a>
+            <a href="{{ route('host.events.table-cards', $eventModel->id) }}" class="eb-btn eb-btn-secondary eb-btn-sm" target="_blank" rel="noopener">Print table cards</a>
         </form>
     </div>
 

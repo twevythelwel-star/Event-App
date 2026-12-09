@@ -652,6 +652,18 @@
         </section>
     @endif
 
+    @if($quickOrderUrl ?? null)
+        <section class="eb-card eb-checkout-body" id="quick-order-link" data-no-print>
+            <div class="eb-cluster" style="justify-content: space-between; flex-wrap: wrap;">
+                <div>
+                    <h2 class="eb-card-title card-title eb-m-0">Hungry?</h2>
+                    <p class="eb-help-text eb-m-0">Order food from your seat and pay with Apple Pay or Google Pay.</p>
+                </div>
+                <a class="eb-btn eb-btn-primary" href="{{ $quickOrderUrl }}">Order food</a>
+            </div>
+        </section>
+    @endif
+
     @if(($resale['enabled'] ?? false) && ($resale['eligible'] !== [] || $resale['listings'] !== []))
         <section class="eb-card eb-checkout-body" id="official-resale" aria-labelledby="resale-heading" data-no-print>
             <h2 id="resale-heading" class="eb-text-section-title" style="margin: 0 0 var(--space-2);">Can't go? Official resale</h2>

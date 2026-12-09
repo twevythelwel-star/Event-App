@@ -93,7 +93,8 @@ class SecurityHeaders
             "img-src 'self' data: blob: https:",
             "font-src 'self' data: https://fonts.gstatic.com",
             "connect-src 'self' https://api.stripe.com https://*.stripe.com wss://*.stripe.com",
-            'frame-src https://js.stripe.com https://hooks.stripe.com',
+            // Stripe Elements; the Express Checkout Element (Apple Pay / Google Pay) frames come from *.js.stripe.com.
+            'frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com',
             "worker-src 'self'",
             "manifest-src 'self'",
             "object-src 'none'",

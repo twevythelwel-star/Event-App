@@ -77,6 +77,7 @@ use App\Http\Controllers\PartnersStudioController;
 use App\Http\Controllers\PaymentWebhookController;
 use App\Http\Controllers\PerformanceVitalsController;
 use App\Http\Controllers\PolicyAcknowledgementController;
+use App\Http\Controllers\QuickOrderController;
 use App\Http\Controllers\ReadinessController;
 use App\Http\Controllers\RefundRequestController;
 use App\Http\Controllers\RoleSwitchController;
@@ -505,6 +506,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     // Any signed-in attendee/staff acknowledges an announcement; assigned staff can report incidents.
     Route::post('/events/{event}/emergency/ack/{announcement}', [HostEmergencyController::class, 'acknowledge'])->name('events.emergency.ack')->middleware('throttle:60,1');
     Route::post('/events/{event}/emergency/report', [HostEmergencyController::class, 'reportIncident'])->name('events.emergency.report')->middleware('throttle:30,1');
+    Route::get('/host/events/{event}/table-cards', [QuickOrderController::class, 'tableCards'])->name('host.events.table-cards')->middleware(['tenant', 'throttle:20,1']);
     Route::get('/host/events/{event}/badges', [NameBadgeController::class, 'hostSheet'])->name('host.events.badges')->middleware(['tenant', 'throttle:20,1']);
     Route::get('/host/events/{event}/reviews', [EventReviewController::class, 'hostIndex'])->name('host.events.reviews')->middleware('tenant');
     Route::post('/host/events/{event}/reviews/{review}/toggle', [EventReviewController::class, 'hostToggle'])->name('host.events.reviews.toggle')->middleware(['tenant', 'throttle:30,1']);
