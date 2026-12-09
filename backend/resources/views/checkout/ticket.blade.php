@@ -383,7 +383,15 @@
                                 <a class="eb-btn eb-btn-ghost eb-btn-sm" href="{{ route('events.certificate', $event->id) }}">Certificate</a>
                             @endif
                             @if($settled && !$checkedIn)
-                                <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-csp-click="print">
+                                @if(($printPassesUrl ?? null) && \App\Support\OrderDocuments::passesArePrintable($order, $event))
+                                    <a class="eb-btn eb-btn-secondary eb-btn-sm" href="{{ $printPassesUrl }}?format=pdf" download>
+                                        Download PDF passes
+                                    </a>
+                                    <a class="eb-btn eb-btn-ghost eb-btn-sm" href="{{ $printPassesUrl }}">
+                                        Printable sheet
+                                    </a>
+                                @endif
+                                <button type="button" class="eb-btn eb-btn-ghost eb-btn-sm" data-csp-click="print">
                                     Print ticket
                                 </button>
                                 @unless($recipientOnly ?? false)
@@ -394,6 +402,10 @@
                                         </button>
                                     </form>
                                 @endunless
+                            @endif
+                            @if($invoiceUrl ?? null)
+                                <a class="eb-btn eb-btn-ghost eb-btn-sm" href="{{ $invoiceUrl }}">Tax invoice</a>
+                                <a class="eb-btn eb-btn-ghost eb-btn-sm" href="{{ $invoiceUrl }}?format=pdf" download>Invoice PDF</a>
                             @endif
                         </div>
                         @if($settled && !$checkedIn && !($recipientOnly ?? false))
@@ -461,9 +473,19 @@
 
             @if($settled || $partlyPaid || (int) $order->amount_paid_minor > 0)
                 <div class="eb-pass-receipt-box" aria-label="Receipt">
-                    <span class="eb-text-label">Receipt</span>
-                    <span class="eb-help-text">Paid {{ \App\Support\Money::formatMinor((int) $order->amount_paid_minor, $currency) }} by {{ \App\Support\PaymentStatusPresenter::methodLabel($order->method) }}@if($order->verified_at), confirmed {{ $local($order->verified_at) }}@endif.</span>
-                    @if($balanceMinor > 0 && !$void)<span class="eb-help-text">Still to pay: {{ \App\Support\Money::formatMinor($balanceMinor, $currency) }}</span>@endif
+                    <div class="eb-cluster" style="justify-content: space-between; gap: var(--space-2); flex-wrap: wrap;">
+                        <div>
+                            <span class="eb-text-label">Receipt</span>
+                            <span class="eb-help-text">Paid {{ \App\Support\Money::formatMinor((int) $order->amount_paid_minor, $currency) }} by {{ \App\Support\PaymentStatusPresenter::methodLabel($order->method) }}@if($order->verified_at), confirmed {{ $local($order->verified_at) }}@endif.</span>
+                            @if($balanceMinor > 0 && !$void)<span class="eb-help-text">Still to pay: {{ \App\Support\Money::formatMinor($balanceMinor, $currency) }}</span>@endif
+                        </div>
+                        @if($invoiceUrl ?? null)
+                            <div class="eb-cluster" style="gap: var(--space-2);" data-no-print>
+                                <a href="{{ $invoiceUrl }}" class="eb-btn eb-btn-ghost eb-btn-sm">View tax invoice</a>
+                                <a href="{{ $invoiceUrl }}?format=pdf" class="eb-btn eb-btn-secondary eb-btn-sm" download>Download PDF</a>
+                            </div>
+                        @endif
+                    </div>
                 </div>
             @endif
 
@@ -492,6 +514,74 @@
             </div>
         </div>
     </article>
+
+    {{-- Self-serve food order & pickup window modification before the host cutoff --}}
+    @if(!($recipientOnly ?? false) && auth()->check() && ($modificationInfo['allowed'] ?? false) && (($modifiableFoodItems ?? collect())->isNotEmpty() || ($availablePickupWindows ?? collect())->isNotEmpty()))
+        <section class="eb-card eb-checkout-body" id="modify-order" aria-labelledby="modify-order-heading" data-no-print>
+            <details>
+                <summary class="eb-cluster" style="justify-content: space-between; cursor: pointer; list-style: none;">
+                    <div>
+                        <h2 id="modify-order-heading" class="eb-text-section-title" style="margin: 0;">Modify food order or pickup window</h2>
+                        <p class="eb-help-text" style="margin: 2px 0 0;">
+                            Changes allowed until {{ \Illuminate\Support\Carbon::parse($modificationInfo['deadline'])->setTimezone($tz)->format('M j, Y g:i A T') }} (before kitchen preparation starts).
+                            @if($settled) Paid orders cannot increase total balance owed — place a new order to add extra paid plates.@endif
+                        </p>
+                    </div>
+                    <span class="eb-btn eb-btn-secondary eb-btn-sm">Edit order</span>
+                </summary>
+
+                <form method="POST" action="{{ route('tickets.modify', $order) }}" class="eb-stack" style="gap: var(--space-3); margin-top: var(--space-4);">
+                    @csrf
+                    @if(($modifiableFoodItems ?? collect())->isNotEmpty())
+                        <div class="eb-stack" style="gap: var(--space-2);">
+                            <span class="eb-text-label">Food items</span>
+                            @foreach($modifiableFoodItems as $idx => $foodLine)
+                                <div class="eb-panel eb-m-0" style="padding: var(--space-3); border: 1px solid var(--color-border);">
+                                    <input type="hidden" name="items[{{ $idx }}][order_item_id]" value="{{ $foodLine->id }}">
+                                    <input type="hidden" name="items[{{ $idx }}][menu_item_id]" value="{{ $foodLine->menu_item_id }}">
+                                    <div class="eb-grid-2" style="align-items: end;">
+                                        <div>
+                                            <strong>{{ $foodLine->name }}</strong>
+                                            <div class="eb-help-text">{{ \App\Support\Money::formatMinor((int) $foodLine->unit_price_minor, $currency) }} each</div>
+                                        </div>
+                                        <label class="eb-form-field">Quantity (0 removes item)
+                                            <input type="number" name="items[{{ $idx }}][quantity]" class="eb-input" min="0" max="{{ $settled ? (int) $foodLine->quantity : 20 }}" value="{{ (int) $foodLine->quantity }}" required>
+                                        </label>
+                                    </div>
+                                    <div style="margin-top: var(--space-2);">
+                                        <label class="eb-form-field">Kitchen instructions (optional)
+                                            <input type="text" name="items[{{ $idx }}][special_instructions]" class="eb-input" maxlength="300" value="{{ $foodLine->special_instructions }}" placeholder="e.g. Sauce on the side, mild spice">
+                                        </label>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    @if(($availablePickupWindows ?? collect())->isNotEmpty())
+                        <label class="eb-form-field">Pickup time window
+                            <select name="pickup_window" class="eb-input">
+                                <option value="">Any time during food service</option>
+                                @foreach($availablePickupWindows as $win)
+                                    <option value="{{ $win->key }}" @selected($order->pickup_window === $win->key)>
+                                        {{ $win->label() }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </label>
+                    @endif
+
+                    <label class="eb-form-field">Dietary notes (comma-separated, optional)
+                        <input type="text" name="dietary_notes" class="eb-input" maxlength="200" value="{{ implode(', ', (array) ($order->dietary_requirements ?? [])) }}" placeholder="e.g. halal, vegan, nut-free">
+                    </label>
+
+                    <div>
+                        <button type="submit" class="eb-btn eb-btn-primary eb-btn-sm" data-prevent-double-submit="true">Save order changes</button>
+                    </div>
+                </form>
+            </details>
+        </section>
+    @endif
 
     {{-- Transfer: pass paid tickets to someone else (their account, their QR; this QR then stops working). --}}
     @php

@@ -1,7 +1,7 @@
 {{-- Pre-purchase "Contact the organizer" relay. Posts to events.inquiries.store;
      the honeypot field silently drops bot submissions. --}}
 @php $inquirySent = session('status') && str_contains((string) session('status'), 'question has been sent'); @endphp
-<div class="eb-card eb-checkout-body" style="margin-top: var(--space-3);">
+<div class="eb-card eb-checkout-body" id="ask-the-organizer" style="margin-top: var(--space-3);">
     <h3 class="eb-text-section-title" style="margin: 0 0 4px;">Ask the organizer</h3>
     <p class="eb-help-text" style="margin: 0 0 var(--space-3);">Have a question before you buy? Send it straight to {{ $event->organizer_name ?? 'the host' }} — they reply to your email.</p>
     @if($inquirySent)

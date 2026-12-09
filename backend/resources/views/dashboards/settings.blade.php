@@ -19,6 +19,7 @@
         'privacy' => 'Privacy & support',
         'host' => $hostOrganizer ? 'Event defaults' : null,
         'storefront' => $hostOrganizer ? 'Public page' : null,
+        'team' => $hostOrganizer ? 'Team & co-hosts' : null,
         'access' => ($isAdmin || $isSystemAdmin) ? 'Administration access' : null,
     ]);
     $timezones = ['America/New_York' => 'Eastern', 'America/Chicago' => 'Central', 'America/Denver' => 'Mountain',
@@ -440,7 +441,7 @@
                 <div class="eb-card-header card-header">
                     <div>
                         <h2 class="eb-card-title card-title">Payments &amp; refunds</h2>
-                        <p class="eb-card-subtitle card-subtitle">What customers see when they choose a manual payment. Add a $Cashtag or Zelle email/phone so buyers know where to send money; leave a method's fields empty to not offer it. Card payments are not available yet.</p>
+                        <p class="eb-card-subtitle card-subtitle">Configure card checkout via Stripe Connect alongside manual transfers (Zelle, Cash App, Bank) and on-site cash.</p>
                     </div>
                 </div>
                 <div class="eb-stack">
@@ -463,8 +464,49 @@
                         <x-form-field name="bank_transfer_instructions" type="textarea" label="Bank transfer instructions" :rows="3"
                                       :value="old('bank_transfer_instructions', $hostPolicy->bank_transfer_instructions)" />
                     </div>
+                    <x-button variant="ghost" size="sm" :href="route('host.settlements')">Settlements &amp; payouts</x-button>
                     <div class="eb-grid-2">
                         {!! $toggle('require_transfer_reference', 'Require a transfer reference', (bool) old('require_transfer_reference', $hostPolicy->require_transfer_reference ?? true), 'Customers must enter the confirmation number from their app or bank.') !!}
+                    @php
+                        $stripeStatus = (string) ($hostOrganizer->stripe_connect_status ?? '');
+                        $stripeBadge = match ($stripeStatus) {
+                            'enabled' => ['class' => 'eb-badge-success', 'label' => 'Stripe Connected & Active'],
+                            'restricted' => ['class' => 'eb-badge-warning', 'label' => 'Stripe Action Needed'],
+                            'onboarding' => ['class' => 'eb-badge-info', 'label' => 'Stripe Onboarding Incomplete'],
+                            default => ['class' => 'eb-badge-secondary', 'label' => ($stripeConfigured ?? false) ? 'Not connected' : 'Platform Stripe keys not set'],
+                        };
+                    @endphp
+                    <div class="eb-panel eb-m-0" style="padding: var(--space-3); border: 1px solid var(--color-border);">
+                        <div class="eb-cluster" style="justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; align-items: center;">
+                            <div>
+                                <div class="eb-cluster" style="gap: var(--space-2); align-items: center;">
+                                    <strong>Stripe Connect (Cards, Apple Pay &amp; Google Pay)</strong>
+                                    <span class="eb-badge {{ $stripeBadge['class'] }}">{{ $stripeBadge['label'] }}</span>
+                                </div>
+                                <p class="eb-help-text" style="margin: 4px 0 0;">
+                                    @if($hostOrganizer->stripe_account_id)
+                                        Connected account <code>{{ $hostOrganizer->stripe_account_id }}</code> — destination charges settle straight to your bank on your payout schedule.
+                                    @else
+                                        Connect a Stripe Express account to accept instant debit/credit card, Apple Pay and Google Pay payments with automated settlements.
+                                    @endif
+                                </p>
+                            </div>
+                            <div class="eb-cluster" style="gap: var(--space-2);">
+                                @if($stripeConfigured ?? false)
+                                    <button type="submit" form="stripe-connect-form" class="eb-btn eb-btn-secondary eb-btn-sm">
+                                        {{ $hostOrganizer->stripe_account_id ? 'Manage / refresh Stripe' : 'Connect Stripe Express' }}
+                                    </button>
+                                    @if($hostOrganizer->stripe_account_id)
+                                        <a href="{{ route('settings.host.stripe.return') }}" class="eb-btn eb-btn-ghost eb-btn-sm">Sync status</a>
+                                    @endif
+                                @endif
+                            </div>
+                        </div>
+                        @error('stripe')<p class="eb-field-error" style="margin: var(--space-2) 0 0;">{{ $message }}</p>@enderror
+                        <div style="margin-top: var(--space-3);">
+                            {!! $toggle('enable_card', 'Accept debit/credit cards, Apple Pay & Google Pay (Stripe)', (bool) old('enable_card', $hostPolicy->enable_card ?? false), 'Offered automatically on events once Stripe is configured and enabled.') !!}
+                        </div>
+                    </div>
                         {!! $toggle('require_sender_name', 'Require the sender\'s name', (bool) old('require_sender_name', $hostPolicy->require_sender_name ?? false)) !!}
                     </div>
                     <div class="eb-grid-2">
@@ -484,7 +526,7 @@
                                       :value="old('food_order_cancellation_deadline_hours', $hostPolicy->food_order_cancellation_deadline_hours ?? 24)" />
                         <x-form-field name="food_order_modification_deadline_hours" type="number" label="Food modification requests close (hours before event)" :min="0" :max="720"
                                       :value="old('food_order_modification_deadline_hours', $hostPolicy->food_order_modification_deadline_hours ?? 24)"
-                                      help="Changes are not editable in-app; customers must contact the organizer." />
+                                      help="Customers can adjust food quantities, pickup windows and dietary notes on their ticket page until this cutoff, before kitchen preparation begins." />
                     </div>
                     <div class="eb-grid-3">
                         <label class="eb-form-field">Host cancellation
@@ -515,7 +557,7 @@
                 </div>
             </section>
         </form>
-        {{-- Logo forms sit outside the settings form (forms cannot nest); their controls point here with form="…". --}}
+        {{-- Logo & Stripe forms sit outside the settings form (forms cannot nest); their controls point here with form="…". --}}
         <form id="organizer-logo-form" action="{{ route('settings.host.logo.upload') }}" method="POST" enctype="multipart/form-data">
             @csrf
         </form>
@@ -543,6 +585,82 @@
             @endif
             @can(\App\Support\AdminAuthorization::ACCESS)
                 <x-button variant="secondary" icon="shield" :href="$isSystemAdmin ? route('admin.console.settings.edit') : route('admin.console.overview')">Open the admin console</x-button>
+        <form id="stripe-connect-form" action="{{ route('settings.host.stripe.connect') }}" method="POST">
+            @csrf
+        </form>
+
+        <section id="team" class="eb-panel card eb-m-0" aria-labelledby="team-heading">
+            <div class="eb-card-header card-header">
+                <div>
+                    <h2 id="team-heading" class="eb-card-title card-title">Team &amp; co-hosts ({{ $hostOrganizer->name }})</h2>
+                    <p class="eb-card-subtitle card-subtitle">Grant persistent organizer workspace access to co-hosts, supervisors, finance verifiers or kitchen leads. For single-shift temporary workers, use Staff Claim Codes inside each event.</p>
+                </div>
+            </div>
+            @error('team_email')<p class="eb-field-error" style="margin-bottom: var(--space-3);">{{ $message }}</p>@enderror
+
+            <form action="{{ route('settings.host.team.store') }}" method="POST" class="eb-stack" style="gap: var(--space-3); margin-bottom: var(--space-5);">
+                @csrf
+                <div class="eb-grid-3">
+                    <x-form-field name="email" type="email" label="Teammate's EventBite email" :required="true" placeholder="cohost@example.com" />
+                    <label class="eb-form-field">Workspace role
+                        <select name="role" class="eb-input" required>
+                            @foreach(\App\Http\Controllers\OrganizerTeamController::assignableRoles() as $roleValue => $roleLabel)
+                                <option value="{{ $roleValue }}">{{ $roleLabel }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <x-form-field name="station_assignment" label="Default station (optional)" placeholder="e.g. VIP Gate, Grill Station A" />
+                </div>
+                <div>
+                    <button type="submit" class="eb-btn eb-btn-secondary eb-btn-sm" data-prevent-double-submit="true">Add team member</button>
+                </div>
+            </form>
+
+            <x-data-table caption="Organizer team members" :columns="['Member', 'Role', 'Default station', 'Status', '']">
+                @forelse(($teamMembers ?? collect()) as $member)
+                    <tr>
+                        <td>
+                            <strong>{{ $member->user?->name ?? 'Unknown' }}</strong>
+                            <div class="eb-help-text">{{ $member->user?->email ?? '—' }}</div>
+                        </td>
+                        <td>
+                            <form action="{{ route('settings.host.team.update', $member->id) }}" method="POST" class="eb-cluster" style="gap: var(--space-2); align-items: center; margin: 0;">
+                                @csrf @method('PATCH')
+                                <select name="role" class="eb-input" style="min-width: 190px; padding: 4px 8px; font-size: 0.85rem;" aria-label="Role for {{ $member->user?->name }}">
+                                    @foreach(\App\Http\Controllers\OrganizerTeamController::assignableRoles() as $roleValue => $roleLabel)
+                                        <option value="{{ $roleValue }}" @selected($member->role?->value === $roleValue)>{{ $roleLabel }}</option>
+                                    @endforeach
+                                </select>
+                                <input type="hidden" name="station_assignment" value="{{ $member->station_assignment }}">
+                                <input type="hidden" name="is_active" value="{{ $member->is_active ? '1' : '0' }}">
+                                <button type="submit" class="eb-btn eb-btn-ghost eb-btn-sm">Save</button>
+                            </form>
+                        </td>
+                        <td class="eb-help-text">{{ in_array($member->station_assignment, [null, '', \App\Http\Controllers\OrganizerTeamController::ALL_STATIONS], true) ? 'All stations' : $member->station_assignment }}</td>
+                        <td>
+                            <span class="eb-badge {{ $member->is_active ? 'eb-badge-success' : 'eb-badge-secondary' }}">
+                                {{ $member->is_active ? 'Active' : 'Paused' }}
+                            </span>
+                        </td>
+                        <td class="eb-cluster" style="gap: var(--space-2); flex-wrap: nowrap;">
+                            <form action="{{ route('settings.host.team.update', $member->id) }}" method="POST" style="margin: 0;">
+                                @csrf @method('PATCH')
+                                <input type="hidden" name="role" value="{{ $member->role?->value }}">
+                                <input type="hidden" name="station_assignment" value="{{ $member->station_assignment }}">
+                                <input type="hidden" name="is_active" value="{{ $member->is_active ? '0' : '1' }}">
+                                <button type="submit" class="eb-btn eb-btn-ghost eb-btn-sm">{{ $member->is_active ? 'Pause' : 'Resume' }}</button>
+                            </form>
+                            <form action="{{ route('settings.host.team.destroy', $member->id) }}" method="POST" style="margin: 0;" data-confirm="Remove {{ $member->user?->email ?? 'this member' }} from {{ $hostOrganizer->name }}?" data-confirm-destructive>
+                                @csrf @method('DELETE')
+                                <button type="submit" class="eb-btn eb-btn-ghost eb-btn-sm">Remove</button>
+                            </form>
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="5" class="eb-help-text">No team members found.</td></tr>
+                @endforelse
+            </x-data-table>
+        </section>
             @endcan
         </section>
     @endif

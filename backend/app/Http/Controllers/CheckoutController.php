@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\Event;
 use App\Models\MenuItem;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Ticket;
 use App\Models\WaitlistEntry;
 use App\Payments\PaymentMethods;
@@ -20,10 +21,12 @@ use App\Services\Checkout\TicketTierCatalog;
 use App\Services\Checkout\WaitlistService;
 use App\Services\Events\SeatingService;
 use App\Services\OrderOperationsService;
+use App\Services\OrderModificationService;
 use App\Services\OrderPlacementException;
 use App\Services\OrderPlacementService;
 use App\Services\Payments\StripeConnectService;
 use App\Support\OrderDocuments;
+use App\Services\PickupWindowService;
 use App\Support\OrderStatusStream;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -454,6 +457,16 @@ class CheckoutController extends Controller
         ]);
 
         return view('checkout.ticket', [
+        $modificationInfo = $ownsOrder
+            ? app(OrderModificationService::class)->modificationInfo($order)
+            : ['allowed' => false, 'reason' => null, 'deadline' => null];
+        $modifiableFoodItems = $ownsOrder
+            ? $order->items->where('line_type', OrderItem::ITEM)->whereNotNull('menu_item_id')->values()
+            : collect();
+        $availablePickupWindows = ($ownsOrder && ($modificationInfo['allowed'] ?? false) && $order->event)
+            ? app(PickupWindowService::class)->forEvent($order->event)
+            : collect();
+
             'order' => $order,
             'event' => $order->event,
             'isTicketRecipientOnly' => $holdsSplitTicket,
@@ -544,6 +557,45 @@ class CheckoutController extends Controller
     {
         $user = $request->user();
         $canManage = app(OrderOperationsService::class)->capabilities($user, $order)['verify'];
+    /**
+     * Self-serve Blade order modification before the host's modification cutoff:
+     * updates food line quantities/instructions, pickup window and dietary flags.
+     */
+    public function modifyOrder(Request $request, Order $order, OrderModificationService $modifications): RedirectResponse
+    {
+        abort_unless($this->orders->isUserAuthorizedForOrder($order, $request->user()), 404);
+
+        $data = $request->validate([
+            'items' => ['sometimes', 'array', 'max:60'],
+            'items.*.order_item_id' => ['nullable', 'string', 'max:64'],
+            'items.*.menu_item_id' => ['nullable', 'string', 'max:64'],
+            'items.*.quantity' => ['required', 'integer', 'min:0', 'max:20'],
+            'items.*.special_instructions' => ['nullable', 'string', 'max:300'],
+            'pickup_window' => ['sometimes', 'nullable', 'string', 'max:11'],
+            'dietary_notes' => ['sometimes', 'nullable', 'string', 'max:200'],
+            'reason' => ['nullable', 'string', 'max:300'],
+        ]);
+
+        if (array_key_exists('dietary_notes', $data)) {
+            // Shoppers type labels ("nut-free", "Gluten free"); the stored tags are snake_case keys (nut_free).
+            $rawTags = array_values(array_unique(array_filter(array_map(
+                fn (string $tag) => str_replace(['-', ' '], '_', strtolower(trim($tag))),
+                explode(',', (string) ($data['dietary_notes'] ?? ''))
+            ))));
+            $data['dietary_requirements'] = $rawTags;
+            unset($data['dietary_notes']);
+        }
+
+        try {
+            $modifications->modify($request->user(), $order, $data);
+        } catch (OrderPlacementException|\InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('tickets.show', $order)
+            ->with('success', 'Your food order and pickup preferences have been updated.');
+    }
+
         abort_unless($this->orders->isUserAuthorizedForOrder($order, $user) || $canManage, 404);
 
         $data = $request->validate([

@@ -298,7 +298,7 @@
     </section>
 </div>
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     document.querySelectorAll('[data-repeat]').forEach(function (block) {
         const rows = block.querySelector('[data-repeat-rows]');
         const template = block.querySelector('template');

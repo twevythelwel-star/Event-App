@@ -105,7 +105,7 @@
     <section class="eb-panel card" aria-labelledby="receipts-heading">
         <div class="eb-card-header card-header"><div><h2 id="receipts-heading" class="eb-card-title card-title">Receipts</h2>
         <p class="eb-card-subtitle card-subtitle">Settled payments only — pending orders appear once payment confirms.</p></div></div>
-        <x-data-table caption="Payment receipts" :columns="['Order', 'Event', 'Method', 'Reference', 'Total', 'Date']">
+        <x-data-table caption="Payment receipts" :columns="['Order', 'Event', 'Method', 'Reference', 'Total', 'Date', 'Invoice']">
             @forelse($receipts as $o)
                 <tr>
                     <td>{{ $o->order_number }}</td>
@@ -114,9 +114,15 @@
                     <td class="eb-help-text">{{ $o->payment_reference ?: '—' }}</td>
                     <td>{{ $o->currency }} {{ number_format(((float) $o->total_amount), 2) }}</td>
                     <td>{{ $o->created_at->format('M j, Y') }}</td>
+                    <td>
+                        <div class="eb-cluster" style="gap: 6px; flex-wrap: nowrap;">
+                            <x-button variant="ghost" size="sm" :href="route('tickets.invoice', $o->id)">View</x-button>
+                            <x-button variant="secondary" size="sm" :href="route('tickets.invoice', ['order' => $o->id, 'format' => 'pdf'])">PDF</x-button>
+                        </div>
+                    </td>
                 </tr>
             @empty
-                <tr><td colspan="6"><x-empty-state icon="receipt" title="No receipts yet" description="Confirmed payments generate receipts here." /></td></tr>
+                <tr><td colspan="7"><x-empty-state icon="receipt" title="No receipts yet" description="Confirmed payments generate receipts here." /></td></tr>
             @endforelse
         </x-data-table>
     </section>

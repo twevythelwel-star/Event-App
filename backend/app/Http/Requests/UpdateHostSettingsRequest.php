@@ -25,6 +25,7 @@ class UpdateHostSettingsRequest extends FormRequest
             'default_location' => ['nullable', 'string', 'max:255'],
             'default_order_deadline_hours' => ['nullable', 'integer', 'min:1', 'max:168'],
             'default_pickup_instructions' => ['nullable', 'string', 'max:1000'],
+            'enable_card' => ['nullable', 'boolean'],
             'enable_cash' => ['nullable', 'boolean'],
             'enable_zelle' => ['nullable', 'boolean'],
             'enable_cashapp' => ['nullable', 'boolean'],

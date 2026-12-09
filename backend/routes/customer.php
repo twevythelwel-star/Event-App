@@ -94,3 +94,5 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/tickets/{order}/payment-reference', [CheckoutController::class, 'submitReference'])
         ->name('tickets.payment-reference')->middleware('throttle:10,1');
 });
+    Route::post('/tickets/{order}/modify', [CheckoutController::class, 'modifyOrder'])
+        ->name('tickets.modify')->middleware('throttle:20,1');

@@ -115,6 +115,32 @@ final class StripeConnectService
         return $status;
     }
 
+    /**
+     * Create a hosted Stripe Connect Express account onboarding (or update) link so the
+     * organizer can connect payouts and card capabilities without leaving Settings.
+     */
+    public function createOnboardingLink(Organizer $organizer, string $returnUrl, string $refreshUrl): string
+    {
+        if (! $this->configured()) {
+            throw new RuntimeException('Stripe is not configured on this platform yet.');
+        }
+
+        $accountId = $this->connectAccountFor($organizer);
+        $link = $this->post('/v1/account_links', [
+            'account' => $accountId,
+            'refresh_url' => $refreshUrl,
+            'return_url' => $returnUrl,
+            'type' => 'account_onboarding',
+        ]);
+
+        $url = (string) ($link['url'] ?? '');
+        if ($url === '') {
+            throw new RuntimeException('Stripe did not return an onboarding link.');
+        }
+
+        return $url;
+    }
+
     public function connectStatusFromAccount(array $account): string
     {
         $charges = (bool) data_get($account, 'charges_enabled', false);

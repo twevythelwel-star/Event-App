@@ -130,6 +130,17 @@
             <a href="{{ route('guest.orders.ticket', ['order' => $order->id, 'token' => request()->route('token')]) }}" class="eb-btn eb-btn-primary">
                 {{ $settled && !$checkedIn ? 'View your ticket' : 'Order & ticket details' }}
             </a>
+            @if($settled && !$checkedIn && \App\Support\OrderDocuments::passesArePrintable($order, $event))
+                <a href="{{ route('guest.orders.print-passes', ['order' => $order->id, 'token' => request()->route('token'), 'format' => 'pdf']) }}" class="eb-btn eb-btn-secondary" download>
+                    Download PDF passes
+                </a>
+            @endif
+            <a href="{{ route('guest.orders.invoice', ['order' => $order->id, 'token' => request()->route('token')]) }}" class="eb-btn eb-btn-ghost">
+                Tax invoice
+            </a>
+            <a href="{{ route('guest.orders.invoice', ['order' => $order->id, 'token' => request()->route('token'), 'format' => 'pdf']) }}" class="eb-btn eb-btn-ghost" download>
+                Invoice PDF
+            </a>
             @if($canCancel)
                 <form method="POST" action="{{ route('guest.orders.cancel', ['order' => $order->id, 'token' => request()->route('token')]) }}"
                       data-confirm="Cancel this order? Reserved tickets and food go back on sale." data-confirm-destructive>

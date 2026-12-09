@@ -71,6 +71,63 @@
         @endforelse
     </section>
 
+    {{-- Pre-purchase attendee inquiries --}}
+    <section class="eb-panel card" id="inquiries" aria-labelledby="inquiries-heading">
+        <div class="eb-card-header card-header">
+            <div>
+                <h2 id="inquiries-heading" class="eb-card-title card-title">
+                    Pre-purchase attendee questions
+                    @if(($openInquiryCount ?? 0) > 0)
+                        <span class="eb-badge eb-badge-warning" style="margin-left: var(--space-2);">{{ $openInquiryCount }} awaiting reply</span>
+                    @endif
+                </h2>
+                <p class="eb-card-subtitle card-subtitle">Questions submitted from your public event page without exposing your organizer email address.</p>
+            </div>
+        </div>
+        @forelse(($inquiries ?? collect()) as $inq)
+            <div style="border-top: 1px solid var(--color-border); padding: var(--space-3) 0;" data-inquiry-row="{{ $inq->id }}">
+                <div class="eb-cluster" style="justify-content: space-between; gap: var(--space-2); flex-wrap: wrap;">
+                    <div class="eb-cluster" style="gap: var(--space-2); flex-wrap: wrap;">
+                        <span class="eb-badge {{ $inq->status === 'replied' ? 'eb-badge-success' : ($inq->status === 'archived' ? 'eb-badge-secondary' : 'eb-badge-warning') }}">
+                            {{ $inq->status === 'sent' ? 'Awaiting reply' : ucfirst($inq->status) }}
+                        </span>
+                        <strong>{{ $inq->subject }}</strong>
+                        <span class="eb-help-text">from {{ $inq->sender_name }} ({{ $inq->sender_email }}) · {{ $inq->created_at?->diffForHumans() }}</span>
+                    </div>
+                    <div class="eb-cluster" style="gap: var(--space-2);">
+                        @if($inq->status !== 'replied')
+                            <form method="POST" action="{{ route('host.events.communication.inquiries.status', [$event->id, $inq->id]) }}" style="margin: 0;">
+                                @csrf
+                                <input type="hidden" name="status" value="replied">
+                                <button type="submit" class="eb-btn eb-btn-ghost eb-btn-sm">Mark replied</button>
+                            </form>
+                        @endif
+                        @if($inq->status !== 'archived')
+                            <form method="POST" action="{{ route('host.events.communication.inquiries.status', [$event->id, $inq->id]) }}" style="margin: 0;">
+                                @csrf
+                                <input type="hidden" name="status" value="archived">
+                                <button type="submit" class="eb-btn eb-btn-ghost eb-btn-sm">Archive</button>
+                            </form>
+                        @endif
+                    </div>
+                </div>
+                <p style="margin: var(--space-2) 0; white-space: pre-line;">{{ $inq->message }}</p>
+                @if($inq->status !== 'archived')
+                    <details style="margin-top: var(--space-2);">
+                        <summary class="eb-help-text" style="cursor: pointer; font-weight: 600;">Reply by email via EventBite</summary>
+                        <form method="POST" action="{{ route('host.events.communication.inquiries.reply', [$event->id, $inq->id]) }}" class="eb-stack" style="gap: var(--space-2); margin-top: var(--space-2);">
+                            @csrf
+                            <x-form-field name="reply_message" label="Reply to {{ $inq->sender_name }}" type="textarea" :rows="3" :required="true" placeholder="Write your answer..." />
+                            <div><button type="submit" class="eb-btn eb-btn-secondary eb-btn-sm">Send reply</button></div>
+                        </form>
+                    </details>
+                @endif
+            </div>
+        @empty
+            <x-empty-state icon="mail" title="No pre-purchase questions yet" description="Questions submitted through the 'Ask the organizer' form on your event page appear here." />
+        @endforelse
+    </section>
+
     {{-- Delivery log --}}
     <section class="eb-panel card" aria-labelledby="log-heading">
         <div class="eb-card-header card-header"><div><h2 id="log-heading" class="eb-card-title card-title">Announcement deliveries</h2>

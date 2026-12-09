@@ -52,12 +52,10 @@
                             <span>WhatsApp Host</span>
                         </a>
                     @endif
-                    @if(!empty($event->organizer_email))
-                        <a href="mailto:{{ $event->organizer_email }}" class="btn-glass" style="font-size: 12px; padding: 6px 14px;">
-                            <x-icon name="mail" size="sm" />
-                            <span>{{ $event->organizer_email }}</span>
-                        </a>
-                    @endif
+                    <a href="#ask-the-organizer" class="btn-glass" style="font-size: 12px; padding: 6px 14px;">
+                        <x-icon name="mail" size="sm" />
+                        <span>Ask Organizer</span>
+                    </a>
                 </div>
             </div>
 

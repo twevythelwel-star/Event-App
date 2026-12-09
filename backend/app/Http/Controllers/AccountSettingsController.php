@@ -25,6 +25,7 @@ use App\Models\User;
 use App\Models\UserIdentity;
 use App\Services\AccountSettingsService;
 use App\Services\AuditLogService;
+use App\Services\Payments\StripeConnectService;
 use App\Services\SocialAuthService;
 use App\Services\TenantContext;
 use App\Support\Currency;
@@ -89,6 +90,14 @@ class AccountSettingsController extends Controller
             'hostDefaults' => $organizerId ? HostEventSetting::firstOrNew(['organizer_id' => $organizerId]) : null,
             'hostPolicy' => $organizerId ? HostPaymentPolicy::firstOrNew(['organizer_id' => $organizerId]) : null,
             'hostRule' => $organizerId ? HostOperationalRule::firstOrNew(['organizer_id' => $organizerId]) : null,
+            'teamMembers' => $organizerId
+                ? OrganizerUser::where('organizer_id', $organizerId)
+                    ->with('user:id,name,email,status')
+                    ->orderByDesc('is_active')
+                    ->orderBy('id')
+                    ->get()
+                : collect(),
+            'stripeConfigured' => app(StripeConnectService::class)->configured(),
             // Activity history: the user's own security audit trail, newest first.
             'activity' => SecurityAuditLog::where('user_id', $user->id)
                 ->latest('created_at')->limit(15)->get(['action', 'details', 'outcome', 'created_at']),
@@ -217,6 +226,9 @@ class AccountSettingsController extends Controller
 
         // Update payment policies
         $policies = HostPaymentPolicy::firstOrNew(['organizer_id' => $tenantId]);
+        if (isset($validated['enable_card'])) {
+            $policies->enable_card = (bool) $validated['enable_card'];
+        }
         if (isset($validated['enable_cash'])) {
             $policies->enable_cash = (bool) $validated['enable_cash'];
         }
@@ -550,6 +562,58 @@ class AccountSettingsController extends Controller
         $organizer->save();
 
         return $this->respond($request, 'Your organizer logo was removed.', [], '#storefront');
+    }
+
+    /** Launch Stripe Connect Express onboarding (or refresh status if already connected). */
+    public function connectStripe(Request $request, StripeConnectService $stripe): RedirectResponse
+    {
+        $organizerId = self::ownedOrganizerId($request->user());
+        abort_if($organizerId === null, 403, 'Only an owner of an organizer can connect Stripe payouts.');
+
+        $organizer = Organizer::findOrFail($organizerId);
+        if (! $stripe->configured()) {
+            return redirect(route('settings.show').'#payments')
+                ->withErrors(['stripe' => 'Stripe credentials are not configured on this platform yet.']);
+        }
+
+        try {
+            $url = $stripe->createOnboardingLink(
+                $organizer,
+                route('settings.host.stripe.return'),
+                route('settings.show').'#payments',
+            );
+        } catch (\Throwable $e) {
+            report($e);
+
+            return redirect(route('settings.show').'#payments')
+                ->withErrors(['stripe' => 'Could not start Stripe Connect onboarding. Please try again shortly.']);
+        }
+
+        return redirect()->away($url);
+    }
+
+    /** Return target from Stripe Connect Express onboarding: refreshes capabilities and enables card switch if ready. */
+    public function returnFromStripe(Request $request, StripeConnectService $stripe): RedirectResponse
+    {
+        $organizerId = self::ownedOrganizerId($request->user());
+        abort_if($organizerId === null, 403);
+
+        $organizer = Organizer::findOrFail($organizerId);
+        if ($stripe->configured() && $organizer->stripe_account_id) {
+            try {
+                $status = $stripe->refreshConnectStatus($organizer);
+                if ($status === 'enabled') {
+                    $policy = HostPaymentPolicy::firstOrNew(['organizer_id' => $organizer->id]);
+                    $policy->enable_card = true;
+                    $policy->save();
+                }
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        return redirect(route('settings.show').'#payments')
+            ->with('status', 'Stripe Connect status updated.');
     }
 
     /**

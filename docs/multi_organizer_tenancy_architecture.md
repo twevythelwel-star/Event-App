@@ -66,3 +66,15 @@ Four distinct roles have been established with rigid boundaries:
 1. **Stage 1: Launch Architecture (Current - 0 to 1,000 Organizers):** Single PostgreSQL database, `organizer_id` UUID column with composite B-tree indexes, Eloquent `TenantScope`, and Laravel policies.
 2. **Stage 2: Mid-Tier Enterprise Expansion (1,000 to 10,000 Organizers):** PostgreSQL Schema-per-tenant (`tenant_{slug}.*`) on shared cluster for isolated schema backups and independent autovacuum.
 3. **Stage 3: High-Compliance Sovereign Tier (Special Enterprise Contracts Only):** Dedicated Database-per-tenant for physical data residency mandates and customer-managed encryption keys (AWS KMS).
+
+## 6. Decision: Standing Organizer Team Memberships (2026-12-09)
+
+**Context.** Hosts needed persistent co-host and staff access managed from Settings → Team & co-hosts, alongside the per-event, short-lived Staff Claim Codes.
+
+**Decision.**
+- A team member is one `organizer_users` row (`role` = a `TenantRole`, `station_assignment`, `is_active`). Only an active `event_owner` of the organizer can add, change, pause or remove members (`OrganizerTeamController`).
+- Only an `event_owner` membership also grants the `event_host` account type (`user_roles`). Staff roles (supervisor, payment verifier, ticket checker, food station) get **no** account-type change: their access is scoped entirely by the organizer membership, so a teammate never gains host-wide capabilities outside that organizer.
+- An organizer must always keep at least one active owner; demoting, pausing or removing the last one is refused.
+- A blank default station is stored as `all`, matching the column default and the event-worker convention.
+
+**Consequences.** Removing or pausing a membership revokes access immediately without touching the person's own account. Every add/change/remove is written to the audit log with the organizer id.

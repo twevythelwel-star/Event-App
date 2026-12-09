@@ -70,6 +70,7 @@ use App\Http\Controllers\NotificationWebhookController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OrganizerFollowController;
 use App\Http\Controllers\OrganizerStorefrontController;
+use App\Http\Controllers\OrganizerTeamController;
 use App\Http\Controllers\PartnersStudioController;
 use App\Http\Controllers\PaymentWebhookController;
 use App\Http\Controllers\PerformanceVitalsController;
@@ -291,6 +292,11 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/settings/export', [AccountSettingsController::class, 'exportAccountData'])->name('settings.export')->middleware('throttle:10,1');
     Route::post('/settings/host/logo', [AccountSettingsController::class, 'uploadOrganizerLogo'])->name('settings.host.logo.upload')->middleware('throttle:10,1');
     Route::delete('/settings/host/logo', [AccountSettingsController::class, 'removeOrganizerLogo'])->name('settings.host.logo.remove')->middleware('throttle:10,1');
+    Route::post('/settings/host/stripe/connect', [AccountSettingsController::class, 'connectStripe'])->name('settings.host.stripe.connect')->middleware('throttle:10,1');
+    Route::get('/settings/host/stripe/return', [AccountSettingsController::class, 'returnFromStripe'])->name('settings.host.stripe.return')->middleware('throttle:20,1');
+    Route::post('/settings/host/team', [OrganizerTeamController::class, 'store'])->name('settings.host.team.store')->middleware('throttle:20,1');
+    Route::patch('/settings/host/team/{member}', [OrganizerTeamController::class, 'update'])->name('settings.host.team.update')->middleware('throttle:30,1');
+    Route::delete('/settings/host/team/{member}', [OrganizerTeamController::class, 'destroy'])->name('settings.host.team.destroy')->middleware('throttle:20,1');
     Route::post('/settings/host', [AccountSettingsController::class, 'updateHostSettings'])->name('settings.host')->middleware('throttle:20,1');
     // Authenticator-app two-factor enrollment (Settings -> Security).
     Route::get('/settings/two-factor', [TwoFactorController::class, 'showSetup'])->name('two-factor.setup');
@@ -469,6 +475,8 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/host/events/{event}/communication/publish', [HostCommunicationController::class, 'publish'])->name('host.events.communication.publish')->middleware(['tenant', 'throttle:30,1']);
     Route::post('/host/events/{event}/communication/announce', [HostCommunicationController::class, 'announce'])->name('host.events.communication.announce')->middleware(['tenant', 'throttle:10,1']);
     Route::delete('/host/events/{event}/communication/posts/{post}', [HostCommunicationController::class, 'removePost'])->name('host.events.communication.posts.delete')->middleware(['tenant', 'throttle:30,1']);
+    Route::post('/host/events/{event}/communication/inquiries/{inquiry}/reply', [HostCommunicationController::class, 'replyInquiry'])->name('host.events.communication.inquiries.reply')->middleware(['tenant', 'throttle:20,1']);
+    Route::post('/host/events/{event}/communication/inquiries/{inquiry}/status', [HostCommunicationController::class, 'updateInquiryStatus'])->name('host.events.communication.inquiries.status')->middleware(['tenant', 'throttle:30,1']);
     // Event Insights: plain-language explanations of sales, food, finances and operations.
     Route::get('/host/events/{event}/insights', [HostInsightsController::class, 'index'])->name('host.events.insights')->middleware('tenant');
     // Event translations for the languages declared on the event.

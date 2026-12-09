@@ -6,13 +6,16 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\EventFeedPost;
+use App\Models\EventInquiry;
 use App\Models\NotificationLog;
 use App\Models\Order;
+use App\Services\AuditLogService;
 use App\Services\EventManagementService;
 use App\Services\Notifications\NotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -34,6 +37,15 @@ class HostCommunicationController extends Controller
         return view('host.event-communication', [
             'event' => $eventModel,
             'posts' => EventFeedPost::where('event_id', $eventModel->id)->with('author:id,name')->orderByDesc('is_pinned')->latest()->limit(50)->get(),
+            'inquiries' => EventInquiry::withoutGlobalScopes()
+                ->where('event_id', $eventModel->id)
+                ->latest()
+                ->limit(50)
+                ->get(),
+            'openInquiryCount' => EventInquiry::withoutGlobalScopes()
+                ->where('event_id', $eventModel->id)
+                ->whereIn('status', ['sent', 'open'])
+                ->count(),
             'notifications' => NotificationLog::withoutGlobalScopes()
                 ->where('trigger', 'host_announcement')
                 ->whereIn('order_id', Order::withoutGlobalScopes()->where('event_id', $eventModel->id)->select('id'))
@@ -108,6 +120,72 @@ class HostCommunicationController extends Controller
         EventFeedPost::where('event_id', $eventModel->id)->findOrFail($post)->delete();
 
         return back()->with('status', 'Post removed.');
+    }
+
+    /** Email a reply directly to a prospective attendee inquiry and mark it replied. */
+    public function replyInquiry(Request $request, string $event, string $inquiry): RedirectResponse
+    {
+        $eventModel = $this->event($request, $event);
+        $inquiryModel = EventInquiry::withoutGlobalScopes()
+            ->where('event_id', $eventModel->id)
+            ->findOrFail($inquiry);
+
+        $data = $request->validate([
+            'reply_message' => ['required', 'string', 'min:3', 'max:3000'],
+        ]);
+
+        $replyBody = trim((string) $data['reply_message']);
+        $replyFromName = (string) ($eventModel->organizer_name ?: $request->user()->name ?: 'Event Organizer');
+
+        try {
+            Mail::raw(
+                "Hello {$inquiryModel->sender_name},\n\n{$replyBody}\n\n---\nRegarding your question on {$eventModel->title}: \"{$inquiryModel->subject}\"\n— {$replyFromName} via EventBite",
+                function ($mail) use ($inquiryModel, $eventModel, $request, $replyFromName): void {
+                    $mail->to($inquiryModel->sender_email, $inquiryModel->sender_name)
+                        ->subject("Re: [EventBite] {$eventModel->title} — {$inquiryModel->subject}");
+                    $replyTo = trim((string) ($eventModel->organizer_email ?: $request->user()->email));
+                    if ($replyTo !== '' && filter_var($replyTo, FILTER_VALIDATE_EMAIL)) {
+                        $mail->replyTo($replyTo, $replyFromName);
+                    }
+                }
+            );
+        } catch (\Throwable $e) {
+            report($e);
+
+            // Leave the inquiry open so it still shows as awaiting a reply.
+            return back()->withInput()->with('error', 'Your reply could not be sent. Please try again in a moment.');
+        }
+
+        $inquiryModel->forceFill(['status' => 'replied'])->save();
+
+        AuditLogService::log(
+            action: 'event_inquiry_replied',
+            targetEntity: 'event_inquiries',
+            targetId: (string) $inquiryModel->id,
+            details: "Host replied to pre-purchase inquiry '{$inquiryModel->subject}' for event {$eventModel->id}.",
+            actor: $request->user(),
+            organizerId: (string) $eventModel->organizer_id,
+            eventId: (string) $eventModel->id,
+        );
+
+        return back()->with('status', "Reply sent to {$inquiryModel->sender_email}.");
+    }
+
+    /** Update an inquiry's status (replied, archived, sent) without sending an email. */
+    public function updateInquiryStatus(Request $request, string $event, string $inquiry): RedirectResponse
+    {
+        $eventModel = $this->event($request, $event);
+        $inquiryModel = EventInquiry::withoutGlobalScopes()
+            ->where('event_id', $eventModel->id)
+            ->findOrFail($inquiry);
+
+        $data = $request->validate([
+            'status' => ['required', Rule::in(['sent', 'replied', 'archived'])],
+        ]);
+
+        $inquiryModel->forceFill(['status' => (string) $data['status']])->save();
+
+        return back()->with('status', 'Inquiry marked as '.$data['status'].'.');
     }
 
     /** Queue host_announcement for every order that should hear event-day news. */
