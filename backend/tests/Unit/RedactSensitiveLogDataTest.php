@@ -15,17 +15,8 @@ class RedactSensitiveLogDataTest extends TestCase
     {
         $handler = new TestHandler;
         $monolog = new Logger('test', [$handler]);
-        // The tap receives Laravel's logger wrapper, which exposes getLogger().
-        $wrapper = new class($monolog)
-        {
-            public function __construct(private Logger $logger) {}
-
-            public function getLogger(): Logger
-            {
-                return $this->logger;
-            }
-        };
-        (new RedactSensitiveLogData)($wrapper);
+        // The tap receives Laravel's logger wrapper around Monolog.
+        (new RedactSensitiveLogData)(new \Illuminate\Log\Logger($monolog));
 
         $monolog->log(Level::Info, 'check', [
             'api_key' => 'abc123',

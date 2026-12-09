@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * The host's vendors, exhibitors and sponsors: applications and decisions, booth types and prices, sponsorship
@@ -129,7 +130,7 @@ class PartnersStudioController extends Controller
         return $this->run($id, 'applications', fn () => $this->partners->removeDocument($request->user(), $id, $applicationId, $index), 'Document removed.');
     }
 
-    public function downloadDocument(Request $request, string $id, string $applicationId, int $index)
+    public function downloadDocument(Request $request, string $id, string $applicationId, int $index): StreamedResponse
     {
         $event = app(EventManagementService::class)->findEvent($request->user(), $id);
         $application = VendorApplication::where('event_id', $event->id)->where('status', 'approved')->findOrFail($applicationId);

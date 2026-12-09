@@ -73,12 +73,6 @@ parameters:
 			path: app/Http/Controllers/Admin/ChargeRuleController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Admin\\ComplianceCentreController\:\:declarationRows\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceCentreController.php
-
-		-
 			message: '#^Method App\\Http\\Controllers\\Admin\\ComplianceCentreController\:\:expiringRows\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -103,12 +97,6 @@ parameters:
 			path: app/Http/Controllers/Admin/ComplianceDatabaseController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Admin\\ComplianceDatabaseController\:\:history\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceDatabaseController.php
-
-		-
 			message: '#^Method App\\Http\\Controllers\\Admin\\ComplianceDatabaseController\:\:normalise\(\) has parameter \$data with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -117,12 +105,6 @@ parameters:
 		-
 			message: '#^Method App\\Http\\Controllers\\Admin\\ComplianceDatabaseController\:\:normalise\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceDatabaseController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\Admin\\ComplianceDatabaseController\:\:queue\(\) has no return type specified\.$#'
-			identifier: missingType.return
 			count: 1
 			path: app/Http/Controllers/Admin/ComplianceDatabaseController.php
 
@@ -137,42 +119,6 @@ parameters:
 			identifier: match.unhandled
 			count: 1
 			path: app/Http/Controllers/Admin/ComplianceExportController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\Admin\\ComplianceExportController\:\:build\(\) has parameter \$admin with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceExportController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\Admin\\ComplianceExportController\:\:build\(\) has parameter \$events with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceExportController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\Admin\\ComplianceExportController\:\:build\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceExportController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\Admin\\ComplianceExportController\:\:safe\(\) has parameter \$value with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceExportController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\Admin\\ComplianceRulesController\:\:filterKind\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceRulesController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\Admin\\ComplianceRulesController\:\:filterKind\(\) has parameter \$query with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceRulesController.php
 
 		-
 			message: '#^Method App\\Http\\Controllers\\Admin\\CulturalCatalogController\:\:validated\(\) return type has no value type specified in iterable type array\.$#'
@@ -203,18 +149,6 @@ parameters:
 			identifier: missingType.iterableValue
 			count: 1
 			path: app/Http/Controllers/Admin/PlatformSettingsController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\Admin\\ReportController\:\:staffActivity\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\Api\\AICoPilotController\:\:page\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/Api/AICoPilotController.php
 
 		-
 			message: '#^Method App\\Http\\Controllers\\Api\\AttendeeExportController\:\:csvExport\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
@@ -349,18 +283,6 @@ parameters:
 			path: app/Http/Controllers/CalendarIntegrationController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\CheckoutController\:\:menu\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/CheckoutController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\CspReportController\:\:store\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/CspReportController.php
-
-		-
 			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
@@ -391,12 +313,6 @@ parameters:
 			path: app/Http/Controllers/GuestCheckoutController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\GuestCheckoutController\:\:guestFood\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/GuestCheckoutController.php
-
-		-
 			message: '#^Unable to resolve the template type TKey in call to function collect$#'
 			identifier: argument.templateType
 			count: 1
@@ -409,26 +325,8 @@ parameters:
 			path: app/Http/Controllers/HomeController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\HostAudienceController\:\:scopedEvents\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/HostAudienceController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\HostAudienceController\:\:scopedEvents\(\) has parameter \$organizerIds with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Http/Controllers/HostAudienceController.php
-
-		-
 			message: '#^Method App\\Http\\Controllers\\HostAudienceController\:\:segment\(\) has parameter \$c with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
-			count: 1
-			path: app/Http/Controllers/HostAudienceController.php
-
-		-
-			message: '#^Unable to resolve the template type TGroupKey in call to method Illuminate\\Support\\Collection\<int,App\\Models\\Order\>\:\:groupBy\(\)$#'
-			identifier: argument.templateType
 			count: 1
 			path: app/Http/Controllers/HostAudienceController.php
 
@@ -459,18 +357,6 @@ parameters:
 		-
 			message: '#^Method App\\Http\\Controllers\\HostEventFinancesController\:\:calculator\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
-			count: 1
-			path: app/Http/Controllers/HostEventFinancesController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\HostEventFinancesController\:\:expenseTotals\(\) has parameter \$expenses with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Http/Controllers/HostEventFinancesController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\HostEventFinancesController\:\:lineRevenue\(\) has parameter \$orderIds with no type specified\.$#'
-			identifier: missingType.parameter
 			count: 1
 			path: app/Http/Controllers/HostEventFinancesController.php
 
@@ -563,12 +449,6 @@ parameters:
 			identifier: missingType.iterableValue
 			count: 1
 			path: app/Http/Controllers/MobileController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\PartnersStudioController\:\:downloadDocument\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/PartnersStudioController.php
 
 		-
 			message: '#^Method App\\Http\\Controllers\\WorkerTerminalController\:\:foodView\(\) return type has no value type specified in iterable type array\.$#'
@@ -745,12 +625,6 @@ parameters:
 			path: app/Http/Requests/StoreEventRequest.php
 
 		-
-			message: '#^Method App\\Http\\Requests\\StoreEventRequest\:\:withValidator\(\) has parameter \$validator with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Http/Requests/StoreEventRequest.php
-
-		-
 			message: '#^Method App\\Http\\Requests\\StoreLibraryPhotoRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -877,12 +751,6 @@ parameters:
 			path: app/Listeners/SendComplianceNotifications.php
 
 		-
-			message: '#^Method App\\Logging\\RedactSensitiveLogData\:\:__invoke\(\) has parameter \$logger with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Logging/RedactSensitiveLogData.php
-
-		-
 			message: '#^Method App\\Mail\\GuestOrderConfirmation\:\:__construct\(\) has parameter \$receipt with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -897,12 +765,6 @@ parameters:
 		-
 			message: '#^Method App\\Models\\Event\:\:getSocialMetadataAttribute\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
-			count: 1
-			path: app/Models/Event.php
-
-		-
-			message: '#^Method App\\Models\\Event\:\:isValidUniqueId\(\) has parameter \$value with no type specified\.$#'
-			identifier: missingType.parameter
 			count: 1
 			path: app/Models/Event.php
 
@@ -1411,18 +1273,6 @@ parameters:
 			path: app/Services/AccountSettingsService.php
 
 		-
-			message: '#^Method App\\Services\\AnalyticsService\:\:portionsOrderedBetween\(\) has parameter \$from with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Services/AnalyticsService.php
-
-		-
-			message: '#^Method App\\Services\\AnalyticsService\:\:portionsOrderedBetween\(\) has parameter \$to with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Services/AnalyticsService.php
-
-		-
 			message: '#^Method App\\Services\\CancellationService\:\:statusFor\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -1895,12 +1745,6 @@ parameters:
 			identifier: missingType.iterableValue
 			count: 1
 			path: app/Services/Compliance/HostComplianceOverview.php
-
-		-
-			message: '#^Method App\\Services\\Compliance\\JurisdictionResolver\:\:best\(\) has parameter \$candidates with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Services/Compliance/JurisdictionResolver.php
 
 		-
 			message: '#^Method App\\Services\\Compliance\\PolicyCatalog\:\:all\(\) return type has no value type specified in iterable type array\.$#'
@@ -2929,32 +2773,8 @@ parameters:
 			path: app/Services/Seo/EventBiteSitemap.php
 
 		-
-			message: '#^Method App\\Services\\Seo\\MetaDescriptionService\:\:forEvent\(\) has parameter \$event with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Services/Seo/MetaDescriptionService.php
-
-		-
-			message: '#^Method App\\Services\\Seo\\MetaDescriptionService\:\:forLegal\(\) has parameter \$page with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Services/Seo/MetaDescriptionService.php
-
-		-
-			message: '#^Method App\\Services\\Seo\\MetaDescriptionService\:\:forLocation\(\) has parameter \$location with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Services/Seo/MetaDescriptionService.php
-
-		-
 			message: '#^Method App\\Services\\Seo\\SchemaService\:\:breadcrumb\(\) has parameter \$items with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Seo/SchemaService.php
-
-		-
-			message: '#^Method App\\Services\\Seo\\SchemaService\:\:event\(\) has parameter \$event with no type specified\.$#'
-			identifier: missingType.parameter
 			count: 1
 			path: app/Services/Seo/SchemaService.php
 
@@ -3157,12 +2977,6 @@ parameters:
 			path: app/Services/Wallet/AppleWalletPassBuilder.php
 
 		-
-			message: '#^Method App\\Services\\Wallet\\GoogleWalletService\:\:datetimeModules\(\) has parameter \$event with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Services/Wallet/GoogleWalletService.php
-
-		-
 			message: '#^Method App\\Services\\Wallet\\GoogleWalletService\:\:jwt\(\) has parameter \$header with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -3303,12 +3117,6 @@ parameters:
 		-
 			message: '#^Method Database\\Seeders\\ComplianceDatabaseSeeder\:\:authority\(\) has parameter \$values with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
-			count: 1
-			path: database/seeders/ComplianceDatabaseSeeder.php
-
-		-
-			message: '#^Method Database\\Seeders\\ComplianceDatabaseSeeder\:\:history\(\) has parameter \$record with no type specified\.$#'
-			identifier: missingType.parameter
 			count: 1
 			path: database/seeders/ComplianceDatabaseSeeder.php
 

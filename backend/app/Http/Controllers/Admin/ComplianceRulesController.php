@@ -17,6 +17,7 @@ use App\Models\EventComplianceEvidence;
 use App\Models\HostIdentityVerification;
 use App\Services\Compliance\ComplianceReviewWorkflow;
 use App\Support\AdminAuthorization as Admin;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -153,8 +154,13 @@ class ComplianceRulesController extends Controller
         ]);
     }
 
-    /** Food permits or alcohol licences, by the checklist topic and location in the item key. */
-    public static function filterKind($query, string $kind)
+    /**
+     * Food permits or alcohol licences, by the checklist topic and location in the item key.
+     *
+     * @param  Builder<EventComplianceEvidence>  $query
+     * @return Builder<EventComplianceEvidence>
+     */
+    public static function filterKind(Builder $query, string $kind): Builder
     {
         if ($kind === 'food') {
             $query->where(fn ($q) => $q->where('item_key', 'like', '%:food\_%')->orWhere('item_key', 'like', '%:temporary_food_event:%')

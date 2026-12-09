@@ -16,6 +16,7 @@ use App\Services\EventManagementService;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -201,8 +202,11 @@ class HostEventFinancesController extends Controller
         ];
     }
 
-    /** @return array<string, array{paid: int, planned: int, count: int}> */
-    private function expenseTotals($expenses): array
+    /**
+     * @param  \Illuminate\Database\Eloquent\Collection<int, EventExpense>  $expenses
+     * @return array<string, array{paid: int, planned: int, count: int}>
+     */
+    private function expenseTotals(\Illuminate\Database\Eloquent\Collection $expenses): array
     {
         $totals = [];
         foreach ($expenses as $e) {
@@ -311,8 +315,12 @@ class HostEventFinancesController extends Controller
         })->all();
     }
 
-    /** Revenue attributable to ticket vs food order lines for settled orders. */
-    private function lineRevenue($orderIds, string $kind): int
+    /**
+     * Revenue attributable to ticket vs food order lines for settled orders.
+     *
+     * @param  Collection<int, string>  $orderIds
+     */
+    private function lineRevenue(Collection $orderIds, string $kind): int
     {
         if ($orderIds->isEmpty()) {
             return 0;

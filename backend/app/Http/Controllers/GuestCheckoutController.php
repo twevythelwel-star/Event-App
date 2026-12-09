@@ -20,6 +20,7 @@ use App\Services\PriceCalculationService;
 use App\Support\ImageSubjects;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 /**
@@ -336,8 +337,12 @@ class GuestCheckoutController extends Controller
         return null;
     }
 
-    /** Food guests can order: fixed-price items only (choices, packages and custom amounts need the full menu flow). */
-    private function guestFood(Event $event)
+    /**
+     * Food guests can order: fixed-price items only (choices, packages and custom amounts need the full menu flow).
+     *
+     * @return Collection<int, array{id: string, name: string, category: string, price_minor: int, currency: string, available_stock: int|null, max_per_order: int, instructions: bool, image: \App\Support\ResponsiveImage|null, fallback_icon: string}>
+     */
+    private function guestFood(Event $event): Collection
     {
         if ($event->supports_food_ordering === false || ! $event->foodOrderingState()['open']) {
             return collect();

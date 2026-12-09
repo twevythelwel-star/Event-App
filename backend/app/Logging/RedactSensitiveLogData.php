@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Logging;
 
+use Illuminate\Log\Logger;
 use Monolog\LogRecord;
 
 /**
@@ -25,21 +26,17 @@ class RedactSensitiveLogData
         '/\b(?:\d[ -]?){13,19}\b/', // payment card shaped digit runs
     ];
 
-    public function __invoke($logger): void
+    public function __invoke(Logger $logger): void
     {
-        if (! method_exists($logger, 'getLogger')) {
+        $monolog = $logger->getLogger();
+        if (! $monolog instanceof \Monolog\Logger) {
             return;
         }
-        // Monolog 3 passes an immutable LogRecord (Monolog 2 passed an array); both are handled.
-        $logger->getLogger()->pushProcessor(function (LogRecord|array $record): LogRecord|array {
-            if ($record instanceof LogRecord) {
-                return $record->with(context: self::redact($record->context), extra: self::redact($record->extra));
-            }
-            $record['context'] = self::redact($record['context'] ?? []);
-            $record['extra'] = self::redact($record['extra'] ?? []);
-
-            return $record;
-        });
+        // Monolog 3 passes each record as an immutable LogRecord.
+        $monolog->pushProcessor(fn (LogRecord $record): LogRecord => $record->with(
+            context: self::redact($record->context),
+            extra: self::redact($record->extra),
+        ));
     }
 
     private static function redact(mixed $value): mixed

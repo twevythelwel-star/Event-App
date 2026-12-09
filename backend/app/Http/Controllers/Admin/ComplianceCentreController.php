@@ -34,6 +34,7 @@ use App\Support\AdminAuthorization as Admin;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -383,8 +384,12 @@ class ComplianceCentreController extends Controller
         return $query;
     }
 
-    /** Current and upcoming events with their Event Compliance acknowledgement status. */
-    private function declarationRows(User $admin, string $state = '', string $county = '')
+    /**
+     * Current and upcoming events with their Event Compliance acknowledgement status.
+     *
+     * @return Collection<int, array{event: Event, state: string, acknowledgement: EventComplianceAcknowledgement|null}>
+     */
+    private function declarationRows(User $admin, string $state = '', string $county = ''): Collection
     {
         $service = app(EventComplianceService::class);
 

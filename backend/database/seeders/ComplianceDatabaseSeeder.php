@@ -126,7 +126,7 @@ class ComplianceDatabaseSeeder extends Seeder
         return $requirement;
     }
 
-    private function history($record, string $type): void
+    private function history(ComplianceAuthority|ComplianceRequirement $record, string $type): void
     {
         if ($record->wasRecentlyCreated) {
             ComplianceRecordReview::create([

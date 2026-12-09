@@ -50,7 +50,7 @@ class Event extends Model
      * host staff pages) can find demo events. The lookup itself is unchanged: exact key match,
      * with the normal scopes applied.
      */
-    protected function isValidUniqueId($value): bool
+    protected function isValidUniqueId(mixed $value): bool
     {
         return Str::isUuid($value)
             || (is_string($value) && preg_match('/^evt-[a-z0-9]+(?:-[a-z0-9]+)*$/', $value) === 1 && strlen($value) <= 64);

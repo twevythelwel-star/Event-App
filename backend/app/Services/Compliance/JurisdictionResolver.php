@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Compliance;
 
 use App\Models\Compliance\ComplianceJurisdiction;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Finds a location's chain in the compliance database: United States → state → county → city or municipality.
@@ -86,7 +87,8 @@ final class JurisdictionResolver
             ->where('name', 'like', '%'.addcslashes($first, '%_').'%')->get(), $name);
     }
 
-    private function best($candidates, string $name): ?ComplianceJurisdiction
+    /** @param  Collection<int, ComplianceJurisdiction>  $candidates */
+    private function best(Collection $candidates, string $name): ?ComplianceJurisdiction
     {
         $target = self::normalise($name);
 

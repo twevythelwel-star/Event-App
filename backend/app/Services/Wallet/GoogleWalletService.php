@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Wallet;
 
+use App\Models\Event;
 use App\Models\GoogleWalletPass;
 use App\Models\Order;
 use App\Models\User;
@@ -152,7 +153,7 @@ final class GoogleWalletService
     }
 
     /** @return list<array>|null */
-    private function datetimeModules(Order $order, $event): ?array
+    private function datetimeModules(Order $order, ?Event $event): ?array
     {
         $start = $event->starts_at ?? ($event?->event_date_iso ? Carbon::parse((string) $event->event_date_iso) : null);
         if (! $start) {

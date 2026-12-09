@@ -13,6 +13,7 @@ use App\Services\PhotoLibrary;
 use App\Support\Currency;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StoreEventRequest extends FormRequest
 {
@@ -286,7 +287,7 @@ class StoreEventRequest extends FormRequest
         ];
     }
 
-    public function withValidator($validator): void
+    public function withValidator(Validator $validator): void
     {
         $validator->after(function ($validator) {
             if (! $this->boolean('payment_policy_submitted')) {

@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\Seo;
 
+use App\Models\Event;
 use App\Services\Checkout\TicketTierCatalog;
 use Illuminate\Support\Str;
 
 class SchemaService
 {
-    public static function event($event): string
+    public static function event(Event $event): string
     {
         $data = [
             '@context' => 'https://schema.org',
@@ -60,7 +61,7 @@ class SchemaService
         }
 
         // Add performers if exist
-        if ($event->performers && $event->performers->count() > 0) {
+        if ($event->performers->isNotEmpty()) {
             $data['performer'] = $event->performers->map(function ($performer) {
                 return [
                     '@type' => 'Person',
@@ -69,10 +70,8 @@ class SchemaService
             })->toArray();
         }
 
-        // Add image if exists
-        if ($event->coverImage()) {
-            $data['image'] = [$event->coverImage()->src];
-        }
+        // The cover is the flyer, or the generated artwork when there is none.
+        $data['image'] = [$event->coverImage()->src];
 
         return json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
     }

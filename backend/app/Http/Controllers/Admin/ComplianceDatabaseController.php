@@ -12,6 +12,7 @@ use App\Models\Compliance\ComplianceRecordReview;
 use App\Models\Compliance\ComplianceRequirement;
 use App\Services\Compliance\ComplianceReviewWorkflow;
 use App\Support\AdminAuthorization as Admin;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -186,14 +187,16 @@ class ComplianceDatabaseController extends Controller
         return $data;
     }
 
-    private function queue(string $status)
+    /** @return Collection<int, ComplianceAuthority|ComplianceRequirement> */
+    private function queue(string $status): Collection
     {
         $load = fn (string $class) => $class::with('jurisdiction')->where('status', $status)->latest('updated_at')->limit(50)->get();
 
         return $load(ComplianceAuthority::class)->concat($load(ComplianceRequirement::class))->sortByDesc('updated_at')->values();
     }
 
-    private function history(ComplianceJurisdiction $jurisdiction)
+    /** @return Collection<int, ComplianceRecordReview> */
+    private function history(ComplianceJurisdiction $jurisdiction): Collection
     {
         $ids = fn (string $type) => ($type === 'authority' ? $jurisdiction->authorities : $jurisdiction->requirements)->pluck('id');
 

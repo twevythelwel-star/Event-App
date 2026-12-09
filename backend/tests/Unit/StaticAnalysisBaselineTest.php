@@ -17,7 +17,7 @@ class StaticAnalysisBaselineTest extends TestCase
 {
     private const MINIMUM_LEVEL = 6;
 
-    private const BASELINE_CEILING = 589;
+    private const BASELINE_CEILING = 557;
 
     private function backendPath(string $relative): string
     {

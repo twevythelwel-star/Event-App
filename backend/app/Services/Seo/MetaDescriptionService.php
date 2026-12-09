@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\Seo;
 
+use App\Models\Event;
 use Illuminate\Support\Str;
 
 class MetaDescriptionService
 {
-    public static function forEvent($event): string
+    public static function forEvent(Event $event): string
     {
         $description = Str::limit(strip_tags($event->description ?? ''), 160);
 
@@ -31,13 +32,9 @@ class MetaDescriptionService
         return 'Discover and book tickets for live music, food festivals, cultural celebrations, and community events across the United States. EventBite is your premium event discovery platform.';
     }
 
-    public static function forLocation($location): string
+    /** @param  array{summary: string, ...}  $page  an entry of LegalPages::PAGES */
+    public static function forLegal(array $page): string
     {
-        return "Discover events in {$location->city}, {$location->state_code}. Find live music, food festivals, cultural events, and more. Book tickets on EventBite.";
-    }
-
-    public static function forLegal($page): string
-    {
-        return $page['summary'] ?? 'Legal information and policies for EventBite.';
+        return $page['summary'];
     }
 }

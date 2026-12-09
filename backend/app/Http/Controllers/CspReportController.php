@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\Log;
  */
 class CspReportController extends Controller
 {
-    public function store(Request $request)
+    public function store(Request $request): Response
     {
         $payload = $request->json()->all();
 

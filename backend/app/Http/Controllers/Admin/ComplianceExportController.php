@@ -13,8 +13,10 @@ use App\Models\EventComplianceEvidence;
 use App\Models\HostIdentityVerification;
 use App\Models\PolicyAcceptance;
 use App\Models\SecurityAuditLog;
+use App\Models\User;
 use App\Services\Compliance\EventComplianceService;
 use App\Support\AdminAuthorization as Admin;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -66,7 +68,11 @@ class ComplianceExportController extends Controller
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'no-store']);
     }
 
-    private function build(string $report, $events, $admin): array
+    /**
+     * @param  Builder<Event>  $events
+     * @return array{0: list<string>, 1: iterable<int, array<int, string|int|float|bool|null>>}
+     */
+    private function build(string $report, Builder $events, User $admin): array
     {
         $date = fn ($d) => $d?->format('Y-m-d') ?? '';
         $time = fn ($d) => $d?->format('Y-m-d H:i') ?? '';
@@ -122,7 +128,7 @@ class ComplianceExportController extends Controller
     }
 
     /** Stops spreadsheet formula injection from user-entered text. */
-    public static function safe($value): string
+    public static function safe(string|int|float|bool|null $value): string
     {
         $value = (string) ($value ?? '');
 

@@ -224,7 +224,11 @@ class HostAudienceController extends Controller
         return [$query->get(['id', 'organizer_id', 'event_id', 'user_id', 'order_number', 'customer_name', 'email', 'status', 'currency', 'total_minor', 'checked_in_at', 'created_at']), $organizerIds];
     }
 
-    private function scopedEvents($organizerIds)
+    /**
+     * @param  \Illuminate\Support\Collection<int, string>|null  $organizerIds  null for every organizer
+     * @return Collection<int, Event>
+     */
+    private function scopedEvents(?\Illuminate\Support\Collection $organizerIds): Collection
     {
         $query = Event::withoutGlobalScopes()->whereNull('deleted_at');
         if ($organizerIds !== null) {

@@ -177,7 +177,7 @@ class AnalyticsService
         ];
     }
 
-    private function portionsOrderedBetween(Event $event, $from, $to): int
+    private function portionsOrderedBetween(Event $event, \DateTimeInterface $from, \DateTimeInterface $to): int
     {
         return (int) OrderItem::query()
             ->join('orders', 'orders.id', '=', 'order_items.order_id')

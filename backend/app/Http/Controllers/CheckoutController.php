@@ -25,6 +25,7 @@ use App\Services\OrderPlacementService;
 use App\Services\Payments\StripeConnectService;
 use App\Support\OrderDocuments;
 use App\Support\OrderStatusStream;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -606,8 +607,8 @@ class CheckoutController extends Controller
             && $this->menu($event)->isNotEmpty();
     }
 
-    /** Active menu items and packages inside their availability window, featured first. */
-    private function menu(Event $event)
+    /** @return Collection<int, MenuItem> active menu items and packages inside their availability window, featured first */
+    private function menu(Event $event): Collection
     {
         return MenuItem::withoutGlobalScopes()->where('event_id', $event->id)->where('is_active', true)
             ->orderByDesc('is_featured')->orderBy('sort_order')->orderBy('name')->get()

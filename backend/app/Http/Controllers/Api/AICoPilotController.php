@@ -18,6 +18,7 @@ use App\Services\EventManagementService;
 use App\Services\Events\EventSchedule;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 /**
  * AI Event Co-pilot endpoints for event hosts.
@@ -62,7 +63,7 @@ class AICoPilotController extends Controller
     /**
      * The host-facing co-pilot page (Blade). Loaded under the normal web auth group.
      */
-    public function page()
+    public function page(): View
     {
         return view('host.ai-copilot', [
             'ai' => [
