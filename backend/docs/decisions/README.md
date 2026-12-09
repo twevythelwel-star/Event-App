@@ -13,3 +13,4 @@ after the fact. A later decision that changes an earlier one gets a new record t
 | [0006](0006-entry-restrictions-fail-closed.md) | Entry restrictions the gate cannot evaluate refuse admission | Accepted |
 | [0007](0007-failed-stripe-webhooks-are-retried.md) | A failed Stripe webhook is reprocessed when Stripe redelivers it | Accepted |
 | [0008](0008-staff-and-menu-access-defer-to-event-policy.md) | Staff and menu access for non-members defer to EventPolicy | Accepted |
+| [0009](0009-static-analysis-only-tightens.md) | Static analysis only tightens: the level never drops and the baseline never grows | Accepted |
