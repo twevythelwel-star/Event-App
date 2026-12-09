@@ -47,6 +47,8 @@ class NotificationService
         'gate_admitted',         // "Your ticket was just scanned at the gate" (lock-screen only)
         'resale_listed',         // "Your ticket is listed for face-value resale"
         'resale_sold',           // "Your resale ticket sold — refund requested"
+        'post_event_survey',     // "How was the event?" NPS survey link (signed; guests too)
+        'reengagement_offer',    // Come-back code for the organizer's next event (opted-in accounts only)
     ];
 
     /** Moments also sent as a lock-screen Web Push to the buyer's subscribed browsers. */
@@ -397,6 +399,16 @@ class NotificationService
                 "EventBite: a ticket from order {$number} ({$event}) is listed for official resale at face value ("
                     .Money::formatMinor((int) ($context['face_value_minor'] ?? 0), $order->currency)
                     .'). It cannot be used while listed. You can cancel the listing from My tickets until it sells.',
+            ],
+            'post_event_survey' => [
+                'How was '.$event.'?',
+                "EventBite: thanks for coming to {$event}! How likely are you to recommend it to a friend? "
+                    .'It takes 10 seconds: '.($context['url'] ?? ''),
+            ],
+            'reengagement_offer' => [
+                'A thank-you code for next time',
+                'EventBite: thanks for your feedback on '.$event.'. Use code '.($context['code'] ?? '').' for '
+                    .($context['percent'] ?? '').'% off tickets'.(! empty($context['next_event']) ? ' to '.$context['next_event'] : '').'. One use only.',
             ],
             'resale_sold' => [
                 'Resale ticket sold',

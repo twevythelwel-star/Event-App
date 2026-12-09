@@ -6,9 +6,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\EventReview;
+use App\Models\EventSurveyResponse;
 use App\Models\Order;
 use App\Services\AuditLogService;
 use App\Services\EventManagementService;
+use App\Services\Surveys\PostEventSurveyService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -85,7 +87,12 @@ class EventReviewController extends Controller
             'hidden' => EventReview::where('event_id', $eventModel->id)->where('is_visible', false)->count(),
         ];
 
-        return view('host.event-reviews', compact('eventModel', 'reviews', 'stats'));
+        // Private post-event survey answers (NPS) sit beside the public reviews.
+        $nps = PostEventSurveyService::summaryFor($eventModel);
+        $surveyComments = EventSurveyResponse::where('event_id', $eventModel->id)->whereNotNull('comment')
+            ->latest()->limit(20)->get(['score', 'comment', 'created_at']);
+
+        return view('host.event-reviews', compact('eventModel', 'reviews', 'stats', 'nps', 'surveyComments'));
     }
 
     public function hostToggle(Request $request, string $event, EventReview $review): RedirectResponse

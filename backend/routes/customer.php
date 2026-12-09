@@ -4,6 +4,7 @@ use App\Http\Controllers\AppleWalletController;
 use App\Http\Controllers\CalendarFeedController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\EventReviewController;
+use App\Http\Controllers\EventSurveyController;
 use App\Http\Controllers\GoogleWalletController;
 use App\Http\Controllers\GuestCheckoutController;
 use App\Http\Controllers\GuestOrderController;
@@ -30,6 +31,10 @@ Route::prefix('events/{event}/order/guest')->name('guest.checkout.')->group(func
     Route::delete('/review/code', [GuestCheckoutController::class, 'removeCode'])->name('code.remove')->middleware('throttle:20,1');
     Route::post('/place', [GuestCheckoutController::class, 'place'])->name('place')->middleware('throttle:30,1');
 });
+
+// Post-event NPS survey: the signed link in the survey message is the proof of purchase, so guests can answer too.
+Route::get('/surveys/{order}', [EventSurveyController::class, 'show'])->name('surveys.show')->middleware(['signed', 'throttle:60,1']);
+Route::post('/surveys/{order}', [EventSurveyController::class, 'store'])->name('surveys.store')->middleware(['signed', 'throttle:10,1']);
 
 Route::prefix('guest/orders/{order}/{token}')->name('guest.orders.')->group(function () {
     Route::get('/', [GuestOrderController::class, 'show'])->name('show')->middleware('throttle:60,1');
