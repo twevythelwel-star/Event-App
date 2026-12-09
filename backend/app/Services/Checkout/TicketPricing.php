@@ -6,6 +6,7 @@ namespace App\Services\Checkout;
 
 use App\Models\Event;
 use App\Models\OrderItem;
+use App\Models\TicketResaleListing;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 
@@ -61,6 +62,27 @@ final class TicketPricing
             ->get()
             ->each(function (object $row) use (&$sold): void {
                 $sold[(string) $row->event_id][(string) $row->ticket_tier_id] = (int) $row->sold;
+            });
+
+        // A seat the seller handed to official resale (offered, being bought or sold to a waitlist buyer) no longer
+        // counts as theirs; while the seller's order still holds its seats, take it off so it is not counted twice.
+        TicketResaleListing::query()
+            ->join('orders', 'orders.id', '=', 'ticket_resale_listings.seller_order_id')
+            ->whereIn('ticket_resale_listings.event_id', $eventIds)
+            ->whereIn('ticket_resale_listings.status', TicketResaleListing::RELEASES_SEAT)
+            ->whereNull('orders.deleted_at')
+            ->whereNotIn('orders.status', self::RELEASED_STATUSES)
+            ->whereNull('orders.inventory_released_at')
+            ->groupBy('ticket_resale_listings.event_id', 'ticket_resale_listings.ticket_tier_id')
+            ->select('ticket_resale_listings.event_id', 'ticket_resale_listings.ticket_tier_id', DB::raw('COUNT(*) as handed_over'))
+            ->toBase()
+            ->get()
+            ->each(function (object $row) use (&$sold): void {
+                $eventId = (string) $row->event_id;
+                $tierId = (string) $row->ticket_tier_id;
+                if (isset($sold[$eventId][$tierId])) {
+                    $sold[$eventId][$tierId] = max(0, $sold[$eventId][$tierId] - (int) $row->handed_over);
+                }
             });
 
         return $sold;

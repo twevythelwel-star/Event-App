@@ -110,6 +110,7 @@ class TicketIssuanceService
             ->where('order_id', $order->id)
             ->whereNull('checked_in_at')
             ->where(fn ($q) => $q->whereNull('holder_user_id')->orWhere('holder_user_id', $order->user_id))
+            ->notListedForResale()
             ->orderBy('serial')
             ->limit($limit)
             ->lockForUpdate()
@@ -171,6 +172,7 @@ class TicketIssuanceService
             ->where('order_id', $order->id)
             ->whereNull('checked_in_at')
             ->where(fn ($q) => $q->whereNull('holder_user_id')->orWhere('holder_user_id', $order->user_id))
+            ->notListedForResale()
             ->orderBy('serial')
             ->get(['id', 'restrictions']);
     }
@@ -193,6 +195,7 @@ class TicketIssuanceService
             // Tickets already transferred to someone else are no longer admitted by
             // this order's group credential — only their new holder's QR gets them in.
             ->where(fn ($q) => $q->whereNull('holder_user_id')->orWhere('holder_user_id', $order->user_id))
+            ->notListedForResale()
             ->update([
                 'checked_in_at' => now(),
                 'checked_in_by' => $verifierId,
@@ -212,6 +215,7 @@ class TicketIssuanceService
             ->whereNull('checked_in_at')
             // Tickets held by someone else no longer count against this order.
             ->where(fn ($q) => $q->whereNull('holder_user_id')->orWhere('holder_user_id', $order->user_id))
+            ->notListedForResale()
             ->count();
     }
 

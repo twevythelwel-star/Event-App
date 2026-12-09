@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -83,6 +84,20 @@ class Ticket extends Model
     public function holder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'holder_user_id');
+    }
+
+    /**
+     * Tickets not currently listed for (or sold through) official resale: a listed ticket admits nobody.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeNotListedForResale(Builder $query): Builder
+    {
+        return $query->whereNotExists(fn ($sub) => $sub->selectRaw('1')
+            ->from('ticket_resale_listings')
+            ->whereColumn('ticket_resale_listings.ticket_id', 'tickets.id')
+            ->whereIn('ticket_resale_listings.status', TicketResaleListing::BLOCKS_ADMISSION));
     }
 
     /** Whether this individual ticket has already been admitted. */

@@ -20,6 +20,7 @@ use App\Services\Checkout\OrderNumbers;
 use App\Services\Checkout\TicketInventory;
 use App\Services\Checkout\TicketLineReserver;
 use App\Services\Checkout\TicketPricing;
+use App\Services\Checkout\TicketResaleService;
 use App\Services\Checkout\WaitlistService;
 use App\Services\Events\SeatingService;
 use App\Services\Notifications\NotificationService;
@@ -318,6 +319,7 @@ class OrderPlacementService
                 if ($authUser) {
                     $boughtTiers = array_values(array_unique(array_filter(array_map(fn ($it) => $it['ticket_tier_id'] ?? null, $orderItemsToCreate))));
                     TicketInventory::release($event, (int) $authUser->id);
+                    app(TicketResaleService::class)->claimForOrder($order, (int) $authUser->id);
                     app(WaitlistService::class)->markPurchased($event, (int) $authUser->id, $boughtTiers);
                 }
 

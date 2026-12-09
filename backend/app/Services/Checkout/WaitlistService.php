@@ -87,9 +87,15 @@ final class WaitlistService
             $locked = Event::withoutGlobalScopes()->whereKey($event->id)->lockForUpdate()->firstOrFail();
             WaitlistEntry::where('event_id', $locked->id)->where('status', 'offered')->where('offer_expires_at', '<=', now())->update(['status' => 'expired']);
 
+            // Official resale: settle sales and lapsed offers first, so the stock below is current.
+            $resale = app(TicketResaleService::class);
+            $tierList = is_array($locked->ticket_tiers) ? $locked->ticket_tiers : [];
+            $tiersChanged = $resale->reconcile($locked, $tierList);
+
             $offers = 0;
             $sold = TicketPricing::soldByTier($locked);
-            $tiers = collect(is_array($locked->ticket_tiers) ? $locked->ticket_tiers : [])->keyBy(fn ($t) => (string) ($t['id'] ?? ''));
+            $locked->ticket_tiers = $tierList;
+            $tiers = collect($tierList)->keyBy(fn ($t) => (string) ($t['id'] ?? ''));
             $waiting = WaitlistEntry::where('event_id', $locked->id)->where('status', 'waiting')->orderBy('created_at')->get()->groupBy('ticket_tier_id');
             foreach ($waiting as $tierId => $entries) {
                 $tier = $tiers->get((string) $tierId);
@@ -98,16 +104,28 @@ final class WaitlistService
                 }
                 foreach ($entries as $entry) {
                     $free = TicketInventory::availableFor($locked, $tier, null, $sold);
-                    if ($free === null || $free < $entry->quantity) {
-                        break; // first come, first served: nobody further back jumps the queue
-                    }
                     $expires = now()->addMinutes(self::offerMinutes());
+                    if ($free !== null && $free < $entry->quantity) {
+                        // Not enough new stock: tickets listed for official resale can make up the difference.
+                        $handed = $resale->offerToWaitlist((string) $locked->id, (string) $tierId, $entry->quantity - $free, $entry, $expires, $tierList, $sold);
+                        if ($handed === 0) {
+                            break; // first come, first served: nobody further back jumps the queue
+                        }
+                        $tiersChanged = true;
+                        $locked->ticket_tiers = $tierList;
+                        $tier = collect($tierList)->first(fn ($t) => (string) ($t['id'] ?? '') === (string) $tierId) ?? $tier;
+                    } elseif ($free === null) {
+                        break;
+                    }
                     $hold = TicketHold::create(['event_id' => $locked->id, 'ticket_tier_id' => (string) $tierId, 'quantity' => $entry->quantity,
                         'user_id' => $entry->user_id, 'source' => 'waitlist', 'expires_at' => $expires]);
                     $entry->forceFill(['status' => 'offered', 'hold_id' => $hold->id, 'offered_at' => now(), 'offer_expires_at' => $expires])->save();
                     $this->notify($locked, $entry, (string) ($tier['name'] ?? 'tickets'));
                     $offers++;
                 }
+            }
+            if ($tiersChanged) {
+                $locked->forceFill(['ticket_tiers' => $tierList])->save();
             }
 
             return $offers;

@@ -17,16 +17,17 @@ use App\Services\Checkout\DiscountService;
 use App\Services\Checkout\OrderQuoteService;
 use App\Services\Checkout\PaymentOptions;
 use App\Services\Checkout\TicketInventory;
+use App\Services\Checkout\TicketResaleService;
 use App\Services\Checkout\TicketTierCatalog;
 use App\Services\Checkout\WaitlistService;
 use App\Services\Events\SeatingService;
-use App\Services\OrderOperationsService;
 use App\Services\OrderModificationService;
+use App\Services\OrderOperationsService;
 use App\Services\OrderPlacementException;
 use App\Services\OrderPlacementService;
 use App\Services\Payments\StripeConnectService;
-use App\Support\OrderDocuments;
 use App\Services\PickupWindowService;
+use App\Support\OrderDocuments;
 use App\Support\OrderStatusStream;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -456,7 +457,6 @@ class CheckoutController extends Controller
             'event' => fn ($q) => $q->withoutGlobalScopes()->with('mediaItems'),
         ]);
 
-        return view('checkout.ticket', [
         $modificationInfo = $ownsOrder
             ? app(OrderModificationService::class)->modificationInfo($order)
             : ['allowed' => false, 'reason' => null, 'deadline' => null];
@@ -467,6 +467,7 @@ class CheckoutController extends Controller
             ? app(PickupWindowService::class)->forEvent($order->event)
             : collect();
 
+        return view('checkout.ticket', [
             'order' => $order,
             'event' => $order->event,
             'isTicketRecipientOnly' => $holdsSplitTicket,
@@ -481,6 +482,12 @@ class CheckoutController extends Controller
             'joinUrl' => route('tickets.join', $order),
             'streamUrl' => route('tickets.stream', $order),
             'googleWalletUrl' => route('tickets.wallet.google', $order),
+            'modificationInfo' => $modificationInfo,
+            'modifiableFoodItems' => $modifiableFoodItems,
+            'availablePickupWindows' => $availablePickupWindows,
+            'resale' => $ownsOrder
+                ? app(TicketResaleService::class)->summaryFor($order, $request->user())
+                : ['enabled' => false, 'eligible' => [], 'listings' => []],
         ]);
     }
 
@@ -551,13 +558,6 @@ class CheckoutController extends Controller
     }
 
     /**
-     * Controlled QR replacement / reissue: generates a new 256-bit token + SHA-256 hash and invalidates the old QR.
-     */
-    public function reissueTicket(Request $request, Order $order): RedirectResponse
-    {
-        $user = $request->user();
-        $canManage = app(OrderOperationsService::class)->capabilities($user, $order)['verify'];
-    /**
      * Self-serve Blade order modification before the host's modification cutoff:
      * updates food line quantities/instructions, pickup window and dietary flags.
      */
@@ -596,6 +596,13 @@ class CheckoutController extends Controller
             ->with('success', 'Your food order and pickup preferences have been updated.');
     }
 
+    /**
+     * Controlled QR replacement / reissue: generates a new 256-bit token + SHA-256 hash and invalidates the old QR.
+     */
+    public function reissueTicket(Request $request, Order $order): RedirectResponse
+    {
+        $user = $request->user();
+        $canManage = app(OrderOperationsService::class)->capabilities($user, $order)['verify'];
         abort_unless($this->orders->isUserAuthorizedForOrder($order, $user) || $canManage, 404);
 
         $data = $request->validate([

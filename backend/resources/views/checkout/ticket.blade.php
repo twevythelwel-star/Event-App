@@ -652,6 +652,41 @@
         </section>
     @endif
 
+    @if(($resale['enabled'] ?? false) && ($resale['eligible'] !== [] || $resale['listings'] !== []))
+        <section class="eb-card eb-checkout-body" id="official-resale" aria-labelledby="resale-heading" data-no-print>
+            <h2 id="resale-heading" class="eb-text-section-title" style="margin: 0 0 var(--space-2);">Can't go? Official resale</h2>
+            <p class="eb-text-supporting" style="margin: 0 0 var(--space-3);">Sell a ticket to the next fan on this event's waitlist at the price you paid, never more. While it is listed the ticket can't be used for entry; once the buyer pays, we request a refund of its face value for you.</p>
+            @foreach($resale['listings'] as $listing)
+                @php
+                    $listingLabel = match ($listing->status) {
+                        'listed' => 'Listed — waiting for a waitlist buyer',
+                        'offered', 'pending' => 'A waitlist buyer is checking out',
+                        'sold' => 'Sold — refund requested',
+                        default => ucfirst($listing->status),
+                    };
+                    $listedSerial = $order->tickets->firstWhere('id', $listing->ticket_id)?->serial;
+                @endphp
+                <div class="eb-cluster" style="justify-content: space-between; margin-bottom: var(--space-2);">
+                    <span>Ticket #{{ $listedSerial ?? '?' }} · {{ \App\Support\Money::formatMinor($listing->face_value_minor, $listing->currency) }} · {{ $listingLabel }}</span>
+                    @if($listing->status === 'listed')
+                        <form method="POST" action="{{ route('resale.destroy', $listing->id) }}">
+                            @csrf
+                            @method('DELETE')
+                            <button class="eb-btn eb-btn-ghost eb-btn-sm" type="submit">Take it back</button>
+                        </form>
+                    @endif
+                </div>
+            @endforeach
+            @foreach($resale['eligible'] as $eligibleTicket)
+                <form method="POST" action="{{ route('resale.store', $eligibleTicket['ticket_id']) }}" class="eb-cluster" style="justify-content: space-between; margin-bottom: var(--space-2);">
+                    @csrf
+                    <span>Ticket #{{ $eligibleTicket['serial'] }} · face value {{ \App\Support\Money::formatMinor($eligibleTicket['face_value_minor'], $order->currency) }}</span>
+                    <button class="eb-btn eb-btn-secondary eb-btn-sm" type="submit" data-confirm="List this ticket for resale? Its QR code stops working while it is listed.">Sell at face value</button>
+                </form>
+            @endforeach
+        </section>
+    @endif
+
     @if($awaitingDetails)
         <section class="eb-card eb-checkout-body eb-payment-instructions-card" aria-labelledby="pay-heading">
             <div class="eb-payment-instructions-head">

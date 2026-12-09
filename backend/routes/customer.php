@@ -12,6 +12,7 @@ use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\RefundRequestController;
 use App\Http\Controllers\TicketCalendarController;
 use App\Http\Controllers\TicketCollectionController;
+use App\Http\Controllers\TicketResaleController;
 use App\Http\Controllers\TicketTransferController;
 use App\Http\Controllers\WalletController;
 use Illuminate\Support\Facades\Route;
@@ -68,13 +69,13 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/my-tickets', [TicketCollectionController::class, 'index'])->name('tickets.collection');
     // Universal Wallet: tickets, food orders, receipts, rewards, waitlist and past events in one place.
     Route::get('/wallet', [WalletController::class, 'index'])->name('wallet.index');
-    Route::get('/calendar/my-events.ics', [CalendarFeedController::class, 'mine'])->name('calendar.mine')->middleware('throttle:30,1');
     // Lock-screen Web Push opt-in for this browser (Food ready, gate admission, ticket changes).
     Route::post('/push/subscriptions', [PushSubscriptionController::class, 'store'])->name('push.subscribe')->middleware('throttle:20,1');
     Route::delete('/push/subscriptions', [PushSubscriptionController::class, 'destroy'])->name('push.unsubscribe')->middleware('throttle:20,1');
     // Official face-value resale to the event's waitlist (seller side).
     Route::post('/resale/tickets/{ticket}', [TicketResaleController::class, 'store'])->name('resale.store')->middleware('throttle:10,1');
     Route::delete('/resale/listings/{listing}', [TicketResaleController::class, 'destroy'])->name('resale.destroy')->middleware('throttle:20,1');
+    Route::get('/calendar/my-events.ics', [CalendarFeedController::class, 'mine'])->name('calendar.mine')->middleware('throttle:30,1');
     Route::get('/tickets/{order}', [CheckoutController::class, 'ticket'])->name('tickets.show');
     Route::get('/tickets/{order}/invoice', [CheckoutController::class, 'invoice'])->name('tickets.invoice');
     Route::get('/tickets/{order}/print-passes', [CheckoutController::class, 'printPasses'])->name('tickets.print-passes');
@@ -100,6 +101,6 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/ticket-transfers/accept/{token}', [TicketTransferController::class, 'accept'])->name('tickets.transfer.confirm')->middleware('throttle:10,1');
     Route::post('/tickets/{order}/payment-reference', [CheckoutController::class, 'submitReference'])
         ->name('tickets.payment-reference')->middleware('throttle:10,1');
-});
     Route::post('/tickets/{order}/modify', [CheckoutController::class, 'modifyOrder'])
         ->name('tickets.modify')->middleware('throttle:20,1');
+});

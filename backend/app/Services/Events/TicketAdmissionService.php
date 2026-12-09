@@ -10,6 +10,7 @@ use App\Models\Event;
 use App\Models\EventWorkerAssignment;
 use App\Models\Order;
 use App\Models\Ticket;
+use App\Models\TicketResaleListing;
 use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\EventWorkerService;
@@ -260,6 +261,13 @@ final class TicketAdmissionService
                 : (string) $admittedAt;
             $reasonCode = $reasonCode ?? 'already_admitted';
             $rejectionReason = $rejectionReason ?? "Duplicate redemption prevented: Ticket was already admitted at {$checkInStr}.";
+        }
+
+        // 5a. A ticket listed for (or sold through) official resale admits nobody: the seller gave it up.
+        if ($ticketUnit !== null && TicketResaleListing::blocksAdmission((string) $ticketUnit->id)) {
+            $isStatusValid = false;
+            $reasonCode = $reasonCode ?? 'resale_listed';
+            $rejectionReason = $rejectionReason ?? 'This ticket was listed for resale by its holder and is no longer valid for entry.';
         }
 
         // 5b. Entry restrictions: per-ticket windows (timed-entry slots frozen at
