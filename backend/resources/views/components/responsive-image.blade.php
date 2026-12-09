@@ -14,7 +14,11 @@
 @php
     /** @var \App\Support\ResponsiveImage $image */
     $altText = $alt ?? $image->alt;
-    $style = 'object-fit: ' . ($fit === 'contain' ? 'contain' : 'cover') . '; object-position: ' . $image->objectPosition() . ';';
+    $baseStyle = 'object-fit: ' . ($fit === 'contain' ? 'contain' : 'cover') . '; object-position: ' . $image->objectPosition() . ';';
+    $callerStyle = trim((string) $attributes->get('style', ''));
+    $mergedStyle = $callerStyle !== ''
+        ? rtrim($baseStyle, '; ') . '; ' . ltrim($callerStyle, '; ')
+        : $baseStyle;
     // A broken image falls back to the image's own fallback (once), unless the caller handles
     // errors itself via data-csp-error (handled by public/js/csp-actions.js).
     $hasCustomError = $attributes->has('onerror') || $attributes->has('data-csp-error');
@@ -32,5 +36,5 @@
          @if($image->width && $image->height) width="{{ $image->width }}" height="{{ $image->height }}" @endif
          loading="{{ $eager ? 'eager' : 'lazy' }}" decoding="async" @if($eager) fetchpriority="high" @endif
          {!! $fallbackAction !!}
-         {{ $attributes->merge(['style' => $style]) }}>
+         {{ $attributes->except('style') }} style="{{ $mergedStyle }}">
 </picture>

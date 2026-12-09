@@ -79,7 +79,7 @@
                 </div>
                 <div>
                     <div class="eb-focal-frame" style="aspect-ratio: 4 / 3;" hidden data-photo-preview-frame>
-                        <img alt="Preview of the photo to add" data-photo-preview style="cursor: crosshair;">
+                        <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Preview of the photo to add" data-photo-preview style="cursor: crosshair;">
                     </div>
                     <p class="eb-help-text" hidden data-photo-preview-help>Click the photo to choose what stays in view when it is cropped.</p>
                 </div>

@@ -194,7 +194,7 @@ final class ResponsiveImage
             : $original;
 
         return new self($src, $sources, (int) ($large['width'] ?? $width) ?: $width, (int) ($large['height'] ?? $height) ?: $height,
-            $alt, $x, $y, uploaded: true);
+            $alt, $x, $y, uploaded: true, fallback: $fallbackSrc);
     }
 
     /** @return array{0: ?int, 1: ?int} the pixel size of a bundled image, read once per request */

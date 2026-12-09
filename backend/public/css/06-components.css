@@ -591,8 +591,7 @@ details.eb-panel[open] > :not(summary), .eb-studio-row details[open] > :not(summ
   background: repeating-linear-gradient(135deg, var(--color-background-secondary) 0 12px, var(--color-surface) 12px 24px);
 }
 .eb-skeleton { background: linear-gradient(90deg, var(--color-background-secondary) 25%, var(--color-surface-elevated) 50%, var(--color-background-secondary) 75%); background-size: 200% 100%; animation: eb-shimmer 1.2s ease-in-out infinite; }
-.eb-skeleton img { opacity: 0; }
-.eb-food-card-media img { transition: opacity 0.25s ease; }
+.eb-food-card-media img { display: block; transition: opacity 0.25s ease; }
 @keyframes eb-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 .eb-food-card { transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease; }
 .eb-food-card:hover { box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22); }
@@ -676,7 +675,7 @@ details.eb-panel[open] > :not(summary), .eb-studio-row details[open] > :not(summ
 @keyframes eb-spin-slow { to { transform: rotate(360deg); } }
 
 .eb-hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); align-items: center; }
-@media (min-width: 1280px) { .eb-hero-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); } }
+@media (min-width: 1024px) { .eb-hero-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); } }
 .eb-hero-kicker { display: inline-flex; gap: 6px; align-items: center; margin: 0 0 var(--space-3); padding: 4px 12px; border-radius: 999px; background: var(--color-accent-subtle); border: 1px solid var(--color-accent-border); color: var(--color-accent); font-size: var(--text-label-size); font-weight: 700; letter-spacing: 0.02em; }
 .eb-hero-highlight { background: linear-gradient(90deg, var(--color-accent), #e3ff9c 45%, var(--color-purple-text) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; background-size: 200% 100%; animation: eb-shimmer-text 6s ease-in-out infinite alternate; }
 @keyframes eb-shimmer-text { from { background-position: 0% 0; } to { background-position: 100% 0; } }
@@ -686,14 +685,19 @@ details.eb-panel[open] > :not(summary), .eb-studio-row details[open] > :not(summ
 .eb-hero-stats dt { color: var(--color-text-muted); font-size: var(--text-label-size); }
 .eb-hero-stats dd { margin: 0; font-family: var(--font-display); font-size: 1.6rem; font-weight: 800; color: var(--color-text-primary); }
 
-.eb-hero-art { position: relative; min-height: 280px; display: none; }
-@media (min-width: 1280px) { .eb-hero-art { display: block; min-height: 340px; } }
-.eb-hero-card { position: absolute; width: 78%; aspect-ratio: 3 / 2; border-radius: 18px; overflow: hidden; border: 1px solid rgba(248, 250, 252, 0.12); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); transition: transform 0.35s ease; }
+.eb-hero-art { position: relative; display: block; min-height: 0; margin-top: var(--space-2); }
+.eb-hero-card { position: relative; display: block; width: 100%; aspect-ratio: 3 / 2; border-radius: 18px; overflow: hidden; border: 1px solid rgba(248, 250, 252, 0.12); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); transition: transform 0.35s ease; }
 .eb-hero-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.eb-hero-card-0 { right: 2%; top: 14%; z-index: 3; transform: rotate(-3deg); }
-.eb-hero-card-1 { right: 18%; top: 2%; z-index: 2; transform: rotate(6deg) scale(0.9); opacity: 0.65; }
-.eb-hero-card-2 { right: -6%; top: 34%; z-index: 1; transform: rotate(11deg) scale(0.82); opacity: 0.45; }
-.eb-hero-card-0:hover, .eb-hero-card-0:focus-visible { transform: rotate(-1deg) translateY(-6px); }
+.eb-hero-card-1, .eb-hero-card-2 { display: none; }
+@media (min-width: 1024px) {
+  .eb-hero-art { min-height: 340px; margin-top: 0; }
+  .eb-hero-card { position: absolute; width: 78%; }
+  .eb-hero-card-1, .eb-hero-card-2 { display: block; }
+  .eb-hero-card-0 { right: 2%; top: 14%; z-index: 3; transform: rotate(-3deg); }
+  .eb-hero-card-1 { right: 18%; top: 2%; z-index: 2; transform: rotate(6deg) scale(0.9); opacity: 0.65; }
+  .eb-hero-card-2 { right: -6%; top: 34%; z-index: 1; transform: rotate(11deg) scale(0.82); opacity: 0.45; }
+  .eb-hero-card-0:hover, .eb-hero-card-0:focus-visible { transform: rotate(-1deg) translateY(-6px); }
+}
 .eb-hero-card-0::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.18) 50%, transparent 65%); background-size: 250% 100%; animation: eb-sheen 5s ease-in-out infinite; }
 @keyframes eb-sheen { 0%, 60% { background-position: 150% 0; } 100% { background-position: -50% 0; } }
 .eb-hero-card-label { position: absolute; left: 12px; bottom: 12px; display: inline-flex; gap: 8px; align-items: center; padding: 6px 10px; border-radius: 999px; background: rgba(7, 17, 31, 0.82); color: #F8FAFC; font-size: 0.75rem; font-weight: 600; z-index: 1; }
@@ -3144,6 +3148,7 @@ main.content-canvas > .eb-breadcrumbs + .discovery-root { margin-top: 0; }
 .eb-wallet-pass-art img {
   width: 100%;
   height: 100%;
+  object-fit: cover;
   display: block;
 }
 .eb-wallet-pass.is-keepsake .eb-wallet-pass-art img { filter: sepia(0.2) saturate(0.88); }

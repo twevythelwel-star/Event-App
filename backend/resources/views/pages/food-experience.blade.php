@@ -21,6 +21,7 @@
 
     .eb-food-hero {
         position: relative;
+        width: 100%;
         aspect-ratio: var(--ratio-banner, 21 / 9);
         max-height: 420px;
         border-radius: var(--radius-lg, 16px);
@@ -73,7 +74,7 @@
         text-decoration: none;
         color: inherit;
     }
-    .eb-food-featured-card img, .eb-food-featured-card picture { width: 100%; aspect-ratio: var(--ratio-event, 16 / 10); object-fit: cover; display: block; }
+    .eb-food-featured-card img, .eb-food-featured-card picture { width: 100%; height: 100%; aspect-ratio: var(--ratio-event, 16 / 10); object-fit: cover; display: block; }
     .eb-food-featured-content { padding: var(--space-4, 1rem); display: flex; flex-direction: column; gap: var(--space-2, .5rem); }
     .eb-food-featured-title { font-family: var(--font-display); font-size: var(--text-card-size, 1.0625rem); font-weight: 700; color: var(--color-text-primary, var(--color-text-primary)); margin: 0; }
     .eb-food-featured-meta { display: flex; align-items: center; gap: var(--space-2, .5rem); font-size: var(--text-supporting-size, .84375rem); color: var(--color-text-secondary, var(--color-text-secondary)); flex-wrap: wrap; }

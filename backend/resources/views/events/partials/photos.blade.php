@@ -1,4 +1,4 @@
-﻿            <section aria-labelledby="photos-heading">
+            <section aria-labelledby="photos-heading">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 12px;">
                     <h2 id="photos-heading" class="eb-text-section-title eb-m-0">Photos</h2>
                     <span style="font-size: 11px; color: var(--color-legacy-muted);">From this listing</span>
@@ -23,7 +23,7 @@
                      with previous/next buttons and the arrow keys, and the caption read out with each photo. --}}
                 <dialog class="eb-lightbox" id="photo-lightbox" aria-labelledby="photo-lightbox-caption">
                     <figure>
-                        <img id="photo-lightbox-image" alt="" decoding="async">
+                        <img id="photo-lightbox-image" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" decoding="async">
                         <figcaption>
                             <span id="photo-lightbox-caption" aria-live="polite"></span>
                             <span class="eb-lightbox-nav">

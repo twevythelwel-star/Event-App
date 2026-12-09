@@ -12,6 +12,7 @@ use App\Models\MenuItem;
 use App\Services\EventManagementService;
 use App\Services\MediaStorageService;
 use App\Support\AdminAuthorization;
+use App\Support\GeneratedFlyer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -38,6 +39,15 @@ class MediaController extends Controller
         }
 
         [$path, $mime] = $this->pick($request, $event->flyer_variants, $event->flyer_path, $event->flyer_mime_type, $event->flyer_thumbnail_path);
+
+        if (! Storage::disk(MediaStorageService::diskName())->exists($path)) {
+            return response(GeneratedFlyer::svg($event), 200, [
+                'Content-Type' => 'image/svg+xml',
+                'X-Content-Type-Options' => 'nosniff',
+                'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'",
+                'Cache-Control' => 'private, no-store',
+            ]);
+        }
 
         return $this->serve($path, $mime, $this->isPublic($event, $event->flyerIsHidden()));
     }
@@ -133,12 +143,19 @@ class MediaController extends Controller
             return [$original, $originalMime];
         }
         $format = $request->query('format') === 'avif' ? 'avif' : 'webp';
-        $path = $variants[$variant][$format] ?? $variants[$variant]['webp'] ?? ($variant === 'medium' ? $thumbnail : null);
-        if ($path === null) {
-            return [$original, $originalMime];
+        $disk = Storage::disk(MediaStorageService::diskName());
+        $candidates = array_filter([
+            $variants[$variant][$format] ?? null,
+            $variants[$variant]['webp'] ?? null,
+            $variant === 'medium' ? $thumbnail : null,
+        ]);
+        foreach ($candidates as $path) {
+            if (is_string($path) && $disk->exists($path)) {
+                return [$path, str_ends_with($path, '.avif') ? 'image/avif' : 'image/webp'];
+            }
         }
 
-        return [$path, str_ends_with($path, '.avif') ? 'image/avif' : 'image/webp'];
+        return [$original, $originalMime];
     }
 
     /**

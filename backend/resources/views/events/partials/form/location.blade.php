@@ -110,7 +110,7 @@
                 </figure>
                 <label class="eb-choice-label"><input type="checkbox" class="eb-checkbox" name="clear_location_pin" value="1"> <span>Remove the map pin</span></label>
             @endif
-            <figure class="eb-map-preview" data-map-chosen hidden><img alt="Map of the chosen place"><figcaption class="eb-help-text"></figcaption></figure>
+            <figure class="eb-map-preview" data-map-chosen hidden><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Map of the chosen place"><figcaption class="eb-help-text"></figcaption></figure>
         </div>
 
         <x-form-field name="venue_instructions" type="textarea" label="Getting in" :value="$e?->venue_instructions" :rows="2" placeholder="Entrance, check-in tent, what to bring" />

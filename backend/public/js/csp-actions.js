@@ -67,11 +67,11 @@
             if (t) { t.remove(); }
         },
         'img.unveil': function () {
-            var media = this.closest('.eb-food-card-media') || this.parentElement;
+            var media = this.closest('.eb-skeleton, .eb-food-card-media') || this.parentElement;
             if (media) { media.classList.remove('eb-skeleton'); }
         },
         'img.error-placeholder': function () {
-            var media = this.closest('.eb-food-card-media') || this.parentElement;
+            var media = this.closest('.eb-food-card-media, .eb-skeleton') || this.parentElement;
             if (media) {
                 media.classList.remove('eb-skeleton');
                 media.classList.add('eb-food-card-placeholder');
@@ -147,7 +147,14 @@
             if (!img.complete) { return; }
             if (img.naturalWidth > 0 && img.hasAttribute('data-csp-load')) {
                 runAction('data-csp-load', img);
-            } else if (img.naturalWidth === 0 && img.hasAttribute('data-csp-error') && !img.dataset.cspErrorHandled) {
+            } else if (
+                img.naturalWidth === 0 &&
+                img.hasAttribute('data-csp-error') &&
+                !img.dataset.cspErrorHandled &&
+                Boolean(img.currentSrc) &&
+                img.offsetParent !== null &&
+                (img.currentSrc || img.src || '').indexOf('.svg') === -1
+            ) {
                 img.dataset.cspErrorHandled = '1';
                 runAction('data-csp-error', img);
             }

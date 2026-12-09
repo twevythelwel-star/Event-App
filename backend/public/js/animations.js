@@ -220,17 +220,20 @@ class EventBiteAnimations {
 
 document.addEventListener('DOMContentLoaded', () => {
     // 1. Progressive image loading: remove skeleton once image finishes loading
-    const images = document.querySelectorAll('img[loading="lazy"], .eb-event-card__media img, .eb-food-card__media img');
+    const clearImgSkeleton = (img) => {
+        img.classList.remove('eb-skeleton', 'skeleton');
+        const holder = img.closest('.eb-skeleton, .skeleton');
+        if (holder) {
+            holder.classList.remove('eb-skeleton', 'skeleton');
+        }
+    };
+    const images = document.querySelectorAll('img[loading="lazy"], .eb-event-card-media img, .eb-food-card-media img, .eb-event-card__media img, .eb-food-card__media img');
     images.forEach((img) => {
-        if (img.complete) {
-            img.classList.remove('eb-skeleton', 'skeleton');
+        if (img.complete && img.naturalWidth > 0) {
+            clearImgSkeleton(img);
         } else {
-            img.addEventListener('load', () => {
-                img.classList.remove('eb-skeleton', 'skeleton');
-            }, { once: true });
-            img.addEventListener('error', () => {
-                img.classList.remove('eb-skeleton', 'skeleton');
-            }, { once: true });
+            img.addEventListener('load', () => clearImgSkeleton(img), { once: true });
+            img.addEventListener('error', () => clearImgSkeleton(img), { once: true });
         }
     });
 

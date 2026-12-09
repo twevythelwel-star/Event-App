@@ -12,8 +12,8 @@
  *    IndexedDB (see resources/js/offline-storage.js) under device-bound keys.
  */
 
-const CACHE_NAME = 'eventbite-offline-v3';
-const RUNTIME_CACHE = 'eventbite-runtime-v2';
+const CACHE_NAME = 'eventbite-offline-v4';
+const RUNTIME_CACHE = 'eventbite-runtime-v3';
 const PRECACHE_URLS = ['/', '/offline.html', '/favicon.ico'];
 
 self.addEventListener('install', (event) => {

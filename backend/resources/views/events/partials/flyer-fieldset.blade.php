@@ -11,8 +11,9 @@
                 @error('flyer')<div class="eb-field-error" role="alert"><span>{{ $message }}</span></div>@enderror
                 <p id="flyer-check" class="eb-help-text" role="status" aria-live="polite"></p>
             </div>
+            @php $emptyPixel = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; @endphp
             <div>
-                <img id="flyer-preview" alt="Flyer preview" src="{{ $e?->flyer_path ? $e->display_image_url : '' }}"
+                <img id="flyer-preview" alt="Flyer preview" src="{{ $e?->flyer_path ? $e->display_image_url : $emptyPixel }}"
                      style="width: 100%; max-height: 260px; object-fit: contain; border-radius: var(--radius-md); border: 1px solid var(--color-border); background: var(--color-background-secondary);" @unless($e?->flyer_path) hidden @endunless>
             </div>
         </div>
@@ -31,9 +32,9 @@
         <div class="eb-focal-tools" data-focal-tools @unless($e?->flyer_path) hidden @endunless>
             <p class="eb-help-text eb-m-0">Click the flyer above to choose its focal point (or use the sliders). Every place the flyer is cropped keeps that point in view:</p>
             <div class="eb-focal-previews">
-                <figure><div class="eb-focal-frame" style="aspect-ratio: 4 / 3;"><img data-focal-preview alt="" src="{{ $e?->flyer_path ? $e->display_image_url : '' }}"></div><figcaption>Event card</figcaption></figure>
-                <figure><div class="eb-focal-frame" style="aspect-ratio: 16 / 9;"><img data-focal-preview alt="" src="{{ $e?->flyer_path ? $e->display_image_url : '' }}"></div><figcaption>Event page banner</figcaption></figure>
-                <figure><div class="eb-focal-frame" style="aspect-ratio: 1 / 1;"><img data-focal-preview alt="" src="{{ $e?->flyer_path ? $e->display_image_url : '' }}"></div><figcaption>Ticket and lists</figcaption></figure>
+                <figure><div class="eb-focal-frame" style="aspect-ratio: 4 / 3;"><img data-focal-preview alt="" src="{{ $e?->flyer_path ? $e->display_image_url : $emptyPixel }}"></div><figcaption>Event card</figcaption></figure>
+                <figure><div class="eb-focal-frame" style="aspect-ratio: 16 / 9;"><img data-focal-preview alt="" src="{{ $e?->flyer_path ? $e->display_image_url : $emptyPixel }}"></div><figcaption>Event page banner</figcaption></figure>
+                <figure><div class="eb-focal-frame" style="aspect-ratio: 1 / 1;"><img data-focal-preview alt="" src="{{ $e?->flyer_path ? $e->display_image_url : $emptyPixel }}"></div><figcaption>Ticket and lists</figcaption></figure>
             </div>
             <div class="eb-form-group" style="max-width: 360px;">
                 <label for="flyer-crop" class="eb-label">Crop a new upload (optional)</label>

@@ -1006,7 +1006,7 @@
             if (event.key === 'ArrowRight') { show(index + 1); event.preventDefault(); }
             if (event.key === 'ArrowLeft') { show(index - 1); event.preventDefault(); }
         });
-        dialog.addEventListener('close', function () { image.removeAttribute('src'); if (opener) opener.focus(); });
+        dialog.addEventListener('close', function () { image.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; if (opener) opener.focus(); });
     })();
 </script>
 @endsection
