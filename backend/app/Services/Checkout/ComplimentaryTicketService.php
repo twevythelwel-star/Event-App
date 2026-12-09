@@ -9,7 +9,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\User;
 use App\Services\AuditLogService;
-use App\Services\EventManagementService;
+use App\Services\Events\ManageableEvents;
 use App\Services\OrderPlacementException;
 use App\Services\TicketIssuanceService;
 use Illuminate\Support\Facades\DB;
@@ -23,11 +23,11 @@ use Illuminate\Support\Str;
  */
 final class ComplimentaryTicketService
 {
-    public function __construct(private readonly EventManagementService $events) {}
+    public function __construct(private readonly ManageableEvents $events) {}
 
     public function issue(User $host, string $eventId, string $tierId, int $quantity, string $recipientEmail, string $reason): Order
     {
-        $event = $this->events->findEvent($host, $eventId);
+        $event = $this->events->find($host, $eventId);
         $quantity = max(1, min(20, $quantity));
         $reason = trim($reason);
         if (mb_strlen($reason) < 3) {

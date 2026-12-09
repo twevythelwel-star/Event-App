@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Models\HostPaymentPolicy;
 use App\Models\TargetMarket;
 use App\Models\UsState;
 use App\Services\Compliance\EventComplianceService;
-use App\Services\EventManagementService;
+use App\Services\Events\HostPaymentPolicySync;
+use App\Services\Events\ManageableEvents;
 use App\Services\EventWizardService;
 use App\Services\LocationAddressNormalizer;
 use App\Services\TenantContext;
@@ -47,23 +47,14 @@ class EventWizardController extends Controller
 
         $draft = null;
         if ($request->filled('draft')) {
-            $draft = app(EventManagementService::class)->findEvent($user, (string) $request->query('draft'));
+            $draft = app(ManageableEvents::class)->find($user, (string) $request->query('draft'));
             abort_unless($draft->status === 'draft', 404);
             $draft->load(['menuItems' => fn ($query) => $query->withoutGlobalScopes()->orderBy('sort_order')]);
         }
 
-        $manageable = $user ? app(EventManagementService::class)->manageableOrganizerIds($user) : null;
-        $activeOrg = TenantContext::id();
         $organizerId = $draft->organizer_id
-            ?? ($activeOrg !== null && ($manageable === null || $manageable->contains($activeOrg)) ? $activeOrg : ($manageable && $manageable->count() === 1 ? (string) $manageable->first() : null));
-        $paymentPolicy = $organizerId
-            ? HostPaymentPolicy::firstOrNew(['organizer_id' => $organizerId])
-            : new HostPaymentPolicy;
-        if (! $paymentPolicy->exists) {
-            $paymentPolicy->enable_cash = true;
-            $paymentPolicy->require_transfer_reference = true;
-            $paymentPolicy->require_sender_name = true;
-        }
+            ?? ($user ? app(ManageableEvents::class)->organizerForNewEvent($user, TenantContext::id()) : null);
+        $paymentPolicy = app(HostPaymentPolicySync::class)->forForm($organizerId);
 
         return view('events.create-simple', [
             'steps' => $this->wizard->steps(),

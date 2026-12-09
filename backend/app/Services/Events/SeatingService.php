@@ -11,7 +11,6 @@ use App\Models\VenueArea;
 use App\Models\VenueSeat;
 use App\Services\AuditLogService;
 use App\Services\Checkout\TicketTierCatalog;
-use App\Services\EventManagementService;
 use App\Services\OrderPlacementException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +29,7 @@ class SeatingService
 
     public const MAX_SEATS = 3000;
 
-    public function __construct(private readonly EventManagementService $events) {}
+    public function __construct(private readonly ManageableEvents $events) {}
 
     /** @return array{width: int, height: int, seat_selection_enabled: bool, notes: ?string, capacity: ?int} */
     public function layout(Event $event): array
@@ -60,7 +59,7 @@ class SeatingService
      */
     public function saveLayout(User $user, string $eventId, array $areas, bool $seatSelection, ?string $notes, ?int $capacity = null): void
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $layout = $this->layout($event);
         $tierIds = collect(is_array($event->ticket_tiers) ? $event->ticket_tiers : [])->pluck('id')->map(fn ($id) => (string) $id)->all();
         if (count($areas) > self::MAX_AREAS) {
@@ -174,7 +173,7 @@ class SeatingService
     /** Blocks or unblocks a seat (e.g. for a camera position or a wheelchair space); a sold seat cannot be blocked. */
     public function setBlocked(User $user, string $eventId, string $seatId, bool $blocked): void
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $seat = VenueSeat::where('event_id', $event->id)->lockForUpdate()->findOrFail($seatId);
         if ($blocked && in_array($seat->id, $this->takenSeatIds($event), true)) {
             throw new \InvalidArgumentException("{$seat->label} is already sold.");

@@ -12,7 +12,6 @@ use App\Models\VendorApplication;
 use App\Models\VendorOffer;
 use App\Models\VenueArea;
 use App\Services\AuditLogService;
-use App\Services\EventManagementService;
 use App\Services\MediaStorageService;
 use App\Support\Money;
 use Illuminate\Http\UploadedFile;
@@ -27,12 +26,12 @@ use Illuminate\Support\Facades\Storage;
  * Hosts open applications, sell booth types, decide on applications (booth, fee, reason) and record whether the fee
  * is paid. Businesses apply with their own account and follow their status. Hosts add sponsors at a level, with a
  * logo and where they are credited (event page, generated flyer, tickets). Host actions go through
- * EventManagementService::findEvent, so only the event's managers can take them; applicants only ever see their own.
+ * ManageableEvents::find, so only the event's managers can take them; applicants only ever see their own.
  */
 class PartnersService
 {
     public function __construct(
-        private readonly EventManagementService $events,
+        private readonly ManageableEvents $events,
         private readonly MediaStorageService $media,
     ) {}
 
@@ -40,7 +39,7 @@ class PartnersService
 
     public function saveSettings(User $user, string $eventId, bool $open, ?string $closesLocal, ?string $terms): Event
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $closes = filled($closesLocal) ? Carbon::parse((string) $closesLocal, $event->timezone ?: config('app.timezone'))->utc() : null;
         $event->forceFill([
             'vendor_applications_open' => $open,
@@ -54,7 +53,7 @@ class PartnersService
 
     public function saveOffer(User $user, string $eventId, ?string $offerId, array $data): VendorOffer
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $name = trim((string) ($data['name'] ?? ''));
         if ($name === '') {
             throw new \InvalidArgumentException('Give the booth type a name.');
@@ -83,7 +82,7 @@ class PartnersService
 
     public function deleteOffer(User $user, string $eventId, string $offerId): void
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $offer = VendorOffer::where('event_id', $event->id)->findOrFail($offerId);
         if ($offer->taken() > 0) {
             throw new \InvalidArgumentException('Approved vendors hold booths of this type. Turn it off instead of removing it.');
@@ -178,7 +177,7 @@ class PartnersService
      */
     public function decide(User $user, string $eventId, string $applicationId, array $data): VendorApplication
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
 
         return DB::transaction(function () use ($user, $event, $applicationId, $data) {
             $application = VendorApplication::where('event_id', $event->id)->lockForUpdate()->findOrFail($applicationId);
@@ -221,7 +220,7 @@ class PartnersService
     /** Records that the booth fee was paid (or waived, or is still due). The money itself is handled outside EventBite. */
     public function setFeeStatus(User $user, string $eventId, string $applicationId, string $status): VendorApplication
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $application = VendorApplication::where('event_id', $event->id)->where('status', 'approved')->findOrFail($applicationId);
         if (! in_array($status, ['unpaid', 'paid', 'waived'], true) || (int) $application->fee_minor === 0) {
             throw new \InvalidArgumentException('There is no booth fee to record for this vendor.');
@@ -243,7 +242,7 @@ class PartnersService
 
     public function savePackage(User $user, string $eventId, ?string $packageId, array $data): SponsorshipPackage
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         if (! array_key_exists((string) ($data['level'] ?? ''), EventSponsor::LEVELS) || trim((string) ($data['name'] ?? '')) === '') {
             throw new \InvalidArgumentException('Give the package a name and a level.');
         }
@@ -260,7 +259,7 @@ class PartnersService
 
     public function deletePackage(User $user, string $eventId, string $packageId): void
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $package = SponsorshipPackage::where('event_id', $event->id)->findOrFail($packageId);
         $package->delete();
         $this->audit($user, $event, 'sponsorship_package_removed', 'sponsorship_packages', $packageId, "package '{$package->name}' removed");
@@ -268,7 +267,7 @@ class PartnersService
 
     public function saveSponsor(User $user, string $eventId, ?string $sponsorId, array $data, ?UploadedFile $logo = null, bool $removeLogo = false): EventSponsor
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $name = trim((string) ($data['name'] ?? ''));
         $level = (string) ($data['level'] ?? '');
         if ($name === '' || ! array_key_exists($level, EventSponsor::LEVELS)) {
@@ -329,7 +328,7 @@ class PartnersService
 
     public function deleteSponsor(User $user, string $eventId, string $sponsorId): void
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $sponsor = EventSponsor::where('event_id', $event->id)->findOrFail($sponsorId);
         $this->media->delete($sponsor->logo_path);
         $this->media->deleteVariants($sponsor->logo_variants);
@@ -340,7 +339,7 @@ class PartnersService
     /** Turns an approved sponsor application into a sponsor (no logo yet; the host adds it with the sponsor's files). */
     public function sponsorFromApplication(User $user, string $eventId, string $applicationId, string $level): EventSponsor
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $application = VendorApplication::where('event_id', $event->id)->where('status', 'approved')->where('category', 'sponsor')->findOrFail($applicationId);
         if (EventSponsor::where('application_id', $application->id)->exists()) {
             throw new \InvalidArgumentException("'{$application->business_name}' is already a sponsor.");
@@ -369,7 +368,7 @@ class PartnersService
     /** Contract tracking and insurance expiry for an approved vendor. */
     public function saveContract(User $user, string $eventId, string $applicationId, array $data): VendorApplication
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $application = VendorApplication::where('event_id', $event->id)->where('status', 'approved')->findOrFail($applicationId);
         $status = (string) ($data['contract_status'] ?? 'not_required');
         if (! array_key_exists($status, VendorApplication::CONTRACT_STATUSES)) {
@@ -389,7 +388,7 @@ class PartnersService
     /** Records that money owed to the vendor (sales proceeds, appearance fee) was settled. */
     public function recordPayout(User $user, string $eventId, string $applicationId, array $data): VendorApplication
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $application = VendorApplication::where('event_id', $event->id)->where('status', 'approved')->findOrFail($applicationId);
         $status = (string) ($data['payout_status'] ?? 'not_due');
         if (! array_key_exists($status, VendorApplication::PAYOUT_STATUSES)) {
@@ -411,7 +410,7 @@ class PartnersService
     /** Attach a compliance document (contract scan, insurance certificate, health permit). */
     public function addDocument(User $user, string $eventId, string $applicationId, UploadedFile $file): VendorApplication
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $application = VendorApplication::where('event_id', $event->id)->where('status', 'approved')->findOrFail($applicationId);
         $documents = collect($application->documents ?? [])->values();
         if ($documents->count() >= 10) {
@@ -433,7 +432,7 @@ class PartnersService
 
     public function removeDocument(User $user, string $eventId, string $applicationId, int $index): VendorApplication
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $application = VendorApplication::where('event_id', $event->id)->where('status', 'approved')->findOrFail($applicationId);
         $documents = collect($application->documents ?? [])->values();
         $removed = $documents->get($index);

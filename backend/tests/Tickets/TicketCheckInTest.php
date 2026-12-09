@@ -8,8 +8,8 @@ use App\Models\Order;
 use App\Models\Organizer;
 use App\Models\SecurityAuditLog;
 use App\Models\User;
+use App\Services\Checkout\OrderNumbers;
 use App\Services\EventWorkerService;
-use App\Services\OrderPlacementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -219,11 +219,11 @@ class TicketCheckInTest extends TestCase
 
     public function test_new_ticket_codes_are_not_derived_from_the_order_number(): void
     {
-        $method = new \ReflectionMethod(OrderPlacementService::class, 'randomTicketSuffix');
-        $codes = array_map(fn () => $method->invoke(null), range(1, 50));
+        $numbers = new OrderNumbers;
+        $codes = array_map(fn () => $numbers->next()[1], range(1, 50));
 
         foreach ($codes as $code) {
-            $this->assertMatchesRegularExpression('/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$/', $code);
+            $this->assertMatchesRegularExpression('/^SFF-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$/', $code);
         }
         $this->assertCount(50, array_unique($codes));
     }

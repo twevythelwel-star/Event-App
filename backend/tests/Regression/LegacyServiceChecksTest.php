@@ -2003,7 +2003,7 @@ class LegacyServiceChecksTest extends TestCase
         ]);
         $menuItem->save();
 
-        $orderService = new OrderPlacementService;
+        $orderService = app(OrderPlacementService::class);
 
         // 1. Public vs Authenticated: Unauthenticated visitor CANNOT place food orders
         auth()->logout();

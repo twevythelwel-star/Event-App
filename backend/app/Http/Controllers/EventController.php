@@ -20,7 +20,6 @@ use App\Models\SavedEvent;
 use App\Models\TargetMarket;
 use App\Models\Ticket;
 use App\Models\UsState;
-use App\Services\AuditLogService;
 use App\Services\Checkout\DiscountService;
 use App\Services\Checkout\PaymentOptions;
 use App\Services\Checkout\TicketTierCatalog;
@@ -28,10 +27,12 @@ use App\Services\Compliance\EventComplianceService;
 use App\Services\Discovery\EventSearchService;
 use App\Services\EventManagementService;
 use App\Services\EventQr\EventQrService;
-use App\Services\Events\EventDetails;
 use App\Services\Events\EventMediaService;
+use App\Services\Events\EventPublicationReadiness;
+use App\Services\Events\HostPaymentPolicySync;
+use App\Services\Events\ManageableEvents;
+use App\Services\Events\TicketTierForm;
 use App\Services\LocationAddressNormalizer;
-use App\Services\Notifications\NotificationService;
 use App\Services\Pricing\ChargeCalculator;
 use App\Services\TenantContext;
 use App\Support\Currency;
@@ -42,8 +43,6 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -51,6 +50,13 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class EventController extends Controller
 {
+    public function __construct(
+        private readonly EventManagementService $events,
+        private readonly ManageableEvents $manageable,
+        private readonly HostPaymentPolicySync $paymentOptions,
+        private readonly TicketTierForm $tierForm,
+    ) {}
+
     /**
      * Display a listing of events for the active organizer.
      * Enforces configurable browsing policy (require_login_for_browsing).
@@ -235,7 +241,7 @@ class EventController extends Controller
         $packagingFeeMinor = $menu->isNotEmpty() ? (int) $event->packaging_fee_minor : 0;
         $policy = HostPaymentPolicy::where('organizer_id', $event->organizer_id)->first();
 
-        // Remember this view for the homepage "Picked for you" rail (guests included — it is
+        // Remember this view for the homepage "Picked for you" rail (guests included Ã¢â‚¬â€ it is
         // session-scoped, never shared between visitors).
         $recentIds = collect($request->session()->get('recently_viewed', []))
             ->reject(fn ($id) => (string) $id === (string) $event->id)
@@ -365,30 +371,35 @@ class EventController extends Controller
             abort(404);
         }
 
-        return app(EventManagementService::class)->findEvent($user, $id);
+        return $this->manageable->find($user, $id);
+    }
+
+    /** The organizer a new event belongs to (ManageableEvents::organizerForNewEvent), or null when that is not clear. */
+    private function organizerForNewEvent(Request $request): ?string
+    {
+        return $this->manageable->organizerForNewEvent($request->user(), TenantContext::id(), (string) $request->input('organizer_id', ''));
     }
 
     /**
-     * The organizer a new event belongs to: the active organizer when the user may manage it, otherwise the
-     * user's only manageable organizer. Null when that is not clear (no organizer, or several and none chosen).
+     * Starter menu items from the create form, in the shape the menu service takes.
+     *
+     * @param  array<int|string, mixed>  $rows  request input
+     * @return array<int|string, mixed>
      */
-    private function organizerForNewEvent(Request $request): ?string
+    private static function menuItemsFromForm(array $rows, string $currency): array
     {
-        $manageable = app(EventManagementService::class)->manageableOrganizerIds($request->user());
-        $active = TenantContext::id();
-
-        if ($manageable === null) {
-            // System Administrators act for the organizer they have switched into, or the one they choose on the
-            // create form; the choice must be an existing organizer.
-            $chosen = (string) $request->input('organizer_id', '');
-
-            return $active ?? ($chosen !== '' && Organizer::whereKey($chosen)->exists() ? $chosen : null);
+        foreach ($rows as $index => &$item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            $item['currency'] = $currency;
+            $item['available_stock'] = ($item['available_stock'] ?? '') !== '' ? (int) $item['available_stock'] : null;
+            $item['allow_special_instructions'] = (bool) ($item['allow_special_instructions'] ?? false);
+            $item['sort_order'] = (int) $index;
         }
-        if ($active !== null && $manageable->contains($active)) {
-            return $active;
-        }
+        unset($item);
 
-        return $manageable->count() === 1 ? (string) $manageable->first() : null;
+        return $rows;
     }
 
     /**
@@ -407,20 +418,13 @@ class EventController extends Controller
         }
 
         if ($request->filled('draft')) {
-            $draft = app(EventManagementService::class)->findEvent($user, (string) $request->query('draft'));
+            $draft = $this->manageable->find($user, (string) $request->query('draft'));
             abort_unless($draft->status === 'draft', 404);
             $draft->load(['menuItems' => fn ($query) => $query->withoutGlobalScopes()->orderBy('sort_order')]);
         }
 
         $organizerId = isset($draft) ? (string) $draft->organizer_id : ($user ? $this->organizerForNewEvent($request) : null);
-        $paymentPolicy = $organizerId
-            ? HostPaymentPolicy::firstOrNew(['organizer_id' => $organizerId])
-            : new HostPaymentPolicy;
-        if (! $paymentPolicy->exists) {
-            $paymentPolicy->enable_cash = true;
-            $paymentPolicy->require_transfer_reference = true;
-            $paymentPolicy->require_sender_name = true;
-        }
+        $paymentPolicy = $this->paymentOptions->forForm($organizerId);
 
         return view('events.create', [
             'states' => UsState::where('is_enabled', true)->orderBy('name')->get(),
@@ -497,12 +501,12 @@ class EventController extends Controller
             $eventData['timezone'] = ($eventData['timezone'] ?? null) ?: config('events.market.default_timezone', 'America/New_York');
         }
         $key = $request->input('creation_key');
-        $existingDraft = $this->eventForCreationKey($organizerId, is_string($key) ? $key : null);
+        $existingDraft = $this->manageable->createdWithKey($organizerId, is_string($key) ? $key : null);
         if ($existingDraft !== null) {
-            app(EventManagementService::class)->syncPaymentPolicy($user, $organizerId, $data);
+            $this->paymentOptions->sync($user, $organizerId, $data);
             $event = $existingDraft;
         } else {
-            $event = app(EventManagementService::class)->createEvent($user, $eventData + ['creation_key' => is_string($key) ? $key : null]);
+            $event = $this->events->createEvent($user, $eventData + ['creation_key' => is_string($key) ? $key : null]);
         }
 
         return response()->json(['saved' => true, 'event_id' => $event->id, 'resume_url' => route('events.create', ['draft' => $event->id]), 'edit_url' => route('events.edit', $event->id), 'saved_at' => now()->toIso8601String()], 201);
@@ -528,12 +532,7 @@ class EventController extends Controller
         $qr = $qrService->ensureFor($event);
         $qrDestination = $qrService->destinationUrl($qr);
 
-        $paymentPolicy = HostPaymentPolicy::firstOrNew(['organizer_id' => $event->organizer_id]);
-        if (! $paymentPolicy->exists) {
-            $paymentPolicy->enable_cash = true;
-            $paymentPolicy->require_transfer_reference = true;
-            $paymentPolicy->require_sender_name = true;
-        }
+        $paymentPolicy = $this->paymentOptions->forForm((string) $event->organizer_id);
 
         return view('events.edit', [
             'event' => $event,
@@ -558,14 +557,7 @@ class EventController extends Controller
             + ['event_status' => 'draft']);
         $menuItems = (array) $request->validated('menu_items', []);
         if ($menuItems !== []) {
-            foreach ($menuItems as $index => &$item) {
-                $item['currency'] = $validated['currency'] ?? 'USD';
-                $item['available_stock'] = ($item['available_stock'] ?? '') !== '' ? (int) $item['available_stock'] : null;
-                $item['allow_special_instructions'] = (bool) ($item['allow_special_instructions'] ?? false);
-                $item['sort_order'] = (int) $index;
-            }
-            unset($item);
-            $validated['menu_items'] = $menuItems;
+            $validated['menu_items'] = self::menuItemsFromForm($menuItems, (string) ($validated['currency'] ?? 'USD'));
         }
         if ($request->boolean('traditions_submitted')) {
             $validated['traditions'] = array_values(array_unique((array) $request->validated('traditions', [])));
@@ -576,7 +568,7 @@ class EventController extends Controller
             $validated['country_ids'] = array_values(array_unique((array) $request->validated('country_ids', [])));
         }
         if ($request->boolean('ticket_tiers_submitted') || $request->has('ticket_tiers')) {
-            $validated['ticket_tiers'] = self::tiersFromForm((array) $request->validated('ticket_tiers', []), [], $validated['timezone'] ?? null);
+            $validated['ticket_tiers'] = $this->tierForm->toTiers((array) $request->validated('ticket_tiers', []), [], $validated['timezone'] ?? null);
         }
         $requestedStatus = $validated['status'] ?? 'draft';
         unset($validated['status']);
@@ -591,7 +583,7 @@ class EventController extends Controller
         $validated['organizer_id'] = $organizerId;
 
         // A refresh or retry of the same form (same creation key) returns the event it already created.
-        if (($existing = $this->eventForCreationKey($organizerId, $validated['creation_key'] ?? null)) !== null) {
+        if (($existing = $this->manageable->createdWithKey($organizerId, $validated['creation_key'] ?? null)) !== null) {
             return $request->wantsJson()
                 ? response()->json(['success' => true, 'message' => 'This event was already created.', 'data' => $existing], 200)
                 : redirect()->route('events.edit', $existing->id)->with('status', "'{$existing->title}' was already saved. You're editing it now.");
@@ -601,11 +593,12 @@ class EventController extends Controller
             $validated['slug'] = Str::slug($validated['title']).'-'.Str::random(6);
         }
 
-        // The event, its ticket types, starter menu items and catalog links are created together or not at all.
-        // Creating an event from the form always needs its own Event Compliance acknowledgement.
+        // The event, its ticket types, starter menu items and catalog links are created together or not at all
+        // (createEvent's transaction). Creating an event from the form always needs its own Event Compliance
+        // acknowledgement.
         try {
             app(EventComplianceService::class)->assertComplete($validated);
-            $event = DB::transaction(fn () => app(EventManagementService::class)->createEvent($user, $validated));
+            $event = $this->events->createEvent($user, $validated);
         } catch (\InvalidArgumentException $e) {
             if ($request->wantsJson()) {
                 return response()->json(['error' => $e->getMessage()], 422);
@@ -614,7 +607,7 @@ class EventController extends Controller
             return back()->withInput()->withErrors(['compliance' => $e->getMessage()]);
         } catch (UniqueConstraintViolationException $e) {
             // Two submissions of the same form raced; the other one created the event.
-            $existing = $this->eventForCreationKey($organizerId, $validated['creation_key'] ?? null);
+            $existing = $this->manageable->createdWithKey($organizerId, $validated['creation_key'] ?? null);
             if ($existing === null) {
                 throw $e;
             }
@@ -631,7 +624,7 @@ class EventController extends Controller
         $publishProblem = null;
         if ($requestedStatus === 'published') {
             try {
-                $event = app(EventManagementService::class)->setStatus($user, $event->id, 'published');
+                $event = $this->events->setStatus($user, $event->id, 'published');
             } catch (\InvalidArgumentException $exception) {
                 $publishProblem = $exception->getMessage();
             }
@@ -640,10 +633,6 @@ class EventController extends Controller
             return redirect()->route('events.edit', $event->id)
                 ->with('error', "'{$event->title}' is saved, but the flyer was not: {$flyerProblem}");
         }
-
-        // Every new event gets its promotional QR identity and artwork. Failure here never fails the event:
-        // the identity is kept as "failed" and the host can retry from the event screen.
-        app(EventQrService::class)->ensureFor($event);
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -663,23 +652,13 @@ class EventController extends Controller
             : "'{$event->title}' is saved as a draft. Nothing is on sale until you publish it.");
     }
 
-    /** The event a create form with this key already made for the organizer, if any. */
-    private function eventForCreationKey(?string $organizerId, ?string $key): ?Event
-    {
-        if (! $organizerId || ! $key || ! Str::isUuid($key)) {
-            return null;
-        }
-
-        return Event::withoutGlobalScopes()->where('organizer_id', $organizerId)->where('creation_key', $key)->first();
-    }
-
     /**
      * The final review before publishing: every readiness check, with links to the section that fixes it.
      */
     public function review(Request $request, string $id): mixed
     {
         $event = $this->managedEvent($request, $id);
-        $issues = app(EventManagementService::class)->publicationReadiness($event, $request->user());
+        $issues = $this->events->publicationReadiness($event, $request->user());
         $menu = MenuItem::withoutGlobalScopes()->where('event_id', $event->id)->whereNull('deleted_at')->where('is_active', true)->get();
 
         return view('events.review', [
@@ -687,7 +666,7 @@ class EventController extends Controller
             'issues' => $issues,
             'blocking' => array_values(array_filter($issues, fn ($i) => $i['critical'])),
             'suggestions' => array_values(array_filter($issues, fn ($i) => ! $i['critical'])),
-            'sections' => EventManagementService::READINESS_SECTIONS,
+            'sections' => EventPublicationReadiness::SECTIONS,
             'tiers' => TicketTierCatalog::sellable($event),
             'itemCount' => $menu->reject(fn ($m) => $m->isPackage())->count(),
             'packageCount' => $menu->filter(fn ($m) => $m->isPackage())->count(),
@@ -695,99 +674,42 @@ class EventController extends Controller
     }
 
     /**
-     * Update the specified event.
+     * Update the specified event from the edit form. Everything the form changes is saved through
+     * EventManagementService::updateEvent, which checks it, saves it in one transaction and audits it.
      */
     public function update(StoreEventRequest $request, string $id): mixed
     {
         $event = $this->managedEvent($request, $id);
-        $before = $event->only(NotificationService::EVENT_NOTICE_FIELDS);
-        $location = [
-            'street_address' => $event->street_address,
-            'venue_building_name' => $event->venue_building_name,
-            'city' => $event->city,
-            'state_code' => $event->state_code,
-            'zip_code' => $event->zip_code,
-            'country_code' => $event->country_code,
-            'latitude' => $event->latitude,
-            'longitude' => $event->longitude,
-            'timezone' => $event->timezone,
-        ];
         // A draft may keep an unfinished address (the readiness check asks for it before publishing).
-        $changes = app(LocationAddressNormalizer::class)->normalize(array_merge($location, $request->safe()->except(['flyer', 'ticket_tiers', 'menu_items']),
-            ['event_status' => $event->status === 'published' ? 'published' : 'draft']));
-        unset($changes['event_status']);
+        $changes = $request->safe()->except(['flyer', 'ticket_tiers', 'menu_items', 'country_ids', 'country_ids_submitted', 'traditions_submitted', 'ticket_tiers_submitted']);
         if ($request->boolean('traditions_submitted')) {
             // Unticking every box is a choice too: the event then shows no traditions.
             $changes['traditions'] = array_values(array_unique((array) $request->validated('traditions', [])));
         }
-        $menuItems = (array) $request->validated('menu_items', []);
-        if ($menuItems !== []) {
-            foreach ($menuItems as $index => &$item) {
-                $item['currency'] = $changes['currency'] ?? $event->currency ?? 'USD';
-                $item['available_stock'] = ($item['available_stock'] ?? '') !== '' ? (int) $item['available_stock'] : null;
-                $item['allow_special_instructions'] = (bool) ($item['allow_special_instructions'] ?? false);
-                $item['sort_order'] = (int) $index;
-            }
-            unset($item);
-            $changes['menu_items'] = $menuItems;
-        }
         if ($request->boolean('ticket_tiers_submitted')) {
-            // Through the management service, which checks the tiers and audits the change.
-            try {
-                app(EventManagementService::class)->updateEvent($request->user(), $event->id, [
-                    'ticket_tiers' => self::tiersFromForm((array) $request->validated('ticket_tiers', []), (array) ($event->ticket_tiers ?? []), $event->timezone),
-                    'currency' => $changes['currency'] ?? $event->currency,
-                ]);
-            } catch (\InvalidArgumentException $e) {
-                throw ValidationException::withMessages(['ticket_tiers' => $e->getMessage()]);
-            }
-            $event->refresh();
+            $changes['ticket_tiers'] = $this->tierForm->toTiers((array) $request->validated('ticket_tiers', []), (array) ($event->ticket_tiers ?? []), $event->timezone);
         }
-        // The timetable, map pin and food plan, checked together with what the event already has.
-        $changes = EventDetails::prepare($changes, $event);
-        if (array_key_exists('advance_order_deadline', $changes) && filled($changes['advance_order_deadline'])) {
-            // Typed in the event's own time zone, like every other time on the form.
-            $changes['advance_order_deadline'] = Carbon::parse($changes['advance_order_deadline'], $changes['timezone'] ?? $event->timezone)->utc();
+        // Countries come from the picker and live in their own table; an empty choice is a choice too.
+        if ($request->boolean('country_ids_submitted')) {
+            $changes['country_ids'] = array_values(array_unique((array) $request->validated('country_ids', [])));
         }
         // Status and ordering are never set by saving the form: publishing goes through the readiness check
         // (setStatus) and ordering through toggleOrdering, so a crafted form cannot put a draft on sale.
         $requestedStatus = $changes['status'] ?? null;
         unset($changes['status'], $changes['is_ordering_open'], $changes['organizer_id'], $changes['creation_key']);
-        // Countries come from the picker and live in their own table, not on the event row.
-        $countryIds = $request->boolean('country_ids_submitted') ? array_values(array_unique((array) $request->validated('country_ids', []))) : null;
-        unset($changes['country_ids'], $changes['country_ids_submitted']);
-        $paymentInputs = array_intersect_key($changes, array_flip(EventManagementService::PAYMENT_POLICY_FIELDS));
-        foreach (EventManagementService::PAYMENT_POLICY_FIELDS as $paymentField) {
-            unset($changes[$paymentField]);
-        }
-        // Checked before anything is saved: a material change to the jurisdiction, food or alcohol arrangements
-        // of an acknowledged event needs the Event Compliance declarations confirmed again in the same save.
-        $compliance = app(EventComplianceService::class);
+
         try {
-            $reacknowledges = $compliance->checkUpdate($event, $changes);
-            $ackContext = $compliance->materialChanges($event, $changes) !== [] ? 'event_material_change_reacknowledgement' : 'event_editing';
-            DB::transaction(function () use ($event, $changes, $paymentInputs, $reacknowledges, $compliance, $request, $ackContext) {
-                $event->update($changes);
-                app(EventManagementService::class)->syncPaymentPolicy($request->user(), (string) $event->organizer_id, $paymentInputs);
-                if ($event->allergen_disclosure_confirmed && $event->temperature_and_sanitation_confirmed && ! $event->compliance_verified_at) {
-                    $event->forceFill(['compliance_verified_at' => now()])->save();
-                }
-                if ($reacknowledges) {
-                    $compliance->record($request->user(), $event, $changes, $ackContext);
-                }
-            });
+            $event = $this->events->updateEvent($request->user(), $event->id, $changes);
         } catch (\InvalidArgumentException $e) {
+            if ($request->boolean('ticket_tiers_submitted') && stripos($e->getMessage(), 'ticket tier') !== false) {
+                throw ValidationException::withMessages(['ticket_tiers' => $e->getMessage()]);
+            }
             if ($request->wantsJson()) {
                 return response()->json(['error' => $e->getMessage()], 422);
             }
 
             return back()->withInput()->withErrors(['compliance' => $e->getMessage()]);
         }
-        if ($countryIds !== null) {
-            $event->countries()->sync($countryIds);
-        }
-        // Ticket holders hear when the date, time or place changes.
-        NotificationService::afterEventSaved($event, $before);
 
         $flyerProblem = $this->storeFlyerUpload($request, $event);
         $event->refresh();
@@ -806,7 +728,7 @@ class EventController extends Controller
         // Asked to publish with the save: only through the readiness check.
         if ($requestedStatus === 'published' && $event->status !== 'published') {
             try {
-                app(EventManagementService::class)->setStatus($request->user(), $event->id, 'published');
+                $this->events->setStatus($request->user(), $event->id, 'published');
             } catch (\InvalidArgumentException $e) {
                 return redirect()->route('events.review', $event->id)->with('error', "Your changes are saved, but '{$event->title}' is not ready to publish yet.");
             }
@@ -825,15 +747,15 @@ class EventController extends Controller
     {
         $event = $this->managedEvent($request, $id);
         // Only a published event can take orders; a draft is opened by publishing it, after the readiness check.
-        if (! $event->is_ordering_open && $event->status !== 'published') {
+        try {
+            $event = $this->events->setOrderingOpen($request->user(), $event->id, ! $event->is_ordering_open);
+        } catch (\InvalidArgumentException $e) {
             if ($request->wantsJson()) {
-                return response()->json(['success' => false, 'error' => 'Publish the event before opening it for orders.'], 422);
+                return response()->json(['success' => false, 'error' => $e->getMessage()], 422);
             }
 
-            return back()->with('error', 'Publish the event before opening it for orders.');
+            return back()->with('error', $e->getMessage());
         }
-        $event->is_ordering_open = ! $event->is_ordering_open;
-        $event->save();
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -933,18 +855,14 @@ class EventController extends Controller
     {
         $event = $this->managedEvent($request, $id);
         try {
-            $event = app(EventManagementService::class)->setStatus($request->user(), $event->id, 'published');
+            $event = $this->events->setStatus($request->user(), $event->id, 'published');
         } catch (\InvalidArgumentException $e) {
             if ($request->wantsJson()) {
                 return response()->json(['success' => false, 'error' => $e->getMessage(),
-                    'issues' => app(EventManagementService::class)->publicationReadiness($event, $request->user())], 422);
+                    'issues' => $this->events->publicationReadiness($event, $request->user())], 422);
             }
 
             return redirect()->route('events.review', $event->id)->with('error', 'This event is not ready to publish yet. Finish the items below.');
-        }
-        if (! $event->flyer_path) {
-            $event->is_flyer_public = false;
-            $event->save();
         }
 
         if ($request->wantsJson()) {
@@ -966,10 +884,15 @@ class EventController extends Controller
     public function unpublish(Request $request, string $id): mixed
     {
         $event = $this->managedEvent($request, $id);
-        $event->status = 'unpublished';
-        $event->is_ordering_open = false;
-        $event->is_flyer_public = false;
-        $event->save();
+        try {
+            $event = $this->events->setStatus($request->user(), $event->id, 'unpublished');
+        } catch (\InvalidArgumentException $e) {
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'error' => $e->getMessage()], 422);
+            }
+
+            return back()->with('error', $e->getMessage());
+        }
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -990,9 +913,7 @@ class EventController extends Controller
     {
         $event = $this->managedEvent($request, $id);
         $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']]);
-        $event = app(EventManagementService::class)->setStatus($request->user(), $event->id, 'cancelled');
-        AuditLogService::log(action: 'event_cancelled', targetEntity: 'events', targetId: (string) $event->id,
-            details: "Event '{$event->title}' cancelled: {$data['reason']}", actor: $request->user());
+        $event = $this->events->cancelEvent($request->user(), $event->id, $data['reason']);
 
         if ($request->wantsJson()) {
             return response()->json(['success' => true, 'message' => 'Event cancelled.', 'event' => $event]);
@@ -1002,12 +923,12 @@ class EventController extends Controller
     }
 
     /**
-     * Duplicate a managed event into a new draft — same content, ticket inventory,
+     * Duplicate a managed event into a new draft Ã¢â‚¬â€ same content, ticket inventory,
      * menu, schedule and gallery. Orders and sales are never copied.
      */
     public function duplicate(Request $request, string $id): mixed
     {
-        $copy = app(EventManagementService::class)->duplicateEvent($request->user(), $id);
+        $copy = $this->events->duplicateEvent($request->user(), $id);
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -1053,97 +974,5 @@ class EventController extends Controller
                 'social_meta' => $event->social_metadata,
             ],
         ]);
-    }
-
-    /**
-     * Ticket types from the event form, in the stored tier format. A row with the id of an existing tier keeps
-     * that tier's other keys (so nothing the form does not show is lost); new rows get a new id. Removed rows
-     * are dropped.
-     *
-     * @param  array<int, array<string, mixed>>  $rows
-     * @param  array<int, array<string, mixed>>  $existing
-     * @return list<array<string, mixed>>
-     */
-    private static function tiersFromForm(array $rows, array $existing, ?string $timezone): array
-    {
-        // Sale times are typed in the event's own time zone and stored with their offset.
-        $tz = $timezone ?: config('events.market.default_timezone', 'America/New_York');
-        $byId = collect($existing)->filter(fn ($tier) => is_array($tier) && isset($tier['id']))->keyBy('id');
-
-        return collect($rows)->values()->map(function (array $row) use ($byId, $tz) {
-            $id = (string) ($row['id'] ?? '');
-            $tier = $id !== '' && $byId->has($id) ? $byId->get($id) : ['id' => 'tier-'.Str::lower(Str::random(8)), 'priceJMD' => 0];
-            $price = round((float) $row['price'], 2);
-
-            $tier['name'] = trim((string) $row['name']);
-            $tier['description'] = trim((string) ($row['description'] ?? ''));
-            if (array_key_exists('category', $row)) {
-                $tier['category'] = trim((string) $row['category']);
-            }
-            $tier['priceUSD'] = $price;
-            if (array_key_exists('price_usd', $tier)) {
-                $tier['price_usd'] = $price; // the catalog reads this key first when present
-            }
-            if (array_key_exists('price_minor', $tier)) {
-                $tier['price_minor'] = (int) round($price * 100);
-                $tier['currency'] = 'USD';
-            }
-            if (array_key_exists('price_jmd', $row)) {
-                $tier['priceJMD'] = round((float) ($row['price_jmd'] ?: 0), 2);
-            } else {
-                $tier['priceJMD'] = $tier['priceJMD'] ?? 0;
-            }
-            // Charged instead of the regular price until the event's early-bird period ends (TicketTierCatalog).
-            $tier['earlyBirdPriceUSD'] = ($row['early_bird_price'] ?? '') !== '' && $row['early_bird_price'] !== null
-                ? round((float) $row['early_bird_price'], 2) : null;
-            $tier['availableStock'] = (int) $row['available_stock'];
-            $tier['maxPerCustomer'] = (int) $row['max_per_customer'];
-            if (array_key_exists('min_per_order', $row)) {
-                $tier['minPerOrder'] = (int) $row['min_per_order'];
-            }
-            if (array_key_exists('admission_count', $row)) {
-                $tier['admissionCount'] = (int) $row['admission_count'];
-            }
-            foreach ([
-                'age_restriction' => 'ageRestriction',
-                'admission_privileges' => 'admissionPrivileges',
-                'included_food_and_drinks' => 'includedFoodAndDrinks',
-            ] as $formKey => $tierKey) {
-                if (array_key_exists($formKey, $row)) {
-                    $tier[$tierKey] = trim((string) $row[$formKey]);
-                }
-            }
-            if (array_key_exists('benefits', $row)) {
-                $tier['benefits'] = collect(preg_split('/\R/', (string) $row['benefits']) ?: [])
-                    ->map(fn ($benefit) => trim($benefit))
-                    ->filter()
-                    ->take(20)
-                    ->values()
-                    ->all();
-            }
-            foreach ([
-                'refund_eligible' => ['refundEligible', fn ($value) => filter_var($value, FILTER_VALIDATE_BOOLEAN)],
-                'visibility' => ['visibility', fn ($value) => (string) $value],
-                'design_style' => ['designStyle', fn ($value) => (string) $value],
-                'accent_color' => ['accentColor', fn ($value) => (string) $value],
-                'background_style' => ['backgroundStyle', fn ($value) => (string) $value],
-                'is_active' => ['isActive', fn ($value) => filter_var($value, FILTER_VALIDATE_BOOLEAN)],
-            ] as $formKey => [$tierKey, $transform]) {
-                if (array_key_exists($formKey, $row)) {
-                    $tier[$tierKey] = $transform($row[$formKey]);
-                }
-            }
-            $tier['saleStartIso'] = ! empty($row['sale_start']) ? Carbon::parse($row['sale_start'], $tz)->toIso8601String() : null;
-            $tier['saleEndIso'] = ! empty($row['sale_end']) ? Carbon::parse($row['sale_end'], $tz)->toIso8601String() : null;
-            // Timed-entry slot, frozen onto each ticket at issuance and enforced at the gate. Only
-            // touched when the form sent the fields, so forms without them keep an existing slot.
-            foreach (['entry_start' => 'entryStartIso', 'entry_end' => 'entryEndIso'] as $formKey => $tierKey) {
-                if (array_key_exists($formKey, $row)) {
-                    $tier[$tierKey] = ! empty($row[$formKey]) ? Carbon::parse($row[$formKey], $tz)->toIso8601String() : null;
-                }
-            }
-
-            return $tier;
-        })->all();
     }
 }

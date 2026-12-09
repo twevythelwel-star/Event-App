@@ -11,7 +11,7 @@ use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\User;
 use App\Services\AuditLogService;
-use App\Services\EventManagementService;
+use App\Services\Events\ManageableEvents;
 use App\Support\Money;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -20,11 +20,11 @@ use Illuminate\Support\Facades\DB;
 /**
  * The host's ticketing settings: smarter pricing per ticket type (price steps, early-bird, limited releases, group
  * prices, bundles), discount codes, promoters (affiliates), and whether tickets can be transferred or waitlisted.
- * Every action requires managing the event (EventManagementService::findEvent) and is audited.
+ * Every action requires managing the event (ManageableEvents::find) and is audited.
  */
 final class TicketingStudioService
 {
-    public function __construct(private readonly EventManagementService $events) {}
+    public function __construct(private readonly ManageableEvents $events) {}
 
     /**
      * Saves one ticket type's pricing options into its ticket_tiers entry (with the event row locked).
@@ -35,7 +35,7 @@ final class TicketingStudioService
      */
     public function saveTierPricing(User $user, string $eventId, string $tierId, array $data): void
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $tz = $event->timezone ?: config('app.timezone');
         $currency = (string) ($event->currency ?: 'USD');
 
@@ -124,7 +124,7 @@ final class TicketingStudioService
 
     public function saveSettings(User $user, string $eventId, bool $transfers, bool $waitlist, ?array $questions = null, ?string $waiverText = null, ?array $faqs = null): void
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $event->forceFill([
             'allow_ticket_transfers' => $transfers,
             'waitlist_enabled' => $waitlist,
@@ -210,7 +210,7 @@ final class TicketingStudioService
 
     public function saveCode(User $user, string $eventId, ?string $codeId, array $data): DiscountCode
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $tz = $event->timezone ?: config('app.timezone');
         $code = DiscountService::normalize((string) ($data['code'] ?? ''));
         if (mb_strlen($code) < 3) {
@@ -249,7 +249,7 @@ final class TicketingStudioService
 
     public function deleteCode(User $user, string $eventId, string $codeId): void
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $code = DiscountCode::where('event_id', $event->id)->findOrFail($codeId);
         if ($code->redemptions()->exists()) {
             throw new \InvalidArgumentException("{$code->code} has been used, so it is kept for the records. Turn it off instead.");
@@ -262,7 +262,7 @@ final class TicketingStudioService
 
     public function saveAffiliate(User $user, string $eventId, ?string $affiliateId, array $data): Affiliate
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $code = DiscountService::normalize((string) ($data['code'] ?? ''));
         if (trim((string) ($data['name'] ?? '')) === '' || mb_strlen($code) < 3) {
             throw new \InvalidArgumentException('A promoter needs a name and a link code of at least 3 letters or numbers.');

@@ -10,6 +10,7 @@ use App\Services\AuditLogService;
 use App\Services\Notifications\NotificationService;
 use App\Services\OrderPlacementException;
 use App\Support\Currency;
+use App\Support\TicketTokenCipher;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -17,7 +18,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
 class Order extends Model
@@ -110,7 +110,6 @@ class Order extends Model
      *
      * @var array<string, string>
      */
-    private static array $runtimeTokenVault = [];
 
     /**
      * Transient raw token on the current model instance for immediate QR delivery.
@@ -161,10 +160,10 @@ class Order extends Model
                     $hash = strtolower($rawAttr);
                 } else {
                     $hash = self::hashTicketToken($rawAttr);
-                    self::rememberRawToken($hash, $rawAttr);
+                    TicketTokenCipher::remember($hash, $rawAttr);
                     $order->rawTicketToken = $rawAttr;
                     if ($order->token_revoked_at === null) {
-                        $order->attributes['encrypted_qr_payload'] = self::encryptQrPayload($hash, $rawAttr);
+                        $order->attributes['encrypted_qr_payload'] = TicketTokenCipher::encrypt($hash, $rawAttr);
                     }
                 }
                 $order->attributes['secure_ticket_token'] = 'sha256:'.$hash;
@@ -265,12 +264,12 @@ class Order extends Model
         }
 
         $hash = self::hashTicketToken($clean);
-        self::rememberRawToken($hash, $clean);
+        TicketTokenCipher::remember($hash, $clean);
         $this->rawTicketToken = $clean;
         $this->attributes['secure_ticket_token'] = 'sha256:'.$hash;
         if (($this->attributes['token_revoked_at'] ?? null) === null) {
             $this->attributes['secure_ticket_token_hash'] = $hash;
-            $this->attributes['encrypted_qr_payload'] = self::encryptQrPayload($hash, $clean);
+            $this->attributes['encrypted_qr_payload'] = TicketTokenCipher::encrypt($hash, $clean);
         }
     }
 
@@ -290,14 +289,14 @@ class Order extends Model
         }
 
         if (is_string($hash) && $hash !== '') {
-            $recalled = self::recallRawToken($hash);
+            $recalled = TicketTokenCipher::recall($hash);
             if ($recalled !== null) {
                 return $this->rawTicketToken = $recalled;
             }
 
-            $decrypted = self::decryptQrPayload($this->attributes['encrypted_qr_payload'] ?? null, $hash);
+            $decrypted = TicketTokenCipher::decrypt($this->attributes['encrypted_qr_payload'] ?? null, $hash);
             if ($decrypted !== null) {
-                self::rememberRawToken($hash, $decrypted);
+                TicketTokenCipher::remember($hash, $decrypted);
 
                 return $this->rawTicketToken = $decrypted;
             }
@@ -305,7 +304,7 @@ class Order extends Model
 
         if (is_string($value) && $value !== '' && ! str_starts_with($value, 'sha256:')) {
             $computedHash = self::hashTicketToken($value);
-            self::rememberRawToken($computedHash, $value);
+            TicketTokenCipher::remember($computedHash, $value);
 
             return $this->rawTicketToken = $value;
         }
@@ -348,12 +347,12 @@ class Order extends Model
             $locked->forceFill([
                 'secure_ticket_token' => 'sha256:'.$hash,
                 'secure_ticket_token_hash' => $hash,
-                'encrypted_qr_payload' => self::encryptQrPayload($hash, $freshToken),
+                'encrypted_qr_payload' => TicketTokenCipher::encrypt($hash, $freshToken),
                 'token_version' => $nextVersion,
                 'token_reissued_at' => now(),
             ])->save();
 
-            self::rememberRawToken($hash, $freshToken);
+            TicketTokenCipher::remember($hash, $freshToken);
             $this->rawTicketToken = $freshToken;
             $this->setRawAttributes($locked->getAttributes(), true);
 
@@ -376,77 +375,7 @@ class Order extends Model
      */
     public static function clearRuntimeTokenVault(): void
     {
-        self::$runtimeTokenVault = [];
-    }
-
-    /**
-     * Remember a raw token in per-request memory (multi-replica persistence lives in orders.encrypted_qr_payload).
-     */
-    private static function rememberRawToken(string $hash, string $rawToken): void
-    {
-        $hash = strtolower(trim($hash));
-        $rawToken = trim($rawToken);
-        if ($hash === '' || $rawToken === '' || str_starts_with($rawToken, 'sha256:')) {
-            return;
-        }
-
-        self::$runtimeTokenVault[$hash] = $rawToken;
-    }
-
-    /**
-     * Recall a raw token from the per-request runtime cache.
-     */
-    private static function recallRawToken(string $hash): ?string
-    {
-        $hash = strtolower(trim($hash));
-
-        return self::$runtimeTokenVault[$hash] ?? null;
-    }
-
-    /**
-     * Encrypt a raw ticket token bound to its SHA-256 hash using Laravel's APP_KEY encrypter.
-     */
-    private static function encryptQrPayload(string $hash, string $rawToken): ?string
-    {
-        try {
-            return Crypt::encryptString(json_encode([
-                'h' => strtolower(trim($hash)),
-                't' => trim($rawToken),
-            ], JSON_THROW_ON_ERROR));
-        } catch (\Throwable) {
-            return null;
-        }
-    }
-
-    /**
-     * Decrypt an encrypted_qr_payload value and verify it matches the expected SHA-256 token hash.
-     */
-    private static function decryptQrPayload(?string $ciphertext, string $expectedHash): ?string
-    {
-        if (! is_string($ciphertext) || $ciphertext === '') {
-            return null;
-        }
-
-        try {
-            $payload = json_decode(Crypt::decryptString($ciphertext), true, 4, JSON_THROW_ON_ERROR);
-        } catch (\Throwable) {
-            return null;
-        }
-
-        if (! is_array($payload) || ! isset($payload['h'], $payload['t']) || ! is_string($payload['t'])) {
-            return null;
-        }
-
-        $normalizedExpected = strtolower(trim($expectedHash));
-        if (strtolower((string) $payload['h']) !== $normalizedExpected) {
-            return null;
-        }
-
-        if (self::hashTicketToken($payload['t']) !== $normalizedExpected) {
-            return null;
-        }
-
-        return $payload['t'];
+        TicketTokenCipher::forgetAll();
     }
 
     /**
@@ -454,9 +383,7 @@ class Order extends Model
      */
     public static function redactTokenForLog(string $text): string
     {
-        return (string) preg_replace_callback('/\btok_[A-Za-z0-9_-]{4,}\b/', function (array $matches): string {
-            return 'tok_[REDACTED:sha256:'.substr(hash('sha256', $matches[0]), 0, 12).']';
-        }, $text);
+        return TicketTokenCipher::redact($text);
     }
 
     /**
@@ -464,7 +391,7 @@ class Order extends Model
      */
     public static function generateSecureTicketToken(): string
     {
-        return 'tok_'.bin2hex(random_bytes(32));
+        return TicketTokenCipher::generate();
     }
 
     /**
@@ -472,12 +399,7 @@ class Order extends Model
      */
     public static function hashTicketToken(string $plainToken): string
     {
-        $clean = trim($plainToken);
-        if (str_starts_with($clean, 'sha256:')) {
-            return strtolower(substr($clean, 7));
-        }
-
-        return hash('sha256', $clean);
+        return TicketTokenCipher::hash($plainToken);
     }
 
     /**

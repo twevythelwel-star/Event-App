@@ -9,7 +9,6 @@ use App\Models\EventMedia;
 use App\Models\MenuItem;
 use App\Models\SecurityAuditLog;
 use App\Models\User;
-use App\Services\EventManagementService;
 use App\Services\MediaStorageService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\UploadedFile;
@@ -18,20 +17,20 @@ use Illuminate\Support\Str;
 /**
  * Event media management: flyers, gallery photos and menu item photos.
  *
- * Extracted from EventManagementService — same authorization boundary (every lookup goes
- * through EventManagementService::findEvent, scoped to organizers the user may manage)
+ * Same authorization boundary as the rest of event editing (every lookup goes
+ * through ManageableEvents::find, scoped to organizers the user may manage)
  * and the same audit trail. Store/variant/delete work is delegated to MediaStorageService.
  */
 class EventMediaService
 {
     public function __construct(
-        protected EventManagementService $events,
+        protected ManageableEvents $events,
         protected MediaStorageService $media,
     ) {}
 
     public function uploadFlyer(User $user, string $eventId, UploadedFile $file, ?string $altText = null, int $positionX = 50, int $positionY = 50, ?array $crop = null): Event
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $stored = $this->media->storeImage($file, $event->organizer_id, 'flyers');
         try {
             // Small, medium and large, in WebP (and AVIF where supported); the original is kept untouched.
@@ -68,12 +67,12 @@ class EventMediaService
 
         $this->audit($user, 'event_flyer_uploaded', 'events', $event->id, "Flyer uploaded for '{$event->title}' ({$stored['width']}x{$stored['height']}, {$stored['size']} bytes).");
 
-        return $this->events->findEvent($user, $eventId);
+        return $this->events->find($user, $eventId);
     }
 
     public function removeFlyer(User $user, string $eventId): Event
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $previous = $event->flyer_path;
         $previousThumbnail = $event->flyer_thumbnail_path;
         $previousVariants = $event->flyer_variants;
@@ -94,7 +93,7 @@ class EventMediaService
 
         $this->audit($user, 'event_flyer_removed', 'events', $event->id, "Flyer removed from '{$event->title}'.");
 
-        return $this->events->findEvent($user, $eventId);
+        return $this->events->find($user, $eventId);
     }
 
     public function uploadEventMedia(
@@ -107,7 +106,7 @@ class EventMediaService
         int $positionY = 50,
         ?array $crop = null
     ): Event {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         if (! in_array($mediaType, EventMedia::TYPES, true)) {
             throw new \InvalidArgumentException('Unsupported event media type.');
         }
@@ -151,13 +150,13 @@ class EventMediaService
         ]);
         $this->audit($user, 'event_media_uploaded', 'event_media', $media->id, "{$mediaType} image uploaded for '{$event->title}' ({$stored['width']}x{$stored['height']}).");
 
-        return $this->events->findEvent($user, $eventId);
+        return $this->events->find($user, $eventId);
     }
 
     /** Changes a photo's alt text and focal point; the stored files are untouched. */
     public function updateEventMedia(User $user, string $eventId, string $mediaId, string $altText, int $positionX, int $positionY): Event
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $media = $event->mediaItems()->whereKey($mediaId)->firstOrFail();
         $altText = trim($altText);
         if (mb_strlen($altText) < 2) {
@@ -170,12 +169,12 @@ class EventMediaService
         ])->save();
         $this->audit($user, 'event_media_updated', 'event_media', $media->id, "Photo details changed on '{$event->title}'.");
 
-        return $this->events->findEvent($user, $eventId);
+        return $this->events->find($user, $eventId);
     }
 
     public function removeEventMedia(User $user, string $eventId, string $mediaId): Event
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $media = $event->mediaItems()->whereKey($mediaId)->firstOrFail();
         $this->media->delete($media->original_path);
         $this->media->delete($media->thumbnail_path);
@@ -186,12 +185,12 @@ class EventMediaService
         $media->delete();
         $this->audit($user, 'event_media_removed', 'event_media', $mediaId, "{$media->media_type} image removed from '{$event->title}'.");
 
-        return $this->events->findEvent($user, $eventId);
+        return $this->events->find($user, $eventId);
     }
 
     public function uploadMenuPhoto(User $user, string $eventId, string $itemId, UploadedFile $file, ?string $altText = null): Event
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $item = $this->findMenuItem($event, $itemId);
         $stored = $this->media->storeImage($file, $event->organizer_id, 'menu');
         try {
@@ -219,13 +218,13 @@ class EventMediaService
 
         $this->audit($user, 'menu_photo_uploaded', 'menu_items', $item->id, "Photo uploaded for '{$item->name}' on '{$event->title}'.");
 
-        return $this->events->findEvent($user, $eventId);
+        return $this->events->find($user, $eventId);
     }
 
     /** Removes an item's uploaded photo (and the stored file); the card then shows no photo. */
     public function removeMenuPhoto(User $user, string $eventId, string $itemId): Event
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $item = $this->findMenuItem($event, $itemId);
         $previous = $item->image_path;
         $previousVariants = $item->image_variants;
@@ -235,7 +234,7 @@ class EventMediaService
         $this->media->deleteVariants($previousVariants);
         $this->audit($user, 'menu_photo_removed', 'menu_items', $item->id, "Photo removed from '{$item->name}' on '{$event->title}'.");
 
-        return $this->events->findEvent($user, $eventId);
+        return $this->events->find($user, $eventId);
     }
 
     private function findMenuItem(Event $event, string $itemId): MenuItem

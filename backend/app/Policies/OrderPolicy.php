@@ -10,8 +10,8 @@ use App\Models\Event;
 use App\Models\EventWorkerAssignment;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\Checkout\OrderAccess;
 use App\Services\EventWorkerService;
-use App\Services\OrderPlacementService;
 use App\Support\AdminAuthorization;
 use Illuminate\Auth\Access\HandlesAuthorization;
 use Illuminate\Support\Facades\Gate;
@@ -43,7 +43,7 @@ class OrderPolicy
         }
 
         // Attendees (and dual-role hosts buying tickets) can view their own orders
-        if (app(OrderPlacementService::class)->isUserAuthorizedForOrder($order, $user)) {
+        if (app(OrderAccess::class)->isOwnedBy($order, $user)) {
             return true;
         }
 

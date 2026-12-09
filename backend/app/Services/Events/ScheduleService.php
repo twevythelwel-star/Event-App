@@ -10,7 +10,6 @@ use App\Models\EventPerformer;
 use App\Models\EventStage;
 use App\Models\User;
 use App\Services\AuditLogService;
-use App\Services\EventManagementService;
 use App\Services\MediaStorageService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -20,14 +19,14 @@ use Illuminate\Support\Facades\DB;
 /**
  * The host's event itinerary: stages, the people on the bill, and the activities that make up the schedule.
  *
- * Every change goes through EventManagementService::findEvent, so only accounts that manage the event can make it.
+ * Every change goes through ManageableEvents::find, so only accounts that manage the event can make it.
  * The rules live here, not in the forms: an activity ends after it starts and inside the event's own times, two
  * activities never overlap on the same stage, and stages and performers must belong to the same event.
  */
 class ScheduleService
 {
     public function __construct(
-        private readonly EventManagementService $events,
+        private readonly ManageableEvents $events,
         private readonly MediaStorageService $media,
     ) {}
 
@@ -35,7 +34,7 @@ class ScheduleService
 
     public function saveStage(User $user, string $eventId, ?string $stageId, array $data): EventStage
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $name = trim((string) ($data['name'] ?? ''));
         if ($name === '') {
             throw new \InvalidArgumentException('Give the stage or place a name.');
@@ -57,7 +56,7 @@ class ScheduleService
     /** Removing a stage keeps its activities; they become "no set place". */
     public function deleteStage(User $user, string $eventId, string $stageId): void
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $stage = EventStage::where('event_id', $event->id)->findOrFail($stageId);
         EventActivity::where('stage_id', $stage->id)->update(['stage_id' => null]);
         $stage->delete();
@@ -68,7 +67,7 @@ class ScheduleService
 
     public function savePerformer(User $user, string $eventId, ?string $performerId, array $data, ?UploadedFile $photo = null, bool $removePhoto = false): EventPerformer
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $name = trim((string) ($data['name'] ?? ''));
         if ($name === '') {
             throw new \InvalidArgumentException('Give the performer or speaker a name.');
@@ -129,7 +128,7 @@ class ScheduleService
 
     public function deletePerformer(User $user, string $eventId, string $performerId): void
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $performer = EventPerformer::where('event_id', $event->id)->findOrFail($performerId);
         $this->media->delete($performer->photo_path);
         $this->media->deleteVariants($performer->photo_variants);
@@ -146,7 +145,7 @@ class ScheduleService
      */
     public function saveActivity(User $user, string $eventId, ?string $activityId, array $data): EventActivity
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $title = trim((string) ($data['title'] ?? ''));
         if ($title === '') {
             throw new \InvalidArgumentException('Give the activity a title.');
@@ -196,7 +195,7 @@ class ScheduleService
 
     public function deleteActivity(User $user, string $eventId, string $activityId): void
     {
-        $event = $this->events->findEvent($user, $eventId);
+        $event = $this->events->find($user, $eventId);
         $activity = EventActivity::where('event_id', $event->id)->findOrFail($activityId);
         $activity->delete();
         $this->audit($user, $event, 'schedule_activity_removed', 'event_activities', $activityId, "'{$activity->title}' removed");
