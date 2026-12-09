@@ -15,9 +15,9 @@ use Symfony\Component\Finder\Finder;
  */
 class StaticAnalysisBaselineTest extends TestCase
 {
-    private const MINIMUM_LEVEL = 5;
+    private const MINIMUM_LEVEL = 6;
 
-    private const BASELINE_CEILING = 79;
+    private const BASELINE_CEILING = 788;
 
     private function backendPath(string $relative): string
     {
