@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Enums\AccountType;
-use App\Enums\TenantRole;
 use App\Http\Requests\ChangePasswordRequest;
 use App\Http\Requests\UpdateHostSettingsRequest;
 use App\Http\Requests\UpdatePersonalProfileRequest;
@@ -17,7 +16,9 @@ use App\Models\HostOperationalRule;
 use App\Models\HostPaymentPolicy;
 use App\Models\Order;
 use App\Models\Organizer;
+use App\Models\OrganizerApiKey;
 use App\Models\OrganizerUser;
+use App\Models\OrganizerWebhook;
 use App\Models\SecurityAuditLog;
 use App\Models\SupportRequest;
 use App\Models\SystemPlatformSetting;
@@ -25,9 +26,9 @@ use App\Models\User;
 use App\Models\UserIdentity;
 use App\Services\AccountSettingsService;
 use App\Services\AuditLogService;
+use App\Services\Organizers\OwnedOrganizer;
 use App\Services\Payments\StripeConnectService;
 use App\Services\SocialAuthService;
-use App\Services\TenantContext;
 use App\Support\Currency;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -79,6 +80,9 @@ class AccountSettingsController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
+        // Developers (API keys and webhooks) is for organizer owners only.
+        $ownerOrganizerId = OwnedOrganizer::idFor($user);
+
         return view('dashboards.settings', [
             'settings' => $settings,
             'user' => $user,
@@ -98,6 +102,14 @@ class AccountSettingsController extends Controller
                     ->get()
                 : collect(),
             'stripeConfigured' => app(StripeConnectService::class)->configured(),
+            'canManageIntegrations' => $ownerOrganizerId !== null && $user->hasRole(AccountType::EVENT_HOST),
+            'apiKeys' => $ownerOrganizerId
+                ? OrganizerApiKey::where('organizer_id', $ownerOrganizerId)->latest()->get()
+                : collect(),
+            'webhooks' => $ownerOrganizerId
+                ? OrganizerWebhook::where('organizer_id', $ownerOrganizerId)
+                    ->with(['deliveries' => fn ($q) => $q->latest()->limit(5)])->latest()->get()
+                : collect(),
             // Activity history: the user's own security audit trail, newest first.
             'activity' => SecurityAuditLog::where('user_id', $user->id)
                 ->latest('created_at')->limit(15)->get(['action', 'details', 'outcome', 'created_at']),
@@ -847,13 +859,6 @@ class AccountSettingsController extends Controller
     /** The organizer this host owns: the active tenant if they own it, otherwise their only owned organizer. */
     private static function ownedOrganizerId(User $user): ?string
     {
-        $owned = OrganizerUser::where('user_id', $user->id)->where('is_active', true)
-            ->where('role', TenantRole::EVENT_OWNER->value)->pluck('organizer_id');
-        $tenantId = TenantContext::id();
-        if ($tenantId !== null && $owned->contains($tenantId)) {
-            return $tenantId;
-        }
-
-        return $owned->count() === 1 ? (string) $owned->first() : null;
+        return OwnedOrganizer::idFor($user);
     }
 }

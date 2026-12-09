@@ -11,7 +11,7 @@ use App\Models\OrganizerUser;
 use App\Models\User;
 use App\Models\UserRole;
 use App\Services\AuditLogService;
-use App\Services\TenantContext;
+use App\Services\Organizers\OwnedOrganizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -183,15 +183,7 @@ class OrganizerTeamController extends Controller
     {
         abort_unless($user?->hasRole(AccountType::EVENT_HOST), 403);
 
-        $owned = OrganizerUser::where('user_id', $user->id)
-            ->where('is_active', true)
-            ->where('role', TenantRole::EVENT_OWNER->value)
-            ->pluck('organizer_id');
-
-        $tenantId = TenantContext::id();
-        $organizerId = ($tenantId !== null && $owned->contains($tenantId))
-            ? (string) $tenantId
-            : ($owned->count() === 1 ? (string) $owned->first() : null);
+        $organizerId = OwnedOrganizer::idFor($user);
 
         abort_if($organizerId === null, 403, 'Only an organizer owner can manage team access.');
 

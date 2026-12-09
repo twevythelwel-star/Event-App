@@ -69,6 +69,7 @@ use App\Http\Controllers\MobileController;
 use App\Http\Controllers\NotificationWebhookController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OrganizerFollowController;
+use App\Http\Controllers\OrganizerIntegrationsController;
 use App\Http\Controllers\OrganizerStorefrontController;
 use App\Http\Controllers\OrganizerTeamController;
 use App\Http\Controllers\PartnersStudioController;
@@ -297,6 +298,12 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/settings/host/team', [OrganizerTeamController::class, 'store'])->name('settings.host.team.store')->middleware('throttle:20,1');
     Route::patch('/settings/host/team/{member}', [OrganizerTeamController::class, 'update'])->name('settings.host.team.update')->middleware('throttle:30,1');
     Route::delete('/settings/host/team/{member}', [OrganizerTeamController::class, 'destroy'])->name('settings.host.team.destroy')->middleware('throttle:20,1');
+    // Settings → Developers: organizer REST API keys and outbound webhooks (owners only).
+    Route::post('/settings/host/api-keys', [OrganizerIntegrationsController::class, 'storeKey'])->name('settings.host.api-keys.store')->middleware('throttle:10,1');
+    Route::delete('/settings/host/api-keys/{key}', [OrganizerIntegrationsController::class, 'revokeKey'])->name('settings.host.api-keys.revoke')->middleware('throttle:20,1');
+    Route::post('/settings/host/webhooks', [OrganizerIntegrationsController::class, 'storeWebhook'])->name('settings.host.webhooks.store')->middleware('throttle:10,1');
+    Route::delete('/settings/host/webhooks/{webhook}', [OrganizerIntegrationsController::class, 'destroyWebhook'])->name('settings.host.webhooks.destroy')->middleware('throttle:20,1');
+    Route::post('/settings/host/webhooks/{webhook}/ping', [OrganizerIntegrationsController::class, 'pingWebhook'])->name('settings.host.webhooks.ping')->middleware('throttle:10,1');
     Route::post('/settings/host', [AccountSettingsController::class, 'updateHostSettings'])->name('settings.host')->middleware('throttle:20,1');
     // Authenticator-app two-factor enrollment (Settings -> Security).
     Route::get('/settings/two-factor', [TwoFactorController::class, 'showSetup'])->name('two-factor.setup');

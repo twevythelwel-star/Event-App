@@ -20,6 +20,7 @@
         'host' => $hostOrganizer ? 'Event defaults' : null,
         'storefront' => $hostOrganizer ? 'Public page' : null,
         'team' => $hostOrganizer ? 'Team & co-hosts' : null,
+        'developers' => ($canManageIntegrations ?? false) ? 'Developers' : null,
         'access' => ($isAdmin || $isSystemAdmin) ? 'Administration access' : null,
     ]);
     $timezones = ['America/New_York' => 'Eastern', 'America/Chicago' => 'Central', 'America/Denver' => 'Mountain',
@@ -660,6 +661,107 @@
                     <tr><td colspan="5" class="eb-help-text">No team members found.</td></tr>
                 @endforelse
             </x-data-table>
+        </section>
+    @endif
+
+    @if($canManageIntegrations ?? false)
+        <section id="developers" class="eb-panel card eb-m-0" aria-labelledby="developers-heading">
+            <div class="eb-card-header card-header">
+                <div>
+                    <h2 id="developers-heading" class="eb-card-title card-title">Developers</h2>
+                    <p class="eb-card-subtitle card-subtitle">Connect your own systems: read your events, orders and attendees with an API key, and get signed webhooks the moment orders are paid, refunded or scanned in.</p>
+                </div>
+            </div>
+
+            <h3 class="eb-text-section-title" style="margin: 0 0 var(--space-2);">REST API keys</h3>
+            @if(session('api_key_token'))
+                <x-alert type="success" title="Your new API key (shown once)">
+                    <input class="eb-input" readonly value="{{ session('api_key_token') }}" data-csp-click="select" aria-label="New API key">
+                    <p class="eb-help-text eb-m-0">Send it as <code>Authorization: Bearer &lt;key&gt;</code> to <code>{{ url('/api/organizer/v1/events') }}</code>.</p>
+                </x-alert>
+            @endif
+            @error('api_key')<p class="eb-field-error">{{ $message }}</p>@enderror
+            <x-data-table caption="API keys">
+                <x-slot:head><tr><th scope="col">Name</th><th scope="col">Key</th><th scope="col">Last used</th><th scope="col"><span class="eb-sr-only">Actions</span></th></tr></x-slot:head>
+                @forelse($apiKeys as $apiKey)
+                    <tr>
+                        <td>{{ $apiKey->name }}</td>
+                        <td><code>{{ $apiKey->prefix }}…</code></td>
+                        <td>{{ $apiKey->revoked_at ? 'Revoked' : ($apiKey->last_used_at?->diffForHumans() ?? 'Never') }}</td>
+                        <td>
+                            @unless($apiKey->revoked_at)
+                                <form method="POST" action="{{ route('settings.host.api-keys.revoke', $apiKey->id) }}">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="eb-btn eb-btn-ghost eb-btn-sm" data-confirm="Revoke this key? Anything using it stops working.">Revoke</button>
+                                </form>
+                            @endunless
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="4" class="eb-help-text">No API keys yet.</td></tr>
+                @endforelse
+            </x-data-table>
+            <form method="POST" action="{{ route('settings.host.api-keys.store') }}" class="eb-cluster" style="margin: var(--space-3) 0 var(--space-5); align-items: flex-end;">
+                @csrf
+                <div class="eb-form-group eb-m-0">
+                    <label class="eb-label" for="api-key-name">Key name</label>
+                    <input class="eb-input" id="api-key-name" name="name" required maxlength="80" placeholder="e.g. CRM sync">
+                </div>
+                <button type="submit" class="eb-btn eb-btn-secondary">Create API key</button>
+            </form>
+
+            <h3 class="eb-text-section-title" style="margin: 0 0 var(--space-2);">Webhooks</h3>
+            @if(session('webhook_secret'))
+                <x-alert type="success" title="Signing secret (shown once)">
+                    <input class="eb-input" readonly value="{{ session('webhook_secret') }}" data-csp-click="select" aria-label="Webhook signing secret">
+                    <p class="eb-help-text eb-m-0">Verify each request: <code>X-EventBite-Signature: t=…,v1=…</code> is the HMAC-SHA256 of <code>t.body</code> with this secret.</p>
+                </x-alert>
+            @endif
+            @php $webhookEvents = \App\Services\Integrations\OrganizerWebhookService::EVENTS; @endphp
+            @foreach($webhooks as $webhook)
+                <div class="eb-card" style="padding: var(--space-3); margin-bottom: var(--space-3);">
+                    <div class="eb-cluster" style="justify-content: space-between;">
+                        <div>
+                            <strong style="word-break: break-all;">{{ $webhook->url }}</strong>
+                            <p class="eb-help-text eb-m-0">{{ implode(', ', $webhook->events) }} · {{ $webhook->is_active ? 'On' : 'Switched off after repeated failures' }}</p>
+                        </div>
+                        <div class="eb-cluster">
+                            <form method="POST" action="{{ route('settings.host.webhooks.ping', $webhook->id) }}">
+                                @csrf
+                                <button type="submit" class="eb-btn eb-btn-ghost eb-btn-sm">Send test</button>
+                            </form>
+                            <form method="POST" action="{{ route('settings.host.webhooks.destroy', $webhook->id) }}">
+                                @csrf @method('DELETE')
+                                <button type="submit" class="eb-btn eb-btn-ghost eb-btn-sm" data-confirm="Remove this webhook endpoint?">Remove</button>
+                            </form>
+                        </div>
+                    </div>
+                    @if($webhook->deliveries->isNotEmpty())
+                        <ul class="eb-help-text" style="margin: var(--space-2) 0 0; padding-left: 1.2em;">
+                            @foreach($webhook->deliveries as $delivery)
+                                <li>{{ $delivery->created_at->diffForHumans() }} · {{ $delivery->event_type }} · {{ ucfirst($delivery->status) }}@if($delivery->response_status) (HTTP {{ $delivery->response_status }})@endif @if($delivery->error && $delivery->status !== 'delivered')— {{ $delivery->error }}@endif</li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
+            @endforeach
+            <form method="POST" action="{{ route('settings.host.webhooks.store') }}" class="eb-stack" style="gap: var(--space-2);">
+                @csrf
+                <div class="eb-form-group eb-m-0">
+                    <label class="eb-label" for="webhook-url">Endpoint URL (https)</label>
+                    <input class="eb-input" type="url" id="webhook-url" name="url" required maxlength="500" value="{{ old('url') }}" placeholder="https://example.com/eventbite/webhooks">
+                    @error('webhook_url')<p class="eb-field-error">{{ $message }}</p>@enderror
+                    @error('url')<p class="eb-field-error">{{ $message }}</p>@enderror
+                </div>
+                <fieldset class="eb-m-0" style="border: 0; padding: 0;">
+                    <legend class="eb-label">Send these events</legend>
+                    @foreach($webhookEvents as $type => $label)
+                        <label class="eb-cluster" style="gap: var(--space-2);"><input type="checkbox" name="events[]" value="{{ $type }}" @checked(in_array($type, old('events', array_keys($webhookEvents)), true))> <span><code>{{ $type }}</code> — {{ $label }}</span></label>
+                    @endforeach
+                    @error('events')<p class="eb-field-error">{{ $message }}</p>@enderror
+                </fieldset>
+                <div><button type="submit" class="eb-btn eb-btn-secondary">Add webhook</button></div>
+            </form>
         </section>
     @endif
 

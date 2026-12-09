@@ -191,6 +191,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Sign-in attempts are limited per account (to stop password guessing) and, more loosely, per IP.
         // A plain per-IP limit would lock out a whole venue: staff and attendees share one public IP on event Wi-Fi.
+        // Organizer REST API: per key, so one organizer's integration can't starve another's.
+        RateLimiter::for('organizer-api', fn (Request $request) => Limit::perMinute(120)
+            ->by('organizer-api:'.(string) ($request->attributes->get('organizer_api_key')?->id ?? $request->ip())));
         RateLimiter::for('login', fn (Request $request) => [
             Limit::perMinute(5)->by('login:'.strtolower(trim((string) $request->input('email'))).'|'.$request->ip()),
             Limit::perMinute(60)->by('login-ip:'.$request->ip()),

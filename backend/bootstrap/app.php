@@ -25,7 +25,11 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         // Apple Wallet's web service: device calls, outside the web group (no session or CSRF).
-        then: fn () => Route::middleware([])->group(base_path('routes/wallet.php')),
+        then: function (): void {
+            Route::middleware([])->group(base_path('routes/wallet.php'));
+            // Organizer REST API: API-key authenticated, outside the web group (no session or CSRF).
+            Route::middleware([])->group(base_path('routes/organizer-api.php'));
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Behind a load balancer that terminates TLS (Laravel Cloud), trust its X-Forwarded-* headers so HTTPS,
