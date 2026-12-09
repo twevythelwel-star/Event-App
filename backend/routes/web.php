@@ -66,6 +66,7 @@ use App\Http\Controllers\MenuController;
 use App\Http\Controllers\MenuStudioController;
 use App\Http\Controllers\MobileAnalyticsController;
 use App\Http\Controllers\MobileController;
+use App\Http\Controllers\NameBadgeController;
 use App\Http\Controllers\NotificationWebhookController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OrganizerFollowController;
@@ -90,6 +91,7 @@ use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\VendorApplicationController;
 use App\Http\Controllers\VenueDesignerController;
 use App\Http\Controllers\WidgetController;
+use App\Http\Controllers\WorkerKioskController;
 use App\Http\Controllers\WorkerTerminalController;
 use App\Http\Middleware\EnsureAccountType;
 use App\Http\Middleware\VerifyEmailWebhookSignature;
@@ -503,6 +505,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     // Any signed-in attendee/staff acknowledges an announcement; assigned staff can report incidents.
     Route::post('/events/{event}/emergency/ack/{announcement}', [HostEmergencyController::class, 'acknowledge'])->name('events.emergency.ack')->middleware('throttle:60,1');
     Route::post('/events/{event}/emergency/report', [HostEmergencyController::class, 'reportIncident'])->name('events.emergency.report')->middleware('throttle:30,1');
+    Route::get('/host/events/{event}/badges', [NameBadgeController::class, 'hostSheet'])->name('host.events.badges')->middleware(['tenant', 'throttle:20,1']);
     Route::get('/host/events/{event}/reviews', [EventReviewController::class, 'hostIndex'])->name('host.events.reviews')->middleware('tenant');
     Route::post('/host/events/{event}/reviews/{review}/toggle', [EventReviewController::class, 'hostToggle'])->name('host.events.reviews.toggle')->middleware(['tenant', 'throttle:30,1']);
     // Per-event finances: profitability plan, expenses and P&L.
@@ -558,6 +561,10 @@ Route::middleware(['auth', 'active'])->group(function () {
             Route::post('/walk-up', [WorkerTerminalController::class, 'walkUpSale'])
                 ->name('worker.walk-up')
                 ->middleware('throttle:60,1', 'worker.permission:record_cash_received');
+            // Self check-in kiosk: guests scan in through worker.scan above, then their badge prints.
+            Route::get('/kiosk', [WorkerKioskController::class, 'show'])->name('worker.kiosk')->middleware('worker.permission:scan_qr_tickets');
+            Route::get('/kiosk/badge/{orderNumber}', [WorkerKioskController::class, 'badge'])->name('worker.kiosk.badge')
+                ->middleware('throttle:60,1', 'worker.permission:scan_qr_tickets');
             Route::get('/stats', [WorkerTerminalController::class, 'stats'])->name('worker.stats')->middleware('throttle:60,1');
             Route::get('/payments', [WorkerTerminalController::class, 'pendingPayments'])->name('worker.payments')->middleware('throttle:60,1');
             Route::post('/lookup', [WorkerTerminalController::class, 'lookupOrder'])
@@ -746,6 +753,8 @@ Route::prefix('api/v1')->group(function () {
 
 // Public Event Detail - registered last so the {id} wildcard cannot shadow static paths such as /events/create
 Route::get('/events/{id}', [EventController::class, 'show'])->name('events.show');
+// A name badge's QR: signed, shows the name and ticket type only, never admits anyone.
+Route::get('/badges/{ticket}', [NameBadgeController::class, 'verify'])->name('badges.verify')->middleware(['signed', 'throttle:60,1']);
 
 // Administration console (permission-scoped platform oversight)
 require __DIR__.'/admin.php';

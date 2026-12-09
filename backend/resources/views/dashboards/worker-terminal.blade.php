@@ -41,6 +41,10 @@
                 <x-icon name="qr" size="sm" />
                 <span>Ticket Scanning</span>
             </a>
+            <a href="{{ route('worker.kiosk', $event) }}" class="eb-dashboard-nav-pill">
+                <x-icon name="qr" size="sm" />
+                <span>Self check-in kiosk</span>
+            </a>
         @endif
         <a href="#operational-status" class="eb-dashboard-nav-pill">
             <x-icon name="shield" size="sm" />
