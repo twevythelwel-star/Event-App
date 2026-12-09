@@ -501,7 +501,7 @@ class OrderOperationsService
     /**
      * Organizer ids where the user is an active member, and event ids where they hold an active staff assignment.
      *
-     * @return array{organizers: Collection, events: Collection}
+     * @return array{organizers: Collection<int, string>, events: Collection<int, string>}
      */
     public function reach(User $user): array
     {

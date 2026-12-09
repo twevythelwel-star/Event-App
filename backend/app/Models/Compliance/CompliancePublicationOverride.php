@@ -45,6 +45,10 @@ class CompliancePublicationOverride extends Model
         return $this->belongsTo(User::class, 'revoked_by');
     }
 
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
     public function scopeActive(Builder $query): Builder
     {
         return $query->whereNull('revoked_at')->whereDate('review_by', '>=', now()->toDateString());

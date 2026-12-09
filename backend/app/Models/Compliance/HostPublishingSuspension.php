@@ -43,6 +43,10 @@ class HostPublishingSuspension extends Model
         return $this->belongsTo(User::class, 'lifted_by');
     }
 
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
     public function scopeActive(Builder $query): Builder
     {
         return $query->whereNull('lifted_at');

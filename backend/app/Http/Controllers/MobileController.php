@@ -96,7 +96,7 @@ class MobileController extends Controller
         return $photo ? ResponsiveImage::forLibraryPhoto($photo) : null;
     }
 
-    /** Up to $limit distinct approved library photos of the subjects, as responsive images. */
+    /** @return Collection<int, ResponsiveImage> up to $limit distinct approved library photos of the subjects, as responsive images */
     private function libraryImages(PhotoLibrary $library, array $subjects, int $limit): Collection
     {
         $photos = $this->libraryPhotos($library, $subjects);

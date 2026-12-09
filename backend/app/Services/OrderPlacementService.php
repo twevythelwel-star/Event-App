@@ -972,9 +972,6 @@ class OrderPlacementService
         ];
     }
 
-    /**
-     * Helper to verify if an authenticated user owns or is authorized to view an order.
-     */
     /** Eight characters from an alphabet without look-alikes (no 0/O, 1/I/L). */
     private static function randomTicketSuffix(): string
     {

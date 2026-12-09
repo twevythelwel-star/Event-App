@@ -98,9 +98,11 @@ final class HomeSections
 
     /**
      * @return array{
-     *     featured: Collection, near: Collection, foodFestivals: Collection, foodTraditions: Collection,
-     *     music: Collection, culture: Collection, family: Collection, seasonal: Collection,
-     *     trending: Collection, organizers: Collection, markets: Collection, traditions: array<string, int>, market: ?TargetMarket
+     *     featured: Collection<int, Event>, near: Collection<int, Event>, foodFestivals: Collection<int, Event>,
+     *     foodTraditions: Collection<int, Event>, music: Collection<int, Event>, culture: Collection<int, Event>,
+     *     family: Collection<int, Event>, seasonal: Collection<int, Event>, trending: Collection<int, Event>,
+     *     organizers: Collection<int, array{name: string, count: int, cities: string}>, markets: Collection<int, TargetMarket>,
+     *     traditions: array<string, int>, market: ?TargetMarket
      * }
      */
     public static function build(?TargetMarket $market = null): array

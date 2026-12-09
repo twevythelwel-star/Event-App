@@ -39,6 +39,9 @@ trait BelongsToTenant
 
     /**
      * Scope a query to ignore tenant boundaries (for authorized platform admin use only).
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
      */
     public function scopeAllTenants(Builder $query): Builder
     {
@@ -47,6 +50,9 @@ trait BelongsToTenant
 
     /**
      * Scope a query to an explicit tenant UUID.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
      */
     public function scopeForOrganizer(Builder $query, string $organizerId): Builder
     {

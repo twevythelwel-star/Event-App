@@ -275,6 +275,9 @@ final class AdminAuthorization
     /**
      * Restrict a user query to people connected to the administrator's organizers
      * (members, event staff or customers). Platform-wide administrators see everyone.
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
      */
     public static function applyUserScope(Builder $query, User $user): Builder
     {

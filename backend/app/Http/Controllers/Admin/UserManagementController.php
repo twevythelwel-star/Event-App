@@ -252,6 +252,9 @@ class UserManagementController extends Controller
         return back()->with('success', AccountType::from($role)->label().' role removed.');
     }
 
+    /**
+     * @param  Builder<User>  $query
+     */
     private function applyRoleFilter(Builder $query, string $role): void
     {
         $hasRole = fn (string $value) => fn ($q) => $q->select('user_id')->from('user_roles')->where('role', $value)->where('is_active', true);

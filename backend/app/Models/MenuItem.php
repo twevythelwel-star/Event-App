@@ -12,14 +12,13 @@ use App\Support\Money;
 use App\Support\ResponsiveImage;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class MenuItem extends Model
 {
-    use BelongsToTenant, HasFactory, HasUuids, SoftDeletes, SyncsMinorUnits;
+    use BelongsToTenant, HasUuids, SoftDeletes, SyncsMinorUnits;
 
     protected $fillable = [
         'organizer_id',
@@ -101,10 +100,6 @@ class MenuItem extends Model
         'package_config' => 'array',
     ];
 
-    /**
-     * Whether the photo shown is a sample rather than this dish: the host said so, or it is one of the images
-     * bundled with the app (public /images), which are never a host's own food.
-     */
     /** Whether an administrator hid this item's uploaded photo (moderation). */
     public function imageIsHidden(): bool
     {

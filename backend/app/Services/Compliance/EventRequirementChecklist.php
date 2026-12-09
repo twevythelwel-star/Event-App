@@ -233,7 +233,11 @@ final class EventRequirementChecklist
         return $levels;
     }
 
-    /** Active rules for this location in the chain: a jurisdiction's own, and those set to cover places inside another. */
+    /**
+     * Active rules for this location in the chain: a jurisdiction's own, and those set to cover places inside another.
+     *
+     * @return Collection<int, ComplianceEventRule>
+     */
     private function rules(array $chain, string $location): Collection
     {
         $ids = collect($chain)->pluck('id');
@@ -241,6 +245,10 @@ final class EventRequirementChecklist
         return ComplianceEventRule::with('requirement')->where('is_active', true)->where('location', $location)->whereIn('jurisdiction_id', $ids)->get();
     }
 
+    /**
+     * @param  Collection<int, ComplianceEventRule>  $rules
+     * @return Collection<int, ComplianceEventRule>
+     */
     private function applying(Collection $rules, array $level, string $topic): Collection
     {
         if ($level['node'] === null) {
@@ -254,6 +262,10 @@ final class EventRequirementChecklist
         ))->values();
     }
 
+    /**
+     * @param  Collection<int, ComplianceEventRule>  $rules
+     * @param  Collection<string, EventComplianceEvidence>  $evidence
+     */
     private function item(string $location, array $level, string $topic, string $title, Collection $rules, ?ComplianceRequirement $requirement, Collection $evidence): array
     {
         // An exception wins over a requirement where both match.

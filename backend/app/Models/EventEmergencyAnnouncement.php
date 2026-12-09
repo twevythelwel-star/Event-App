@@ -41,7 +41,7 @@ class EventEmergencyAnnouncement extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    /** Announcements still relevant: last 12 hours, newest first. */
+    /** @return Collection<int, self> announcements still relevant: last 12 hours, newest first */
     public static function activeForEvent(string $eventId, ?string $audience = null): Collection
     {
         return static::where('event_id', $eventId)

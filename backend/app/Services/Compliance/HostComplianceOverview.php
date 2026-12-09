@@ -162,6 +162,7 @@ final class HostComplianceOverview
 
     /**
      * @param  list<array{code: string, section: string, message: string, overridable: bool, override: mixed}>  $eventGates  EventPublicationGates::check() for $event
+     * @return array<string, mixed>
      */
     private function event(Event $event, array $eventGates): array
     {
@@ -199,7 +200,11 @@ final class HostComplianceOverview
         ];
     }
 
-    /** Permits and licences the host submitted for their events, with EventBite's review status. */
+    /**
+     * Permits and licences the host submitted for their events, with EventBite's review status.
+     *
+     * @param  Collection<int, Event>  $events
+     */
     private function documents(Collection $events): array
     {
         $eventsById = $events->keyBy(fn (Event $event): string => (string) $event->id);
@@ -264,8 +269,10 @@ final class HostComplianceOverview
         return $rows;
     }
 
-    /** Acknowledgements the host still owes: host responsibility acknowledgements and each event's declarations. */
     /**
+     * Acknowledgements the host still owes: host responsibility acknowledgements and each event's declarations.
+     *
+     * @param  Collection<int, array<string, mixed>>  $eventRows
      * @param  array<string, array{state: string}>  $ackStatuses  EventComplianceService::statuses() by event id
      */
     private function acknowledgements(User $host, Collection $eventRows, array $ackStatuses): array
@@ -291,8 +298,10 @@ final class HostComplianceOverview
         return $rows;
     }
 
-    /** Review messages from EventBite: ID review notes, host application decisions, permit reviews and overrides. */
     /**
+     * Review messages from EventBite: ID review notes, host application decisions, permit reviews and overrides.
+     *
+     * @param  Collection<int, Event>  $events
      * @param  Collection<int, HostIdentityVerification>  $verifications  the host's five newest ID verifications
      * @param  array<int, array{evidence: EventComplianceEvidence}>  $documents  documents() for $events
      */

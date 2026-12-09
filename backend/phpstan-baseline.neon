@@ -85,12 +85,6 @@ parameters:
 			path: app/Http/Controllers/Admin/ComplianceCentreController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Admin\\ComplianceCentreController\:\:scopedEvents\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceCentreController.php
-
-		-
 			message: '#^Method App\\Http\\Controllers\\Admin\\ComplianceCentreController\:\:shared\(\) has parameter \$data with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -99,12 +93,6 @@ parameters:
 		-
 			message: '#^Method App\\Http\\Controllers\\Admin\\ComplianceCentreController\:\:shared\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceCentreController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{event\: App\\Models\\Event, state\: ''current''\|''missing''\|''outdated'', acknowledgement\: App\\Models\\EventComplianceAcknowledgement\|null\}, Closure\(App\\Models\\Event\)\: array\{event\: App\\Models\\Event, state\: ''current''\|''missing''\|''outdated'', acknowledgement\: App\\Models\\EventComplianceAcknowledgement\|null\} given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Admin/ComplianceCentreController.php
 
@@ -217,22 +205,10 @@ parameters:
 			path: app/Http/Controllers/Admin/PlatformSettingsController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Admin\\ReportController\:\:ordersInPeriod\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
 			message: '#^Method App\\Http\\Controllers\\Admin\\ReportController\:\:staffActivity\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
 			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\Admin\\UserManagementController\:\:applyRoleFilter\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Http/Controllers/Admin/UserManagementController.php
 
 		-
 			message: '#^Method App\\Http\\Controllers\\Api\\AICoPilotController\:\:page\(\) has no return type specified\.$#'
@@ -331,12 +307,6 @@ parameters:
 			path: app/Http/Controllers/Api/RewardsController.php
 
 		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: array, Closure\(App\\Models\\RewardCampaign\)\: array given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/RewardsController.php
-
-		-
 			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
@@ -369,12 +339,6 @@ parameters:
 		-
 			message: '#^Method App\\Http\\Controllers\\Api\\SupportRequestsController\:\:presentApplication\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
-			count: 1
-			path: app/Http/Controllers/Api/SupportRequestsController.php
-
-		-
-			message: '#^Parameter \#1 \$dispute of static method App\\Services\\DisputeService\:\:present\(\) expects App\\Models\\TicketDispute, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/SupportRequestsController.php
 
@@ -493,12 +457,6 @@ parameters:
 			path: app/Http/Controllers/HostDashboardController.php
 
 		-
-			message: '#^Parameter \#1 \$campaign of method App\\Services\\RewardService\:\:campaignAnalytics\(\) expects App\\Models\\RewardCampaign, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/HostDashboardController.php
-
-		-
 			message: '#^Method App\\Http\\Controllers\\HostEventFinancesController\:\:calculator\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -597,12 +555,6 @@ parameters:
 		-
 			message: '#^Method App\\Http\\Controllers\\MobileController\:\:libraryImages\(\) has parameter \$subjects with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
-			count: 1
-			path: app/Http/Controllers/MobileController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\MobileController\:\:libraryImages\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
-			identifier: missingType.generics
 			count: 1
 			path: app/Http/Controllers/MobileController.php
 
@@ -937,102 +889,6 @@ parameters:
 			path: app/Mail/GuestOrderConfirmation.php
 
 		-
-			message: '#^Class App\\Models\\AccountSetting uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/AccountSetting.php
-
-		-
-			message: '#^Class App\\Models\\AdminPermission uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/AdminPermission.php
-
-		-
-			message: '#^Method App\\Models\\CancellationRequest\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/CancellationRequest.php
-
-		-
-			message: '#^Method App\\Models\\CancellationRequest\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/CancellationRequest.php
-
-		-
-			message: '#^Method App\\Models\\CancellationRequest\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/CancellationRequest.php
-
-		-
-			message: '#^Method App\\Models\\CancellationRequest\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/CancellationRequest.php
-
-		-
-			message: '#^Class App\\Models\\CashPayment uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/CashPayment.php
-
-		-
-			message: '#^Method App\\Models\\CashPayment\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/CashPayment.php
-
-		-
-			message: '#^Method App\\Models\\CashPayment\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/CashPayment.php
-
-		-
-			message: '#^Method App\\Models\\CashPayment\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/CashPayment.php
-
-		-
-			message: '#^Method App\\Models\\CashPayment\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/CashPayment.php
-
-		-
-			message: '#^Method App\\Models\\Compliance\\CompliancePublicationOverride\:\:scopeActive\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Compliance/CompliancePublicationOverride.php
-
-		-
-			message: '#^Method App\\Models\\Compliance\\CompliancePublicationOverride\:\:scopeActive\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Compliance/CompliancePublicationOverride.php
-
-		-
-			message: '#^Method App\\Models\\Compliance\\HostPublishingSuspension\:\:scopeActive\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Compliance/HostPublishingSuspension.php
-
-		-
-			message: '#^Method App\\Models\\Compliance\\HostPublishingSuspension\:\:scopeActive\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Compliance/HostPublishingSuspension.php
-
-		-
-			message: '#^Class App\\Models\\Event uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Event.php
-
-		-
 			message: '#^Method App\\Models\\Event\:\:getEnabledPaymentMethods\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -1057,484 +913,16 @@ parameters:
 			path: app/Models/Event.php
 
 		-
-			message: '#^Method App\\Models\\Event\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Event.php
-
-		-
-			message: '#^Method App\\Models\\Event\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Event.php
-
-		-
-			message: '#^Method App\\Models\\Event\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Event.php
-
-		-
-			message: '#^Method App\\Models\\Event\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Event.php
-
-		-
 			message: '#^Method App\\Models\\Event\:\:setPaymentMethods\(\) has parameter \$methods with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
 			path: app/Models/Event.php
 
 		-
-			message: '#^Method App\\Models\\EventEmergencyAnnouncement\:\:activeForEvent\(\) return type with generic class Illuminate\\Database\\Eloquent\\Collection does not specify its types\: TKey, TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventEmergencyAnnouncement.php
-
-		-
-			message: '#^Method App\\Models\\EventEmergencyAnnouncement\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventEmergencyAnnouncement.php
-
-		-
-			message: '#^Method App\\Models\\EventEmergencyAnnouncement\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventEmergencyAnnouncement.php
-
-		-
-			message: '#^Method App\\Models\\EventEmergencyAnnouncement\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventEmergencyAnnouncement.php
-
-		-
-			message: '#^Method App\\Models\\EventEmergencyAnnouncement\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventEmergencyAnnouncement.php
-
-		-
-			message: '#^Method App\\Models\\EventEmergencyProfile\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventEmergencyProfile.php
-
-		-
-			message: '#^Method App\\Models\\EventEmergencyProfile\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventEmergencyProfile.php
-
-		-
-			message: '#^Method App\\Models\\EventEmergencyProfile\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventEmergencyProfile.php
-
-		-
-			message: '#^Method App\\Models\\EventEmergencyProfile\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventEmergencyProfile.php
-
-		-
-			message: '#^Method App\\Models\\EventExpense\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventExpense.php
-
-		-
-			message: '#^Method App\\Models\\EventExpense\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventExpense.php
-
-		-
-			message: '#^Method App\\Models\\EventExpense\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventExpense.php
-
-		-
-			message: '#^Method App\\Models\\EventExpense\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventExpense.php
-
-		-
-			message: '#^Method App\\Models\\EventFeedPost\:\:forEvent\(\) return type with generic class Illuminate\\Database\\Eloquent\\Collection does not specify its types\: TKey, TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventFeedPost.php
-
-		-
-			message: '#^Method App\\Models\\EventFeedPost\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventFeedPost.php
-
-		-
-			message: '#^Method App\\Models\\EventFeedPost\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventFeedPost.php
-
-		-
-			message: '#^Method App\\Models\\EventFeedPost\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventFeedPost.php
-
-		-
-			message: '#^Method App\\Models\\EventFeedPost\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventFeedPost.php
-
-		-
-			message: '#^Method App\\Models\\EventIncident\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventIncident.php
-
-		-
-			message: '#^Method App\\Models\\EventIncident\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventIncident.php
-
-		-
-			message: '#^Method App\\Models\\EventIncident\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventIncident.php
-
-		-
-			message: '#^Method App\\Models\\EventIncident\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventIncident.php
-
-		-
-			message: '#^Method App\\Models\\EventInquiry\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventInquiry.php
-
-		-
-			message: '#^Method App\\Models\\EventInquiry\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventInquiry.php
-
-		-
-			message: '#^Method App\\Models\\EventInquiry\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventInquiry.php
-
-		-
-			message: '#^Method App\\Models\\EventInquiry\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventInquiry.php
-
-		-
-			message: '#^Method App\\Models\\EventPassProduct\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventPassProduct.php
-
-		-
-			message: '#^Method App\\Models\\EventPassProduct\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventPassProduct.php
-
-		-
-			message: '#^Method App\\Models\\EventPassProduct\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventPassProduct.php
-
-		-
-			message: '#^Method App\\Models\\EventPassProduct\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventPassProduct.php
-
-		-
-			message: '#^Class App\\Models\\EventSeries uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventSeries.php
-
-		-
-			message: '#^Method App\\Models\\EventSeries\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventSeries.php
-
-		-
-			message: '#^Method App\\Models\\EventSeries\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventSeries.php
-
-		-
-			message: '#^Method App\\Models\\EventSeries\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventSeries.php
-
-		-
-			message: '#^Method App\\Models\\EventSeries\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventSeries.php
-
-		-
-			message: '#^Class App\\Models\\EventWorkerAssignment uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventWorkerAssignment.php
-
-		-
-			message: '#^Method App\\Models\\EventWorkerAssignment\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventWorkerAssignment.php
-
-		-
-			message: '#^Method App\\Models\\EventWorkerAssignment\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventWorkerAssignment.php
-
-		-
-			message: '#^Method App\\Models\\EventWorkerAssignment\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventWorkerAssignment.php
-
-		-
-			message: '#^Method App\\Models\\EventWorkerAssignment\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/EventWorkerAssignment.php
-
-		-
-			message: '#^Method App\\Models\\FeeBreakdown\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/FeeBreakdown.php
-
-		-
-			message: '#^Method App\\Models\\FeeBreakdown\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/FeeBreakdown.php
-
-		-
-			message: '#^Method App\\Models\\FeeBreakdown\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/FeeBreakdown.php
-
-		-
-			message: '#^Method App\\Models\\FeeBreakdown\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/FeeBreakdown.php
-
-		-
-			message: '#^Class App\\Models\\HandoverAuditLog uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/HandoverAuditLog.php
-
-		-
-			message: '#^Method App\\Models\\HandoverAuditLog\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/HandoverAuditLog.php
-
-		-
-			message: '#^Method App\\Models\\HandoverAuditLog\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/HandoverAuditLog.php
-
-		-
-			message: '#^Method App\\Models\\HandoverAuditLog\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/HandoverAuditLog.php
-
-		-
-			message: '#^Method App\\Models\\HandoverAuditLog\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/HandoverAuditLog.php
-
-		-
-			message: '#^Class App\\Models\\HostApplication uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/HostApplication.php
-
-		-
-			message: '#^Class App\\Models\\HostEventSetting uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/HostEventSetting.php
-
-		-
-			message: '#^Method App\\Models\\HostEventSetting\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/HostEventSetting.php
-
-		-
-			message: '#^Method App\\Models\\HostEventSetting\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/HostEventSetting.php
-
-		-
-			message: '#^Method App\\Models\\HostEventSetting\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/HostEventSetting.php
-
-		-
-			message: '#^Method App\\Models\\HostEventSetting\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/HostEventSetting.php
-
-		-
-			message: '#^Class App\\Models\\HostIdentityVerification uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/HostIdentityVerification.php
-
-		-
-			message: '#^Class App\\Models\\HostOperationalRule uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/HostOperationalRule.php
-
-		-
-			message: '#^Method App\\Models\\HostOperationalRule\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/HostOperationalRule.php
-
-		-
-			message: '#^Method App\\Models\\HostOperationalRule\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/HostOperationalRule.php
-
-		-
-			message: '#^Method App\\Models\\HostOperationalRule\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/HostOperationalRule.php
-
-		-
-			message: '#^Method App\\Models\\HostOperationalRule\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/HostOperationalRule.php
-
-		-
-			message: '#^Class App\\Models\\HostPaymentPolicy uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/HostPaymentPolicy.php
-
-		-
-			message: '#^Method App\\Models\\HostPaymentPolicy\:\:cashappHandle\(\) return type with generic class Illuminate\\Database\\Eloquent\\Casts\\Attribute does not specify its types\: TGet, TSet$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/HostPaymentPolicy.php
-
-		-
-			message: '#^Method App\\Models\\HostPaymentPolicy\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/HostPaymentPolicy.php
-
-		-
-			message: '#^Method App\\Models\\HostPaymentPolicy\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/HostPaymentPolicy.php
-
-		-
-			message: '#^Method App\\Models\\HostPaymentPolicy\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/HostPaymentPolicy.php
-
-		-
-			message: '#^Method App\\Models\\HostPaymentPolicy\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/HostPaymentPolicy.php
-
-		-
-			message: '#^Method App\\Models\\Ingredient\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Ingredient.php
-
-		-
-			message: '#^Method App\\Models\\Ingredient\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Ingredient.php
-
-		-
-			message: '#^Method App\\Models\\Ingredient\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Ingredient.php
-
-		-
-			message: '#^Method App\\Models\\Ingredient\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Ingredient.php
-
-		-
-			message: '#^Method App\\Models\\LibraryPhoto\:\:scopeApproved\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/LibraryPhoto.php
-
-		-
-			message: '#^Method App\\Models\\LibraryPhoto\:\:scopeApproved\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/LibraryPhoto.php
-
-		-
 			message: '#^Method App\\Models\\LibraryPhoto\:\:url\(\) has parameter \$query with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
 			path: app/Models/LibraryPhoto.php
-
-		-
-			message: '#^Class App\\Models\\MenuItem uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/MenuItem.php
 
 		-
 			message: '#^Expression on left side of \?\? is not nullable\.$#'
@@ -1549,388 +937,10 @@ parameters:
 			path: app/Models/MenuItem.php
 
 		-
-			message: '#^Method App\\Models\\MenuItem\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/MenuItem.php
-
-		-
-			message: '#^Method App\\Models\\MenuItem\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/MenuItem.php
-
-		-
-			message: '#^Method App\\Models\\MenuItem\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/MenuItem.php
-
-		-
-			message: '#^Method App\\Models\\MenuItem\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/MenuItem.php
-
-		-
-			message: '#^Class App\\Models\\NotificationLog uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/NotificationLog.php
-
-		-
-			message: '#^Method App\\Models\\NotificationLog\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/NotificationLog.php
-
-		-
-			message: '#^Method App\\Models\\NotificationLog\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/NotificationLog.php
-
-		-
-			message: '#^Method App\\Models\\NotificationLog\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/NotificationLog.php
-
-		-
-			message: '#^Method App\\Models\\NotificationLog\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/NotificationLog.php
-
-		-
-			message: '#^Class App\\Models\\Order uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Order.php
-
-		-
-			message: '#^Method App\\Models\\Order\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Order.php
-
-		-
-			message: '#^Method App\\Models\\Order\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Order.php
-
-		-
-			message: '#^Method App\\Models\\Order\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Order.php
-
-		-
-			message: '#^Method App\\Models\\Order\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Order.php
-
-		-
-			message: '#^Method App\\Models\\Order\:\:scopeWhereTicketToken\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Order.php
-
-		-
-			message: '#^Method App\\Models\\Order\:\:scopeWhereTicketToken\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Order.php
-
-		-
-			message: '#^Class App\\Models\\OrderItem uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/OrderItem.php
-
-		-
-			message: '#^Class App\\Models\\OrderModification uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/OrderModification.php
-
-		-
-			message: '#^Method App\\Models\\OrderModification\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/OrderModification.php
-
-		-
-			message: '#^Method App\\Models\\OrderModification\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/OrderModification.php
-
-		-
-			message: '#^Method App\\Models\\OrderModification\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/OrderModification.php
-
-		-
-			message: '#^Method App\\Models\\OrderModification\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/OrderModification.php
-
-		-
-			message: '#^Class App\\Models\\Organizer uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Organizer.php
-
-		-
-			message: '#^Class App\\Models\\OrganizerUser uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/OrganizerUser.php
-
-		-
-			message: '#^Method App\\Models\\PassPurchase\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/PassPurchase.php
-
-		-
-			message: '#^Method App\\Models\\PassPurchase\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/PassPurchase.php
-
-		-
-			message: '#^Method App\\Models\\PassPurchase\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/PassPurchase.php
-
-		-
-			message: '#^Method App\\Models\\PassPurchase\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/PassPurchase.php
-
-		-
-			message: '#^Method App\\Models\\Payment\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Payment.php
-
-		-
-			message: '#^Method App\\Models\\Payment\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Payment.php
-
-		-
-			message: '#^Method App\\Models\\Payment\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Payment.php
-
-		-
-			message: '#^Method App\\Models\\Payment\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Payment.php
-
-		-
-			message: '#^Method App\\Models\\Payout\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Payout.php
-
-		-
-			message: '#^Method App\\Models\\Payout\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Payout.php
-
-		-
-			message: '#^Method App\\Models\\Payout\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Payout.php
-
-		-
-			message: '#^Method App\\Models\\Payout\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Payout.php
-
-		-
-			message: '#^Class App\\Models\\PickupWindow uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/PickupWindow.php
-
-		-
-			message: '#^Method App\\Models\\PickupWindow\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/PickupWindow.php
-
-		-
-			message: '#^Method App\\Models\\PickupWindow\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/PickupWindow.php
-
-		-
-			message: '#^Method App\\Models\\PickupWindow\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/PickupWindow.php
-
-		-
-			message: '#^Method App\\Models\\PickupWindow\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/PickupWindow.php
-
-		-
-			message: '#^Class App\\Models\\PolicyAcceptance uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/PolicyAcceptance.php
-
-		-
-			message: '#^Method App\\Models\\RefundRequest\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/RefundRequest.php
-
-		-
-			message: '#^Method App\\Models\\RefundRequest\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/RefundRequest.php
-
-		-
-			message: '#^Method App\\Models\\RefundRequest\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/RefundRequest.php
-
-		-
-			message: '#^Method App\\Models\\RefundRequest\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/RefundRequest.php
-
-		-
-			message: '#^Class App\\Models\\SecurityAuditLog uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/SecurityAuditLog.php
-
-		-
-			message: '#^Method App\\Models\\Settlement\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Settlement.php
-
-		-
-			message: '#^Method App\\Models\\Settlement\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Settlement.php
-
-		-
-			message: '#^Method App\\Models\\Settlement\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Settlement.php
-
-		-
-			message: '#^Method App\\Models\\Settlement\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Settlement.php
-
-		-
-			message: '#^Class App\\Models\\StaffClaimCode uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/StaffClaimCode.php
-
-		-
-			message: '#^Class App\\Models\\SystemPlatformSetting uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/SystemPlatformSetting.php
-
-		-
-			message: '#^Class App\\Models\\Ticket uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Ticket.php
-
-		-
-			message: '#^Class App\\Models\\TicketDispute uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/TicketDispute.php
-
-		-
-			message: '#^Method App\\Models\\TicketDispute\:\:scopeAllTenants\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/TicketDispute.php
-
-		-
-			message: '#^Method App\\Models\\TicketDispute\:\:scopeAllTenants\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/TicketDispute.php
-
-		-
-			message: '#^Method App\\Models\\TicketDispute\:\:scopeForOrganizer\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/TicketDispute.php
-
-		-
-			message: '#^Method App\\Models\\TicketDispute\:\:scopeForOrganizer\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/TicketDispute.php
-
-		-
-			message: '#^Method App\\Models\\TicketHold\:\:scopeActive\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/TicketHold.php
-
-		-
-			message: '#^Method App\\Models\\TicketHold\:\:scopeActive\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/TicketHold.php
-
-		-
-			message: '#^Class App\\Models\\User uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/User.php
-
-		-
 			message: '#^Method App\\Models\\User\:\:getAuthorizedRoles\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
 			path: app/Models/User.php
-
-		-
-			message: '#^Class App\\Models\\UserRole uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/UserRole.php
 
 		-
 			message: '#^Method App\\Notifications\\CashReceiptRecordedNotification\:\:__construct\(\) has parameter \$receiptData with no value type specified in iterable type array\.$#'
@@ -2209,12 +1219,6 @@ parameters:
 			path: app/Payments/PaymentMethods.php
 
 		-
-			message: '#^Class App\\Scopes\\TenantScope implements generic interface Illuminate\\Database\\Eloquent\\Scope but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Scopes/TenantScope.php
-
-		-
 			message: '#^Method App\\Services\\AI\\AICoPilotService\:\:completeJson\(\) has parameter \$options with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -2417,18 +1421,6 @@ parameters:
 			identifier: missingType.parameter
 			count: 1
 			path: app/Services/AnalyticsService.php
-
-		-
-			message: '#^Method App\\Services\\AttendeeDataExportService\:\:query\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Services/AttendeeDataExportService.php
-
-		-
-			message: '#^Parameter \#1 \$order of method App\\Services\\AttendeeDataExportService\:\:rowFor\(\) expects App\\Models\\Order, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/AttendeeDataExportService.php
 
 		-
 			message: '#^Method App\\Services\\CancellationService\:\:statusFor\(\) return type has no value type specified in iterable type array\.$#'
@@ -2773,18 +1765,6 @@ parameters:
 			path: app/Services/Compliance/EventRequirementChecklist.php
 
 		-
-			message: '#^Method App\\Services\\Compliance\\EventRequirementChecklist\:\:applying\(\) has parameter \$rules with generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Services/Compliance/EventRequirementChecklist.php
-
-		-
-			message: '#^Method App\\Services\\Compliance\\EventRequirementChecklist\:\:applying\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Services/Compliance/EventRequirementChecklist.php
-
-		-
 			message: '#^Method App\\Services\\Compliance\\EventRequirementChecklist\:\:build\(\) has parameter \$facts with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -2803,20 +1783,8 @@ parameters:
 			path: app/Services/Compliance/EventRequirementChecklist.php
 
 		-
-			message: '#^Method App\\Services\\Compliance\\EventRequirementChecklist\:\:item\(\) has parameter \$evidence with generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Services/Compliance/EventRequirementChecklist.php
-
-		-
 			message: '#^Method App\\Services\\Compliance\\EventRequirementChecklist\:\:item\(\) has parameter \$level with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Compliance/EventRequirementChecklist.php
-
-		-
-			message: '#^Method App\\Services\\Compliance\\EventRequirementChecklist\:\:item\(\) has parameter \$rules with generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
-			identifier: missingType.generics
 			count: 1
 			path: app/Services/Compliance/EventRequirementChecklist.php
 
@@ -2835,12 +1803,6 @@ parameters:
 		-
 			message: '#^Method App\\Services\\Compliance\\EventRequirementChecklist\:\:rules\(\) has parameter \$chain with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Compliance/EventRequirementChecklist.php
-
-		-
-			message: '#^Method App\\Services\\Compliance\\EventRequirementChecklist\:\:rules\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
-			identifier: missingType.generics
 			count: 1
 			path: app/Services/Compliance/EventRequirementChecklist.php
 
@@ -2875,31 +1837,13 @@ parameters:
 			path: app/Services/Compliance/HostComplianceOverview.php
 
 		-
-			message: '#^Method App\\Services\\Compliance\\HostComplianceOverview\:\:acknowledgements\(\) has parameter \$eventRows with generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Services/Compliance/HostComplianceOverview.php
-
-		-
 			message: '#^Method App\\Services\\Compliance\\HostComplianceOverview\:\:acknowledgements\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
 			path: app/Services/Compliance/HostComplianceOverview.php
 
 		-
-			message: '#^Method App\\Services\\Compliance\\HostComplianceOverview\:\:documents\(\) has parameter \$events with generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Services/Compliance/HostComplianceOverview.php
-
-		-
 			message: '#^Method App\\Services\\Compliance\\HostComplianceOverview\:\:documents\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Compliance/HostComplianceOverview.php
-
-		-
-			message: '#^Method App\\Services\\Compliance\\HostComplianceOverview\:\:event\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
 			path: app/Services/Compliance/HostComplianceOverview.php
@@ -2931,12 +1875,6 @@ parameters:
 		-
 			message: '#^Method App\\Services\\Compliance\\HostComplianceOverview\:\:identity\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Compliance/HostComplianceOverview.php
-
-		-
-			message: '#^Method App\\Services\\Compliance\\HostComplianceOverview\:\:messages\(\) has parameter \$events with generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
-			identifier: missingType.generics
 			count: 1
 			path: app/Services/Compliance/HostComplianceOverview.php
 
@@ -3031,12 +1969,6 @@ parameters:
 			path: app/Services/Compliance/PolicyCatalog.php
 
 		-
-			message: '#^Method App\\Services\\Compliance\\PolicyCatalog\:\:upcoming\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Services/Compliance/PolicyCatalog.php
-
-		-
 			message: '#^Method App\\Services\\Compliance\\PolicyCatalog\:\:userJurisdictions\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -3085,44 +2017,14 @@ parameters:
 			path: app/Services/Discovery/EventSearchService.php
 
 		-
-			message: '#^Method App\\Services\\Discovery\\EventSearchService\:\:applyFacets\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Services/Discovery/EventSearchService.php
-
-		-
 			message: '#^Method App\\Services\\Discovery\\EventSearchService\:\:applyFilters\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
 			path: app/Services/Discovery/EventSearchService.php
 
 		-
-			message: '#^Method App\\Services\\Discovery\\EventSearchService\:\:applyFilters\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Services/Discovery/EventSearchService.php
-
-		-
 			message: '#^Method App\\Services\\Discovery\\EventSearchService\:\:applySort\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Discovery/EventSearchService.php
-
-		-
-			message: '#^Method App\\Services\\Discovery\\EventSearchService\:\:applySort\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Services/Discovery/EventSearchService.php
-
-		-
-			message: '#^Method App\\Services\\Discovery\\EventSearchService\:\:collectMapPins\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Services/Discovery/EventSearchService.php
-
-		-
-			message: '#^Method App\\Services\\Discovery\\EventSearchService\:\:facets\(\) has parameter \$base with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
 			count: 1
 			path: app/Services/Discovery/EventSearchService.php
 
@@ -3145,20 +2047,8 @@ parameters:
 			path: app/Services/Discovery/EventSearchService.php
 
 		-
-			message: '#^Method App\\Services\\Discovery\\EventSearchService\:\:phpFilteredPaginate\(\) has parameter \$base with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Services/Discovery/EventSearchService.php
-
-		-
 			message: '#^Method App\\Services\\Discovery\\EventSearchService\:\:phpFilteredPaginate\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Discovery/EventSearchService.php
-
-		-
-			message: '#^Method App\\Services\\Discovery\\EventSearchService\:\:phpFilteredPaginate\(\) return type with generic class Illuminate\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
-			identifier: missingType.generics
 			count: 1
 			path: app/Services/Discovery/EventSearchService.php
 
@@ -3169,46 +2059,10 @@ parameters:
 			path: app/Services/Discovery/EventSearchService.php
 
 		-
-			message: '#^Method App\\Services\\Discovery\\EventSearchService\:\:search\(\) return type with generic class Illuminate\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Services/Discovery/EventSearchService.php
-
-		-
 			message: '#^Method App\\Services\\Discovery\\EventSearchService\:\:suggestions\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
 			path: app/Services/Discovery/EventSearchService.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: App\\Models\\Event, Closure\(App\\Models\\Event\)\: App\\Models\\Event given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/Discovery/EventSearchService.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: string, title\: string, venue\: string, date\: string, lat\: float, lng\: float, url\: string, featured\: bool\}, Closure\(App\\Models\\Event\)\: array\{id\: string, title\: string, venue\: string, date\: string, lat\: float, lng\: float, url\: string, featured\: bool\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/Discovery/EventSearchService.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:reject\(\) expects bool\|\(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: bool\)\|Illuminate\\Database\\Eloquent\\Model, Closure\(App\\Models\\Event\)\: bool given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/Discovery/EventSearchService.php
-
-		-
-			message: '#^Parameter \#1 \$events of static method App\\Services\\Checkout\\ListingStock\:\:forEvents\(\) expects iterable\<App\\Models\\Event\>, Illuminate\\Support\\Collection\<\(int\|string\), mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/Discovery/EventSearchService.php
-
-		-
-			message: '#^Method App\\Services\\Discovery\\HomeSections\:\:build\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Services/Discovery/HomeSections.php
 
 		-
 			message: '#^Unable to resolve the template type TCacheValue in call to static method Illuminate\\Cache\\Repository\:\:remember\(\)$#'
@@ -3219,12 +2073,6 @@ parameters:
 		-
 			message: '#^Call to function in_array\(\) with arguments ''rejected''\|''resolved''\|''under_review'', array\{''under_review'', ''resolved'', ''rejected''\} and true will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
-			count: 1
-			path: app/Services/DisputeService.php
-
-		-
-			message: '#^Method App\\Services\\DisputeService\:\:mine\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
 			count: 1
 			path: app/Services/DisputeService.php
 
@@ -3243,12 +2091,6 @@ parameters:
 		-
 			message: '#^Method App\\Services\\EventManagementService\:\:assertCulturalSelectionValid\(\) has parameter \$data with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Method App\\Services\\EventManagementService\:\:manageableOrganizerIds\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
-			identifier: missingType.generics
 			count: 1
 			path: app/Services/EventManagementService.php
 
@@ -3487,13 +2329,7 @@ parameters:
 			path: app/Services/Events/PartnersService.php
 
 		-
-			message: '#^Method App\\Services\\Events\\ScheduleService\:\:publicSchedule\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Services/Events/ScheduleService.php
-
-		-
-			message: '#^Method App\\Services\\Events\\ScheduleService\:\:publicSchedule\(\) should return Illuminate\\Support\\Collection\<string, Illuminate\\Support\\Collection\<int, array\{title\: string, kind\: string, kind_label\: string, description\: string\|null, stage\: string\|null, starts\: Illuminate\\Support\\Carbon, ends\: Illuminate\\Support\\Carbon, performers\: Illuminate\\Support\\Collection, \.\.\.\}\>\> but returns Illuminate\\Support\\Collection\<\(int\|string\), Illuminate\\Support\\Collection\<int, array\{title\: string, kind\: string, kind_label\: string, description\: string\|null, stage\: string\|null, starts\: Carbon\\Carbon, ends\: Carbon\\Carbon, performers\: Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\EventPerformer\>, \.\.\.\}\>\>\.$#'
+			message: '#^Method App\\Services\\Events\\ScheduleService\:\:publicSchedule\(\) should return Illuminate\\Support\\Collection\<string, Illuminate\\Support\\Collection\<int, array\{title\: string, kind\: string, kind_label\: string, description\: string\|null, stage\: string\|null, starts\: Illuminate\\Support\\Carbon, ends\: Illuminate\\Support\\Carbon, performers\: Illuminate\\Support\\Collection\<int, App\\Models\\EventPerformer\>, \.\.\.\}\>\> but returns Illuminate\\Support\\Collection\<\(int\|string\), Illuminate\\Support\\Collection\<int, array\{title\: string, kind\: string, kind_label\: string, description\: string\|null, stage\: string\|null, starts\: Carbon\\Carbon, ends\: Carbon\\Carbon, performers\: Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\EventPerformer\>, \.\.\.\}\>\>\.$#'
 			identifier: return.type
 			count: 1
 			path: app/Services/Events/ScheduleService.php
@@ -3617,12 +2453,6 @@ parameters:
 			identifier: missingType.iterableValue
 			count: 1
 			path: app/Services/Insights/EventInsightsService.php
-
-		-
-			message: '#^Method App\\Services\\Inventory\\IngredientStockService\:\:lowStockForEvent\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Services/Inventory/IngredientStockService.php
 
 		-
 			message: '#^Method App\\Services\\LegalComplianceService\:\:arrangementState\(\) has parameter \$overrides with no value type specified in iterable type array\.$#'
@@ -3791,12 +2621,6 @@ parameters:
 			identifier: missingType.iterableValue
 			count: 1
 			path: app/Services/OrderModificationService.php
-
-		-
-			message: '#^Method App\\Services\\OrderOperationsService\:\:reach\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Services/OrderOperationsService.php
 
 		-
 			message: '#^Method App\\Services\\OrderPlacementService\:\:assertWithinCustomerLimit\(\) has parameter \$linesSoFar with no value type specified in iterable type array\.$#'
@@ -4073,12 +2897,6 @@ parameters:
 			identifier: missingType.iterableValue
 			count: 1
 			path: app/Services/RefundRequestService.php
-
-		-
-			message: '#^Method App\\Services\\RewardService\:\:campaignsForHost\(\) return type with generic class Illuminate\\Database\\Eloquent\\Collection does not specify its types\: TKey, TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Services/RewardService.php
 
 		-
 			message: '#^Method App\\Services\\RewardService\:\:createCampaign\(\) has parameter \$data with no value type specified in iterable type array\.$#'
@@ -4391,18 +3209,6 @@ parameters:
 			identifier: missingType.iterableValue
 			count: 1
 			path: app/Services/Wallet/WalletPassService.php
-
-		-
-			message: '#^Method App\\Support\\AdminAuthorization\:\:applyUserScope\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Support/AdminAuthorization.php
-
-		-
-			message: '#^Method App\\Support\\AdminAuthorization\:\:applyUserScope\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Support/AdminAuthorization.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>\(Expression\)" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'

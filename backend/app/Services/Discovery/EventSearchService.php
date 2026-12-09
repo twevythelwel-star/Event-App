@@ -30,7 +30,7 @@ final class EventSearchService
         'price_min', 'price_max', 'available', 'free', 'near', 'sort', 'per_page',
     ];
 
-    /** @return array{paginator: LengthAwarePaginator, facets: array, filters: array, sort: string, stock: array<string, array{sold: array<string, int>, held: array<string, int>}>, map_pins: list<array<string, mixed>>} */
+    /** @return array{paginator: LengthAwarePaginator<int, Event>, facets: array, filters: array, sort: string, stock: array<string, array{sold: array<string, int>, held: array<string, int>}>, map_pins: list<array<string, mixed>>} */
     public function search(Request $request): array
     {
         $filters = $this->filtersFrom($request);
@@ -175,7 +175,11 @@ final class EventSearchService
         return ['lat' => $lat, 'lng' => $lng];
     }
 
-    /** Text, kind, location and date filters — the set facets are computed over. */
+    /**
+     * Text, kind, location and date filters — the set facets are computed over.
+     *
+     * @param  Builder<Event>  $query
+     */
     private function applyFilters(Builder $query, array $filters): void
     {
         if ($filters['q'] !== '') {
@@ -239,7 +243,11 @@ final class EventSearchService
         }
     }
 
-    /** Facet filters expressible in SQL (category, ordering availability). */
+    /**
+     * Facet filters expressible in SQL (category, ordering availability).
+     *
+     * @param  Builder<Event>  $query
+     */
     private function applyFacets(Builder $query, array $filters): void
     {
         if ($filters['category'] !== '') {
@@ -255,7 +263,8 @@ final class EventSearchService
      * compute each event's cheapest tier price, filters and orders, then hydrates just the
      * requested page of full models (with menu items) in the computed order.
      *
-     * @return array{0: LengthAwarePaginator, 1: list<array<string, mixed>>}
+     * @param  Builder<Event>  $base
+     * @return array{0: LengthAwarePaginator<int, Event>, 1: list<array<string, mixed>>}
      */
     private function phpFilteredPaginate(Builder $base, array $filters, Request $request): array
     {
@@ -342,6 +351,7 @@ final class EventSearchService
     /**
      * Lightweight coordinates for every filtered event with a verified pin (beyond the current page slice).
      *
+     * @param  Builder<Event>  $query
      * @return list<array<string, mixed>>
      */
     private function collectMapPins(Builder $query): array
@@ -396,6 +406,9 @@ final class EventSearchService
         return $prices === [] ? null : min($prices);
     }
 
+    /**
+     * @param  Builder<Event>  $query
+     */
     private function applySort(Builder $query, array $filters): void
     {
         match ($filters['sort']) {
@@ -414,6 +427,8 @@ final class EventSearchService
     /**
      * Facet counts for the sidebar: categories, cities and states available under the
      * current text/location/date filters.
+     *
+     * @param  Builder<Event>  $base
      */
     private function facets(Builder $base): array
     {

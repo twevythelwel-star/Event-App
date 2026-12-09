@@ -6,13 +6,12 @@ namespace App\Models;
 
 use App\Enums\HostVerificationStatus;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class HostIdentityVerification extends Model
 {
-    use HasFactory, HasUuids;
+    use HasUuids;
 
     protected $table = 'host_identity_verifications';
 

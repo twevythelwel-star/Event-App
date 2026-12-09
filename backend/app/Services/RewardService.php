@@ -141,6 +141,8 @@ class RewardService
 
     /**
      * Campaigns a host manages: their own plus campaigns attached to events they organize.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, RewardCampaign>
      */
     public function campaignsForHost(User $host): \Illuminate\Database\Eloquent\Collection
     {

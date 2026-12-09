@@ -614,9 +614,6 @@ class EventWorkerService
     }
 
     /**
-     * Revoke worker assignment immediately and create immutable audit log.
-     */
-    /**
      * How the actor may manage staff on this event: 'admin' (system administrator), 'host' (an active owner
      * membership of the event's own organizer) or 'supervisor' (a supervisor assignment on this event that is
      * current right now); null when they may not. Holding the host role alone is not enough: it must be this

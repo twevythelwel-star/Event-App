@@ -360,6 +360,9 @@ class ComplianceCentreController extends Controller
         return strtolower(substr(preg_replace('/[^A-Za-z]/', '', (string) $request->query('state', '')), 0, 2));
     }
 
+    /**
+     * @return Builder<Event>
+     */
     private function scopedEvents(User $admin, string $state = ''): Builder
     {
         return Admin::applyOrganizerScope(Event::allTenants(), $admin)

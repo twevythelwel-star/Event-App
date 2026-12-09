@@ -7,7 +7,6 @@ namespace App\Models;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
@@ -35,7 +34,7 @@ use Illuminate\Support\Str;
  */
 class HostPaymentPolicy extends Model
 {
-    use BelongsToTenant, HasFactory, HasUuids;
+    use BelongsToTenant, HasUuids;
 
     protected $table = 'host_payment_policies';
 
@@ -96,7 +95,7 @@ class HostPaymentPolicy extends Model
         'non_refundable_ticket_categories' => 'array',
     ];
 
-    /** Store the Cash App handle canonically: always with the leading $. */
+    /** @return Attribute<never, ?string> stores the Cash App handle canonically: always with the leading $ */
     protected function cashappHandle(): Attribute
     {
         return Attribute::make(set: function (?string $value): ?string {

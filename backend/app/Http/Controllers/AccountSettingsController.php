@@ -497,7 +497,6 @@ class AccountSettingsController extends Controller
         return $this->respond($request, 'Your photo was removed.', ['avatar_url' => null], '#profile');
     }
 
-    /** Delete the stored file only when avatar_url points at our managed avatars/ path. */
     /**
      * Upload the organizer's storefront logo. Verified and re-encoded the same way
      * as a profile photo, then saved to branding.logo_url on the owned organizer.

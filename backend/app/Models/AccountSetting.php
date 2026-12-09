@@ -5,14 +5,11 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Services\CredentialMaskingService;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AccountSetting extends Model
 {
-    use HasFactory;
-
     protected $table = 'account_settings';
 
     protected $fillable = [

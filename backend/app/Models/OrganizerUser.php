@@ -5,14 +5,11 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\TenantRole;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class OrganizerUser extends Model
 {
-    use HasFactory;
-
     protected $table = 'organizer_users';
 
     protected $fillable = [

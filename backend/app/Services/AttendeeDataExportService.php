@@ -74,6 +74,7 @@ class AttendeeDataExportService
      * caller (EventManagementService::findEvent); this only scopes to the event.
      *
      * @param  array<string, mixed>  $filters  Validated export filters
+     * @return Builder<Order>
      */
     public function query(Event $event, array $filters = []): Builder
     {

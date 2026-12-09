@@ -30,6 +30,10 @@ class LibraryPhoto extends Model
 
     protected $casts = ['variants' => 'array', 'standards_checked' => 'array', 'identifiable_people' => 'boolean', 'reviewed_at' => 'datetime'];
 
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
     public function scopeApproved(Builder $query): Builder
     {
         return $query->where('status', 'approved');

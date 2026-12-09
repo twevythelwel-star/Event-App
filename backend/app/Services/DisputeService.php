@@ -81,6 +81,9 @@ class DisputeService
         return $dispute->fresh(['order', 'organizer', 'event']);
     }
 
+    /**
+     * @return Builder<TicketDispute>
+     */
     public function mine(User $user): Builder
     {
         return TicketDispute::with(['order', 'organizer', 'event'])->where('user_id', $user->id)->latest();

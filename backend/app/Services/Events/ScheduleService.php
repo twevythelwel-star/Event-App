@@ -209,7 +209,7 @@ class ScheduleService
      * own entry unless the host already scheduled food service, so the schedule never contradicts the food times.
      *
      * @return Collection<string, Collection<int, array{title: string, kind: string, kind_label: string, description: ?string,
-     *         stage: ?string, starts: Carbon, ends: Carbon, performers: Collection, auto: bool}>>
+     *         stage: ?string, starts: Carbon, ends: Carbon, performers: Collection<int, EventPerformer>, auto: bool}>>
      */
     public function publicSchedule(Event $event): Collection
     {

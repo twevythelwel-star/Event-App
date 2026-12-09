@@ -94,7 +94,7 @@ final class PolicyCatalog
         return $required;
     }
 
-    /** Published versions not yet in force (effective later). */
+    /** @return Collection<int, CompliancePolicyVersion> published versions not yet in force (effective later) */
     public function upcoming(): Collection
     {
         try {

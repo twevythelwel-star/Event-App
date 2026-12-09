@@ -67,6 +67,8 @@ class EventManagementService
 
     /**
      * Organizer ids whose events this user may edit, or null for every organizer (System Administrators).
+     *
+     * @return Collection<int, string>|null
      */
     public function manageableOrganizerIds(User $user): ?Collection
     {

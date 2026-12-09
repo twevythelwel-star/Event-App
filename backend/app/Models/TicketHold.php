@@ -17,6 +17,10 @@ class TicketHold extends Model
 
     protected $casts = ['quantity' => 'integer', 'expires_at' => 'datetime', 'recovery_sent_at' => 'datetime'];
 
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('expires_at', '>', now());

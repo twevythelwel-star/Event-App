@@ -52,7 +52,7 @@ final class IngredientStockService
         return $this->move($ingredient, $delta, $reason, null, $note, $userId);
     }
 
-    /** Ingredients used by this event's menu that are at/below threshold. */
+    /** @return Collection<int, Ingredient> ingredients used by this event's menu that are at/below threshold */
     public function lowStockForEvent(Event $event): Collection
     {
         return Ingredient::where('event_id', $event->id)->where('is_active', true)->get()

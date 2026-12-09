@@ -8,13 +8,12 @@ use App\Models\Concerns\SyncsMinorUnits;
 use App\Support\Currency;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TicketDispute extends Model
 {
-    use BelongsToTenant, HasFactory, HasUuids, SyncsMinorUnits;
+    use BelongsToTenant, HasUuids, SyncsMinorUnits;
 
     // Kept in step with the SPA's DisputeType / DisputeStatus
     public const TYPES = ['ticket_refund', 'lost_qr_code', 'payment_mismatch', 'customer_complaint'];

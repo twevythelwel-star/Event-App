@@ -49,7 +49,7 @@ class EventFeedPost extends Model
         return self::KINDS[$this->kind] ?? ucfirst(str_replace('_', ' ', (string) $this->kind));
     }
 
-    /** Pinned first, then newest. Bounded for embedding on public pages. */
+    /** @return Collection<int, self> pinned first, then newest; bounded for embedding on public pages */
     public static function forEvent(string $eventId, int $limit = 10): Collection
     {
         return static::where('event_id', $eventId)

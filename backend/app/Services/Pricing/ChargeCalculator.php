@@ -103,7 +103,6 @@ final class ChargeCalculator
         return $charges;
     }
 
-    /** @return list<ChargeRule> */
     /**
      * The active rules an order at this event would be charged, for showing customers before they buy. Fixed
      * amounts in another currency are left out, exactly as charges() leaves them out.

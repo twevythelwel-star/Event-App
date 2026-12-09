@@ -6,13 +6,12 @@ namespace App\Models;
 
 use App\Enums\EventWorkerRole;
 use App\Traits\BelongsToTenant;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class EventWorkerAssignment extends Model
 {
-    use BelongsToTenant, HasFactory;
+    use BelongsToTenant;
 
     protected $table = 'event_worker_assignments';
 

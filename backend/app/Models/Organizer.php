@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\TenantRole;
+use Database\Factories\OrganizerFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Organizer extends Model
 {
+    /** @use HasFactory<OrganizerFactory> */
     use HasFactory, HasUuids, SoftDeletes;
 
     protected $fillable = [

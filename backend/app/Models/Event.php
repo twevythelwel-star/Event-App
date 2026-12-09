@@ -9,6 +9,7 @@ use App\Services\MediaStorageService;
 use App\Support\Currency;
 use App\Support\ResponsiveImage;
 use App\Traits\BelongsToTenant;
+use Database\Factories\EventFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -38,7 +39,10 @@ use Illuminate\Support\Str;
  */
 class Event extends Model
 {
-    use BelongsToTenant, HasFactory, HasUuids, SoftDeletes, SyncsMinorUnits;
+    use BelongsToTenant, HasUuids, SoftDeletes, SyncsMinorUnits;
+
+    /** @use HasFactory<EventFactory> */
+    use HasFactory;
 
     /**
      * New events get UUID keys, but the seeded demo catalogue uses readable keys such as

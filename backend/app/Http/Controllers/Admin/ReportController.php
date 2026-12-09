@@ -154,6 +154,9 @@ class ReportController extends Controller
         return [$from, $to, $filters];
     }
 
+    /**
+     * @return Builder<Order>
+     */
     private function ordersInPeriod(User $admin, CarbonImmutable $from, CarbonImmutable $to, ?string $eventId): Builder
     {
         return Admin::applyOrganizerScope(Order::allTenants(), $admin)

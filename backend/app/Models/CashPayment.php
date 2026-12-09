@@ -8,13 +8,12 @@ use App\Models\Concerns\SyncsMinorUnits;
 use App\Support\Currency;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CashPayment extends Model
 {
-    use BelongsToTenant, HasFactory, HasUuids, SyncsMinorUnits;
+    use BelongsToTenant, HasUuids, SyncsMinorUnits;
 
     protected $fillable = [
         'organizer_id',
