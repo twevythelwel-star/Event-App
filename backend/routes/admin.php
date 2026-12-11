@@ -23,9 +23,9 @@ use App\Http\Controllers\Admin\PlatformSettingsController;
 use App\Http\Controllers\Admin\QrCodeConfigurationController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\SearchAnalyticsController;
 use App\Http\Controllers\Admin\SupportRequestController;
 use App\Http\Controllers\Admin\UserManagementController;
-use App\Http\Controllers\EventController;
 use App\Support\AdminAuthorization as Admin;
 use Illuminate\Support\Facades\Route;
 
@@ -50,7 +50,7 @@ Route::middleware(['auth', 'active', 'can:'.Admin::ACCESS, 'two-factor.enrolled'
 
         Route::get('/events', [EventOversightController::class, 'index'])->name('events.index');
         // Discovery search analytics (top terms, zero-result queries) — must precede /events/{event}.
-        Route::get('/events/search-analytics', [EventController::class, 'searchAnalytics'])->name('events.search-analytics');
+        Route::get('/events/search-analytics', [SearchAnalyticsController::class, 'index'])->name('events.search-analytics');
         Route::get('/events/{event}', [EventOversightController::class, 'show'])->name('events.show');
         Route::post('/events/{event}/moderate', [EventOversightController::class, 'moderate'])->name('events.moderate')->middleware('throttle:20,1');
         Route::post('/events/{event}/images', [EventOversightController::class, 'moderateImage'])->name('events.images.moderate')->middleware('throttle:30,1');

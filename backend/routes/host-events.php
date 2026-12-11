@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\CertificateController;
-use App\Http\Controllers\EventController;
+use App\Http\Controllers\EventEditorController;
+use App\Http\Controllers\EventFlyerController;
 use App\Http\Controllers\EventLocationController;
 use App\Http\Controllers\EventPhotosController;
+use App\Http\Controllers\EventPublicationController;
 use App\Http\Controllers\EventQrController;
 use App\Http\Controllers\EventRequirementsController;
 use App\Http\Controllers\EventSeriesController;
@@ -24,33 +26,33 @@ use Illuminate\Support\Facades\Route;
 */
 
 // Event & Flyer Management
-Route::get('/events/create', [EventController::class, 'create'])->name('events.create')->middleware('account.type:event_host');
+Route::get('/events/create', [EventEditorController::class, 'create'])->name('events.create')->middleware('account.type:event_host');
 // Guided simple-setup wizard for first-time hosts; posts to the same events.store endpoint.
 Route::get('/events/create/wizard', [EventWizardController::class, 'show'])->name('events.create.wizard')->middleware('account.type:event_host');
 Route::post('/events/create/wizard/progress', [EventWizardController::class, 'progress'])->name('events.create.wizard.progress')->middleware('account.type:event_host')->middleware('throttle:120,1');
-Route::post('/events/create/autosave', [EventController::class, 'autosave'])->name('events.create.autosave')->middleware('account.type:event_host')->middleware('throttle:30,1');
+Route::post('/events/create/autosave', [EventEditorController::class, 'autosave'])->name('events.create.autosave')->middleware('account.type:event_host')->middleware('throttle:30,1');
 // Jurisdiction-specific requirements: the live checklist, the full list and evidence for verification.
 Route::post('/events/requirements-preview', [EventRequirementsController::class, 'preview'])->name('events.requirements.preview')->middleware('account.type:event_host')->middleware('throttle:120,1');
 Route::get('/events/{id}/requirements', [EventRequirementsController::class, 'show'])->name('events.requirements')->middleware('tenant');
 Route::post('/events/{id}/requirements/evidence', [EventRequirementsController::class, 'submit'])->name('events.requirements.evidence')->middleware(['tenant', 'throttle:compliance-sensitive']);
 Route::delete('/compliance-evidence/{evidence}', [EventRequirementsController::class, 'withdraw'])->name('events.requirements.evidence.withdraw')->middleware('throttle:compliance-sensitive');
 Route::get('/compliance-evidence/{evidence}/document', [EventRequirementsController::class, 'document'])->name('events.requirements.document')->middleware('throttle:compliance-sensitive');
-Route::post('/events', [EventController::class, 'store'])->name('events.store')->middleware('account.type:event_host');
-Route::get('/events/{id}/edit', [EventController::class, 'edit'])->name('events.edit')->middleware('tenant');
-Route::get('/events/{id}/preview', [EventController::class, 'preview'])->name('events.preview')->middleware('tenant');
-Route::put('/events/{id}', [EventController::class, 'update'])->name('events.update')->middleware('tenant');
-Route::post('/events/{id}/flyer', [EventController::class, 'uploadFlyer'])->name('events.flyer.upload')->middleware('tenant');
-Route::delete('/events/{id}/flyer', [EventController::class, 'removeFlyer'])->name('events.flyer.remove')->middleware('tenant');
+Route::post('/events', [EventEditorController::class, 'store'])->name('events.store')->middleware('account.type:event_host');
+Route::get('/events/{id}/edit', [EventEditorController::class, 'edit'])->name('events.edit')->middleware('tenant');
+Route::get('/events/{id}/preview', [EventEditorController::class, 'preview'])->name('events.preview')->middleware('tenant');
+Route::put('/events/{id}', [EventEditorController::class, 'update'])->name('events.update')->middleware('tenant');
+Route::post('/events/{id}/flyer', [EventFlyerController::class, 'uploadFlyer'])->name('events.flyer.upload')->middleware('tenant');
+Route::delete('/events/{id}/flyer', [EventFlyerController::class, 'removeFlyer'])->name('events.flyer.remove')->middleware('tenant');
 Route::post('/events/{id}/photos', [EventPhotosController::class, 'store'])->name('events.photos.store')->middleware(['tenant', 'throttle:30,1']);
 Route::patch('/events/{id}/photos/{mediaId}', [EventPhotosController::class, 'update'])->name('events.photos.update')->middleware('tenant');
 Route::delete('/events/{id}/photos/{mediaId}', [EventPhotosController::class, 'destroy'])->name('events.photos.destroy')->middleware('tenant');
-Route::get('/events/{id}/review', [EventController::class, 'review'])->name('events.review')->middleware('tenant');
+Route::get('/events/{id}/review', [EventPublicationController::class, 'review'])->name('events.review')->middleware('tenant');
 Route::get('/events/{event}/certificate', [CertificateController::class, 'show'])->name('events.certificate');
-Route::post('/events/{id}/publish', [EventController::class, 'publish'])->name('events.publish')->middleware('tenant');
-Route::post('/events/{id}/unpublish', [EventController::class, 'unpublish'])->name('events.unpublish')->middleware('tenant');
-Route::post('/events/{id}/cancel', [EventController::class, 'cancel'])->name('events.cancel')->middleware(['tenant', 'throttle:10,1']);
-Route::post('/events/{id}/duplicate', [EventController::class, 'duplicate'])->name('events.duplicate')->middleware(['tenant', 'throttle:20,1']);
-Route::post('/events/{id}/toggle-ordering', [EventController::class, 'toggleOrdering'])->name('events.toggle-ordering')->middleware('tenant');
+Route::post('/events/{id}/publish', [EventPublicationController::class, 'publish'])->name('events.publish')->middleware('tenant');
+Route::post('/events/{id}/unpublish', [EventPublicationController::class, 'unpublish'])->name('events.unpublish')->middleware('tenant');
+Route::post('/events/{id}/cancel', [EventPublicationController::class, 'cancel'])->name('events.cancel')->middleware(['tenant', 'throttle:10,1']);
+Route::post('/events/{id}/duplicate', [EventPublicationController::class, 'duplicate'])->name('events.duplicate')->middleware(['tenant', 'throttle:20,1']);
+Route::post('/events/{id}/toggle-ordering', [EventPublicationController::class, 'toggleOrdering'])->name('events.toggle-ordering')->middleware('tenant');
 
 // Recurring events: one schedule generates a draft per occurrence (see docs/advanced-features.md).
 Route::get('/event-series', [EventSeriesController::class, 'index'])->name('event-series.index');
