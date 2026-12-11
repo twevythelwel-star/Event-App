@@ -18,6 +18,7 @@ use App\Models\OrderItem;
 use App\Models\OrganizerUser;
 use App\Models\SecurityAuditLog;
 use App\Models\User;
+use App\Services\Food\FoodFulfillmentFlow;
 use App\Services\Inventory\IngredientStockService;
 use App\Services\Notifications\NotificationService;
 use App\Support\Money;
@@ -61,16 +62,7 @@ class OrderOperationsService
         'rejected' => 'rejected', 'refunded' => 'refunded', 'cancelled' => 'cancelled', 'expired' => 'expired',
     ];
 
-    public const FULFILLMENT_STATUSES = ['unprepared', 'accepted', 'preparing', 'ready_for_pickup', 'collected'];
-
-    /** @var array<string, array<int, string>> */
-    private const FULFILLMENT_TRANSITIONS = [
-        'unprepared' => ['accepted', 'preparing'],
-        'accepted' => ['preparing'],
-        'preparing' => ['ready_for_pickup'],
-        'ready_for_pickup' => ['collected'],
-        'collected' => [],
-    ];
+    public const FULFILLMENT_STATUSES = FoodFulfillmentFlow::STATUSES;
 
     /**
      * @return array{verify: bool, collect: bool, scan: bool, cash: bool, reverse: bool, refund: bool}
@@ -276,7 +268,7 @@ class OrderOperationsService
             }
             $this->assertCapability($user, $lockedOrder, 'collect', 'update kitchen status for this order');
             $previousStatus = (string) ($lockedOrder->fulfillment_status ?: 'unprepared');
-            if ($status !== $previousStatus && ! in_array($status, self::FULFILLMENT_TRANSITIONS[$previousStatus] ?? [], true)) {
+            if (! FoodFulfillmentFlow::canMove($previousStatus, $status)) {
                 throw new \InvalidArgumentException("Fulfillment cannot move from {$previousStatus} to {$status}.");
             }
             if ($status === 'collected' && ! $lockedOrder->all_handed_over) {
@@ -288,12 +280,7 @@ class OrderOperationsService
             if ($status !== $previousStatus) {
                 $this->audit($user, 'order_fulfillment_status_changed', $lockedOrder, "Order {$lockedOrder->order_number}: fulfillment status {$previousStatus} -> {$status}.");
             }
-            $preparationStatus = match ($status) {
-                'accepted' => 'accepted',
-                'preparing' => 'preparing',
-                'ready_for_pickup' => 'ready',
-                default => null,
-            };
+            $preparationStatus = FoodFulfillmentFlow::preparationStatusFor($status);
             if ($preparationStatus !== null) {
                 $lockedOrder->items()->whereNotNull('menu_item_id')->where('line_type', '!=', OrderItem::PACKAGE)
                     ->where('preparation_status', '!=', 'collected')->update(['preparation_status' => $preparationStatus]);

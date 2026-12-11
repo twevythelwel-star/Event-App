@@ -31,6 +31,20 @@ final class ChargeCalculator
      */
     public function charges(Event $event, array $lines, string $currency, array $extraDiscounts = []): array
     {
+        return $this->calculate($event, $this->rulesFor($event), $lines, $currency, $extraDiscounts);
+    }
+
+    /**
+     * The charge lines for these rules, already selected for the event (charges() selects them). The event supplies
+     * only its own packaging and food service fees and its currency.
+     *
+     * @param  list<ChargeRule>  $rules  in the order they apply
+     * @param  list<array{kind: string, line_total_minor: int, quantity: int}>  $lines  kind is 'ticket' or 'food'
+     * @param  list<array<string, mixed>>  $extraDiscounts  buyer discount-code lines (DiscountService::chargeLine)
+     * @return list<array{kind: string, label: string, charge_rule_id: ?string, method: string, rate_bp: ?int, basis_minor: int, amount_minor: int, currency: string}>
+     */
+    public function calculate(Event $event, array $rules, array $lines, string $currency, array $extraDiscounts = []): array
+    {
         $scopes = [
             'tickets' => $this->sum($lines, 'ticket'),
             'food' => $this->sum($lines, 'food'),
@@ -40,7 +54,6 @@ final class ChargeCalculator
             'food' => $this->count($lines, 'food'),
         ];
 
-        $rules = $this->rulesFor($event);
         $charges = [];
 
         // 1. Discounts reduce the amounts later charges are based on, proportionally per scope.

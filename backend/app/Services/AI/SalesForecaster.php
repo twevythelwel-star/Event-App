@@ -52,7 +52,7 @@ final class SalesForecaster
 
         $velocity = $this->salesVelocity($orders);
         $peakPeriods = $this->peakPeriods($orders);
-        $projection = $this->project($ticketsSold, $capacity, $velocity, $hoursToEvent);
+        $projection = SalesProjection::tickets($ticketsSold, $capacity, (int) $velocity['orders_last_7d'], $hoursToEvent);
 
         $result = [
             'event_id' => $event->id,
@@ -65,7 +65,7 @@ final class SalesForecaster
             ],
             'food' => [
                 'portions_sold' => $foodSold,
-                'projected_portions' => $this->projectFood($foodSold, $ticketsSold, $projection['tickets'], $event),
+                'projected_portions' => SalesProjection::foodPortions($foodSold, $ticketsSold, $projection['tickets'], $event->expected_attendance === null ? null : (int) $event->expected_attendance),
                 'peak_prep_window' => $peakPeriods['food_prep_window'] ?? null,
             ],
             'sales_velocity' => $velocity,
@@ -149,42 +149,6 @@ final class SalesForecaster
         }
 
         return ['periods' => $top, 'food_prep_window' => $prepWindow];
-    }
-
-    /**
-     * @return array{tickets: int, confidence: string}
-     */
-    private function project(int $sold, ?int $capacity, array $velocity, ?float $hoursToEvent): array
-    {
-        if ($capacity !== null && $sold >= $capacity) {
-            return ['tickets' => $capacity, 'confidence' => 'capped'];
-        }
-        if ($hoursToEvent !== null && $hoursToEvent > 0 && $velocity['orders_last_7d'] > 0) {
-            // Linear extrapolation from recent velocity, capped at capacity.
-            $ordersPerHour = max(0.1, $velocity['orders_last_7d'] / (7 * 24));
-            $projected = (int) round($sold + $ordersPerHour * $hoursToEvent);
-            if ($capacity !== null) {
-                $projected = min($projected, $capacity);
-            }
-
-            return ['tickets' => max($sold, $projected), 'confidence' => 'velocity'];
-        }
-        if ($capacity !== null) {
-            // No sales yet: assume a typical sell-through curve.
-            return ['tickets' => (int) round($capacity * 0.6), 'confidence' => 'heuristic'];
-        }
-
-        return ['tickets' => $sold, 'confidence' => 'insufficient_data'];
-    }
-
-    private function projectFood(int $sold, int $ticketsSold, int $projectedTickets, Event $event): int
-    {
-        // Typical food attach rate for community events: ~35% of attendees order food.
-        $attendance = $event->expected_attendance ?: $projectedTickets;
-        $attachRate = $ticketsSold > 0 ? min(0.8, $sold / max(1, $ticketsSold) * 1.15) : 0.35;
-        $projected = (int) round($attendance * $attachRate);
-
-        return max($sold, $projected);
     }
 
     /**

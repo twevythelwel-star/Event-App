@@ -871,12 +871,6 @@ parameters:
 			path: app/Services/AI/SalesForecaster.php
 
 		-
-			message: '#^Method App\\Services\\AI\\SalesForecaster\:\:project\(\) has parameter \$velocity with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/AI/SalesForecaster.php
-
-		-
 			message: '#^Method App\\Services\\AI\\ScheduleOptimizer\:\:aiNotes\(\) has parameter \$ordered with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
