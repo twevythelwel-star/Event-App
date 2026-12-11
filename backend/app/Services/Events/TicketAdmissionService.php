@@ -237,8 +237,9 @@ final class TicketAdmissionService
                 : "Invalid ticket status: {$order->status}. This ticket is no longer valid for entry.");
         }
 
-        $isStatusValid = $isNotRevoked && $order->isSettledForAdmission();
-        if (! $isStatusValid) {
+        $isPaymentSettled = $order->isPaymentSettled();
+        $isStatusValid = $isNotRevoked && $isPaymentSettled;
+        if (! $isPaymentSettled) {
             $reasonCode = $reasonCode ?? 'payment_pending';
             $rejectionReason = $rejectionReason ?? "Invalid ticket status: {$order->status}. Must be confirmed or paid.";
         }

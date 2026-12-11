@@ -13,10 +13,12 @@ class CashReceiptRecordedNotification extends Notification implements ShouldQueu
 {
     use Queueable;
 
+    /** @var array<string, mixed> */
     public array $receiptData;
 
     public string $idempotencyKey;
 
+    /** @param  array<string, mixed>  $receiptData */
     public function __construct(array $receiptData)
     {
         $this->receiptData = $receiptData;
@@ -24,6 +26,7 @@ class CashReceiptRecordedNotification extends Notification implements ShouldQueu
         $this->onQueue(config('queue.names.notifications'));
     }
 
+    /** @return list<string> */
     public function via(object $notifiable): array
     {
         $channels = [];
@@ -63,6 +66,7 @@ class CashReceiptRecordedNotification extends Notification implements ShouldQueu
             ->salutation('Warm regards, Event Box Office');
     }
 
+    /** @return array{to: mixed, message: string, idempotency_key: string} */
     public function toSms(object $notifiable): array
     {
         $orderNumber = $this->receiptData['orderNumber'] ?? 'N/A';

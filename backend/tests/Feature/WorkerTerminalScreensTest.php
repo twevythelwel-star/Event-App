@@ -50,6 +50,7 @@ class WorkerTerminalScreensTest extends TestCase
             'pricing_type' => 'fixed',
             'price_jmd' => 1500,
             'price_usd' => 10,
+            'prep_minutes' => 12,
             'is_active' => true,
         ]);
     }
@@ -98,6 +99,7 @@ class WorkerTerminalScreensTest extends TestCase
             'currency' => 'JMD',
             'quantity' => $quantity,
             'collected_quantity' => 0,
+            'prep_minutes' => $this->fish->prep_minutes,
         ]);
 
         return $order->fresh('items');
@@ -119,6 +121,7 @@ class WorkerTerminalScreensTest extends TestCase
             ->assertJsonPath('order.order_number', $order->order_number)
             ->assertJsonPath('order.customer_first_name', 'Dana')
             ->assertJsonPath('order.payment_verified', true)
+            ->assertJsonPath('order.items.0.estimated_prep_minutes', 12)
             ->assertJsonPath('order.items.0.remaining', 3)
             ->assertJsonMissing(['total_amount' => 4500])
             ->assertJsonMissingPath('order.customer_phone');
@@ -151,11 +154,29 @@ class WorkerTerminalScreensTest extends TestCase
         $this->assertSame(0, (int) $paid->items->first()->fresh()->collected_quantity);
     }
 
+    public function test_food_queue_is_limited_to_paid_uncollected_items_at_the_assigned_station(): void
+    {
+        $station = $this->worker('food_station_worker', 'mains');
+        $mainsOrder = $this->foodOrder('200007', 'paid');
+        $this->foodOrder('200008', 'paid', 2, 'drinks');
+        $this->foodOrder('200009', 'awaiting_payment');
+
+        $this->actingAs($station)->getJson($this->url('food-queue'))
+            ->assertOk()
+            ->assertJsonCount(1, 'orders')
+            ->assertJsonPath('station', 'mains')
+            ->assertJsonPath('orders.0.id', $mainsOrder->id)
+            ->assertJsonPath('orders.0.items.0.estimated_prep_minutes', 12)
+            ->assertJsonMissingPath('orders.0.secure_ticket_token');
+    }
+
     public function test_food_lookup_needs_a_food_assignment_and_stays_inside_the_event(): void
     {
         $order = $this->foodOrder('200004', 'paid');
 
-        $this->actingAs($this->worker('payment_clerk'))->postJson($this->url('lookup'), ['code' => $order->ticket_code])->assertForbidden();
+        $paymentClerk = $this->worker('payment_clerk');
+        $this->actingAs($paymentClerk)->postJson($this->url('lookup'), ['code' => $order->ticket_code])->assertForbidden();
+        $this->actingAs($paymentClerk)->getJson($this->url('food-queue'))->assertForbidden();
         $this->actingAs($this->worker('food_station_worker'))->postJson($this->url('lookup'), ['code' => 'ORD-2026-999999'])->assertNotFound();
     }
 

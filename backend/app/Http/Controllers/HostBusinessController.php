@@ -9,12 +9,8 @@ use App\Models\EventExpense;
 use App\Models\EventIncident;
 use App\Models\Ingredient;
 use App\Models\Order;
-use App\Models\Organizer;
 use App\Models\VendorApplication;
-use App\Services\AuditLogService;
-use App\Services\EventManagementService;
 use App\Support\BusinessSuite;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -33,12 +29,6 @@ class HostBusinessController extends Controller
         $organizers = BusinessSuite::enabledOrganizers($request->user());
         $enabled = $organizers->isNotEmpty();
         $orgIds = $organizers->pluck('id');
-
-        // Organizers the host manages that don't have Suite yet (for the enable CTA).
-        $ids = app(EventManagementService::class)->manageableOrganizerIds($request->user());
-        $availableOrganizers = $ids === null
-            ? Organizer::where('business_suite_enabled', false)->get()
-            : Organizer::whereIn('id', $ids)->where('business_suite_enabled', false)->get();
 
         $stats = null;
         $topEvents = collect();
@@ -81,34 +71,9 @@ class HostBusinessController extends Controller
 
         return view('host.business-suite', [
             'organizers' => $organizers,
-            'availableOrganizers' => $availableOrganizers,
             'enabled' => $enabled,
             'stats' => $stats,
             'topEvents' => $topEvents,
         ]);
-    }
-
-    /** Self-serve enable for now — audited; billing attaches to the same flag later. */
-    public function enable(Request $request): RedirectResponse
-    {
-        $organizerId = $request->validate(['organizer_id' => ['required', 'string', 'max:64', 'exists:organizers,id']])['organizer_id'];
-        $ids = app(EventManagementService::class)->manageableOrganizerIds($request->user());
-        abort_unless($ids === null || $ids->contains($organizerId), 403);
-
-        Organizer::whereKey($organizerId)->update([
-            'business_suite_enabled' => true,
-            'business_suite_since' => now(),
-        ]);
-
-        AuditLogService::log(
-            action: 'business_suite_enabled',
-            targetEntity: 'organizers',
-            targetId: $organizerId,
-            details: 'Business Suite enabled for organizer.',
-            actor: $request->user(),
-            organizerId: $organizerId,
-        );
-
-        return back()->with('status', 'Business Suite is now active for your organization.');
     }
 }

@@ -42,6 +42,7 @@ class OrderItem extends Model
         'line_type',
         'package_line_id',
         'preparation_status',
+        'prep_minutes',
     ];
 
     /**
@@ -73,6 +74,7 @@ class OrderItem extends Model
         'options_minor' => 'integer',
         'line_total_minor' => 'integer',
         'quantity' => 'integer',
+        'prep_minutes' => 'integer',
         'collected_quantity' => 'integer',
         'selected_options_summary' => 'array',
         'customizations' => 'array',

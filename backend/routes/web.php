@@ -494,7 +494,6 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/host/events/{event}/translations', [HostTranslationsController::class, 'save'])->name('host.events.translations.save')->middleware(['tenant', 'throttle:30,1']);
     // Business Suite: portfolio-level business management for professional organizers.
     Route::get('/host/business', [HostBusinessController::class, 'index'])->name('host.business');
-    Route::post('/host/business/enable', [HostBusinessController::class, 'enable'])->name('host.business.enable')->middleware('throttle:10,1');
     // Membership / season / multi-event passes: host products, issuance and revocation.
     Route::get('/host/passes', [HostPassController::class, 'index'])->name('host.passes');
     Route::post('/host/passes/products', [HostPassController::class, 'storeProduct'])->name('host.passes.products.store')->middleware('throttle:30,1');
@@ -571,6 +570,9 @@ Route::middleware(['auth', 'active'])->group(function () {
             Route::get('/payments', [WorkerTerminalController::class, 'pendingPayments'])->name('worker.payments')->middleware('throttle:60,1');
             Route::post('/lookup', [WorkerTerminalController::class, 'lookupOrder'])
                 ->name('worker.lookup')
+                ->middleware('throttle:60,1', 'worker.permission:view_assigned_food_items');
+            Route::get('/food-queue', [WorkerTerminalController::class, 'foodQueue'])
+                ->name('worker.food-queue')
                 ->middleware('throttle:60,1', 'worker.permission:view_assigned_food_items');
             Route::post('/collect', [WorkerTerminalController::class, 'collectFood'])
                 ->name('worker.collect')

@@ -10,9 +10,12 @@ use App\Http\Resources\EventResource;
 use App\Http\Resources\OrderResource;
 use App\Models\Event;
 use App\Models\Order;
+use App\Payments\PaymentMethods;
 use App\Services\CancellationService;
+use App\Services\Checkout\ListingStock;
 use App\Services\Checkout\TicketTierCatalog;
 use App\Services\OrderPlacementService;
+use App\Services\Payments\StripeConnectService;
 use App\Services\TenantContext;
 use App\Support\Currency;
 use App\Support\Money;
@@ -67,7 +70,7 @@ class CatalogController extends Controller
                 ->where('status', 'published')
                 ->where('visibility', 'public')
                 ->where('country_code', 'US')
-                ->with(['state', 'menuItems' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order')]);
+                ->with(['state', 'mediaItems', 'culturalCategories', 'countries', 'dishes', 'customDishes', 'menuItems' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order')]);
 
             if ($stateCode !== '') {
                 $query->where('state_code', $stateCode);
@@ -125,11 +128,13 @@ class CatalogController extends Controller
         if ($availableOnly) {
             $eventItems = $eventItems->filter(fn (Event $event) => $event->isOrderingAllowed());
         }
+        // Ticket counts for the whole page in grouped queries, not per event.
+        $stock = ListingStock::forEvents($eventItems);
         if ($priceMin !== null || $priceMax !== null) {
             // Compared in integer minor units in each event's own currency; the filter values are parsed exactly.
-            $eventItems = $eventItems->filter(function (Event $event) use ($priceMin, $priceMax) {
+            $eventItems = $eventItems->filter(function (Event $event) use ($priceMin, $priceMax, $stock) {
                 $currency = (string) ($event->currency ?: Currency::defaultCode());
-                $prices = collect(TicketTierCatalog::sellable($event))->pluck('price_minor')
+                $prices = collect(TicketTierCatalog::sellable($event, null, $stock[$event->id] ?? null))->pluck('price_minor')
                     ->merge($event->menuItems->where('is_active', true)->map(fn ($item) => $item->price_minor))
                     ->filter(fn ($minor) => $minor !== null && (int) $minor >= 0)
                     ->map(fn ($minor) => (int) $minor);
@@ -140,7 +145,7 @@ class CatalogController extends Controller
             })->values();
         }
 
-        $events->setCollection($eventItems);
+        $events->setCollection($eventItems->map(fn (Event $event) => (new EventResource($event))->withListingStock($stock[$event->id] ?? null)));
 
         return EventResource::collection($events);
     }
@@ -155,15 +160,42 @@ class CatalogController extends Controller
             return response()->json(['error' => 'Event not found.'], 404);
         }
 
+        $data = $request->validated();
+        $method = (string) ($data['method'] ?? '');
+        if ($method !== 'free' && ! in_array($method, array_column(PaymentMethods::availableFor($event), 'value'), true)) {
+            return response()->json(['error' => 'That payment method is not available for this event.'], 422);
+        }
+
         $result = TenantContext::withoutTenantScope(
-            fn () => $this->orderService->placeOrder($event, $request->validated(), $request->user())
+            fn () => $this->orderService->placeOrder($event, $data, $request->user())
         );
 
         if (! $result['success']) {
             return response()->json(['error' => $result['error']], $result['status_code'] ?? 422);
         }
 
-        return (new OrderResource($result['order']))->response()->setStatusCode(201);
+        $order = $result['order'];
+        if (PaymentMethods::isProcessor($method)) {
+            try {
+                $intent = app(StripeConnectService::class)->createPaymentIntent($order, $method);
+            } catch (\Throwable $exception) {
+                report($exception);
+
+                return response()->json([
+                    'error' => 'The order was created, but payment setup did not complete. Retry with the same checkout key.',
+                    'order' => (new OrderResource($order))->resolve($request),
+                ], 503);
+            }
+
+            return (new OrderResource($order))->additional([
+                'payment' => [
+                    'provider' => 'stripe',
+                    'client_secret' => $intent['client_secret'],
+                ],
+            ])->response()->setStatusCode(201);
+        }
+
+        return (new OrderResource($order))->response()->setStatusCode(201);
     }
 
     public function myOrders(Request $request): AnonymousResourceCollection

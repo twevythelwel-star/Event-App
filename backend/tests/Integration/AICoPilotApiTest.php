@@ -144,6 +144,13 @@ class AICoPilotApiTest extends TestCase
             ->assertUnprocessable();
     }
 
+    public function test_schedule_optimization_for_an_event_the_user_does_not_manage_is_a_404_before_validation(): void
+    {
+        $this->actingAs($this->user('attendee'))
+            ->postJson('/api/v1/ai/events/'.self::EVENT.'/schedule', ['activities' => []])
+            ->assertNotFound();
+    }
+
     public function test_marketing_copy_for_an_existing_event(): void
     {
         $this->actingAs($this->user('host'))

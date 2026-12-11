@@ -11,12 +11,14 @@ use App\Exceptions\SecurityException;
 use App\Models\Event;
 use App\Models\EventWorkerAssignment;
 use App\Models\HandoverAuditLog;
+use App\Models\MenuItem;
 use App\Models\NotificationLog;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrganizerUser;
 use App\Models\SecurityAuditLog;
 use App\Models\User;
+use App\Services\Inventory\IngredientStockService;
 use App\Services\Notifications\NotificationService;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
@@ -60,6 +62,15 @@ class OrderOperationsService
     ];
 
     public const FULFILLMENT_STATUSES = ['unprepared', 'accepted', 'preparing', 'ready_for_pickup', 'collected'];
+
+    /** @var array<string, array<int, string>> */
+    private const FULFILLMENT_TRANSITIONS = [
+        'unprepared' => ['accepted', 'preparing'],
+        'accepted' => ['preparing'],
+        'preparing' => ['ready_for_pickup'],
+        'ready_for_pickup' => ['collected'],
+        'collected' => [],
+    ];
 
     /**
      * @return array{verify: bool, collect: bool, scan: bool, cash: bool, reverse: bool, refund: bool}
@@ -257,21 +268,43 @@ class OrderOperationsService
         if (! in_array($status, self::FULFILLMENT_STATUSES, true)) {
             throw new \InvalidArgumentException("Unsupported fulfillment status '{$status}'.");
         }
-        if ($status === 'collected' && ! $order->all_handed_over) {
-            throw new \InvalidArgumentException('Mark portions as handed over (or close the order) before marking it collected.');
-        }
 
-        $previousStatus = $order->fulfillment_status;
-        $order->fulfillment_status = $status;
-        $order->save();
+        return DB::transaction(function () use ($user, $order, $status) {
+            $lockedOrder = Order::withoutGlobalScopes()->whereNull('deleted_at')->lockForUpdate()->find($order->id);
+            if (! $lockedOrder) {
+                throw new \InvalidArgumentException('Order not found.');
+            }
+            $this->assertCapability($user, $lockedOrder, 'collect', 'update kitchen status for this order');
+            $previousStatus = (string) ($lockedOrder->fulfillment_status ?: 'unprepared');
+            if ($status !== $previousStatus && ! in_array($status, self::FULFILLMENT_TRANSITIONS[$previousStatus] ?? [], true)) {
+                throw new \InvalidArgumentException("Fulfillment cannot move from {$previousStatus} to {$status}.");
+            }
+            if ($status === 'collected' && ! $lockedOrder->all_handed_over) {
+                throw new \InvalidArgumentException('Mark portions as handed over (or close the order) before marking it collected.');
+            }
 
-        $this->broadcastFoodChange($user, $order);
+            $lockedOrder->fulfillment_status = $status;
+            $lockedOrder->save();
+            if ($status !== $previousStatus) {
+                $this->audit($user, 'order_fulfillment_status_changed', $lockedOrder, "Order {$lockedOrder->order_number}: fulfillment status {$previousStatus} -> {$status}.");
+            }
+            $preparationStatus = match ($status) {
+                'accepted' => 'accepted',
+                'preparing' => 'preparing',
+                'ready_for_pickup' => 'ready',
+                default => null,
+            };
+            if ($preparationStatus !== null) {
+                $lockedOrder->items()->whereNotNull('menu_item_id')->where('line_type', '!=', OrderItem::PACKAGE)
+                    ->where('preparation_status', '!=', 'collected')->update(['preparation_status' => $preparationStatus]);
+            }
+            $this->broadcastFoodChangeAfterCommit($user, $lockedOrder);
+            if ($status === 'ready_for_pickup' && $previousStatus !== 'ready_for_pickup') {
+                DB::afterCommit(fn () => NotificationService::notifyOrder($lockedOrder->fresh() ?? $lockedOrder, 'pickup_instructions'));
+            }
 
-        if ($status === 'ready_for_pickup' && $previousStatus !== 'ready_for_pickup') {
-            NotificationService::notifyOrder($order, 'pickup_instructions');
-        }
-
-        return $order->fresh(['items', 'event']);
+            return $lockedOrder->fresh(['items', 'event']);
+        });
     }
 
     /**
@@ -306,6 +339,15 @@ class OrderOperationsService
         }
 
         return DB::transaction(function () use ($user, $order, $orderItemId, $delta, $audit, $actionType, $overrideReason) {
+            $order = Order::withoutGlobalScopes()->whereNull('deleted_at')->lockForUpdate()->find($order->id);
+            if (! $order) {
+                throw new \InvalidArgumentException('Order not found.');
+            }
+            $this->assertCapability($user, $order, 'collect', 'hand over food for this order');
+            // Re-checked under the lock: payment may have been reversed since the first check (reasons are already required).
+            if ($delta > 0 && ! $order->isEligibleForHandover() && $actionType !== 'supervisor_override') {
+                throw new \InvalidArgumentException('Payment has not been verified for this order. A supervisor override with a reason is required.');
+            }
             /** @var OrderItem|null $item */
             $item = OrderItem::where('id', $orderItemId)->where('order_id', $order->id)->lockForUpdate()->first();
             if (! $item) {
@@ -314,6 +356,10 @@ class OrderOperationsService
             if ($item->line_type === OrderItem::PACKAGE) {
                 // A package is handed over through its items, so each station marks only what it serves.
                 throw new \InvalidArgumentException("Hand over the items in '{$item->name}' one by one.");
+            }
+            if (! $item->isHandoverItem()) {
+                // Ticket lines are admission records, never food handovers.
+                throw new \InvalidArgumentException("'{$item->name}' is not a food line that can be handed over.");
             }
 
             $collected = (int) $item->collected_quantity + $delta;
@@ -328,10 +374,24 @@ class OrderOperationsService
 
             $item->collected_quantity = $collected;
             $item->handover_status = $collected >= $item->quantity ? 'collected' : 'pending';
+            if ($collected >= $item->quantity) {
+                $item->preparation_status = 'collected';
+            } elseif ($delta < 0 && $item->preparation_status === 'collected') {
+                $item->preparation_status = 'ready';
+            }
             $item->handed_over_at = $collected >= $item->quantity ? ($item->handed_over_at ?? now()) : null;
             $item->handed_over_by = $staffName;
             $item->station_handed_over = $station;
             $item->save();
+
+            if ($delta > 0) {
+                app(IngredientStockService::class)->consumeForHandover($item, $delta, (string) $order->id, (int) $user->id);
+            } else {
+                $menuItem = $item->menu_item_id === null ? null : MenuItem::withoutGlobalScopes()->find($item->menu_item_id);
+                if ($menuItem) {
+                    app(IngredientStockService::class)->restoreForUnits($menuItem, abs($delta), (string) $order->id, (int) $user->id);
+                }
+            }
 
             $log = HandoverAuditLog::create([
                 'organizer_id' => $order->organizer_id,
@@ -353,7 +413,7 @@ class OrderOperationsService
 
             $this->refreshHandoverTotals($order);
 
-            $this->broadcastFoodChange($user, $order->fresh() ?? $order, (string) $item->id, $delta);
+            $this->broadcastFoodChangeAfterCommit($user, $order->fresh() ?? $order, (string) $item->id, $delta);
 
             return ['order' => $order->fresh(['items', 'event']), 'audit' => $log];
         });
@@ -371,21 +431,32 @@ class OrderOperationsService
         }
 
         return DB::transaction(function () use ($user, $order, $station) {
+            $order = Order::withoutGlobalScopes()->whereNull('deleted_at')->lockForUpdate()->find($order->id);
+            if (! $order) {
+                throw new \InvalidArgumentException('Order not found.');
+            }
+            $this->assertCapability($user, $order, 'collect', 'close this order');
+            if (! $order->isEligibleForHandover()) {
+                throw new \InvalidArgumentException('Payment has not been verified for this order, so it cannot be closed.');
+            }
             $staffName = $user->name;
             $station = trim((string) $station) ?: 'all';
 
             foreach ($order->items()->lockForUpdate()->get() as $item) {
                 $remaining = $item->quantity - (int) $item->collected_quantity;
-                if ($remaining <= 0) {
+                if (! $item->isHandoverItem() || $remaining <= 0) {
                     continue;
                 }
 
                 $item->collected_quantity = $item->quantity;
                 $item->handover_status = 'collected';
+                $item->preparation_status = 'collected';
                 $item->handed_over_at = $item->handed_over_at ?? now();
                 $item->handed_over_by = $staffName;
                 $item->station_handed_over = $station;
                 $item->save();
+
+                app(IngredientStockService::class)->consumeForHandover($item, $remaining, (string) $order->id, (int) $user->id);
 
                 HandoverAuditLog::create([
                     'organizer_id' => $order->organizer_id,
@@ -406,7 +477,7 @@ class OrderOperationsService
 
             $this->refreshHandoverTotals($order);
 
-            $this->broadcastFoodChange($user, $order->fresh() ?? $order);
+            $this->broadcastFoodChangeAfterCommit($user, $order->fresh() ?? $order);
 
             return $order->fresh(['items', 'event']);
         });
@@ -428,7 +499,9 @@ class OrderOperationsService
                 $package->save();
             }
         }
-        $allDone = $items->isNotEmpty() && $items->every(fn (OrderItem $i) => (int) $i->collected_quantity >= $i->quantity);
+        $handoverItems = $items->filter(fn (OrderItem $item) => $item->isHandoverItem());
+        $allDone = $handoverItems->isNotEmpty()
+            && $handoverItems->every(fn (OrderItem $item) => (int) $item->collected_quantity >= $item->quantity);
         $wasDone = (bool) $order->all_handed_over;
 
         $order->all_handed_over = $allDone;
@@ -436,7 +509,13 @@ class OrderOperationsService
             $order->fulfillment_status = 'collected';
             $order->closed_at = $order->closed_at ?? now();
             if (! $wasDone) {
-                NotificationService::notifyOrder($order, 'order_collection_completed');
+                $orderId = (string) $order->id;
+                DB::afterCommit(function () use ($orderId): void {
+                    $completedOrder = Order::withoutGlobalScopes()->find($orderId);
+                    if ($completedOrder) {
+                        NotificationService::notifyOrder($completedOrder, 'order_collection_completed');
+                    }
+                });
             }
         } else {
             $order->closed_at = null;
@@ -489,6 +568,17 @@ class OrderOperationsService
             );
         } catch (\Throwable) {
         }
+    }
+
+    private function broadcastFoodChangeAfterCommit(User $user, Order $order, ?string $orderItemId = null, ?int $collectedDelta = null): void
+    {
+        $orderId = (string) $order->id;
+        DB::afterCommit(function () use ($user, $orderId, $orderItemId, $collectedDelta): void {
+            $freshOrder = Order::withoutGlobalScopes()->with('event')->find($orderId);
+            if ($freshOrder) {
+                $this->broadcastFoodChange($user, $freshOrder, $orderItemId, $collectedDelta);
+            }
+        });
     }
 
     private function assertCapability(User $user, Order $order, string $capability, string $action): void
@@ -565,6 +655,7 @@ class OrderOperationsService
         $orders = $this->operableOrdersQuery($user)
             ->where('event_id', $eventId)
             ->whereNotIn('status', ['refunded', 'rejected'])
+            ->with('user')
             ->get()
             ->filter(fn (Order $order) => $this->capabilities($user, $order)['verify'])
             ->filter(fn (Order $order) => $order->status === 'paid' || $order->authorized_unpaid);

@@ -124,7 +124,7 @@ final class PostEventSurveyService
         return DiscountCode::create([
             'event_id' => $next->id,
             'code' => 'BACK'.strtoupper(Str::random(6)),
-            'description' => 'Thank-you code for answering the survey for '.($order->event?->title ?? 'a past event'),
+            'description' => 'Thank-you code for answering the survey for '.($order->event->title ?? 'a past event'),
             'kind' => 'percent',
             'amount' => min(50, $percent),
             'applies_to' => 'tickets',

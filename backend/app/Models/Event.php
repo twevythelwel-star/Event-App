@@ -591,7 +591,11 @@ class Event extends Model
         return $this->hasMany(EventReview::class);
     }
 
-    /** Visible-review aggregate for cards and the event page. */
+    /**
+     * Visible-review aggregate for cards and the event page.
+     *
+     * @return array{count: int, average: ?float}
+     */
     public function ratingSummary(): array
     {
         $row = $this->reviews()->where('is_visible', true)
@@ -653,6 +657,8 @@ class Event extends Model
 
     /**
      * Generate social sharing metadata for OpenGraph and Twitter cards.
+     *
+     * @return array{og_title: string, og_description: string, og_image: string, og_url: string}
      */
     public function getSocialMetadataAttribute(): array
     {
@@ -703,6 +709,8 @@ class Event extends Model
 
     /**
      * Set enabled payment methods for this event.
+     *
+     * @param  list<string>  $methods
      */
     public function setPaymentMethods(array $methods): void
     {

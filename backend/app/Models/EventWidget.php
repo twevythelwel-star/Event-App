@@ -36,6 +36,6 @@ class EventWidget extends Model
      */
     public function events(): HasMany
     {
-        return $this->hasMany(WidgetEvent::class);
+        return $this->hasMany(WidgetEvent::class, 'widget_id');
     }
 }

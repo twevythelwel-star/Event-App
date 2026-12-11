@@ -140,12 +140,16 @@ class EnsureTenantAccess
         return null;
     }
 
-    /** The event a record belongs to: its own event_id, or its order's event. */
+    /**
+     * The event a record belongs to: its own event_id, or its order's event. Not every record has either column, so
+     * they are read from the raw attributes (a missing column is no event, not an error).
+     */
     private function eventOf(Model $record): ?Event
     {
-        $eventId = $record->getAttribute('event_id');
-        if ($eventId === null && $record->getAttribute('order_id') !== null) {
-            $eventId = Order::withoutGlobalScopes()->whereKey($record->getAttribute('order_id'))->value('event_id');
+        $attributes = $record->getAttributes();
+        $eventId = $attributes['event_id'] ?? null;
+        if ($eventId === null && ($attributes['order_id'] ?? null) !== null) {
+            $eventId = Order::withoutGlobalScopes()->whereKey($attributes['order_id'])->value('event_id');
         }
 
         return $eventId !== null ? $this->event($eventId) : null;

@@ -46,6 +46,24 @@ class HostEventsApiTest extends TestCase
         ], $overrides);
     }
 
+    /** The fields an in-person event needs on create, as the wizard sends them. */
+    private function eventPayload(array $overrides = []): array
+    {
+        return array_merge([
+            'title' => 'Atlanta Community Food & Music Night',
+            'date_str' => 'Saturday, December 19, 2026',
+            'time_str' => '4:00 PM – 11:00 PM',
+            'venue_name' => 'Atlanta Community Park',
+            'street_address' => '100 Park Place',
+            'city' => 'Atlanta',
+            'state_code' => 'GA',
+            'zip_code' => '30303',
+            'country_code' => 'US',
+            'organizer_phone' => '+1 (404) 555-0188',
+            'advance_order_deadline' => '2026-12-18 18:00',
+        ], $overrides);
+    }
+
     public function test_host_lists_only_their_own_organizers_events_with_menus(): void
     {
         $events = $this->actingAs($this->user('host'))->getJson('/api/v1/host/events')->assertOk()->json('data');
@@ -557,5 +575,55 @@ class HostEventsApiTest extends TestCase
 
         // Unauthorized staff cannot create events
         $this->actingAs($this->user('staff'))->postJson('/api/v1/host/events', $payload)->assertStatus(403);
+    }
+
+    public function test_only_a_system_administrator_may_feature_an_event_and_the_refusal_comes_before_validation(): void
+    {
+        // An otherwise empty (invalid) payload still gets the authorization refusal, not validation errors.
+        $this->actingAs($this->user('host'))->postJson('/api/v1/host/events', ['is_featured' => true])
+            ->assertForbidden()
+            ->assertExactJson(['error' => 'Only System Administrators may feature events.']);
+        $this->actingAs($this->user('host'))->patchJson('/api/v1/host/events/'.self::KINGSTON, ['is_featured' => true])
+            ->assertForbidden()
+            ->assertExactJson(['error' => 'Only System Administrators may feature events.']);
+    }
+
+    public function test_creating_an_in_person_event_requires_its_venue_but_a_virtual_event_does_not(): void
+    {
+        $host = $this->user('host');
+        $venueFields = ['venue_name', 'street_address', 'city', 'state_code', 'zip_code'];
+
+        $this->actingAs($host)->postJson('/api/v1/host/events', array_diff_key($this->eventPayload(), array_flip($venueFields)))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors($venueFields);
+
+        $this->actingAs($host)->postJson('/api/v1/host/events', $this->eventPayload(['state_code' => 'ZZ', 'zip_code' => '3030']))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['state_code', 'zip_code']);
+
+        $this->actingAs($host)->postJson('/api/v1/host/events', array_diff_key($this->eventPayload([
+            'event_format' => 'virtual',
+            'virtual_url' => 'https://events.example.test/room',
+        ]), array_flip($venueFields)))->assertCreated();
+
+        $this->actingAs($host)->postJson('/api/v1/host/events', $this->eventPayload(['title' => null, 'organizer_phone' => '555']))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['title', 'organizer_phone']);
+    }
+
+    public function test_editing_is_partial_keeps_an_events_own_slug_and_refuses_another_events_slug(): void
+    {
+        $host = $this->user('host');
+        $created = $this->actingAs($host)->postJson('/api/v1/host/events', $this->eventPayload(['slug' => 'atlanta-night']))
+            ->assertCreated()->json('data.id');
+
+        $this->actingAs($host)->patchJson("/api/v1/host/events/{$created}", ['slug' => 'atlanta-night', 'tagline' => 'Food and music'])
+            ->assertOk();
+        $this->actingAs($host)->patchJson('/api/v1/host/events/'.self::KINGSTON, ['slug' => 'atlanta-night'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['slug']);
+        $this->actingAs($host)->patchJson('/api/v1/host/events/'.self::KINGSTON, [])
+            ->assertUnprocessable()
+            ->assertExactJson(['error' => 'Nothing to update.']);
     }
 }

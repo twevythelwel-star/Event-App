@@ -46,6 +46,7 @@ class HostInventoryController extends Controller
             'movements' => $movements,
             'menuItems' => $menuItems,
             'demand' => app(FoodDemandService::class)->forEvent($eventModel),
+            'wastage' => app(IngredientStockService::class)->wastageForEvent($eventModel),
         ]);
     }
 

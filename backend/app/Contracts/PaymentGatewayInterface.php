@@ -28,16 +28,25 @@ interface PaymentGatewayInterface
     /**
      * Process an initial payment or claim.
      * Note: For manual workflows, this submits the claim for review and NEVER marks paid automatically.
+     *
+     * @param  array<string, mixed>  $paymentData  provider input, e.g. reference, sender_name, method, receipt_path
+     * @return array{success: bool, status: string, is_paid: bool, order_id: string, ...}
      */
     public function initiatePayment(Order $order, array $paymentData): array;
 
     /**
      * Verify payment funds received via official provider or manual reconciler.
+     *
+     * @param  array<string, mixed>  $verificationData  e.g. the amount verified and the verifier's notes
+     * @return array{success: bool, status: string, is_paid: bool, order_id: string, ...}
      */
     public function verifyPayment(Order $order, array $verificationData): array;
 
     /**
      * Process an authorized refund.
+     *
+     * @param  array<string, mixed>  $refundData  e.g. authorizer_name
+     * @return array{success: bool, status: string, refunded_amount_minor: int, order_id: string, ...}
      */
     public function processRefund(Order $order, int $refundAmountMinor, string $reason, array $refundData = []): array;
 }

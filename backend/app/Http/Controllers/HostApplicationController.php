@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\AccountType;
 use App\Exceptions\SecurityException;
+use App\Http\Requests\SubmitHostApplicationRequest;
 use App\Models\HostApplication;
 use App\Models\HostIdentityVerification;
 use App\Services\HostApplicationService;
@@ -60,30 +61,9 @@ class HostApplicationController extends Controller
     /**
      * Handle submission of a Host application.
      */
-    public function submit(Request $request): RedirectResponse|JsonResponse
+    public function submit(SubmitHostApplicationRequest $request): RedirectResponse|JsonResponse
     {
-        $validated = $request->validate([
-            'organization_name' => ['required', 'string', 'min:3', 'max:255'],
-            'description' => ['nullable', 'string', 'max:2000'],
-            'country' => ['required', 'string', 'in:JM,US'],
-            'contact_phone' => ['required', 'string', 'max:32'],
-            'website_or_social' => ['nullable', 'string', 'max:255'],
-            'legal_full_name' => ['nullable', 'string', 'max:255'],
-            'business_entity_type' => ['nullable', 'string', 'max:64'],
-            'government_id_type' => ['nullable', 'string', 'max:64'],
-            'government_id_last4' => ['nullable', 'string', 'max:16'],
-            'document_expires_at' => ['nullable', 'date'],
-            'identity_document' => ['nullable', 'file'],
-            'food_handler_permit_number' => ['nullable', 'string', 'max:120'],
-            'alcohol_license_number' => ['nullable', 'string', 'max:120'],
-            'ack_independent_compliance' => ['sometimes', 'accepted'],
-            'ack_food_safety_temperatures' => ['sometimes', 'accepted'],
-            'ack_allergen_disclosure' => ['sometimes', 'accepted'],
-            'ack_permits_and_inspections' => ['sometimes', 'accepted'],
-            'ack_alcohol_compliance' => ['sometimes', 'accepted'],
-            'ack_identity_accountability' => ['sometimes', 'accepted'],
-            'enforce_host_compliance' => ['nullable', 'boolean'],
-        ]);
+        $validated = $request->validated();
 
         try {
             $application = HostApplicationService::submitApplication($request->user(), $validated);

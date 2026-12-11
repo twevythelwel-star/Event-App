@@ -122,7 +122,8 @@ class SpaApiTest extends TestCase
         $this->assertEquals(1.5, $response->json('data.packagingFee'));
         $this->assertEquals(56.5, $response->json('data.totalAmount'));
         $this->assertSame('USD', $response->json('data.currency'));
-        $this->assertStringStartsWith('tok_', $response->json('data.secureTicketToken'));
+        // The ticket token is only handed out once payment is settled.
+        $this->assertNull($response->json('data.secureTicketToken'));
 
         $this->actingAs($this->attendee())->getJson('/api/v1/orders')
             ->assertOk()

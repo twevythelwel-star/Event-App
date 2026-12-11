@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Models\VenueArea;
+use App\Http\Requests\SaveVenueLayoutRequest;
 use App\Models\VenueSeat;
 use App\Services\EventManagementService;
 use App\Services\Events\SeatingService;
@@ -36,28 +36,9 @@ class VenueDesignerController extends Controller
         ]);
     }
 
-    public function save(Request $request, string $id): RedirectResponse
+    public function save(SaveVenueLayoutRequest $request, string $id): RedirectResponse
     {
-        $data = $request->validate([
-            'areas' => ['nullable', 'array', 'max:'.SeatingService::MAX_AREAS],
-            'areas.*.id' => ['nullable', 'string', 'max:64'],
-            'areas.*.kind' => ['required', Rule::in(array_keys(VenueArea::KINDS))],
-            'areas.*.label' => ['required', 'string', 'max:60'],
-            'areas.*.x' => ['required', 'integer', 'min:0'],
-            'areas.*.y' => ['required', 'integer', 'min:0'],
-            'areas.*.width' => ['required', 'integer', 'min:20'],
-            'areas.*.height' => ['required', 'integer', 'min:20'],
-            'areas.*.ticket_tier_id' => ['nullable', 'string', 'max:64'],
-            'areas.*.capacity' => ['nullable', 'integer', 'min:1', 'max:65000'],
-            'areas.*.rows' => ['nullable', 'integer', 'min:1', 'max:26'],
-            'areas.*.seats_per_row' => ['nullable', 'integer', 'min:1', 'max:60'],
-            'areas.*.seats_per_table' => ['nullable', 'integer', 'min:1', 'max:20'],
-            'areas.*.is_accessible' => ['nullable', 'boolean'],
-            'areas.*.notes' => ['nullable', 'string', 'max:200'],
-            'areas.*.fee_minor' => ['nullable', 'integer', 'min:0', 'max:100000000'],
-            'notes' => ['nullable', 'string', 'max:500'],
-            'capacity' => ['nullable', 'integer', 'min:1', 'max:65000'],
-        ]);
+        $data = $request->validated();
 
         try {
             $this->seating->saveLayout($request->user(), $id, array_values($data['areas'] ?? []), $request->boolean('seat_selection_enabled'), $data['notes'] ?? null,

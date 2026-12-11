@@ -4,6 +4,8 @@ namespace Tests\Tickets;
 
 use App\Models\Event;
 use App\Models\EventWorkerAssignment;
+use App\Models\HandoverAuditLog;
+use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Organizer;
@@ -281,8 +283,20 @@ class ScannerSecurityTest extends TestCase
     public function test_concurrent_food_handover_cannot_over_collect(): void
     {
         $order = $this->order('paid', 'SEC-FOOD');
+        $dish = MenuItem::allTenants()->create([
+            'organizer_id' => $order->organizer_id,
+            'event_id' => $order->event_id,
+            'name' => 'Jerk Chicken',
+            'category' => 'Mains',
+            'pricing_type' => 'fixed',
+            'price_jmd' => 800,
+            'price_minor' => 80000,
+            'currency' => 'JMD',
+            'is_active' => true,
+        ]);
         $item = OrderItem::create([
             'order_id' => $order->id,
+            'menu_item_id' => $dish->id,
             'name' => 'Jerk Chicken',
             'category' => 'Mains',
             'line_type' => OrderItem::ITEM,
@@ -312,6 +326,8 @@ class ScannerSecurityTest extends TestCase
         }
 
         $this->assertSame(2, (int) $item->fresh()->collected_quantity);
+        // The refused attempt rolled back completely: no audit record for a handover that never happened.
+        $this->assertSame(1, HandoverAuditLog::where('order_id', $order->id)->count());
         // Final portion still collectable exactly once.
         $service->recordHandover($workerB, $order->fresh(), $item->id, 1, ['action_type' => 'collection', 'station' => 'mains']);
         $this->assertSame(3, (int) $item->fresh()->collected_quantity);

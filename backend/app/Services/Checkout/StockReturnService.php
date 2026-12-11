@@ -7,7 +7,6 @@ namespace App\Services\Checkout;
 use App\Models\Event;
 use App\Models\MenuItem;
 use App\Models\Order;
-use App\Services\Inventory\IngredientStockService;
 
 /**
  * Puts stock back when an order is fully refunded, so refunded tickets and food can be sold again.
@@ -60,7 +59,6 @@ final class StockReturnService
                 if ($menuItem->available_stock !== null) {
                     $menuItem->increment('available_stock', $unused);
                 }
-                app(IngredientStockService::class)->restoreForUnits($menuItem, $unused, (string) $order->id);
                 $returned['portions'] += $unused;
             }
         }

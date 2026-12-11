@@ -121,7 +121,6 @@ class Phase1SecurityAndSettlementRegressionTest extends TestCase
         ]);
 
         NotificationLog::create([
-            'id' => (string) Str::uuid(),
             'idempotency_key' => 'sms-victim-01',
             'order_id' => null,
             'customer_name' => $this->victim->name,
@@ -160,6 +159,27 @@ class Phase1SecurityAndSettlementRegressionTest extends TestCase
         // Victim retains full access and their original QR token was never rotated.
         $this->assertSame('tok_victim_secret_token_123456', $victimOrder->fresh()->secure_ticket_token);
         $this->actingAs($this->victim)->get(route('tickets.show', $victimOrder))->assertOk();
+    }
+
+    public function test_modifying_someone_elses_order_is_a_404_before_the_form_is_validated(): void
+    {
+        $order = Order::allTenants()->create([
+            'organizer_id' => $this->organizer->id, 'event_id' => $this->event->id, 'user_id' => $this->victim->id,
+            'ticket_code' => 'VICTIM02', 'order_number' => 'ORD-VICTIM-02', 'customer_name' => $this->victim->name,
+            'customer_phone' => '+1 (305) 555-0199', 'email' => $this->victim->email, 'method' => 'card',
+            'subtotal_minor' => 2500, 'total_minor' => 2500, 'amount_paid_minor' => 0, 'currency' => 'USD',
+            'status' => 'pending', 'fulfillment_status' => 'unprepared', 'secure_ticket_token' => 'tok_victim_secret_token_654321',
+        ]);
+        $invalid = ['items' => [['quantity' => 'lots']], 'reason' => str_repeat('x', 400)];
+
+        // A stranger learns nothing about the form: the same 404 as an unknown order, never 422 field errors.
+        $this->actingAs($this->attacker)->patchJson("/api/v1/orders/{$order->id}", $invalid)
+            ->assertNotFound()->assertExactJson(['error' => 'Order not found.']);
+        $this->actingAs($this->attacker)->patchJson('/api/v1/orders/'.Str::uuid(), $invalid)
+            ->assertNotFound()->assertExactJson(['error' => 'Order not found.']);
+        // The owner gets the validation errors.
+        $this->actingAs($this->victim)->patchJson("/api/v1/orders/{$order->id}", $invalid)
+            ->assertUnprocessable()->assertJsonValidationErrors(['items.0.quantity', 'reason']);
     }
 
     public function test_paid_order_cannot_increase_balance_owed_and_underpaid_order_blocks_handover(): void

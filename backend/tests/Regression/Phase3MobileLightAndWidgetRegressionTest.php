@@ -112,8 +112,8 @@ class Phase3MobileLightAndWidgetRegressionTest extends TestCase
         $qrPos = strpos($html, 'id="event-qr"');
         $this->assertNotFalse($qrPos);
         $qrSnippet = substr($html, $qrPos, 800);
-        $this->assertStringContainsString('background: var(--color-qr-surface)', $qrSnippet);
-        $this->assertStringNotContainsString('background: var(--color-legacy-heading)', $qrSnippet);
+        $this->assertStringContainsString('iu-background-var-color-qr-surface', $qrSnippet);
+        $this->assertStringNotContainsString('iu-background-var-color-legacy-heading', $qrSnippet);
     }
 
     public function test_host_widget_page_uses_eventbite_design_system_and_saves_config(): void

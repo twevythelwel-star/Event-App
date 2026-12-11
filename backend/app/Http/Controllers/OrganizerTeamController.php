@@ -60,7 +60,8 @@ class OrganizerTeamController extends Controller
         $role = TenantRole::from((string) $data['role']);
         $station = trim((string) ($data['station_assignment'] ?? '')) ?: self::ALL_STATIONS;
 
-        $member = DB::transaction(function () use ($organizer, $targetUser, $role, $station): OrganizerUser {
+        $member = DB::transaction(function () use ($organizer, $targetUser, $role, $station, $request): OrganizerUser {
+            $organizer = $this->lockOrganizerForTeamMutation($organizer);
             $member = OrganizerUser::updateOrCreate(
                 [
                     'organizer_id' => $organizer->id,
@@ -81,17 +82,17 @@ class OrganizerTeamController extends Controller
                 ]);
             }
 
+            AuditLogService::log(
+                action: 'organizer_team_member_added',
+                targetEntity: 'organizer_users',
+                targetId: (string) $member->id,
+                details: "Added {$targetUser->email} to organizer '{$organizer->name}' as {$role->value}.",
+                actor: $request->user(),
+                organizerId: (string) $organizer->id,
+            );
+
             return $member;
         });
-
-        AuditLogService::log(
-            action: 'organizer_team_member_added',
-            targetEntity: 'organizer_users',
-            targetId: (string) $member->id,
-            details: "Added {$targetUser->email} to organizer '{$organizer->name}' as {$role->value}.",
-            actor: $request->user(),
-            organizerId: (string) $organizer->id,
-        );
 
         return redirect(route('settings.show').'#team')
             ->with('status', "{$targetUser->name} ({$targetUser->email}) now has {$role->label()} access on {$organizer->name}.");
@@ -108,40 +109,43 @@ class OrganizerTeamController extends Controller
             'is_active' => ['nullable', 'boolean'],
         ]);
 
-        $newRole = TenantRole::from((string) $data['role']);
-        $newActive = $request->has('is_active') ? $request->boolean('is_active') : (bool) $member->is_active;
+        return DB::transaction(function () use ($request, $organizer, $member, $data): RedirectResponse {
+            $organizer = $this->lockOrganizerForTeamMutation($organizer);
+            $member = OrganizerUser::where('organizer_id', $organizer->id)->lockForUpdate()->findOrFail($member->id);
+            $newRole = TenantRole::from((string) $data['role']);
+            $newActive = $request->has('is_active') ? $request->boolean('is_active') : (bool) $member->is_active;
 
-        if ($member->role === TenantRole::EVENT_OWNER && ($newRole !== TenantRole::EVENT_OWNER || ! $newActive)) {
-            if ($this->activeOwnerCount($organizer) <= 1) {
+            if ($member->role === TenantRole::EVENT_OWNER && ($newRole !== TenantRole::EVENT_OWNER || ! $newActive)
+                && $this->activeOwnerCount($organizer) <= 1) {
                 return redirect(route('settings.show').'#team')
                     ->withErrors(['team_email' => 'An organizer must keep at least one active Owner / Co-Host.']);
             }
-        }
 
-        $member->fill([
-            'role' => $newRole->value,
-            'station_assignment' => trim((string) ($data['station_assignment'] ?? '')) ?: self::ALL_STATIONS,
-            'is_active' => $newActive,
-        ])->save();
+            $member->fill([
+                'role' => $newRole->value,
+                'station_assignment' => trim((string) ($data['station_assignment'] ?? '')) ?: self::ALL_STATIONS,
+                'is_active' => $newActive,
+            ])->save();
 
-        if ($newActive && $newRole === TenantRole::EVENT_OWNER) {
-            UserRole::firstOrCreate([
-                'user_id' => $member->user_id,
-                'role' => AccountType::EVENT_HOST->value,
-            ]);
-        }
+            if ($newActive && $newRole === TenantRole::EVENT_OWNER) {
+                UserRole::firstOrCreate([
+                    'user_id' => $member->user_id,
+                    'role' => AccountType::EVENT_HOST->value,
+                ]);
+            }
 
-        AuditLogService::log(
-            action: 'organizer_team_member_updated',
-            targetEntity: 'organizer_users',
-            targetId: (string) $member->id,
-            details: "Updated team member #{$member->user_id} on '{$organizer->name}' to role={$newRole->value}, active=".($newActive ? 'true' : 'false').'.',
-            actor: $request->user(),
-            organizerId: (string) $organizer->id,
-        );
+            AuditLogService::log(
+                action: 'organizer_team_member_updated',
+                targetEntity: 'organizer_users',
+                targetId: (string) $member->id,
+                details: "Updated team member #{$member->user_id} on '{$organizer->name}' to role={$newRole->value}, active=".($newActive ? 'true' : 'false').'.',
+                actor: $request->user(),
+                organizerId: (string) $organizer->id,
+            );
 
-        return redirect(route('settings.show').'#team')
-            ->with('status', 'Team member permissions updated.');
+            return redirect(route('settings.show').'#team')
+                ->with('status', 'Team member permissions updated.');
+        });
     }
 
     public function destroy(Request $request, OrganizerUser $member): RedirectResponse
@@ -149,26 +153,30 @@ class OrganizerTeamController extends Controller
         $organizer = $this->ownedOrganizer($request->user());
         abort_unless((string) $member->organizer_id === (string) $organizer->id, 404);
 
-        if ($member->role === TenantRole::EVENT_OWNER && $member->is_active && $this->activeOwnerCount($organizer) <= 1) {
+        return DB::transaction(function () use ($request, $organizer, $member): RedirectResponse {
+            $organizer = $this->lockOrganizerForTeamMutation($organizer);
+            $member = OrganizerUser::where('organizer_id', $organizer->id)->lockForUpdate()->findOrFail($member->id);
+            if ($member->role === TenantRole::EVENT_OWNER && $member->is_active && $this->activeOwnerCount($organizer) <= 1) {
+                return redirect(route('settings.show').'#team')
+                    ->withErrors(['team_email' => 'You cannot remove the last active Owner / Co-Host from an organizer.']);
+            }
+
+            $email = $member->user->email ?? ('user #'.$member->user_id);
+            $memberId = (string) $member->id;
+            $member->delete();
+
+            AuditLogService::log(
+                action: 'organizer_team_member_removed',
+                targetEntity: 'organizer_users',
+                targetId: $memberId,
+                details: "Removed {$email} from organizer '{$organizer->name}'.",
+                actor: $request->user(),
+                organizerId: (string) $organizer->id,
+            );
+
             return redirect(route('settings.show').'#team')
-                ->withErrors(['team_email' => 'You cannot remove the last active Owner / Co-Host from an organizer.']);
-        }
-
-        $email = $member->user?->email ?? ('user #'.$member->user_id);
-        $memberId = (string) $member->id;
-        $member->delete();
-
-        AuditLogService::log(
-            action: 'organizer_team_member_removed',
-            targetEntity: 'organizer_users',
-            targetId: $memberId,
-            details: "Removed {$email} from organizer '{$organizer->name}'.",
-            actor: $request->user(),
-            organizerId: (string) $organizer->id,
-        );
-
-        return redirect(route('settings.show').'#team')
-            ->with('status', "Removed {$email} from {$organizer->name}.");
+                ->with('status', "Removed {$email} from {$organizer->name}.");
+        });
     }
 
     private function activeOwnerCount(Organizer $organizer): int
@@ -177,6 +185,11 @@ class OrganizerTeamController extends Controller
             ->where('role', TenantRole::EVENT_OWNER->value)
             ->where('is_active', true)
             ->count();
+    }
+
+    private function lockOrganizerForTeamMutation(Organizer $organizer): Organizer
+    {
+        return Organizer::whereKey($organizer->id)->lockForUpdate()->firstOrFail();
     }
 
     private function ownedOrganizer(?User $user): Organizer

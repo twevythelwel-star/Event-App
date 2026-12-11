@@ -47,6 +47,7 @@ final class FoodDemandService
             ->where('orders.event_id', $event->id)
             ->whereIn('orders.status', self::SETTLED)
             ->whereNotNull('order_items.menu_item_id')
+            ->where('order_items.line_type', '!=', 'package')
             ->distinct()->count('orders.id');
 
         // Remaining demand driver: tickets still expected to sell.
@@ -81,6 +82,7 @@ final class FoodDemandService
                 'expected_extra' => $point,
                 'range' => [$low, $high],
                 'confidence' => $confidence,
+                'basis' => 'Settled order quantities and ticketed capacity; forecast is an estimate for host review and does not reserve stock.',
                 'capacity' => $capacity,
                 'tickets_sold' => $ticketsSold,
                 'remaining_buyers' => $remainingBuyers,
@@ -108,7 +110,10 @@ final class FoodDemandService
 
     private function ticketsSold(Event $event): int
     {
-        return (int) DB::table('orders')->where('event_id', $event->id)
-            ->whereIn('status', self::SETTLED)->count();
+        return (int) DB::table('order_items')->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->where('orders.event_id', $event->id)
+            ->whereIn('orders.status', self::SETTLED)
+            ->whereNotNull('order_items.ticket_tier_id')
+            ->sum('order_items.quantity');
     }
 }

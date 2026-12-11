@@ -13,12 +13,14 @@ class TicketIssuedOrUpdatedNotification extends Notification implements ShouldQu
 {
     use Queueable;
 
+    /** @var array<string, mixed> */
     public array $ticketData;
 
     public bool $isUpdate;
 
     public string $idempotencyKey;
 
+    /** @param  array<string, mixed>  $ticketData */
     public function __construct(array $ticketData, bool $isUpdate = false)
     {
         $this->ticketData = $ticketData;
@@ -28,6 +30,7 @@ class TicketIssuedOrUpdatedNotification extends Notification implements ShouldQu
         $this->onQueue(config('queue.names.notifications'));
     }
 
+    /** @return list<string> */
     public function via(object $notifiable): array
     {
         $channels = [];
@@ -71,6 +74,7 @@ class TicketIssuedOrUpdatedNotification extends Notification implements ShouldQu
         return $mail;
     }
 
+    /** @return array{to: mixed, message: string, idempotency_key: string} */
     public function toSms(object $notifiable): array
     {
         $ticketCode = $this->ticketData['ticketCode'] ?? 'TCK-SAMPLE';

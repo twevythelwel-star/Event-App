@@ -8,10 +8,12 @@ use App\Models\Event;
 use App\Models\EventFeedPost;
 use App\Models\NotificationLog;
 use App\Models\User;
+use App\Services\AccountSettingsService;
 use Database\Seeders\DemoAccountsSeeder;
 use Database\Seeders\FishFryEventsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -87,6 +89,7 @@ class EventCommunicationTest extends TestCase
     public function test_announcement_queues_email_and_sms_for_live_orders(): void
     {
         $this->paidOrder();
+        AccountSettingsService::saveNotificationPreferences($this->user('attendee@islandevents.example'), ['marketing' => true]);
         // A refunded order must not be notified.
         $dead = $this->paidOrder();
         DB::table('orders')->where('id', $dead)->update(['status' => 'refunded']);
@@ -104,6 +107,52 @@ class EventCommunicationTest extends TestCase
         $this->assertStringContainsString('Set times moved', $logs->first()->message);
         // 'queued' in production; tests run the job inline so Twilio-less envs may mark 'failed' — either proves dispatch happened.
         $this->assertContains($logs->first()->status, ['queued', 'sent', 'delivered', 'failed']);
+    }
+
+    public function test_announcement_is_not_queued_for_customers_who_have_not_opted_in(): void
+    {
+        $this->paidOrder();
+
+        $this->actingAs($this->host())->post('/host/events/'.self::EVENT.'/communication/announce', [
+            'kind' => 'general', 'title' => 'New event announcement', 'body' => 'Tickets are on sale.',
+        ])->assertRedirect();
+
+        $this->assertDatabaseMissing('notification_logs', ['trigger' => 'host_announcement']);
+    }
+
+    public function test_signed_unsubscribe_link_turns_off_marketing_without_disabling_transactional_updates(): void
+    {
+        $user = $this->user('attendee@islandevents.example');
+        AccountSettingsService::saveNotificationPreferences($user, ['marketing' => true, 'event_reminders' => true]);
+        $url = URL::temporarySignedRoute('notifications.unsubscribe.confirm', now()->addMinutes(30), ['user' => $user->id]);
+
+        $this->get($url)->assertOk()->assertSeeText('Confirm to turn off EventBite promotional emails and texts');
+        $this->post($url)->assertOk()->assertSeeText('Promotional messages are turned off');
+
+        $this->assertFalse(AccountSettingsService::wantsNotification($user->fresh(), 'marketing'));
+        $this->assertTrue(AccountSettingsService::wantsNotification($user->fresh(), 'order_updates'));
+        $this->assertTrue(AccountSettingsService::wantsNotification($user->fresh(), 'event_reminders'));
+        $this->assertDatabaseHas('security_audit_logs', ['action' => 'notification_marketing_unsubscribed', 'user_id' => $user->id]);
+    }
+
+    public function test_unsigned_marketing_unsubscribe_link_is_rejected(): void
+    {
+        $user = $this->user('attendee@islandevents.example');
+
+        $this->get('/notifications/unsubscribe/'.$user->id)->assertForbidden();
+        $this->assertFalse(AccountSettingsService::wantsNotification($user, 'marketing'));
+    }
+
+    public function test_signed_one_click_unsubscribe_turns_off_marketing(): void
+    {
+        $user = $this->user('attendee@islandevents.example');
+        AccountSettingsService::saveNotificationPreferences($user, ['marketing' => true]);
+        $url = URL::temporarySignedRoute('notifications.unsubscribe.confirm', now()->addMinutes(30), ['user' => $user->id]);
+
+        $this->post($url, ['List-Unsubscribe' => 'One-Click'])->assertNoContent();
+
+        $this->assertFalse(AccountSettingsService::wantsNotification($user->fresh(), 'marketing'));
+        $this->assertTrue(AccountSettingsService::wantsNotification($user->fresh(), 'order_updates'));
     }
 
     public function test_feed_post_can_be_removed_by_host(): void

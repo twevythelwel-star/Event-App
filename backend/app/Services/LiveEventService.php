@@ -297,7 +297,7 @@ class LiveEventService
         $assignments = EventWorkerAssignment::withoutGlobalScopes()
             ->where('event_id', $event->id)
             ->where('is_active', true)
-            ->get(['id', 'user_id', 'worker_role', 'station_assignment', 'status', 'starts_at', 'expires_at', 'last_active_at']);
+            ->get(['id', 'user_id', 'worker_role', 'station_assignment', 'status', 'is_active', 'starts_at', 'expires_at', 'invitation_expires_at', 'last_active_at']);
 
         $active = $assignments->filter(fn (EventWorkerAssignment $a) => $a->isCurrentlyActive());
         $scanners = $active->filter(fn (EventWorkerAssignment $a) => $a->canPerform('scan_qr_tickets') || $a->canPerform('record_event_entry'));

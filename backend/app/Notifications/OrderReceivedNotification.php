@@ -13,12 +13,15 @@ class OrderReceivedNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
+    /** @var array<string, mixed> */
     public array $orderData;
 
     public string $idempotencyKey;
 
     /**
      * Create a new notification instance.
+     *
+     * @param  array<string, mixed>  $orderData
      */
     public function __construct(array $orderData)
     {
@@ -31,6 +34,8 @@ class OrderReceivedNotification extends Notification implements ShouldQueue
     /**
      * Determine notification delivery channels.
      * Starts with email where configured, and includes SMS for mobile orders.
+     *
+     * @return list<string>
      */
     public function via(object $notifiable): array
     {
@@ -69,6 +74,8 @@ class OrderReceivedNotification extends Notification implements ShouldQueue
 
     /**
      * Build the SMS payload.
+     *
+     * @return array{to: mixed, message: string, idempotency_key: string}
      */
     public function toSms(object $notifiable): array
     {

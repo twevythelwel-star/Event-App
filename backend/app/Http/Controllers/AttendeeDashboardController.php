@@ -110,7 +110,7 @@ class AttendeeDashboardController extends Controller
 
         // Discovery follows the same rules as public event browsing: published, public, not ended,
         // soonest first — never drafts, private or past events.
-        $upcomingDiscoverEvents = Event::allTenants()
+        $upcomingDiscoverEvents = Event::allTenants()->with('menuItems')
             ->where('status', 'published')
             ->where('visibility', 'public')
             ->where(fn ($q) => $q->whereNull('event_date_iso')->orWhereDate('event_date_iso', '>=', now()->toDateString()))

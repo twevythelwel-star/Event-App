@@ -88,7 +88,7 @@ class ComplianceDatabaseTest extends TestCase
         $this->assertStringStartsWith('https://www.govinfo.gov/', $age->source_url);
 
         // Every state and D.C. has its TTB-listed alcohol authority and its FDA-listed retail food agency, as drafts.
-        foreach (ComplianceJurisdiction::where('type', 'state')->get() as $state) {
+        foreach (ComplianceJurisdiction::where('type', 'state')->with('authorities')->get() as $state) {
             $authorities = $state->authorities;
             $this->assertTrue($authorities->contains(fn ($a) => $a->area === 'alcohol' && str_contains($a->source_url, 'ttb.gov')), "{$state->code} alcohol");
             $this->assertTrue($authorities->contains(fn ($a) => in_array($a->area, ['food', 'agriculture'], true) && str_contains($a->source_url, 'fda.gov')), "{$state->code} food");

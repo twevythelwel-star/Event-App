@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\MenuStudioItemRequest;
 use App\Models\Event;
 use App\Models\MenuItem;
 use App\Services\EventManagementService;
@@ -14,7 +15,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -59,26 +59,26 @@ class MenuStudioController extends Controller
         ]);
     }
 
-    public function storeItem(Request $request, string $id): RedirectResponse
+    public function storeItem(MenuStudioItemRequest $request, string $id): RedirectResponse
     {
-        $event = $this->events->findEvent($request->user(), $id);
+        $event = $request->event();
         $data = $this->itemData($request, $event, 'item') + ['id' => (string) Str::uuid()];
 
         return $this->save($request, $event, fn () => $this->events->createMenuItem($request->user(), $event->id, $data), 'menu', "'{$data['name']}' added to the menu.", $data['id']);
     }
 
-    public function storePackage(Request $request, string $id): RedirectResponse
+    public function storePackage(MenuStudioItemRequest $request, string $id): RedirectResponse
     {
-        $event = $this->events->findEvent($request->user(), $id);
+        $event = $request->event();
         $data = $this->itemData($request, $event, 'package') + ['id' => (string) Str::uuid()];
 
         return $this->save($request, $event, fn () => $this->events->createMenuItem($request->user(), $event->id, $data), 'packages', "Package '{$data['name']}' created.", $data['id']);
     }
 
-    public function update(Request $request, string $id, string $itemId): RedirectResponse
+    public function update(MenuStudioItemRequest $request, string $id, string $itemId): RedirectResponse
     {
-        $event = $this->events->findEvent($request->user(), $id);
-        $item = MenuItem::withoutGlobalScopes()->where('event_id', $event->id)->whereKey($itemId)->firstOrFail();
+        $event = $request->event();
+        $item = $request->menuItem() ?? throw new \LogicException('The menu studio update route always names an item.');
         $data = $this->itemData($request, $event, $item->isPackage() ? 'package' : 'item');
 
         return $this->save($request, $event, fn () => $this->events->updateMenuItem($request->user(), $event->id, $item->id, $data),
@@ -158,55 +158,9 @@ class MenuStudioController extends Controller
      * The builder form as menu item fields. Prices are typed in dollars (the event's currency) and stored exactly;
      * availability times are in the event's time zone.
      */
-    private function itemData(Request $request, Event $event, string $type): array
+    private function itemData(MenuStudioItemRequest $request, Event $event, string $type): array
     {
-        $traditions = array_keys((array) config('traditions', []));
-        $v = $request->validate([
-            'name' => ['required', 'string', 'min:2', 'max:150'],
-            'category' => ['required', 'string', 'max:80'],
-            'cuisine' => ['nullable', 'string', Rule::in($traditions)],
-            'description' => ['nullable', 'string', 'max:1000'],
-            'ingredients' => ['nullable', 'string', 'max:1000'],
-            'guest_instructions' => ['nullable', 'string', 'max:500'],
-            'price' => ['required', 'numeric', 'min:0', 'max:10000'],
-            'available_stock' => ['nullable', 'integer', 'min:0', 'max:100000'],
-            'max_per_order' => ['nullable', 'integer', 'min:1', 'max:100'],
-            'prep_minutes' => ['nullable', 'integer', 'min:0', 'max:600'],
-            'available_from' => ['nullable', 'date'],
-            'available_until' => ['nullable', 'date', 'after:available_from'],
-            'dietary_tags' => ['nullable', 'array'],
-            'dietary_tags.*' => ['string', Rule::in(array_keys(MenuItem::DIETARY_TAGS))],
-            'allergens' => ['nullable', 'array'],
-            'allergens.*' => ['string', Rule::in(array_keys(MenuItem::ALLERGENS))],
-            'spice_level' => ['nullable', 'in:mild,medium,hot,extra_hot'],
-            'allow_special_instructions' => ['nullable', 'boolean'],
-            'is_featured' => ['nullable', 'boolean'],
-            'is_active' => ['nullable', 'boolean'],
-            'option_groups' => ['nullable', 'array', 'max:10'],
-            'option_groups.*.title' => ['nullable', 'string', 'max:100'],
-            'option_groups.*.mode' => ['nullable', 'in:required,optional,multi,multi_required'],
-            'option_groups.*.max' => ['nullable', 'integer', 'min:1', 'max:20'],
-            'option_groups.*.choices' => ['nullable', 'string', 'max:2000'],
-            'photo' => ['nullable', 'file', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
-            'remove_photo' => ['nullable', 'boolean'],
-            'image_position' => ['nullable', Rule::in(['50% 50%', '50% 20%', '50% 80%', '20% 50%', '80% 50%'])],
-            'image_is_illustrative' => ['nullable', 'boolean'],
-            'image_alt_text' => ['nullable', 'string', 'max:250'],
-            'components' => ['nullable', 'array', 'max:20'],
-            'components.*.menu_item_id' => ['nullable', 'string', 'max:64'],
-            'components.*.quantity' => ['nullable', 'integer', 'min:1', 'max:20'],
-            'components.*.substitutes' => ['nullable', 'array'],
-            'choice_groups' => ['nullable', 'array', 'max:10'],
-            'choice_groups.*.title' => ['nullable', 'string', 'max:100'],
-            'choice_groups.*.min' => ['nullable', 'integer', 'min:0', 'max:20'],
-            'choice_groups.*.max' => ['nullable', 'integer', 'min:1', 'max:20'],
-            'choice_groups.*.options' => ['nullable', 'array'],
-            'add_ons' => ['nullable', 'array'],
-        ], [
-            'photo.mimes' => 'Upload a JPG, PNG or WebP photo.',
-            'photo.max' => 'Photos must be 5 MB or smaller.',
-            'available_until.after' => 'The item must become unavailable after it becomes available.',
-        ]);
+        $v = $request->validated();
 
         $currency = strtoupper($event->currency ?: 'USD');
         $tz = $event->timezone ?: config('events.market.default_timezone', 'America/New_York');

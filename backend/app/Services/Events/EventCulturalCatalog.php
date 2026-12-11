@@ -53,6 +53,9 @@ final class EventCulturalCatalog
         }
     }
 
+    /** The request keys this catalog stores itself, as links and dish rows rather than event columns. */
+    public const INPUT_KEYS = ['cultural_category_ids', 'country_ids', 'dish_ids', 'custom_dishes'];
+
     /**
      * Saves the selections present in the input; a key that is absent leaves that selection as it was.
      *

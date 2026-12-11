@@ -8,6 +8,7 @@ use App\Http\Controllers\EventSurveyController;
 use App\Http\Controllers\GoogleWalletController;
 use App\Http\Controllers\GuestCheckoutController;
 use App\Http\Controllers\GuestOrderController;
+use App\Http\Controllers\MarketingUnsubscribeController;
 use App\Http\Controllers\OnlineEventAccessController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\QuickOrderController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\TicketCollectionController;
 use App\Http\Controllers\TicketResaleController;
 use App\Http\Controllers\TicketTransferController;
 use App\Http\Controllers\WalletController;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -36,6 +38,13 @@ Route::prefix('events/{event}/order/guest')->name('guest.checkout.')->group(func
 // Post-event NPS survey: the signed link in the survey message is the proof of purchase, so guests can answer too.
 Route::get('/surveys/{order}', [EventSurveyController::class, 'show'])->name('surveys.show')->middleware(['signed', 'throttle:60,1']);
 Route::post('/surveys/{order}', [EventSurveyController::class, 'store'])->name('surveys.store')->middleware(['signed', 'throttle:10,1']);
+
+// Signed unsubscribe links work without an account session; GET confirms, POST changes the preference.
+Route::get('/notifications/unsubscribe/{user}', [MarketingUnsubscribeController::class, 'confirm'])
+    ->name('notifications.unsubscribe.confirm')->middleware(['signed', 'throttle:30,1']);
+Route::post('/notifications/unsubscribe/{user}', [MarketingUnsubscribeController::class, 'unsubscribe'])
+    ->withoutMiddleware([PreventRequestForgery::class])
+    ->name('notifications.unsubscribe')->middleware(['signed', 'throttle:10,1']);
 
 Route::prefix('guest/orders/{order}/{token}')->name('guest.orders.')->group(function () {
     Route::get('/', [GuestOrderController::class, 'show'])->name('show')->middleware('throttle:60,1');

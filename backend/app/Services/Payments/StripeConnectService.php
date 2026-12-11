@@ -182,7 +182,7 @@ final class StripeConnectService
 
         // One open attempt per order+provider: reuse it so a refresh never double-charges.
         $existing = Payment::where('order_id', $order->id)->where('provider', 'stripe')
-            ->where('status', Payment::PENDING)->latest()->first();
+            ->whereIn('status', Payment::OPEN)->latest()->first();
         if ($existing && ($existing->metadata['client_secret'] ?? null)) {
             return [
                 'payment' => $existing,

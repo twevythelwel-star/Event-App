@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\BusinessSuiteController;
 use App\Http\Controllers\Admin\ChargeRuleController;
 use App\Http\Controllers\Admin\ComplianceCentreController;
 use App\Http\Controllers\Admin\ComplianceDatabaseController;
@@ -53,6 +54,8 @@ Route::middleware(['auth', 'active', 'can:'.Admin::ACCESS, 'two-factor.enrolled'
         Route::get('/events/{event}', [EventOversightController::class, 'show'])->name('events.show');
         Route::post('/events/{event}/moderate', [EventOversightController::class, 'moderate'])->name('events.moderate')->middleware('throttle:20,1');
         Route::post('/events/{event}/images', [EventOversightController::class, 'moderateImage'])->name('events.images.moderate')->middleware('throttle:30,1');
+        Route::get('/business-suite', [BusinessSuiteController::class, 'index'])->name('business-suite.index');
+        Route::post('/organizers/{organizer}/business-suite', [BusinessSuiteController::class, 'update'])->name('organizers.business-suite.update')->middleware('throttle:20,1');
 
         Route::get('/orders', [OrderOversightController::class, 'index'])->name('orders.index');
         Route::get('/orders/{order}', [OrderOversightController::class, 'show'])->name('orders.show');

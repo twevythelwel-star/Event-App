@@ -21,7 +21,6 @@ use App\Services\Pricing\OrderTotals;
 use App\Support\Money;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * Customer changes to a placed order before the host's modification cutoff
@@ -343,6 +342,7 @@ class OrderModificationService
                 'customizations' => $newCustomizations !== [] ? $newCustomizations : null,
                 'vendor_assignment' => $menuItem->vendor_assignment,
                 'preparation_status' => 'pending',
+                'prep_minutes' => $menuItem->prep_minutes,
             ];
 
             if ($line) {
@@ -354,7 +354,6 @@ class OrderModificationService
                 $submittedIds[] = $line->id;
             } else {
                 $newLine = new OrderItem($attributes + [
-                    'id' => (string) Str::uuid(),
                     'order_id' => $order->id,
                     'currency' => $order->currency,
                     'collected_quantity' => 0,

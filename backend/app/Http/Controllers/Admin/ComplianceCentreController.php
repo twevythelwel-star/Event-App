@@ -201,7 +201,7 @@ class ComplianceCentreController extends Controller
             ->when(array_key_exists($status, ComplianceSafetyReport::STATUSES), fn ($q) => $q->where('status', $status))
             ->orderByRaw("priority = 'urgent' desc")->latest()->paginate(25)->withQueryString();
         $managers = User::whereIn('id', fn ($q) => $q->select('user_id')->from('user_roles')->whereIn('role', ['admin', 'system_admin'])->where('is_active', true))
-            ->orWhere('is_system_admin', true)->orderBy('name')->get()->filter(fn (User $u) => Admin::isComplianceManager($u))->values();
+            ->orWhere('is_system_admin', true)->with('adminPermissions')->orderBy('name')->get()->filter(fn (User $u) => Admin::isComplianceManager($u))->values();
 
         return view('admin.compliance-centre.safety', $this->shared($request, compact('items', 'status', 'managers')));
     }

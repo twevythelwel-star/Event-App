@@ -6,7 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Events\Compliance\ComplianceActionRecorded;
 use App\Http\Requests\Compliance\SubmitComplianceEvidenceRequest;
-use App\Models\Compliance\ComplianceEventRule;
+use App\Http\Requests\PreviewEventRequirementsRequest;
 use App\Models\Event;
 use App\Models\EventComplianceEvidence;
 use App\Services\Compliance\EventRequirementChecklist;
@@ -17,7 +17,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -33,30 +32,9 @@ class EventRequirementsController extends Controller
     public function __construct(private readonly EventRequirementChecklist $checklist, private readonly EventManagementService $events) {}
 
     /** The checklist for what the form says right now (create and edit pages). */
-    public function preview(Request $request): View
+    public function preview(PreviewEventRequirementsRequest $request): View
     {
-        $input = $request->validate([
-            'event_id' => ['nullable', 'string', 'max:64'],
-            'category' => ['nullable', 'string', 'max:128'],
-            'state_code' => ['nullable', 'string', 'max:2'],
-            'city' => ['nullable', 'string', 'max:120'],
-            'compliance_jurisdiction_county' => ['nullable', 'string', 'max:120'],
-            'compliance_jurisdiction_municipality' => ['nullable', 'string', 'max:120'],
-            'supports_food_ordering' => ['nullable', 'string', 'max:5'],
-            'serves_alcohol' => ['nullable', 'string', 'max:5'],
-            'food_service_mode' => ['nullable', Rule::in(array_keys(ComplianceEventRule::FOOD_MODES))],
-            'alcohol_service_mode' => ['nullable', Rule::in(array_keys(ComplianceEventRule::ALCOHOL_MODES))],
-            'uses_licensed_caterer' => ['nullable', 'string', 'max:5'],
-            'uses_licensed_alcohol_vendor' => ['nullable', 'string', 'max:5'],
-            'food_prepared_elsewhere' => ['nullable', 'string', 'max:5'],
-            'food_prep_state_code' => ['nullable', 'string', 'max:2'],
-            'food_prep_county' => ['nullable', 'string', 'max:120'],
-            'food_prep_city' => ['nullable', 'string', 'max:120'],
-            'alcohol_served_elsewhere' => ['nullable', 'string', 'max:5'],
-            'alcohol_service_state_code' => ['nullable', 'string', 'max:2'],
-            'alcohol_service_county' => ['nullable', 'string', 'max:120'],
-            'alcohol_service_city' => ['nullable', 'string', 'max:120'],
-        ]);
+        $input = $request->validated();
         $event = null;
         if (! empty($input['event_id'])) {
             try {

@@ -36,6 +36,9 @@ final class PaymentStatus
 
     public const PAID = 'paid';
 
+    /** Legacy alias still present on existing orders; it means the payment was confirmed. */
+    public const CONFIRMED = 'confirmed';
+
     public const FAILED = 'failed';
 
     public const REJECTED = 'rejected';
@@ -49,7 +52,7 @@ final class PaymentStatus
     public const EXPIRED = 'expired';
 
     /** Fully paid, possibly with part of it since refunded: the ticket can be admitted and food handed over. */
-    public const SETTLED = [self::PAID, self::PARTIALLY_REFUNDED];
+    public const SETTLED = [self::PAID, self::CONFIRMED, self::PARTIALLY_REFUNDED];
 
     /** Money has been received and verified (fully or in part). */
     public const MONEY_RECEIVED = [self::PAID, self::PARTIALLY_PAID, self::PARTIALLY_REFUNDED];
@@ -88,6 +91,7 @@ final class PaymentStatus
         self::PROCESSING => 'Processing',
         self::PARTIALLY_PAID => 'Partly paid',
         self::PAID => 'Paid',
+        self::CONFIRMED => 'Confirmed',
         self::FAILED => 'Payment failed',
         self::REJECTED => 'Rejected',
         self::PARTIALLY_REFUNDED => 'Partly refunded',

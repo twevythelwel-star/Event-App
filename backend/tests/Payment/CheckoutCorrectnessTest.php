@@ -3,6 +3,7 @@
 namespace Tests\Payment;
 
 use App\Models\Event;
+use App\Models\HostPaymentPolicy;
 use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\Organizer;
@@ -61,6 +62,13 @@ class CheckoutCorrectnessTest extends TestCase
             'is_active' => true,
         ]);
         $this->buyer = User::create(['name' => 'Buyer One', 'email' => 'buyer@example.test', 'phone' => '+18765550123', 'password' => bcrypt('password'), 'status' => 'active']);
+        HostPaymentPolicy::create([
+            'organizer_id' => $organizer->id,
+            'enable_bank' => true,
+            'bank_transfer_instructions' => 'Transfer to the organizer.',
+            'require_transfer_reference' => false,
+            'require_sender_name' => false,
+        ]);
     }
 
     private function place(array $items, array $extra = [], ?Event $event = null): array
@@ -188,6 +196,71 @@ class CheckoutCorrectnessTest extends TestCase
         $this->assertSame(1, Order::allTenants()->count());
         $this->assertSame(4, (int) $this->dish->fresh()->available_stock);
         $this->assertSame('form-abc-123', $first['order']->fresh()->idempotency_key);
+    }
+
+    public function test_an_idempotency_key_cannot_reveal_another_buyers_order(): void
+    {
+        $first = $this->place([['menu_item_id' => $this->dish->id, 'quantity' => 1]], ['idempotency_key' => 'shared-key']);
+        $otherBuyer = User::create(['name' => 'Another Buyer', 'email' => 'other@example.test', 'password' => bcrypt('password'), 'status' => 'active']);
+
+        $retry = app(OrderPlacementService::class)->placeOrder($this->event->fresh(), [
+            'customer_name' => $otherBuyer->name,
+            'customer_phone' => '+1 876 555 9999',
+            'method' => 'bank',
+            'items' => [['menu_item_id' => $this->dish->id, 'quantity' => 1]],
+            'idempotency_key' => 'shared-key',
+        ], $otherBuyer);
+
+        $this->assertFalse($retry['success']);
+        $this->assertSame(409, $retry['status_code']);
+        $this->assertSame('This checkout key was already used. Start a new checkout.', $retry['error']);
+        $this->assertSame($first['order']->id, Order::allTenants()->sole()->id);
+    }
+
+    public function test_order_endpoints_refuse_a_payment_method_the_host_has_disabled(): void
+    {
+        HostPaymentPolicy::where('organizer_id', $this->event->organizer_id)->update(['enable_bank' => false]);
+        $payload = [
+            'customer_name' => 'Buyer One',
+            'customer_phone' => '+1 876 555 0123',
+            'method' => 'bank',
+            'items' => [['menu_item_id' => $this->dish->id, 'quantity' => 1]],
+        ];
+
+        $this->actingAs($this->buyer)->postJson('/events/'.$this->event->slug.'/order', $payload)
+            ->assertUnprocessable()
+            ->assertJsonPath('error', 'That payment method is not available for this event.');
+        $this->actingAs($this->buyer)->postJson('/api/v1/events/'.$this->event->slug.'/orders', $payload)
+            ->assertUnprocessable()
+            ->assertJsonPath('error', 'That payment method is not available for this event.');
+
+        $this->assertSame(0, Order::allTenants()->count());
+    }
+
+    public function test_customer_order_resource_preserves_food_customizations_and_hides_unpaid_admission_tokens(): void
+    {
+        $this->dish->update(['ingredients' => 'Fish, onion, thyme']);
+
+        $response = $this->actingAs($this->buyer)->postJson('/api/v1/events/'.$this->event->slug.'/orders', [
+            'customer_name' => 'Buyer One',
+            'customer_phone' => '+1 876 555 0123',
+            'method' => 'cash',
+            'items' => [
+                ['menu_item_id' => 'tier-ga', 'quantity' => 1],
+                ['menu_item_id' => $this->dish->id, 'quantity' => 1, 'removed_ingredients' => ['onion']],
+            ],
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.items.1.customizations.removed_ingredients', ['onion'])
+            ->assertJsonPath('data.secureTicketToken', null);
+        $order = Order::allTenants()->sole();
+        $this->assertDatabaseCount('tickets', 1);
+
+        $order->forceFill(['status' => 'paid', 'amount_paid_minor' => $order->total_minor])->save();
+        $this->actingAs($this->buyer)->getJson('/api/v1/orders')
+            ->assertOk()
+            ->assertJsonPath('data.0.secureTicketToken', $order->fresh()->secure_ticket_token);
     }
 
     public function test_event_page_shows_real_tickets_in_the_events_currency(): void

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\SaveFinancialPlanRequest;
 use App\Models\Event;
 use App\Models\EventExpense;
 use App\Models\EventFinancialPlan;
@@ -50,22 +51,11 @@ class HostEventFinancesController extends Controller
         ]);
     }
 
-    public function savePlan(Request $request, string $event): RedirectResponse
+    public function savePlan(SaveFinancialPlanRequest $request, string $event): RedirectResponse
     {
-        $eventModel = $this->event($request, $event);
+        $eventModel = $request->event();
 
-        $data = $request->validate([
-            'currency' => ['required', 'string', 'size:3'],
-            'venue_cost' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
-            'food_cost' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
-            'staff_cost' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
-            'marketing_cost' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
-            'other_cost' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
-            'expected_tickets' => ['nullable', 'integer', 'min:0', 'max:1000000'],
-            'expected_ticket_revenue' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
-            'expected_food_revenue' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
-            'notes' => ['nullable', 'string', 'max:2000'],
-        ]);
+        $data = $request->validated();
 
         // Inputs are major units; storage is minor units (cents).
         $minor = fn ($key) => (int) round(((float) ($data[$key] ?? 0)) * 100);

@@ -178,7 +178,7 @@ class Phase0AndPhase1AuditImplementationTest extends TestCase
 
     public function test_admin_cultural_catalog_enforces_2fa_and_search_analytics_route_is_not_shadowed(): void
     {
-        SystemPlatformSetting::query()->updateOrCreate(['id' => 1], [
+        SystemPlatformSetting::current()->update([
             'platform_name' => 'EventBite',
             'mandatory_2fa_for_admins' => true,
         ]);
@@ -214,7 +214,6 @@ class Phase0AndPhase1AuditImplementationTest extends TestCase
     public function test_email_webhook_ignores_blank_identifiers_and_password_reset_purges_sessions(): void
     {
         $log = NotificationLog::create([
-            'id' => (string) Str::uuid(),
             'idempotency_key' => 'idem-existing-row-1',
             'provider_message_id' => null,
             'customer_name' => 'Buyer Guest',
@@ -251,7 +250,7 @@ class Phase0AndPhase1AuditImplementationTest extends TestCase
         $this->assertDatabaseMissing('sessions', ['id' => 'sess_stolen_123']);
     }
 
-    public function test_expiring_unpaid_food_reservation_restores_recipe_ingredients(): void
+    public function test_expiring_unpaid_food_reservation_leaves_recipe_ingredients_untouched(): void
     {
         $event = Event::allTenants()->findOrFail('evt-kingston-harbour-fry');
         $attendee = User::where('email', 'attendee@islandevents.example')->firstOrFail();
@@ -299,7 +298,8 @@ class Phase0AndPhase1AuditImplementationTest extends TestCase
         ], $attendee);
 
         $this->assertTrue($placed['success']);
-        $this->assertEquals(15.0, (float) $ingredient->fresh()->stock_quantity);
+        // Ingredients are consumed at handover, not when an order reserves portions.
+        $this->assertEquals(20.0, (float) $ingredient->fresh()->stock_quantity);
         $this->assertSame(8, (int) $dish->fresh()->available_stock);
 
         $placed['order']->forceFill(['reservation_expires_at' => now()->subMinute()])->save();

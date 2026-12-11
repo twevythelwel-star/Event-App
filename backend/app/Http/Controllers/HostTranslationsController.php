@@ -63,7 +63,7 @@ class HostTranslationsController extends Controller
             }
             EventTranslation::updateOrCreate(
                 ['event_id' => $eventModel->id, 'locale' => $locale],
-                $fields + ['updated_at' => now()]
+                $fields
             );
             $saved++;
         }

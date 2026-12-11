@@ -31,8 +31,6 @@ class Organizer extends Model
         'stripe_account_id',
         'stripe_connect_status',
         'stripe_connect_updated_at',
-        'business_suite_enabled',
-        'business_suite_since',
     ];
 
     protected $casts = [

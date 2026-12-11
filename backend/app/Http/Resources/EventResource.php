@@ -24,6 +24,21 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class EventResource extends JsonResource
 {
+    /** @var array{sold?: array<string, int>, held?: array<string, int>}|null precomputed for a page of events */
+    private ?array $listingStock = null;
+
+    /**
+     * Ticket counts precomputed for a whole page (ListingStock::forEvents), so a list does not query per event.
+     *
+     * @param  array{sold?: array<string, int>, held?: array<string, int>}|null  $stock
+     */
+    public function withListingStock(?array $stock): static
+    {
+        $this->listingStock = $stock;
+
+        return $this;
+    }
+
     public function toArray(Request $request): array
     {
         $timezone = $this->timezone ?: config('events.market.default_timezone', 'America/New_York');
@@ -120,8 +135,8 @@ class EventResource extends JsonResource
             // own managers see it here. Attendees receive it on their ticket page.
             'virtualUrl' => $this->viewerManagesOrganizer() ? ($this->virtual_url ?? '') : '',
             'virtualAccessInstructions' => $this->viewerManagesOrganizer() ? ($this->virtual_access_instructions ?? '') : '',
-            'culturalCategoryIds' => $this->culturalCategories()->pluck('cultural_categories.id')->all(),
-            'countryIds' => $this->countries()->pluck('countries.id')->all(),
+            'culturalCategoryIds' => $this->culturalCategories->pluck('id')->all(),
+            'countryIds' => $this->countries->pluck('id')->all(),
             'selectedDishes' => $this->dishes->map(fn ($dish) => [
                 'id' => $dish->id,
                 'name' => $dish->name,
@@ -241,7 +256,7 @@ class EventResource extends JsonResource
             'packages' => $packages,
             'ticketTiers' => $request->routeIs('api.host.events*')
                 ? ($this->ticket_tiers ?? [])
-                : TicketTierCatalog::sellable($this->resource),
+                : TicketTierCatalog::sellable($this->resource, null, $this->listingStock),
             // Uploaded flyers go through the media route, which enforces who may see unpublished events. Only the
             // host's own artwork is a flyer: a bundled photo path is never passed on as this event's flyer.
             'flyerUrl' => MediaStorageService::isStoredPath($this->flyer_path)

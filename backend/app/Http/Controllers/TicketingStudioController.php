@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\SaveTicketingSettingsRequest;
 use App\Models\Affiliate;
 use App\Models\DiscountCode;
 use App\Models\MenuItem;
@@ -113,21 +114,9 @@ class TicketingStudioController extends Controller
             ->with('status', $offers > 0 ? "{$offers} waitlist ".($offers === 1 ? 'offer' : 'offers').' made.' : 'No tickets are free to offer right now.');
     }
 
-    public function saveSettings(Request $request, string $id): RedirectResponse
+    public function saveSettings(SaveTicketingSettingsRequest $request, string $id): RedirectResponse
     {
-        $data = $request->validate([
-            'allow_ticket_transfers' => ['nullable'],
-            'waitlist_enabled' => ['nullable'],
-            'registration_questions' => ['nullable', 'array', 'max:20'],
-            'registration_questions.*.label' => ['nullable', 'string', 'max:200'],
-            'registration_questions.*.type' => ['nullable', 'in:text,textarea,select'],
-            'registration_questions.*.required' => ['nullable'],
-            'registration_questions.*.options' => ['nullable', 'string', 'max:3000'],
-            'waiver_text' => ['nullable', 'string', 'max:10000'],
-            'faqs' => ['nullable', 'array', 'max:20'],
-            'faqs.*.question' => ['nullable', 'string', 'max:300'],
-            'faqs.*.answer' => ['nullable', 'string', 'max:2000'],
-        ]);
+        $data = $request->validated();
 
         return $this->run($id, 'settings', fn () => $this->ticketing->saveSettings(
             $request->user(), $id,

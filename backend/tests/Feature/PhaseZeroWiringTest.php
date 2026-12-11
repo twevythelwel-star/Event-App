@@ -20,7 +20,6 @@ use App\Services\TicketIssuanceService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class PhaseZeroWiringTest extends TestCase
@@ -94,7 +93,6 @@ class PhaseZeroWiringTest extends TestCase
         $buyer = User::factory()->create(['status' => 'active']);
 
         $order = Order::withoutGlobalScopes()->create([
-            'id' => (string) Str::uuid(),
             'organizer_id' => $this->organizer->id,
             'event_id' => $this->event->id,
             'user_id' => $buyer->id,
@@ -115,9 +113,7 @@ class PhaseZeroWiringTest extends TestCase
         ]);
 
         OrderItem::create([
-            'id' => (string) Str::uuid(),
             'order_id' => $order->id,
-            'organizer_id' => $this->organizer->id,
             'line_type' => OrderItem::TICKET,
             'ticket_tier_id' => 'ga',
             'name' => 'General Admission',
@@ -196,22 +192,17 @@ class PhaseZeroWiringTest extends TestCase
     {
         $buyer = User::factory()->create(['status' => 'active']);
         $dish = MenuItem::withoutGlobalScopes()->create([
-            'id' => (string) Str::uuid(),
             'organizer_id' => $this->organizer->id,
             'event_id' => $this->event->id,
             'name' => 'Jerk Chicken Plate',
             'category' => 'Mains',
             'pricing_type' => 'fixed',
             'price_usd' => 15.00,
-            'base_price_minor' => 1500,
             'currency' => 'USD',
-            'quantity_available' => 40,
-            'remaining_stock' => 38,
             'is_active' => true,
         ]);
 
         $order = Order::withoutGlobalScopes()->create([
-            'id' => (string) Str::uuid(),
             'organizer_id' => $this->organizer->id,
             'event_id' => $this->event->id,
             'user_id' => $buyer->id,
@@ -232,9 +223,7 @@ class PhaseZeroWiringTest extends TestCase
         ]);
 
         $foodLine = OrderItem::create([
-            'id' => (string) Str::uuid(),
             'order_id' => $order->id,
-            'organizer_id' => $this->organizer->id,
             'line_type' => OrderItem::ITEM,
             'menu_item_id' => $dish->id,
             'name' => $dish->name,

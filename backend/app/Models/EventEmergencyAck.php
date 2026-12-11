@@ -16,7 +16,7 @@ class EventEmergencyAck extends Model
 
     public const UPDATED_AT = null;
 
-    protected $fillable = ['announcement_id', 'user_id'];
+    protected $fillable = ['announcement_id', 'user_id', 'acked_at'];
 
     protected $casts = ['acked_at' => 'datetime'];
 

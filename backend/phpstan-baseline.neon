@@ -19,42 +19,6 @@ parameters:
 			path: app/Console/Commands/ImportLibraryPhotos.php
 
 		-
-			message: '#^Method App\\Contracts\\PaymentGatewayInterface\:\:initiatePayment\(\) has parameter \$paymentData with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Contracts/PaymentGatewayInterface.php
-
-		-
-			message: '#^Method App\\Contracts\\PaymentGatewayInterface\:\:initiatePayment\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Contracts/PaymentGatewayInterface.php
-
-		-
-			message: '#^Method App\\Contracts\\PaymentGatewayInterface\:\:processRefund\(\) has parameter \$refundData with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Contracts/PaymentGatewayInterface.php
-
-		-
-			message: '#^Method App\\Contracts\\PaymentGatewayInterface\:\:processRefund\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Contracts/PaymentGatewayInterface.php
-
-		-
-			message: '#^Method App\\Contracts\\PaymentGatewayInterface\:\:verifyPayment\(\) has parameter \$verificationData with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Contracts/PaymentGatewayInterface.php
-
-		-
-			message: '#^Method App\\Contracts\\PaymentGatewayInterface\:\:verifyPayment\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Contracts/PaymentGatewayInterface.php
-
-		-
 			message: '#^Method App\\Enums\\AccountType\:\:getAllowedSettings\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -97,52 +61,16 @@ parameters:
 			path: app/Http/Controllers/Admin/ComplianceDatabaseController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Admin\\ComplianceDatabaseController\:\:normalise\(\) has parameter \$data with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceDatabaseController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\Admin\\ComplianceDatabaseController\:\:normalise\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceDatabaseController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\Admin\\ComplianceDatabaseController\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Http/Controllers/Admin/ComplianceDatabaseController.php
-
-		-
 			message: '#^Match expression does not handle remaining value\: string$#'
 			identifier: match.unhandled
 			count: 1
 			path: app/Http/Controllers/Admin/ComplianceExportController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Admin\\CulturalCatalogController\:\:validated\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Http/Controllers/Admin/CulturalCatalogController.php
-
-		-
 			message: '#^Match expression does not handle remaining value\: string$#'
 			identifier: match.unhandled
 			count: 1
 			path: app/Http/Controllers/Admin/EventOversightController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\Admin\\FeatureFlagController\:\:getAvailableFlags\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Http/Controllers/Admin/FeatureFlagController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\Admin\\LocationManagementController\:\:validatedMarket\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Http/Controllers/Admin/LocationManagementController.php
 
 		-
 			message: '#^Method App\\Http\\Controllers\\Admin\\PlatformSettingsController\:\:risks\(\) has parameter \$data with no value type specified in iterable type array\.$#'
@@ -167,12 +95,6 @@ parameters:
 			identifier: missingType.iterableValue
 			count: 1
 			path: app/Http/Controllers/Api/AttendeeExportController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\Api\\HostEventsController\:\:eventIdentityRules\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Http/Controllers/Api/HostEventsController.php
 
 		-
 			message: '#^Method App\\Http\\Controllers\\Api\\HostEventsController\:\:present\(\) return type has no value type specified in iterable type array\.$#'
@@ -281,18 +203,6 @@ parameters:
 			identifier: missingType.iterableValue
 			count: 1
 			path: app/Http/Controllers/CalendarIntegrationController.php
-
-		-
-			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: app/Http/Controllers/EventController.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 1
-			path: app/Http/Controllers/EventController.php
 
 		-
 			message: '#^Unable to resolve the template type TKey in call to function collect$#'
@@ -763,24 +673,6 @@ parameters:
 			path: app/Models/Event.php
 
 		-
-			message: '#^Method App\\Models\\Event\:\:getSocialMetadataAttribute\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Models/Event.php
-
-		-
-			message: '#^Method App\\Models\\Event\:\:ratingSummary\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Models/Event.php
-
-		-
-			message: '#^Method App\\Models\\Event\:\:setPaymentMethods\(\) has parameter \$methods with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Models/Event.php
-
-		-
 			message: '#^Method App\\Models\\LibraryPhoto\:\:url\(\) has parameter \$query with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -803,30 +695,6 @@ parameters:
 			identifier: missingType.iterableValue
 			count: 1
 			path: app/Models/User.php
-
-		-
-			message: '#^Method App\\Notifications\\CashReceiptRecordedNotification\:\:__construct\(\) has parameter \$receiptData with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/CashReceiptRecordedNotification.php
-
-		-
-			message: '#^Method App\\Notifications\\CashReceiptRecordedNotification\:\:toSms\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/CashReceiptRecordedNotification.php
-
-		-
-			message: '#^Method App\\Notifications\\CashReceiptRecordedNotification\:\:via\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/CashReceiptRecordedNotification.php
-
-		-
-			message: '#^Property App\\Notifications\\CashReceiptRecordedNotification\:\:\$receiptData type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/CashReceiptRecordedNotification.php
 
 		-
 			message: '#^Method App\\Notifications\\Compliance\\ComplianceDocumentExpiringNotification\:\:toArray\(\) return type has no value type specified in iterable type array\.$#'
@@ -877,184 +745,16 @@ parameters:
 			path: app/Notifications/Compliance/PublishingSuspensionNotification.php
 
 		-
-			message: '#^Method App\\Notifications\\OrderCollectionCompletedNotification\:\:__construct\(\) has parameter \$collectionData with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/OrderCollectionCompletedNotification.php
-
-		-
-			message: '#^Method App\\Notifications\\OrderCollectionCompletedNotification\:\:toSms\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/OrderCollectionCompletedNotification.php
-
-		-
-			message: '#^Method App\\Notifications\\OrderCollectionCompletedNotification\:\:via\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/OrderCollectionCompletedNotification.php
-
-		-
-			message: '#^Property App\\Notifications\\OrderCollectionCompletedNotification\:\:\$collectionData type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/OrderCollectionCompletedNotification.php
-
-		-
-			message: '#^Method App\\Notifications\\OrderReceivedNotification\:\:__construct\(\) has parameter \$orderData with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/OrderReceivedNotification.php
-
-		-
-			message: '#^Method App\\Notifications\\OrderReceivedNotification\:\:toSms\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/OrderReceivedNotification.php
-
-		-
-			message: '#^Method App\\Notifications\\OrderReceivedNotification\:\:via\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/OrderReceivedNotification.php
-
-		-
-			message: '#^Property App\\Notifications\\OrderReceivedNotification\:\:\$orderData type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/OrderReceivedNotification.php
-
-		-
 			message: '#^Method App\\Notifications\\OrganizerEventPublishedNotification\:\:via\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
 			path: app/Notifications/OrganizerEventPublishedNotification.php
 
 		-
-			message: '#^Method App\\Notifications\\PaymentInstructionsNotification\:\:__construct\(\) has parameter \$orderData with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/PaymentInstructionsNotification.php
-
-		-
-			message: '#^Method App\\Notifications\\PaymentInstructionsNotification\:\:toSms\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/PaymentInstructionsNotification.php
-
-		-
-			message: '#^Method App\\Notifications\\PaymentInstructionsNotification\:\:via\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/PaymentInstructionsNotification.php
-
-		-
-			message: '#^Property App\\Notifications\\PaymentInstructionsNotification\:\:\$orderData type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/PaymentInstructionsNotification.php
-
-		-
-			message: '#^Method App\\Notifications\\PaymentVerifiedOrRejectedNotification\:\:__construct\(\) has parameter \$orderData with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/PaymentVerifiedOrRejectedNotification.php
-
-		-
-			message: '#^Method App\\Notifications\\PaymentVerifiedOrRejectedNotification\:\:toSms\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/PaymentVerifiedOrRejectedNotification.php
-
-		-
-			message: '#^Method App\\Notifications\\PaymentVerifiedOrRejectedNotification\:\:via\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/PaymentVerifiedOrRejectedNotification.php
-
-		-
-			message: '#^Property App\\Notifications\\PaymentVerifiedOrRejectedNotification\:\:\$orderData type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/PaymentVerifiedOrRejectedNotification.php
-
-		-
-			message: '#^Method App\\Notifications\\PickupInstructionsNotification\:\:__construct\(\) has parameter \$pickupData with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/PickupInstructionsNotification.php
-
-		-
-			message: '#^Method App\\Notifications\\PickupInstructionsNotification\:\:toSms\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/PickupInstructionsNotification.php
-
-		-
-			message: '#^Method App\\Notifications\\PickupInstructionsNotification\:\:via\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/PickupInstructionsNotification.php
-
-		-
-			message: '#^Property App\\Notifications\\PickupInstructionsNotification\:\:\$pickupData type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/PickupInstructionsNotification.php
-
-		-
 			message: '#^Method App\\Notifications\\SettlementStatusNotification\:\:via\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
 			path: app/Notifications/SettlementStatusNotification.php
-
-		-
-			message: '#^Method App\\Notifications\\TicketIssuedOrUpdatedNotification\:\:__construct\(\) has parameter \$ticketData with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/TicketIssuedOrUpdatedNotification.php
-
-		-
-			message: '#^Method App\\Notifications\\TicketIssuedOrUpdatedNotification\:\:toSms\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/TicketIssuedOrUpdatedNotification.php
-
-		-
-			message: '#^Method App\\Notifications\\TicketIssuedOrUpdatedNotification\:\:via\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/TicketIssuedOrUpdatedNotification.php
-
-		-
-			message: '#^Property App\\Notifications\\TicketIssuedOrUpdatedNotification\:\:\$ticketData type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/TicketIssuedOrUpdatedNotification.php
-
-		-
-			message: '#^Method App\\Notifications\\TransferSubmittedNotification\:\:__construct\(\) has parameter \$orderData with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/TransferSubmittedNotification.php
-
-		-
-			message: '#^Method App\\Notifications\\TransferSubmittedNotification\:\:toSms\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/TransferSubmittedNotification.php
-
-		-
-			message: '#^Method App\\Notifications\\TransferSubmittedNotification\:\:via\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/TransferSubmittedNotification.php
-
-		-
-			message: '#^Property App\\Notifications\\TransferSubmittedNotification\:\:\$orderData type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Notifications/TransferSubmittedNotification.php
 
 		-
 			message: '#^Method App\\Payments\\PaymentMethods\:\:availableFor\(\) should return list\<array\{value\: string, kind\: string, label\: string, description\: string, icon\: string, instructions\: string\|null, handle\: string\|null, buyer_instructions\: string\|null, \.\.\.\}\> but returns list\<array\{value\: string, kind\: string, label\: string, description\: string, icon\: string, instructions\: string\|null, handle\: string\|null\}\>\.$#'
@@ -1363,84 +1063,6 @@ parameters:
 			path: app/Services/Checkout/TicketInventory.php
 
 		-
-			message: '#^Method App\\Services\\Checkout\\TicketPricing\:\:bundleItems\(\) has parameter \$tier with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Checkout/TicketPricing.php
-
-		-
-			message: '#^Method App\\Services\\Checkout\\TicketPricing\:\:groupDiscounts\(\) has parameter \$tier with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Checkout/TicketPricing.php
-
-		-
-			message: '#^Method App\\Services\\Checkout\\TicketPricing\:\:groupPercent\(\) has parameter \$tier with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Checkout/TicketPricing.php
-
-		-
-			message: '#^Method App\\Services\\Checkout\\TicketPricing\:\:lines\(\) has parameter \$tier with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Checkout/TicketPricing.php
-
-		-
-			message: '#^Method App\\Services\\Checkout\\TicketPricing\:\:merge\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Checkout/TicketPricing.php
-
-		-
-			message: '#^Method App\\Services\\Checkout\\TicketPricing\:\:minor\(\) has parameter \$row with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Checkout/TicketPricing.php
-
-		-
-			message: '#^Method App\\Services\\Checkout\\TicketPricing\:\:nextPriceMinor\(\) has parameter \$tier with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Checkout/TicketPricing.php
-
-		-
-			message: '#^Method App\\Services\\Checkout\\TicketPricing\:\:nextRelease\(\) has parameter \$tier with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Checkout/TicketPricing.php
-
-		-
-			message: '#^Method App\\Services\\Checkout\\TicketPricing\:\:nextRelease\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Checkout/TicketPricing.php
-
-		-
-			message: '#^Method App\\Services\\Checkout\\TicketPricing\:\:releasedRemaining\(\) has parameter \$tier with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Checkout/TicketPricing.php
-
-		-
-			message: '#^Method App\\Services\\Checkout\\TicketPricing\:\:releases\(\) has parameter \$tier with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Checkout/TicketPricing.php
-
-		-
-			message: '#^Method App\\Services\\Checkout\\TicketPricing\:\:steps\(\) has parameter \$tier with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Checkout/TicketPricing.php
-
-		-
-			message: '#^Method App\\Services\\Checkout\\TicketPricing\:\:tierEarlyBird\(\) has parameter \$tier with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Checkout/TicketPricing.php
-
-		-
 			message: '#^Method App\\Services\\Checkout\\TicketTierCatalog\:\:availabilityKey\(\) has parameter \$tier with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -1651,42 +1273,6 @@ parameters:
 			path: app/Services/DisputeService.php
 
 		-
-			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 2
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Method App\\Services\\EventManagementService\:\:assertCulturalSelectionValid\(\) has parameter \$data with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Method App\\Services\\EventManagementService\:\:reorderMenu\(\) has parameter \$orderedIds with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Method App\\Services\\EventManagementService\:\:syncCulturalCatalog\(\) has parameter \$data with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Method App\\Services\\EventManagementService\:\:withPackageConfig\(\) has parameter \$data with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
-			message: '#^Method App\\Services\\EventManagementService\:\:withPackageConfig\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/EventManagementService.php
-
-		-
 			message: '#^Match expression does not handle remaining value\: mixed$#'
 			identifier: match.unhandled
 			count: 1
@@ -1733,42 +1319,6 @@ parameters:
 			identifier: missingType.iterableValue
 			count: 1
 			path: app/Services/EventWizardService.php
-
-		-
-			message: '#^Method App\\Services\\EventWorkerService\:\:admitLockedTicket\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/EventWorkerService.php
-
-		-
-			message: '#^Method App\\Services\\EventWorkerService\:\:assignWorker\(\) has parameter \$customPermissions with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/EventWorkerService.php
-
-		-
-			message: '#^Method App\\Services\\EventWorkerService\:\:createAssignmentFromClaimCode\(\) has parameter \$customPermissions with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/EventWorkerService.php
-
-		-
-			message: '#^Method App\\Services\\EventWorkerService\:\:scanAndValidateTicket\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/EventWorkerService.php
-
-		-
-			message: '#^Method App\\Services\\EventWorkerService\:\:scanAndValidateTicketUnit\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/EventWorkerService.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/EventWorkerService.php
 
 		-
 			message: '#^Method App\\Services\\Events\\EventDetails\:\:displayText\(\) has parameter \$data with no value type specified in iterable type array\.$#'
@@ -1919,78 +1469,6 @@ parameters:
 			identifier: arrayValues.list
 			count: 1
 			path: app/Services/Events/SeatingService.php
-
-		-
-			message: '#^Method App\\Services\\Gateways\\ManualPaymentGateway\:\:initiatePayment\(\) has parameter \$paymentData with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Gateways/ManualPaymentGateway.php
-
-		-
-			message: '#^Method App\\Services\\Gateways\\ManualPaymentGateway\:\:initiatePayment\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Gateways/ManualPaymentGateway.php
-
-		-
-			message: '#^Method App\\Services\\Gateways\\ManualPaymentGateway\:\:processRefund\(\) has parameter \$refundData with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Gateways/ManualPaymentGateway.php
-
-		-
-			message: '#^Method App\\Services\\Gateways\\ManualPaymentGateway\:\:processRefund\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Gateways/ManualPaymentGateway.php
-
-		-
-			message: '#^Method App\\Services\\Gateways\\ManualPaymentGateway\:\:verifyPayment\(\) has parameter \$verificationData with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Gateways/ManualPaymentGateway.php
-
-		-
-			message: '#^Method App\\Services\\Gateways\\ManualPaymentGateway\:\:verifyPayment\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Gateways/ManualPaymentGateway.php
-
-		-
-			message: '#^Method App\\Services\\Gateways\\StripePaymentGateway\:\:initiatePayment\(\) has parameter \$paymentData with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Gateways/StripePaymentGateway.php
-
-		-
-			message: '#^Method App\\Services\\Gateways\\StripePaymentGateway\:\:initiatePayment\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Gateways/StripePaymentGateway.php
-
-		-
-			message: '#^Method App\\Services\\Gateways\\StripePaymentGateway\:\:processRefund\(\) has parameter \$refundData with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Gateways/StripePaymentGateway.php
-
-		-
-			message: '#^Method App\\Services\\Gateways\\StripePaymentGateway\:\:processRefund\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Gateways/StripePaymentGateway.php
-
-		-
-			message: '#^Method App\\Services\\Gateways\\StripePaymentGateway\:\:verifyPayment\(\) has parameter \$verificationData with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Gateways/StripePaymentGateway.php
-
-		-
-			message: '#^Method App\\Services\\Gateways\\StripePaymentGateway\:\:verifyPayment\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Gateways/StripePaymentGateway.php
 
 		-
 			message: '#^Method App\\Services\\Insights\\EventInsightsService\:\:financial\(\) return type has no value type specified in iterable type array\.$#'
@@ -2159,60 +1637,6 @@ parameters:
 			identifier: missingType.iterableValue
 			count: 1
 			path: app/Services/OrderModificationService.php
-
-		-
-			message: '#^Method App\\Services\\OrderPlacementService\:\:assertWithinCustomerLimit\(\) has parameter \$linesSoFar with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/OrderPlacementService.php
-
-		-
-			message: '#^Method App\\Services\\OrderPlacementService\:\:foodCollection\(\) has parameter \$choice with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/OrderPlacementService.php
-
-		-
-			message: '#^Method App\\Services\\OrderPlacementService\:\:isTicketTierItemId\(\) has parameter \$ticketTiers with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/OrderPlacementService.php
-
-		-
-			message: '#^Method App\\Services\\OrderPlacementService\:\:packageLines\(\) has parameter \$selection with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/OrderPlacementService.php
-
-		-
-			message: '#^Method App\\Services\\OrderPlacementService\:\:placeOrder\(\) has parameter \$payload with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/OrderPlacementService.php
-
-		-
-			message: '#^Method App\\Services\\OrderPlacementService\:\:placeOrder\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/OrderPlacementService.php
-
-		-
-			message: '#^Method App\\Services\\OrderPlacementService\:\:registrationIntake\(\) has parameter \$payload with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/OrderPlacementService.php
-
-		-
-			message: '#^Method App\\Services\\OrderPlacementService\:\:resolveAndReserveTicketTier\(\) has parameter \$ticketTiers with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/OrderPlacementService.php
-
-		-
-			message: '#^Method App\\Services\\OrderPlacementService\:\:retrieveOrderSecurely\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/OrderPlacementService.php
 
 		-
 			message: '#^Method App\\Services\\Passes\\PassService\:\:verifyGate\(\) return type has no value type specified in iterable type array\.$#'

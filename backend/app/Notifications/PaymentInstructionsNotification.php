@@ -13,10 +13,12 @@ class PaymentInstructionsNotification extends Notification implements ShouldQueu
 {
     use Queueable;
 
+    /** @var array<string, mixed> */
     public array $orderData;
 
     public string $idempotencyKey;
 
+    /** @param  array<string, mixed>  $orderData */
     public function __construct(array $orderData)
     {
         $this->orderData = $orderData;
@@ -24,6 +26,7 @@ class PaymentInstructionsNotification extends Notification implements ShouldQueu
         $this->onQueue(config('queue.names.notifications'));
     }
 
+    /** @return list<string> */
     public function via(object $notifiable): array
     {
         $channels = [];
@@ -63,6 +66,7 @@ class PaymentInstructionsNotification extends Notification implements ShouldQueu
         return $mail;
     }
 
+    /** @return array{to: mixed, message: string, idempotency_key: string} */
     public function toSms(object $notifiable): array
     {
         $orderNumber = $this->orderData['orderNumber'] ?? 'N/A';

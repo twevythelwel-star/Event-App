@@ -14,6 +14,7 @@ use Database\Seeders\DemoAccountsSeeder;
 use Database\Seeders\FishFryEventsSeeder;
 use Database\Seeders\SystemAdminSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -152,6 +153,27 @@ class EventStudioRequirementsTest extends TestCase
             ->assertSee('Not saved: please check the form')->assertSee('role="alert"', false);
     }
 
+    public function test_menu_studio_refuses_another_hosts_event_before_validating_and_keeps_its_own_messages(): void
+    {
+        $item = MenuItem::allTenants()->where('event_id', self::KINGSTON)->firstOrFail();
+        $other = $this->otherHost();
+        // An invalid form for an event (or item) the host cannot manage is a 404, never validation errors that leak the form.
+        $this->actingAs($other)->post(route('events.menu-studio.items.store', self::KINGSTON), [])->assertNotFound();
+        $this->actingAs($other)->put(route('events.menu-studio.update', [self::KINGSTON, $item->id]), [])->assertNotFound();
+        $foreign = MenuItem::allTenants()->where('event_id', '!=', self::KINGSTON)->firstOrFail();
+        $this->actingAs($this->user('host'))->put(route('events.menu-studio.update', [self::KINGSTON, $foreign->id]), [])->assertNotFound();
+
+        $this->actingAs($this->user('host'))->post(route('events.menu-studio.items.store', self::KINGSTON), [
+            'name' => 'Pepper Pot', 'category' => 'Soups', 'price' => '9',
+            'available_from' => '2026-12-20 18:00', 'available_until' => '2026-12-20 17:00',
+            'photo' => UploadedFile::fake()->create('menu.pdf', 10, 'application/pdf'),
+        ])->assertSessionHasErrors([
+            'available_until' => 'The item must become unavailable after it becomes available.',
+            'photo' => 'Upload a JPG, PNG or WebP photo.',
+        ]);
+        $this->assertFalse(MenuItem::allTenants()->where('name', 'Pepper Pot')->exists());
+    }
+
     // ---- Packages ---------------------------------------------------------------------------------------------------
 
     public function test_a_package_cannot_include_another_events_items(): void
@@ -217,6 +239,8 @@ class EventStudioRequirementsTest extends TestCase
         $this->actingAs($buyer)->get(route('tickets.show', $order))->assertOk()
             ->assertSee('Your ticket QR code appears here once your payment is confirmed.')->assertDontSee('Print ticket');
         $order->update(['status' => 'paid', 'amount_paid_minor' => $order->total_minor]);
+        $this->actingAs($buyer)->get(route('tickets.show', $order))->assertOk()->assertSee('QR code for ticket '.$order->ticket_code)->assertSee('Print ticket');
+        $order->update(['status' => 'confirmed']);
         $this->actingAs($buyer)->get(route('tickets.show', $order))->assertOk()->assertSee('QR code for ticket '.$order->ticket_code)->assertSee('Print ticket');
         $this->actingAs($this->otherHost())->get(route('tickets.show', $order))->assertNotFound();
     }

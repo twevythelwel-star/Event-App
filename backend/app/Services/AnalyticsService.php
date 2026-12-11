@@ -9,6 +9,7 @@ use App\Models\HostOperationalRule;
 use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Ticket;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -196,14 +197,27 @@ class AnalyticsService
      */
     private function checkInVelocity(Event $event): array
     {
-        // Portable 15-minute bucketing in PHP over the last 3 hours of admissions.
-        $timestamps = Order::withoutGlobalScopes()
-            ->where('event_id', $event->id)
-            ->whereNull('deleted_at')
-            ->whereNotNull('checked_in_at')
-            ->where('checked_in_at', '>=', now()->subHours(3))
-            ->limit(20000)
-            ->pluck('checked_in_at');
+        // Count one timestamp per ticket, including older group credentials with no individual Ticket rows.
+        $windowStart = now()->subHours(3);
+        $timestamps = Ticket::query()
+            ->whereNotNull('checked_in_at')->where('checked_in_at', '>=', $windowStart)
+            ->whereHas('order', fn ($query) => $query->where('event_id', $event->id)->whereNull('deleted_at'))
+            ->orderBy('checked_in_at')->limit(20000)->pluck('checked_in_at')->all();
+        $legacyLines = OrderItem::query()->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->where('orders.event_id', $event->id)->whereNull('orders.deleted_at')
+            ->whereNotNull('order_items.ticket_tier_id')->whereNotNull('orders.checked_in_at')
+            ->where('orders.checked_in_at', '>=', $windowStart)
+            ->whereNotExists(fn ($query) => $query->selectRaw('1')->from('tickets')
+                ->whereColumn('tickets.order_item_id', 'order_items.id'))
+            ->orderBy('orders.checked_in_at')->limit(20000)
+            ->toBase()->get(['orders.checked_in_at', 'order_items.quantity']);
+        foreach ($legacyLines as $line) {
+            $remaining = 20000 - count($timestamps);
+            if ($remaining <= 0) {
+                break;
+            }
+            $timestamps = array_merge($timestamps, array_fill(0, min($remaining, (int) $line->quantity), $line->checked_in_at));
+        }
 
         $counts = [];
         foreach ($timestamps as $ts) {

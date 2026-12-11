@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\AccountType;
+use App\Support\Currency;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -40,6 +41,44 @@ class User extends Authenticatable
         // 2FA secrets are never mass-assignable; they are written only by the
         // (future) two-factor enrollment flow via direct assignment.
     ];
+
+    /**
+     * The users table's column defaults (preferred_display_currency is set when the user is created, below), so a user
+     * created in this request reads the same values as one loaded from the database: strict mode refuses to read an
+     * attribute the model never received.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'status' => 'active',
+        'current_context_role' => 'attendee',
+        'is_system_admin' => false,
+        'preferred_language' => 'en',
+        'first_name' => null,
+        'last_name' => null,
+        'phone' => null,
+        'phone_verified_at' => null,
+        'email_verified_at' => null,
+        'agreed_to_terms_at' => null,
+        'avatar_url' => null,
+        'bio' => null,
+        'marketing_preferences' => null,
+        'referred_by_user_id' => null,
+        'referred_by_code' => null,
+        'remember_token' => null,
+        'two_factor_secret' => null,
+        'two_factor_confirmed_at' => null,
+        'two_factor_recovery_codes' => null,
+        'deleted_at' => null,
+    ];
+
+    /** The display currency follows the market default, as the column's database default does. */
+    protected static function booted(): void
+    {
+        static::creating(function (self $user): void {
+            $user->preferred_display_currency ??= Currency::defaultCode();
+        });
+    }
 
     protected $hidden = [
         'password',
@@ -248,10 +287,6 @@ class User extends Authenticatable
             if ($this->is_system_admin) {
                 return true;
             }
-        }
-
-        if (isset($this->role) && $this->role === $roleValue) {
-            return true;
         }
 
         // current_context_role is only the dashboard the user last chose; it never grants a role by itself,

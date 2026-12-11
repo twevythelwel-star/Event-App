@@ -71,7 +71,7 @@ final class QuickOrderService
         ], $user->id);
 
         return ['total_minor' => (int) $quote['total_minor'], 'currency' => strtolower((string) $quote['currency']),
-            'problems' => array_values($quote['problems'])];
+            'problems' => $quote['problems']];
     }
 
     /**
@@ -99,7 +99,7 @@ final class QuickOrderService
             'notes' => $table !== null ? "Quick order from table {$table}." : 'Quick order.',
             'idempotency_key' => 'quick-'.$idempotencyKey,
         ], $user);
-        if (! ($placed['success'] ?? false) || ! ($placed['order'] ?? null) instanceof Order) {
+        if (! $placed['success'] || ! ($placed['order'] ?? null) instanceof Order) {
             throw new OrderPlacementException((string) ($placed['error'] ?? 'The order could not be placed.'));
         }
 

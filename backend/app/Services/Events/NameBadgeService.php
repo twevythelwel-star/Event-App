@@ -39,7 +39,7 @@ final class NameBadgeService
             ->orderBy('order_id')->orderBy('serial')
             ->limit(self::MAX_PER_SHEET)->get()
             ->map(fn (Ticket $ticket) => [
-                'name' => (string) ($ticket->holder?->name ?? $ticket->order?->customer_name ?? 'Guest'),
+                'name' => (string) ($ticket->holder->name ?? $ticket->order->customer_name ?? 'Guest'),
                 'tier' => $tiers->get((string) $ticket->ticket_tier_id, 'Guest'),
                 'serial' => (int) $ticket->serial,
                 'order_number' => (string) $ticket->order?->order_number,

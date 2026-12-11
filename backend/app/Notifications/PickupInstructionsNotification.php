@@ -13,10 +13,12 @@ class PickupInstructionsNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
+    /** @var array<string, mixed> */
     public array $pickupData;
 
     public string $idempotencyKey;
 
+    /** @param  array<string, mixed>  $pickupData */
     public function __construct(array $pickupData)
     {
         $this->pickupData = $pickupData;
@@ -24,6 +26,7 @@ class PickupInstructionsNotification extends Notification implements ShouldQueue
         $this->onQueue(config('queue.names.notifications'));
     }
 
+    /** @return list<string> */
     public function via(object $notifiable): array
     {
         $channels = [];
@@ -59,6 +62,7 @@ class PickupInstructionsNotification extends Notification implements ShouldQueue
             ->salutation('Warm regards, Kitchen Operations');
     }
 
+    /** @return array{to: mixed, message: string, idempotency_key: string} */
     public function toSms(object $notifiable): array
     {
         $orderNumber = $this->pickupData['orderNumber'] ?? 'N/A';

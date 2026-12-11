@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Exceptions\SecurityException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\RegisterAccountRequest;
 use App\Models\NotificationLog;
 use App\Models\Order;
 use App\Models\OrganizerUser;
@@ -58,26 +59,10 @@ class SessionController extends Controller
         return response()->json(['user' => $this->serializeUser($result['user'])]);
     }
 
-    public function register(Request $request): JsonResponse
+    public function register(RegisterAccountRequest $request): JsonResponse
     {
-        // The mandatory policies are always accepted one by one; there is no way to register without them.
-        $policyRule = ['required', 'accepted'];
 
-        $data = $request->validate([
-            'first_name' => ['required', 'string', 'max:100'],
-            'last_name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'string', 'email', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:32'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
-            'password_confirmation' => ['required', 'string'],
-            'agree_terms' => ['sometimes', 'accepted'],
-            'referral_code' => ['nullable', 'string', 'max:24'],
-            'accept_platform_terms' => $policyRule,
-            'accept_food_safety_disclaimer' => $policyRule,
-            'accept_alcohol_policy' => $policyRule,
-            'accept_host_responsibility' => ['nullable', 'boolean'],
-            'enforce_policy_acknowledgements' => ['nullable', 'boolean'],
-        ]);
+        $data = $request->validated();
 
         if (
             empty($data['agree_terms'])

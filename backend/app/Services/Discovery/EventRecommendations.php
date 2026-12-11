@@ -51,7 +51,7 @@ final class EventRecommendations
 
         $skip = array_flip(array_map('strval', array_merge($excludeEventIds, $orderedEventIds, $savedEventIds)));
 
-        return Event::allTenants()->with('mediaItems')
+        return Event::allTenants()->with(['mediaItems', 'menuItems'])
             ->where('status', 'published')
             ->where('visibility', 'public')
             ->where(fn ($query) => $query->whereNull('event_date_iso')->orWhereDate('event_date_iso', '>=', now()->toDateString()))

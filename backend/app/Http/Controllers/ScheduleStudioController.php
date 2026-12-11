@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\SavePerformerRequest;
 use App\Models\EventActivity;
 use App\Models\EventPerformer;
 use App\Models\EventStage;
@@ -56,20 +57,9 @@ class ScheduleStudioController extends Controller
         return $this->run($id, 'stages', fn () => $this->schedule->deleteStage($request->user(), $id, $stageId), 'Place removed. Its activities are kept without a set place.');
     }
 
-    public function savePerformer(Request $request, string $id, ?string $performerId = null): RedirectResponse
+    public function savePerformer(SavePerformerRequest $request, string $id, ?string $performerId = null): RedirectResponse
     {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
-            'role' => ['required', Rule::in(array_keys(EventPerformer::ROLES))],
-            'headline' => ['nullable', 'string', 'max:160'],
-            'bio' => ['nullable', 'string', 'max:2000'],
-            'links' => ['nullable', 'array', 'max:5'],
-            'links.*.label' => ['nullable', 'string', 'max:40'],
-            'links.*.url' => ['nullable', 'string', 'max:300'],
-            'photo' => ['nullable', 'file', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
-            'photo_alt_text' => ['nullable', 'string', 'max:250'],
-            'remove_photo' => ['nullable', 'boolean'],
-        ], ['photo.mimes' => 'Upload a JPG, PNG or WebP photo.', 'photo.max' => 'Photos must be 5 MB or smaller.']);
+        $data = $request->validated();
 
         return $this->run($id, 'people', fn () => $this->schedule->savePerformer($request->user(), $id, $performerId, $data,
             $request->file('photo'), $request->boolean('remove_photo')), $performerId ? 'Profile saved.' : 'Added to the line-up.');

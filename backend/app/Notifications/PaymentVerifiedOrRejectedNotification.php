@@ -13,12 +13,14 @@ class PaymentVerifiedOrRejectedNotification extends Notification implements Shou
 {
     use Queueable;
 
+    /** @var array<string, mixed> */
     public array $orderData;
 
     public bool $isVerified;
 
     public string $idempotencyKey;
 
+    /** @param  array<string, mixed>  $orderData */
     public function __construct(array $orderData, bool $isVerified = true)
     {
         $this->orderData = $orderData;
@@ -28,6 +30,7 @@ class PaymentVerifiedOrRejectedNotification extends Notification implements Shou
         $this->onQueue(config('queue.names.notifications'));
     }
 
+    /** @return list<string> */
     public function via(object $notifiable): array
     {
         $channels = [];
@@ -74,6 +77,7 @@ class PaymentVerifiedOrRejectedNotification extends Notification implements Shou
         }
     }
 
+    /** @return array{to: mixed, message: string, idempotency_key: string} */
     public function toSms(object $notifiable): array
     {
         $orderNumber = $this->orderData['orderNumber'] ?? 'N/A';

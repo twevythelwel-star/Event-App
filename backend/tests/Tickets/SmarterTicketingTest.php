@@ -6,7 +6,9 @@ use App\Models\Affiliate;
 use App\Models\DiscountCode;
 use App\Models\Event;
 use App\Models\HostPaymentPolicy;
+use App\Models\Ingredient;
 use App\Models\MenuItem;
+use App\Models\MenuItemIngredient;
 use App\Models\Order;
 use App\Models\Organizer;
 use App\Models\Ticket;
@@ -18,6 +20,7 @@ use App\Services\Checkout\TicketingStudioService;
 use App\Services\Checkout\TicketPricing;
 use App\Services\Checkout\TicketTierCatalog;
 use App\Services\Checkout\WaitlistService;
+use App\Services\OrderOperationsService;
 use App\Services\OrderPlacementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -297,6 +300,9 @@ class SmarterTicketingTest extends TestCase
     {
         $dish = MenuItem::allTenants()->create(['organizer_id' => $this->event->organizer_id, 'event_id' => $this->event->id, 'name' => 'Jerk Plate',
             'category' => 'Mains', 'pricing_type' => 'fixed', 'price_usd' => 12, 'price_minor' => 1200, 'currency' => 'USD', 'available_stock' => 3, 'is_active' => true]);
+        $pepper = Ingredient::create(['organizer_id' => $this->event->organizer_id, 'event_id' => $this->event->id, 'name' => 'Scotch Bonnet',
+            'unit' => 'oz', 'unit_cost_minor' => 50, 'currency' => 'USD', 'stock_quantity' => 20, 'low_stock_threshold' => 5, 'is_active' => true]);
+        MenuItemIngredient::create(['menu_item_id' => $dish->id, 'ingredient_id' => $pepper->id, 'quantity_per_unit' => 2]);
         $this->actingAs($this->host)->post(route('events.ticketing.pricing', [$this->event->id, 'vip']), [
             'releases' => [['quantity' => 10]], 'bundle_items' => [['menu_item_id' => $dish->id, 'quantity' => 1]],
         ])->assertSessionHas('status');
@@ -307,6 +313,12 @@ class SmarterTicketingTest extends TestCase
         $part = $order['order']->items->firstWhere('menu_item_id', $dish->id);
         $this->assertSame([2, 0], [(int) $part->quantity, (int) $part->unit_price_minor]);
         $this->assertSame(1, (int) $dish->fresh()->available_stock);
+        $this->assertEquals(20.0, (float) $pepper->fresh()->stock_quantity, 'Ingredients are consumed at handover, not at checkout.');
+
+        // Handing the bundled food over consumes its recipe exactly once (2 plates x 2 oz).
+        $order['order']->update(['status' => 'paid', 'amount_paid_minor' => $order['order']->total_minor]);
+        app(OrderOperationsService::class)->recordHandover($this->host, $order['order']->fresh(), (string) $part->id, 2, []);
+        $this->assertEquals(16.0, (float) $pepper->fresh()->stock_quantity);
         $this->assertStringContainsString('only 1 are left', $this->order(['vip' => 2])['error']);
     }
 }

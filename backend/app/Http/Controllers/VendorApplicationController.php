@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ApplyAsVendorRequest;
 use App\Models\Event;
 use App\Models\VendorApplication;
 use App\Models\VendorOffer;
 use App\Services\Events\PartnersService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /** Businesses applying to an event as a vendor, exhibitor or sponsor, and following their own applications. */
@@ -31,21 +31,10 @@ class VendorApplicationController extends Controller
         ]);
     }
 
-    public function store(Request $request, string $id): RedirectResponse
+    public function store(ApplyAsVendorRequest $request, string $id): RedirectResponse
     {
-        $event = Event::allTenants()->where('status', 'published')->findOrFail($id);
-        $data = $request->validate([
-            'category' => ['required', Rule::in(array_keys(VendorApplication::CATEGORIES))],
-            'offer_id' => ['nullable', 'string', 'max:64'],
-            'business_name' => ['required', 'string', 'max:150'],
-            'contact_name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'email', 'max:190'],
-            'phone' => ['required', 'string', 'min:7', 'max:40'],
-            'description' => ['required', 'string', 'min:10', 'max:3000'],
-            'website' => ['nullable', 'string', 'max:300'],
-            'needs' => ['nullable', 'string', 'max:1000'],
-            'agree' => $event->vendor_terms ? ['accepted'] : ['nullable'],
-        ], ['agree.accepted' => "Agree to the host's vendor terms to apply."]);
+        $event = $request->event();
+        $data = $request->validated();
         $data['show_publicly'] = $request->boolean('show_publicly');
 
         try {

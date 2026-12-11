@@ -108,6 +108,8 @@ class OrganizerIntegrationsTest extends TestCase
         $token = $this->apiKey();
         $this->assertStringStartsWith('ebk_', $token);
         $order = $this->orderFor($this->event, 'paid');
+        $this->orderFor($this->event, 'paid');
+        $this->orderFor($this->event, 'paid');
         [$otherOrganizer] = $this->organizerWithOwner('south');
         $otherEvent = $this->eventFor($otherOrganizer, 'south-fest');
         $otherOrder = $this->orderFor($otherEvent, 'paid');
@@ -121,6 +123,10 @@ class OrganizerIntegrationsTest extends TestCase
         $this->getJson("/api/organizer/v1/events/{$this->event->id}/orders", $auth)->assertOk()
             ->assertJsonPath('data.0.order_number', $order->order_number)
             ->assertJsonMissingPath('data.0.secure_ticket_token');
+        $this->getJson("/api/organizer/v1/events/{$this->event->id}/orders?updated_since=not-a-date", $auth)
+            ->assertUnprocessable()->assertJsonValidationErrors('updated_since');
+        $this->getJson("/api/organizer/v1/events/{$this->event->id}/orders?per_page=1", $auth)
+            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('meta.per_page', 1)->assertJsonPath('meta.total', 3);
         $this->getJson("/api/organizer/v1/events/{$otherEvent->id}/orders", $auth)->assertNotFound();
         $this->getJson("/api/organizer/v1/orders/{$otherOrder->id}", $auth)->assertNotFound();
 

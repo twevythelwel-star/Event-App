@@ -8,7 +8,6 @@ use App\Models\Event;
 use App\Models\MenuItem;
 use App\Models\OrderItem;
 use App\Models\User;
-use App\Services\Inventory\IngredientStockService;
 use App\Services\Menu\MealPackage;
 use App\Services\OrderPlacementException;
 use App\Services\PriceCalculationService;
@@ -17,7 +16,7 @@ use Illuminate\Support\Str;
 
 /**
  * Food lines for an order: each dish or meal package is checked against its availability and the host's
- * per-customer limit, reserved from stock (and its ingredients), priced exactly and frozen as an order line.
+ * per-customer limit, reserves menu stock, prices exactly and freezes an order line.
  * Runs inside the order transaction, with the menu item row locked.
  */
 final class FoodLineReserver
@@ -57,7 +56,6 @@ final class FoodLineReserver
             // Decrement inventory atomically
             $menuItem->decrement('available_stock', $quantity);
         }
-        app(IngredientStockService::class)->consumeForUnits($menuItem, $quantity);
 
         // Authoritative Price Calculation in exact minor units
         $selectedChoices = $entry['selected_choices'] ?? [];
@@ -107,6 +105,7 @@ final class FoodLineReserver
             'vendor_assignment' => $menuItem->vendor_assignment, // Frozen snapshot of vendor assignment
             'handover_status' => 'pending',
             'line_type' => OrderItem::ITEM,
+            'prep_minutes' => $menuItem->prep_minutes,
         ]];
     }
 
@@ -140,6 +139,7 @@ final class FoodLineReserver
             'vendor_assignment' => $package->vendor_assignment,
             'handover_status' => 'pending',
             'line_type' => OrderItem::PACKAGE,
+            'prep_minutes' => $package->prep_minutes,
         ]];
 
         // Parts reserve stock together: the same item may appear twice (an included side and an extra portion).
@@ -154,9 +154,6 @@ final class FoodLineReserver
                     throw new OrderPlacementException("Not enough {$locked->name} left for this many '{$package->name}'. Available: {$locked->available_stock}.");
                 }
                 $locked->decrement('available_stock', $units);
-            }
-            if ($locked) {
-                app(IngredientStockService::class)->consumeForUnits($locked, $units);
             }
         }
 
@@ -179,6 +176,7 @@ final class FoodLineReserver
                 'vendor_assignment' => $part['item']->vendor_assignment,
                 'handover_status' => 'pending',
                 'line_type' => OrderItem::COMPONENT,
+                'prep_minutes' => $part['item']->prep_minutes,
                 'package_line_id' => $headerId,
             ];
         }

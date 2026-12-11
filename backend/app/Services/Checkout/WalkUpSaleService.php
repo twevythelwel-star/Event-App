@@ -77,7 +77,7 @@ final class WalkUpSaleService
     public function sell(User $staff, Event $event, array $sale): array
     {
         $items = collect($sale['items'])
-            ->filter(fn (array $line) => (int) ($line['quantity'] ?? 0) > 0)
+            ->filter(fn (array $line) => $line['quantity'] > 0)
             ->map(fn (array $line) => ['menu_item_id' => (string) $line['id'], 'quantity' => (int) $line['quantity']])
             ->values()
             ->all();
@@ -96,7 +96,7 @@ final class WalkUpSaleService
                 'idempotency_key' => $sale['idempotency_key'] ?? null,
             ], null, $staff);
 
-            if (! ($placed['success'] ?? false) || ! ($placed['order'] ?? null) instanceof Order) {
+            if (! $placed['success'] || ! ($placed['order'] ?? null) instanceof Order) {
                 throw new OrderPlacementException((string) ($placed['error'] ?? 'The sale could not be completed.'));
             }
 

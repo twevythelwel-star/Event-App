@@ -224,6 +224,48 @@ class CustomerCheckoutFlowTest extends TestCase
         ));
     }
 
+    public function test_api_card_order_creates_an_idempotent_stripe_payment_intent(): void
+    {
+        config([
+            'payments.stripe.secret_key' => 'sk_test_not_real',
+            'payments.stripe.publishable_key' => 'pk_test_not_real',
+            'payments.stripe.webhook_secret' => 'whsec_not_real',
+            'payments.stripe.api_base' => 'https://stripe.test',
+        ]);
+        SystemPlatformSetting::create([
+            'supported_payment_methods' => ['card'],
+            'payment_processors' => ['stripe' => true],
+        ]);
+        HostPaymentPolicy::where('organizer_id', $this->organizer->id)->update(['enable_card' => true]);
+        Http::fake(['stripe.test/*' => Http::response([
+            'id' => 'pi_api_123',
+            'client_secret' => 'pi_api_123_secret_x',
+        ], 200)]);
+        $payload = [
+            'customer_name' => $this->buyer->name,
+            'customer_phone' => '+1 876 555 0123',
+            'method' => 'card',
+            'idempotency_key' => 'api-card-checkout-123',
+            'items' => [['menu_item_id' => 'tier-ga', 'quantity' => 1]],
+        ];
+
+        $this->actingAs($this->buyer)->postJson('/api/v1/events/'.$this->event->slug.'/orders', $payload)
+            ->assertCreated()
+            ->assertJsonPath('payment.provider', 'stripe')
+            ->assertJsonPath('payment.client_secret', 'pi_api_123_secret_x');
+
+        $order = Order::allTenants()->sole();
+        $payment = Payment::where('order_id', $order->id)->sole();
+        $this->assertSame('pi_api_123', $payment->provider_reference);
+
+        $this->actingAs($this->buyer)->postJson('/api/v1/events/'.$this->event->slug.'/orders', $payload)
+            ->assertCreated()
+            ->assertJsonPath('payment.client_secret', 'pi_api_123_secret_x');
+
+        $this->assertSame(1, Order::allTenants()->count());
+        $this->assertSame(1, Payment::where('order_id', $order->id)->count());
+    }
+
     public function test_paused_and_unpublished_events_cannot_be_ordered(): void
     {
         $this->event->forceFill(['is_ordering_open' => false])->save();

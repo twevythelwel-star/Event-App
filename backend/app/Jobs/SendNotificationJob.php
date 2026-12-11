@@ -7,6 +7,7 @@ namespace App\Jobs;
 use App\Mail\GuestOrderConfirmation;
 use App\Models\NotificationLog;
 use App\Models\Order;
+use App\Services\AccountSettingsService;
 use App\Services\Notifications\NotificationNotSent;
 use App\Services\Notifications\NotificationService;
 use App\Services\Notifications\TwilioSmsSender;
@@ -19,6 +20,7 @@ use Illuminate\Mail\Message;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 
 /**
  * Delivers one notification_logs entry through its real provider.
@@ -53,6 +55,19 @@ class SendNotificationJob implements ShouldQueue
             $log->logAttempt($log->status, 'Duplicate send suppressed: message already accepted by the provider.');
 
             return;
+        }
+
+        if (NotificationService::isMarketingTrigger($log->trigger)) {
+            $order = $log->order_id ? Order::withoutGlobalScopes()->with('user')->find($log->order_id) : null;
+            if (! $order?->user || ! AccountSettingsService::wantsNotification($order->user, 'marketing')) {
+                $reason = 'Suppressed because marketing consent was withdrawn before delivery.';
+                $log->status = 'failed';
+                $log->failure_reason = $reason;
+                $log->save();
+                $log->logAttempt('failed', $reason);
+
+                return;
+            }
         }
 
         $log->retry_count = $this->attempts();
@@ -104,6 +119,17 @@ class SendNotificationJob implements ShouldQueue
         }
 
         $receiptText = $receipt ? app(ReceiptService::class)->toText($receipt) : null;
+        $unsubscribeUrl = null;
+        if (NotificationService::isMarketingTrigger($log->trigger) && $log->order_id) {
+            $orderForConsent = Order::withoutGlobalScopes()->with('user')->find($log->order_id);
+            if ($orderForConsent?->user) {
+                $unsubscribeUrl = URL::temporarySignedRoute(
+                    'notifications.unsubscribe.confirm',
+                    now()->addYears(5),
+                    ['user' => $orderForConsent->user_id]
+                );
+            }
+        }
 
         // Guest order confirmations get a dedicated email with the private tracking link.
         if ($log->trigger === 'guest_order_confirmation' && $log->order_id) {
@@ -116,11 +142,15 @@ class SendNotificationJob implements ShouldQueue
             }
         }
 
-        $data = ['log' => $log, 'receipt' => $receipt, 'receiptText' => $receiptText];
-        $sent = Mail::send(['html' => 'emails.notification', 'text' => 'emails.notification-text'], $data, function (Message $message) use ($log) {
+        $data = ['log' => $log, 'receipt' => $receipt, 'receiptText' => $receiptText, 'unsubscribeUrl' => $unsubscribeUrl];
+        $sent = Mail::send(['html' => 'emails.notification', 'text' => 'emails.notification-text'], $data, function (Message $message) use ($log, $unsubscribeUrl) {
             $message->to($log->recipient, $log->customer_name)
                 ->subject($log->email_subject ?: "EventBite: {$log->title}");
             $message->getHeaders()->addTextHeader('X-Idempotency-Key', $log->idempotency_key);
+            if ($unsubscribeUrl !== null) {
+                $message->getHeaders()->addTextHeader('List-Unsubscribe', '<'.$unsubscribeUrl.'>');
+                $message->getHeaders()->addTextHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click');
+            }
         });
 
         return $sent?->getMessageId();

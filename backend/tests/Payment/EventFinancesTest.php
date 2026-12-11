@@ -95,6 +95,17 @@ class EventFinancesTest extends TestCase
             ->assertDontSee('Loss projected');
     }
 
+    public function test_another_users_invalid_plan_is_a_404_before_validation(): void
+    {
+        $this->actingAs($this->user('attendee@islandevents.example'))
+            ->post('/host/events/'.self::EVENT.'/finances/plan', ['venue_cost' => 'lots'])
+            ->assertNotFound();
+        $this->actingAs($this->user('host@islandevents.example'))
+            ->post('/host/events/'.self::EVENT.'/finances/plan', ['venue_cost' => 'lots'])
+            ->assertSessionHasErrors(['currency', 'venue_cost']);
+        $this->assertDatabaseMissing('event_financial_plans', ['event_id' => self::EVENT]);
+    }
+
     public function test_loss_projected_warning_when_costs_exceed_revenue(): void
     {
         $host = $this->user('host@islandevents.example');

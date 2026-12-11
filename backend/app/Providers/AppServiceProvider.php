@@ -20,6 +20,7 @@ use App\Services\PhotoLibrary;
 use App\Services\SocialProviders\AppleProvider;
 use App\Services\Wallet\WalletPassService;
 use App\Support\AdminAuthorization;
+use App\Support\EloquentSafeguards;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Middleware\TrustProxies;
@@ -116,6 +117,7 @@ class AppServiceProvider extends ServiceProvider
                 }
             }
         });
+        EloquentSafeguards::configure($this->app->isProduction());
         DB::listen(function ($query): void {
             if ($query->time >= (int) config('app.slow_query_threshold_ms', 250)) {
                 Log::warning('database.slow_query', ['connection' => $query->connectionName, 'duration_ms' => $query->time,
@@ -193,7 +195,7 @@ class AppServiceProvider extends ServiceProvider
         // A plain per-IP limit would lock out a whole venue: staff and attendees share one public IP on event Wi-Fi.
         // Organizer REST API: per key, so one organizer's integration can't starve another's.
         RateLimiter::for('organizer-api', fn (Request $request) => Limit::perMinute(120)
-            ->by('organizer-api:'.(string) ($request->attributes->get('organizer_api_key')?->id ?? $request->ip())));
+            ->by('organizer-api:'.(string) ($request->attributes->get('organizer_api_key')->id ?? $request->ip())));
         RateLimiter::for('login', fn (Request $request) => [
             Limit::perMinute(5)->by('login:'.strtolower(trim((string) $request->input('email'))).'|'.$request->ip()),
             Limit::perMinute(60)->by('login-ip:'.$request->ip()),

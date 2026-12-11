@@ -67,6 +67,14 @@ class VendorsAndSponsorsTest extends TestCase
         $this->assertDatabaseHas('security_audit_logs', ['action' => 'vendor_application_submitted']);
     }
 
+    public function test_applying_to_an_unpublished_event_is_a_404_before_validation(): void
+    {
+        Event::allTenants()->whereKey(self::EVENT)->update(['status' => 'draft']);
+
+        $this->actingAs($this->vendor())->post(route('vendors.apply.store', self::EVENT), [])->assertNotFound();
+        $this->actingAs($this->vendor())->post(route('vendors.apply.store', 'evt-does-not-exist'), [])->assertNotFound();
+    }
+
     public function test_hosts_sell_booths_and_decide_on_applications(): void
     {
         $host = $this->host();

@@ -235,4 +235,21 @@ class AccountSettingsService
             actor: $user
         );
     }
+
+    /** Disable promotional messages through the recipient's signed unsubscribe link. */
+    public static function unsubscribeMarketing(User $user): void
+    {
+        AccountSetting::updateOrCreate(
+            ['user_id' => $user->id, 'setting_key' => 'marketing'],
+            ['category' => 'notifications', 'setting_value' => '0', 'is_sensitive' => false]
+        );
+
+        AuditLogService::log(
+            action: 'notification_marketing_unsubscribed',
+            targetEntity: 'users',
+            targetId: (string) $user->id,
+            details: 'Recipient used a signed link to disable promotional notifications.',
+            actor: $user
+        );
+    }
 }

@@ -75,6 +75,8 @@ final class AdminAuthorization
 
     public const SETTINGS_MANAGE = 'admin.settings.manage';
 
+    public const BUSINESS_SUITE_MANAGE = 'admin.business-suite.manage';
+
     // Compliance management (the compliance dashboard, review queues, suspensions, safety reports, policy drafts and
     // the US state and local compliance database): system administrators, and delegated administrators granted
     // "Compliance management". Approving database records and publishing policies stays with system administrators.
@@ -189,6 +191,7 @@ final class AdminAuthorization
 
         Gate::define(self::SETTINGS_MANAGE, fn (User $user) => self::isActiveAdmin($user)
             && Gate::forUser($user)->allows('updatePlatformConfiguration', SystemPlatformSetting::class));
+        Gate::define(self::BUSINESS_SUITE_MANAGE, fn (User $user) => self::isSystemAdmin($user));
     }
 
     public static function isSystemAdmin(User $user): bool

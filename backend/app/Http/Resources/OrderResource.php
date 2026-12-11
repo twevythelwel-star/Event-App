@@ -78,7 +78,7 @@ class OrderResource extends JsonResource
             'allHandedOver' => $this->all_handed_over,
             'closedAt' => $this->closed_at?->toIso8601String(),
             'notes' => $this->notes,
-            'secureTicketToken' => $this->secure_ticket_token,
+            'secureTicketToken' => $this->isSettledForAdmission() ? $this->secure_ticket_token : null,
             'items' => $this->items->map(function ($item) {
                 $item->setRelation('order', $this->resource);
 
@@ -90,6 +90,7 @@ class OrderResource extends JsonResource
                     'pricingType' => $item->pricing_type,
                     'basePrice' => (float) $item->base_price,
                     'selectedOptionsSummary' => $item->selected_options_summary ?? [],
+                    'customizations' => $item->customizations,
                     'optionsTotalExtra' => (float) $item->options_total_extra,
                     'customDonationAmount' => $item->custom_donation_amount !== null ? (float) $item->custom_donation_amount : null,
                     'finalItemPrice' => (float) $item->final_item_price,
@@ -100,6 +101,7 @@ class OrderResource extends JsonResource
                     'remainingQuantity' => $item->remaining_quantity,
                     'paymentStatus' => $item->payment_status,
                     'preparationStatus' => $item->preparation_status,
+                    'estimatedPrepMinutes' => $item->prep_minutes,
                     'pickupStatus' => match ($item->pickup_status) {
                         'not_collected' => 'pending',
                         'partly_collected' => 'partlyCollected',

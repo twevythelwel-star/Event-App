@@ -56,7 +56,6 @@ class TicketResaleTest extends TestCase
             'currency' => 'USD',
             'status' => 'published',
             'is_ordering_open' => true,
-            'waitlist_enabled' => true,
             'ticket_tiers' => [
                 ['id' => 'ga', 'name' => 'General Admission', 'price_usd' => 25, 'quantity_available' => 1, 'max_per_order' => 4],
             ],

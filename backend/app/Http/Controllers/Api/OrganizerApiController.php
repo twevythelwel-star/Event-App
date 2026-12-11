@@ -41,11 +41,14 @@ class OrganizerApiController extends Controller
 
     public function orders(Request $request, string $event): AnonymousResourceCollection
     {
+        $filters = $request->validate([
+            'updated_since' => ['nullable', 'date'],
+        ]);
         $model = $this->findEvent($request, $event);
         $orders = Order::withoutGlobalScopes()->whereNull('deleted_at')
             ->where('organizer_id', $model->organizer_id)->where('event_id', $model->id)
             ->when($request->query('status'), fn (Builder $q, $status) => $q->where('status', (string) $status))
-            ->when($request->query('updated_since'), fn (Builder $q, $since) => $q->where('updated_at', '>=', Carbon::parse((string) $since)))
+            ->when($filters['updated_since'] ?? null, fn (Builder $q, string $since) => $q->where('updated_at', '>=', Carbon::parse($since)))
             ->with('items')
             ->orderBy('created_at')
             ->paginate($this->perPage($request));

@@ -170,7 +170,7 @@ class CheckoutSelectedItemThumbnailsTest extends TestCase
             'ticket_code' => 'TKT-THUMB-01',
             'secure_ticket_token' => hash('sha256', 'thumb-token-01'),
             'customer_name' => $this->buyer->name,
-            'customer_email' => $this->buyer->email,
+            'email' => $this->buyer->email,
             'customer_phone' => $this->buyer->phone,
             'currency' => 'USD',
             'subtotal_minor' => 4100,

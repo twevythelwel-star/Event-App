@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Events\OrderStatusUpdated;
 use App\Models\Concerns\SyncsMinorUnits;
+use App\Payments\PaymentStatus;
 use App\Services\AuditLogService;
 use App\Services\Notifications\NotificationService;
 use App\Services\OrderPlacementException;
@@ -431,16 +432,16 @@ class Order extends Model
             || in_array($this->status, ['refunded', 'rejected', 'cancelled', 'expired'], true);
     }
 
-    /**
-     * Whether payment is settled and the ticket is eligible to display/redeem its admission QR code.
-     */
+    /** Whether the order's payment state is settled, independent of ticket and admission state. */
+    public function isPaymentSettled(): bool
+    {
+        return PaymentStatus::isSettled((string) $this->status);
+    }
+
+    /** Whether this order currently has an active admission credential. */
     public function isSettledForAdmission(): bool
     {
-        if ($this->isTicketRevoked()) {
-            return false;
-        }
-
-        return in_array($this->status, ['paid', 'confirmed', 'partially_refunded'], true);
+        return ! $this->isTicketRevoked() && $this->isPaymentSettled();
     }
 
     /**

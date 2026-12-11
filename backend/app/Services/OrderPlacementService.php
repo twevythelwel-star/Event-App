@@ -27,6 +27,7 @@ use App\Services\Notifications\NotificationService;
 use App\Services\Pricing\ChargeCalculator;
 use App\Services\Pricing\OrderTotals;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -116,9 +117,9 @@ class OrderPlacementService
         // 3. Database Transaction & Atomic Stock Reservation
         // Failures inside the transaction throw so any stock already reserved is rolled back
         try {
-            return DB::transaction(function () use ($event, $payload, $customerName, $customerPhone, $itemsPayload, $currency, $authUser, $idempotencyKey, $isGuestCheckout, $guestEmail) {
+            return DB::transaction(function () use ($event, $payload, $customerName, $customerPhone, $itemsPayload, $currency, $authUser, $idempotencyKey, $isGuestCheckout, $guestEmail, $isWalkUp) {
                 if ($idempotencyKey !== '' && ($existing = $this->findByIdempotencyKey($event, $idempotencyKey))) {
-                    return ['success' => true, 'order' => $existing];
+                    return $this->idempotentResult($existing, $authUser, $guestEmail, $isGuestCheckout, $isWalkUp);
                 }
 
                 // Lock the event row: ticket stock lives in its ticket_tiers JSON, so two checkouts
@@ -133,7 +134,7 @@ class OrderPlacementService
                     throw new OrderPlacementException('This event is not on sale.');
                 }
                 if ($idempotencyKey !== '' && ($existing = $this->findByIdempotencyKey($event, $idempotencyKey))) {
-                    return ['success' => true, 'order' => $existing];
+                    return $this->idempotentResult($existing, $authUser, $guestEmail, $isGuestCheckout, $isWalkUp);
                 }
                 $orderItemsToCreate = [];
                 $ticketTiers = is_array($event->ticket_tiers) ? $event->ticket_tiers : [];
@@ -297,7 +298,7 @@ class OrderPlacementService
                 foreach ($orderItemsToCreate as $itemData) {
                     $itemData['order_id'] = $order->id;
                     // The line keeps the id it was given, so package components can point at their package line.
-                    $line = new OrderItem($itemData);
+                    $line = new OrderItem(Arr::except($itemData, ['id']));
                     $line->id = $itemData['id'];
                     $line->save();
                 }
@@ -374,7 +375,7 @@ class OrderPlacementService
         } catch (UniqueConstraintViolationException $e) {
             // A duplicate submission raced past the first lookup; the unique index stopped it.
             if ($idempotencyKey !== '' && ($existing = $this->findByIdempotencyKey($event, $idempotencyKey))) {
-                return ['success' => true, 'order' => $existing];
+                return $this->idempotentResult($existing, $authUser, $guestEmail, $isGuestCheckout, $isWalkUp);
             }
             throw $e;
         }
@@ -387,6 +388,26 @@ class OrderPlacementService
             ->where('idempotency_key', $key)
             ->with('items')
             ->first();
+    }
+
+    /** @return array{success: bool, order?: Order, error?: string, status_code?: int} */
+    private function idempotentResult(Order $order, ?User $user, ?string $guestEmail, bool $isGuestCheckout, bool $isWalkUp): array
+    {
+        $sameBuyer = $user !== null
+            ? (int) $order->user_id === (int) $user->id
+            : ($isGuestCheckout && $order->is_guest_order
+                && strtolower((string) $order->guest_email) === strtolower((string) $guestEmail))
+                || ($isWalkUp && $order->user_id === null && ! $order->is_guest_order);
+
+        if (! $sameBuyer) {
+            return [
+                'success' => false,
+                'error' => 'This checkout key was already used. Start a new checkout.',
+                'status_code' => 409,
+            ];
+        }
+
+        return ['success' => true, 'order' => $order];
     }
 
     /**

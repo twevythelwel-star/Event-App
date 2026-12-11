@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ModifyOrderRequest;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Services\OrderModificationService;
@@ -77,31 +78,13 @@ class OrderStatusController extends Controller
         ]);
     }
 
-    public function modify(Request $request, string $order): JsonResponse
+    public function modify(ModifyOrderRequest $request, string $order): JsonResponse
     {
-        $orderModel = Order::withoutGlobalScopes()->whereKey($order)->first();
+        // ModifyOrderRequest answers 404 unless this is the customer's own order (or a system admin's view).
+        $orderModel = $request->order();
         $user = $request->user();
-        // Only the customer who placed the order (or a system admin) modifies it here; hosts use
-        // the operations endpoints for corrections.
-        if (! $orderModel || ! $this->orders->isUserAuthorizedForOrder($orderModel, $user)) {
-            return response()->json(['error' => 'Order not found.'], 404);
-        }
 
-        $data = $request->validate([
-            'items' => ['sometimes', 'array', 'max:60'],
-            'items.*.order_item_id' => ['nullable', 'string', 'max:64'],
-            'items.*.menu_item_id' => ['nullable', 'string', 'max:64'],
-            'items.*.quantity' => ['required', 'integer', 'min:0', 'max:20'],
-            'items.*.selected_choices' => ['nullable', 'array'],
-            'items.*.removed_ingredients' => ['nullable', 'array', 'max:30'],
-            'items.*.removed_ingredients.*' => ['string', 'max:60'],
-            'items.*.custom_donation_amount' => ['nullable'],
-            'items.*.special_instructions' => ['nullable', 'string', 'max:300'],
-            'pickup_window' => ['sometimes', 'nullable', 'string', 'max:11'],
-            'dietary_requirements' => ['sometimes', 'nullable', 'array', 'max:20'],
-            'dietary_requirements.*' => ['string', 'max:40'],
-            'reason' => ['nullable', 'string', 'max:300'],
-        ]);
+        $data = $request->validated();
 
         try {
             $updated = $this->modifications->modify($user, $orderModel, $data);
@@ -169,6 +152,7 @@ class OrderStatusController extends Controller
                 'line_total_minor' => (int) $item->unit_price_minor * (int) $item->quantity,
                 'currency' => $item->currency ?: $order->currency,
                 'preparation_status' => $item->preparation_status,
+                'estimated_prep_minutes' => $item->prep_minutes,
                 'handover_status' => $item->handover_status,
                 'options' => $item->selected_options_summary ?? [],
                 'customizations' => $item->customizations ?? [],

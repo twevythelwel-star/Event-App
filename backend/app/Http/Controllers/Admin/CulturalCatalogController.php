@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\CulturalCatalogRecordRequest;
+use App\Models\Country;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -31,7 +32,7 @@ class CulturalCatalogController extends Controller
         }
         $record = $model::create($data);
         if ($regionIds !== null) {
-            $record->regions()->sync($regionIds);
+            $this->syncCountryRegions($record, $regionIds);
         }
 
         return response()->json(['data' => $record->fresh()], 201);
@@ -44,7 +45,7 @@ class CulturalCatalogController extends Controller
         if ($type === 'countries' && array_key_exists('region_ids', $data)) {
             $regionIds = $data['region_ids'];
             unset($data['region_ids']);
-            $record->regions()->sync($regionIds);
+            $this->syncCountryRegions($record, $regionIds);
         }
         $record->fill($data)->save();
 
@@ -58,6 +59,14 @@ class CulturalCatalogController extends Controller
         $record->forceFill(['is_active' => false])->save();
 
         return response()->json(['data' => $record->fresh()]);
+    }
+
+    /** @param  list<string>  $regionIds */
+    private function syncCountryRegions(Model $record, array $regionIds): void
+    {
+        if ($record instanceof Country) {
+            $record->regions()->sync($regionIds);
+        }
     }
 
     /** @return class-string<Model> */

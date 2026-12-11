@@ -7,7 +7,6 @@ namespace App\Services\Checkout;
 use App\Models\Event;
 use App\Models\MenuItem;
 use App\Models\OrderItem;
-use App\Services\Inventory\IngredientStockService;
 use App\Services\OrderPlacementException;
 use App\Support\Money;
 use Illuminate\Support\Str;
@@ -137,7 +136,6 @@ final class TicketLineReserver
                         $dish->available_stock = (int) $dish->available_stock - $units;
                         $dish->save();
                     }
-                    app(IngredientStockService::class)->consumeForUnits($dish, $units);
                     $lines[] = [
                         'id' => (string) Str::uuid(), 'menu_item_id' => $dish->id, 'ticket_tier_id' => null, 'name' => $dish->name,
                         'category' => (string) ($dish->category ?: 'Food'), 'pricing_type' => 'fixed', 'base_price' => '0.00',

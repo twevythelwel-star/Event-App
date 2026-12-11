@@ -13,10 +13,12 @@ class OrderCollectionCompletedNotification extends Notification implements Shoul
 {
     use Queueable;
 
+    /** @var array<string, mixed> */
     public array $collectionData;
 
     public string $idempotencyKey;
 
+    /** @param  array<string, mixed>  $collectionData */
     public function __construct(array $collectionData)
     {
         $this->collectionData = $collectionData;
@@ -24,6 +26,7 @@ class OrderCollectionCompletedNotification extends Notification implements Shoul
         $this->onQueue(config('queue.names.notifications'));
     }
 
+    /** @return list<string> */
     public function via(object $notifiable): array
     {
         $channels = [];
@@ -59,6 +62,7 @@ class OrderCollectionCompletedNotification extends Notification implements Shoul
             ->salutation('Warm regards, The Culinary Team');
     }
 
+    /** @return array{to: mixed, message: string, idempotency_key: string} */
     public function toSms(object $notifiable): array
     {
         $orderNumber = $this->collectionData['orderNumber'] ?? 'N/A';

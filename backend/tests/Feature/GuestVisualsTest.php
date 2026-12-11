@@ -49,6 +49,20 @@ class GuestVisualsTest extends TestCase
             'Events get different compositions.');
     }
 
+    public function test_the_hosts_flyer_focal_point_is_what_the_event_pages_crop_around(): void
+    {
+        Event::allTenants()->findOrFail(self::KINGSTON)->forceFill([
+            'flyer_path' => 'https://cdn.example.com/kingston-fry.jpg', 'flyer_position_x' => 20, 'flyer_position_y' => 80,
+        ])->save();
+
+        foreach ([route('events.show', self::KINGSTON), route('events.index')] as $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+            $this->assertMatchesRegularExpression('/kingston-fry\.jpg"[^>]*style="[^"]*object-position: 20% 80%;/', $html, $url);
+            // No page-level style may override the host's focal point on that image.
+            $this->assertDoesNotMatchRegularExpression('/kingston-fry\.jpg"[^>]*style="[^"]*object-position: 20% 80%;[^"]*object-position/', $html, $url);
+        }
+    }
+
     public function test_the_homepage_has_the_cinematic_hero_step_icons_and_tradition_cards(): void
     {
         $page = $this->get(route('home'))->assertOk();

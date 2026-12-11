@@ -174,7 +174,7 @@ class CompetitiveFeaturesTest extends TestCase
 
     public function test_widget_embed_renders_and_tracks(): void
     {
-        EventWidget::create([
+        $widget = EventWidget::create([
             'event_id' => $this->event->id,
             'type' => 'event_card',
             'config' => ['theme' => 'dark', 'accent' => '#7c3aed'],
@@ -184,7 +184,10 @@ class CompetitiveFeaturesTest extends TestCase
         $this->get(route('widgets.embed', $this->event->id))->assertOk()->assertSee($this->event->title);
 
         $this->postJson(route('widgets.track', $this->event->id), ['type' => 'impression'])->assertOk();
-        $this->assertDatabaseHas('widget_events', ['event_id' => $this->event->id, 'type' => 'impression']);
+        $this->assertDatabaseHas('widget_events', ['event_id' => $this->event->id, 'widget_id' => $widget->id, 'type' => 'impression']);
+        // Regression: the relationship once looked for widget_events.event_widget_id, a column that does not exist.
+        $this->assertSame(['embed_view', 'impression'], $widget->events()->pluck('type')->sort()->values()->all());
+        $this->assertTrue($widget->events()->with('widget')->first()?->widget?->is($widget) === true);
     }
 
     public function test_widget_embed_404s_for_unpublished_event(): void

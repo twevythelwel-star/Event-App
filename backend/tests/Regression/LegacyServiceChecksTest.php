@@ -2422,7 +2422,7 @@ class LegacyServiceChecksTest extends TestCase
             'worker_role' => EventWorkerRole::PAYMENT_CLERK->value,
             'status' => 'active',
             'is_active' => true,
-            'start_time' => now()->modify('-1 hour'),
+            'starts_at' => now()->modify('-1 hour'),
             'expires_at' => now()->modify('+4 hours'),
             'assigned_by' => 802,
         ]);

@@ -121,6 +121,14 @@ class TicketCheckInTest extends TestCase
         $this->assertDatabaseHas('security_audit_logs', ['action' => 'ticket_redemption_rejected', 'target_id' => $order->id]);
     }
 
+    public function test_confirmed_payment_is_admitted_as_a_settled_legacy_status(): void
+    {
+        $order = $this->order('confirmed', 'GATE-CONFIRMED');
+
+        $this->scan($order->secure_ticket_token)->assertOk()->assertJson(['success' => true, 'already_admitted' => false]);
+        $this->assertNotNull($order->fresh()->checked_in_at);
+    }
+
     public function test_scan_before_doors_open_is_refused_with_event_not_open(): void
     {
         // Doors open tomorrow: no ticket may be admitted before the gate opens.

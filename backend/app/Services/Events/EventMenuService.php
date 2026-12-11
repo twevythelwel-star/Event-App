@@ -12,6 +12,7 @@ use App\Services\MediaStorageService;
 use App\Services\Menu\MealPackage;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -35,7 +36,7 @@ final class EventMenuService
         $data = $this->withPackageConfig($event, $data);
 
         // A caller may choose the new item's id (a UUID), to attach a photo to it straight after.
-        $item = new MenuItem(array_merge($data, [
+        $item = new MenuItem(array_merge(Arr::except($data, ['id']), [
             'organizer_id' => $event->organizer_id,
             'event_id' => $event->id,
             'is_active' => $data['is_active'] ?? true,

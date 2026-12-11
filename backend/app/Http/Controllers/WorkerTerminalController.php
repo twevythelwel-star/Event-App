@@ -339,6 +339,62 @@ class WorkerTerminalController extends Controller
     }
 
     /**
+     * Current paid or cash-authorized kitchen work for the assigned station. The queue is a workload view only;
+     * staff still verify the order and remaining quantities through lookup before handing anything over.
+     */
+    public function foodQueue(Request $request, Event $event): JsonResponse
+    {
+        $assignment = $request->attributes->get('worker_assignment');
+        $station = $assignment->station_assignment ?? 'all';
+
+        $orders = Order::withoutGlobalScopes()->whereNull('deleted_at')
+            ->where('event_id', $event->id)
+            ->where(function ($query): void {
+                $query->whereIn('status', ['paid', 'confirmed', 'partially_refunded'])
+                    ->orWhere('authorized_unpaid', true);
+            })
+            ->with('items')
+            ->oldest('created_at')
+            ->limit(100)
+            ->get()
+            ->filter(fn (Order $order) => $order->isEligibleForHandover())
+            ->map(function (Order $order) use ($station): ?array {
+                $items = $order->items
+                    ->filter(fn (OrderItem $item) => $item->isHandoverItem() && $item->isServedAt($station)
+                        && (int) $item->collected_quantity < (int) $item->quantity)
+                    ->map(fn (OrderItem $item) => [
+                        'id' => $item->id,
+                        'name' => $item->name,
+                        'category' => $item->category,
+                        'quantity' => (int) $item->quantity,
+                        'collected' => (int) $item->collected_quantity,
+                        'remaining' => $item->remaining_quantity,
+                        'preparation_status' => $item->preparation_status ?? 'pending',
+                        'estimated_prep_minutes' => $item->prep_minutes,
+                        'special_instructions' => $item->special_instructions,
+                        'options' => $item->selected_options_summary ?? [],
+                    ])->values()->all();
+
+                if ($items === []) {
+                    return null;
+                }
+
+                return [
+                    'id' => $order->id,
+                    'order_number' => $order->order_number,
+                    'customer_first_name' => strtok((string) $order->customer_name, ' ') ?: 'Guest',
+                    'fulfillment_status' => $order->fulfillment_status,
+                    'created_at' => $order->created_at?->toIso8601String(),
+                    'items' => $items,
+                ];
+            })
+            ->filter()
+            ->values();
+
+        return response()->json(['success' => true, 'station' => $station, 'orders' => $orders]);
+    }
+
+    /**
      * Partial and full food collection for Food Station Worker. Goes through the same handover service as the
      * host screens: the item row is locked, quantities are capped, unpaid orders are refused and every handover
      * is written to the handover audit log.
@@ -498,6 +554,7 @@ class WorkerTerminalController extends Controller
                     'options' => $item->selected_options_summary,
                     'part_of' => $item->line_type === OrderItem::COMPONENT ? ($item->selected_options_summary[0] ?? null) : null,
                     'preparation_status' => $item->preparation_status ?? 'pending',
+                    'estimated_prep_minutes' => $item->prep_minutes,
                     'payment_status' => $item->payment_status,
                     'quantity' => (int) $item->quantity,
                     'collected' => (int) $item->collected_quantity,

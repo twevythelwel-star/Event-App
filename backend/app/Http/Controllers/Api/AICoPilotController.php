@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AIEventCreationRequest;
+use App\Http\Requests\OptimizeScheduleRequest;
 use App\Models\Event;
 use App\Models\EventActivity;
 use App\Services\AI\AICoPilotService;
@@ -15,7 +16,6 @@ use App\Services\AI\ReportGenerator;
 use App\Services\AI\SalesForecaster;
 use App\Services\AI\ScheduleOptimizer;
 use App\Services\EventManagementService;
-use App\Services\Events\EventSchedule;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -85,24 +85,11 @@ class AICoPilotController extends Controller
     /**
      * Generate (or re-order) a conflict-free schedule for an event the host manages.
      */
-    public function optimizeSchedule(Request $request, string $eventId): JsonResponse
+    public function optimizeSchedule(OptimizeScheduleRequest $request, string $eventId): JsonResponse
     {
-        $event = $this->eventFor($request, $eventId);
+        $event = $request->event();
 
-        $data = $request->validate([
-            'activities' => ['required', 'array', 'min:1', 'max:60'],
-            'activities.*.title' => ['required', 'string', 'min:1', 'max:200'],
-            'activities.*.kind' => ['sometimes', 'nullable', 'string', 'max:32'],
-            'activities.*.duration_minutes' => ['sometimes', 'nullable', 'integer', 'min:5', 'max:480'],
-            'activities.*.performer_names' => ['sometimes', 'nullable', 'array', 'max:10'],
-            'activities.*.performer_names.*' => ['string', 'max:120'],
-            'activities.*.stage' => ['sometimes', 'nullable', 'string', 'max:120'],
-            'constraints' => ['sometimes', 'nullable', 'array'],
-            'constraints.date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
-            'constraints.doors_open' => ['sometimes', 'nullable', 'regex:'.EventSchedule::TIME],
-            'constraints.start_time' => ['sometimes', 'nullable', 'regex:'.EventSchedule::TIME],
-            'constraints.end_time' => ['sometimes', 'nullable', 'regex:'.EventSchedule::TIME],
-        ]);
+        $data = $request->validated();
 
         return response()->json(['data' => $this->schedules->buildSchedule($event, $data['activities'], $data['constraints'] ?? [])]);
     }

@@ -200,7 +200,8 @@ class EventManagementService
         DB::transaction(function () use ($user, $event, $data, $paymentInputs, $menuItems, $reacknowledges, $ackContext): void {
             $this->paymentPolicy->sync($user, (string) $event->organizer_id, $paymentInputs);
             $this->menu->createMany($user, $event->id, $menuItems);
-            $event->fill($data);
+            // The compliance declarations and the cultural catalog selections are stored below by their own services.
+            $event->fill(Arr::except($data, [...EventComplianceService::fieldNames(), ...EventCulturalCatalog::INPUT_KEYS]));
             if ($event->allergen_disclosure_confirmed && $event->temperature_and_sanitation_confirmed && ! $event->compliance_verified_at) {
                 $event->compliance_verified_at = now();
             }
@@ -391,7 +392,6 @@ class EventManagementService
             : Str::slug($title).'-'.strtolower(Str::random(6));
 
         $event = Event::withoutGlobalScopes()->create([
-            'id' => 'evt-'.strtolower(Str::random(10)),
             'organizer_id' => $organizerId,
             'slug' => $slug,
             'title' => $title,

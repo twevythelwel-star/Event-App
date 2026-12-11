@@ -133,7 +133,6 @@ class WalletStackProfileTicketsTest extends TestCase
             'amount_paid_minor' => 6100,
             'method' => 'card',
             'status' => 'paid',
-            'pickup_number' => 'A-12',
         ]);
 
         OrderItem::create([

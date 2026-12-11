@@ -13,10 +13,12 @@ class TransferSubmittedNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
+    /** @var array<string, mixed> */
     public array $orderData;
 
     public string $idempotencyKey;
 
+    /** @param  array<string, mixed>  $orderData */
     public function __construct(array $orderData)
     {
         $this->orderData = $orderData;
@@ -24,6 +26,7 @@ class TransferSubmittedNotification extends Notification implements ShouldQueue
         $this->onQueue(config('queue.names.notifications'));
     }
 
+    /** @return list<string> */
     public function via(object $notifiable): array
     {
         $channels = [];
@@ -58,6 +61,7 @@ class TransferSubmittedNotification extends Notification implements ShouldQueue
             ->salutation('Regards, Event Verification Desk');
     }
 
+    /** @return array{to: mixed, message: string, idempotency_key: string} */
     public function toSms(object $notifiable): array
     {
         $orderNumber = $this->orderData['orderNumber'] ?? 'N/A';

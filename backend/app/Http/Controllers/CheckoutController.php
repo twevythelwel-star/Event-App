@@ -464,7 +464,7 @@ class CheckoutController extends Controller
         $modifiableFoodItems = $ownsOrder
             ? $order->items->where('line_type', OrderItem::ITEM)->whereNotNull('menu_item_id')->values()
             : collect();
-        $availablePickupWindows = ($ownsOrder && ($modificationInfo['allowed'] ?? false) && $order->event)
+        $availablePickupWindows = ($ownsOrder && $modificationInfo['allowed'] && $order->event)
             ? app(PickupWindowService::class)->forEvent($order->event)
             : collect();
 
@@ -487,8 +487,8 @@ class CheckoutController extends Controller
             'modifiableFoodItems' => $modifiableFoodItems,
             'availablePickupWindows' => $availablePickupWindows,
             // Mid-event 1-tap food ordering, offered while the event is on and its kitchen takes orders.
-            'quickOrderUrl' => $ownsOrder && $order->event?->is_ordering_open && $order->event?->supports_food_ordering !== false
-                && $order->event?->starts_at?->isPast() && ! $order->event?->ends_at?->isPast()
+            'quickOrderUrl' => $ownsOrder && $order->event->is_ordering_open && $order->event->supports_food_ordering !== false
+                && $order->event->starts_at?->isPast() && ! $order->event->ends_at?->isPast()
                 && in_array($order->status, QuickOrderService::ATTENDEE_STATUSES, true)
                 ? route('events.quick-order', $order->event_id) : null,
             'resale' => $ownsOrder

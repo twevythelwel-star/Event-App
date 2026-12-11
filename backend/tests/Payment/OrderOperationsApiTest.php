@@ -6,6 +6,7 @@ use App\Models\CashPayment;
 use App\Models\Event;
 use App\Models\HandoverAuditLog;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\User;
 use App\Services\OrderPlacementService;
 use App\Services\TenantContext;
@@ -236,5 +237,62 @@ class OrderOperationsApiTest extends TestCase
             ->assertJsonPath('data.fulfillmentStatus', 'preparing');
         $this->actingAs($host)->postJson("/api/v1/operations/orders/{$order->id}/fulfillment", ['fulfillment_status' => 'collected'])
             ->assertStatus(422);
+    }
+
+    public function test_fulfillment_status_cannot_move_backwards_and_updates_item_preparation(): void
+    {
+        $order = $this->kingstonOrder('payment_submitted');
+        $host = $this->user('host');
+
+        $this->actingAs($host)->postJson("/api/v1/operations/orders/{$order->id}/fulfillment", ['fulfillment_status' => 'preparing'])
+            ->assertOk();
+        $this->assertSame('preparing', $order->items()->firstOrFail()->fresh()->preparation_status);
+
+        $this->actingAs($host)->postJson("/api/v1/operations/orders/{$order->id}/fulfillment", ['fulfillment_status' => 'accepted'])
+            ->assertUnprocessable()
+            ->assertJsonPath('error', 'Fulfillment cannot move from preparing to accepted.');
+        $this->assertSame('preparing', $order->fresh()->fulfillment_status);
+    }
+
+    public function test_repeated_collection_of_an_already_collected_portion_is_rejected(): void
+    {
+        $order = $this->kingstonOrder('paid');
+        $item = $order->items->firstWhere('name', 'Jerk Chicken Meal');
+        $staff = $this->user('staff');
+
+        $this->actingAs($staff)->postJson("/api/v1/operations/orders/{$order->id}/items/{$item->id}/handover", ['quantity_delta' => (int) $item->quantity])
+            ->assertOk();
+        $this->actingAs($staff)->postJson("/api/v1/operations/orders/{$order->id}/items/{$item->id}/handover", ['quantity_delta' => 1])
+            ->assertUnprocessable();
+
+        $this->assertSame((int) $item->quantity, (int) $item->fresh()->collected_quantity);
+        $this->assertSame(1, HandoverAuditLog::withoutGlobalScopes()->where('order_id', $order->id)->count());
+    }
+
+    public function test_food_close_does_not_mark_ticket_lines_as_collected(): void
+    {
+        $order = $this->kingstonOrder('paid');
+        $ticketLine = OrderItem::create([
+            'order_id' => $order->id,
+            'ticket_tier_id' => 'test-ga',
+            'name' => 'General Admission',
+            'category' => 'Tickets',
+            'pricing_type' => 'fixed',
+            'base_price' => 10,
+            'final_item_price' => 10,
+            'currency' => $order->currency,
+            'quantity' => 1,
+            'collected_quantity' => 0,
+            'line_type' => OrderItem::TICKET,
+        ]);
+        $host = $this->user('host');
+
+        $this->actingAs($host)->postJson("/api/v1/operations/orders/{$order->id}/items/{$ticketLine->id}/handover", ['quantity_delta' => 1])
+            ->assertUnprocessable();
+        $this->actingAs($host)->postJson("/api/v1/operations/orders/{$order->id}/close", ['station' => 'all'])
+            ->assertOk()
+            ->assertJsonPath('data.allHandedOver', true);
+
+        $this->assertSame(0, (int) $ticketLine->fresh()->collected_quantity);
     }
 }

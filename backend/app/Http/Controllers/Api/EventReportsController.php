@@ -10,7 +10,10 @@ use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\OrderCharge;
 use App\Models\OrderItem;
+use App\Models\Ticket;
+use App\Payments\PaymentStatus;
 use App\Services\EventManagementService;
+use App\Services\Inventory\IngredientStockService;
 use App\Support\Money;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,43 +30,64 @@ class EventReportsController extends Controller
     public function financialReport(Request $request, string $eventId): JsonResponse
     {
         $event = $this->eventFor($request, $eventId);
-        $base = Order::withoutGlobalScopes()->where('event_id', $event->id)->whereNull('deleted_at')->where('currency', 'USD');
-        $sum = fn ($query, string $column = 'total_minor') => (int) (clone $query)->sum($column);
-        $count = fn ($query) => (int) (clone $query)->count();
-        $paid = (clone $base)->whereIn('status', ['paid', 'confirmed']);
-        $pending = (clone $base)->whereIn('status', ['payment_submitted', 'under_verification', 'pending_verification', 'awaiting_payment']);
-        $ticketIds = (clone $base)->select('id')->whereExists(fn ($q) => $q->selectRaw('1')->from('order_items')->whereColumn('order_items.order_id', 'orders.id')->whereNotNull('ticket_tier_id'));
-        $foodIds = (clone $base)->select('id')->whereExists(fn ($q) => $q->selectRaw('1')->from('order_items')->whereColumn('order_items.order_id', 'orders.id')->whereNotNull('menu_item_id'));
-        $orderIds = (clone $base)->select('id');
-        $fees = (int) OrderCharge::whereIn('order_id', $orderIds)->where('currency', 'USD')->whereIn('kind', OrderCharge::FEE_KINDS)->sum('amount_minor');
-        $taxes = (int) OrderCharge::whereIn('order_id', $orderIds)->where('currency', 'USD')->where('kind', OrderCharge::TAX_KIND)->sum('amount_minor');
-        $refunds = (clone $base)->where('status', 'refunded');
-        $minorToMajor = fn (int $minor) => Money::ofMinor($minor, 'USD')->toMajorNumber();
-        $ticketQuantity = (int) OrderItem::whereIn('order_id', $ticketIds)->whereNotNull('ticket_tier_id')->sum('quantity');
-        // Portions to prepare: single items and package components, not the package lines that group them.
-        $foodQuantity = (int) OrderItem::whereIn('order_id', $foodIds)->whereNotNull('menu_item_id')->where('line_type', '!=', OrderItem::PACKAGE)->sum('quantity');
+        $allOrders = Order::withoutGlobalScopes()->where('event_id', $event->id)->whereNull('deleted_at');
+        $currencyCodes = (clone $allOrders)->distinct()->orderBy('currency')->pluck('currency')
+            ->map(fn ($currency): string => strtoupper((string) $currency))
+            ->filter()->unique()->values();
+        $defaultCurrency = strtoupper((string) ($event->currency ?: 'USD'));
+        $currencyCodes->prepend($defaultCurrency);
+        $currencyCodes = $currencyCodes->unique()->values();
+        $currencyBreakdown = [];
+
+        foreach ($currencyCodes as $currency) {
+            $base = (clone $allOrders)->where('currency', $currency);
+            $sum = fn ($query, string $column = 'total_minor'): int => (int) (clone $query)->sum($column);
+            $count = fn ($query): int => (int) (clone $query)->count();
+            $paid = (clone $base)->whereIn('status', PaymentStatus::SETTLED);
+            $pending = (clone $base)->whereIn('status', ['payment_submitted', 'under_verification', 'pending_verification', 'awaiting_payment']);
+            $ticketIds = (clone $base)->select('id')->whereExists(fn ($q) => $q->selectRaw('1')->from('order_items')->whereColumn('order_items.order_id', 'orders.id')->whereNotNull('ticket_tier_id'));
+            $foodIds = (clone $base)->select('id')->whereExists(fn ($q) => $q->selectRaw('1')->from('order_items')->whereColumn('order_items.order_id', 'orders.id')->whereNotNull('menu_item_id'));
+            $orderIds = (clone $base)->select('id');
+            $fees = (int) OrderCharge::whereIn('order_id', $orderIds)->where('currency', $currency)->whereIn('kind', OrderCharge::FEE_KINDS)->sum('amount_minor');
+            $taxes = (int) OrderCharge::whereIn('order_id', $orderIds)->where('currency', $currency)->where('kind', OrderCharge::TAX_KIND)->sum('amount_minor');
+            $refunds = (clone $base)->where('status', 'refunded');
+            $minorToMajor = fn (int $minor): float => Money::ofMinor($minor, $currency)->toMajorNumber();
+            $ticketQuantity = (int) OrderItem::whereIn('order_id', $ticketIds)->whereNotNull('ticket_tier_id')->sum('quantity');
+            // Portions to prepare: single items and package components, not the package lines that group them.
+            $foodQuantity = (int) OrderItem::whereIn('order_id', $foodIds)->whereNotNull('menu_item_id')->where('line_type', '!=', OrderItem::PACKAGE)->sum('quantity');
+
+            $currencyBreakdown[$currency] = [
+                'currency' => $currency,
+                'financials' => [
+                    'gross_sales' => $minorToMajor($sum($base)),
+                    'verified_revenue' => $minorToMajor($sum($paid)),
+                    'refunds' => $minorToMajor($sum($base, 'refunded_minor')),
+                    'fees' => $minorToMajor($fees),
+                    'taxes' => $minorToMajor($taxes),
+                    'net_amount' => $minorToMajor($sum($base) - $fees - $taxes - $sum($base, 'refunded_minor')),
+                    'pending_payments' => $minorToMajor($sum($pending)),
+                ],
+                'orders' => [
+                    'total_orders' => $count($base), 'paid_orders' => $count($paid),
+                    'pending_orders' => $count($pending), 'refunded_orders' => $count($refunds),
+                ],
+                'sales_breakdown' => [
+                    'ticket_sales' => $minorToMajor($sum($ticketIds)), 'ticket_count' => $ticketQuantity,
+                    'food_sales' => $minorToMajor($sum($foodIds)), 'food_item_count' => $foodQuantity,
+                ],
+            ];
+        }
+
+        $primary = $currencyBreakdown[$defaultCurrency];
 
         return response()->json([
             'event_id' => $event->id,
             'event_title' => $event->title,
-            'currency' => 'USD',
-            'financials' => [
-                'gross_sales' => $minorToMajor($sum($base)),
-                'verified_revenue' => $minorToMajor($sum($paid)),
-                'refunds' => $minorToMajor($sum($base, 'refunded_minor')),
-                'fees' => $minorToMajor($fees),
-                'taxes' => $minorToMajor($taxes),
-                'net_amount' => $minorToMajor($sum($base) - $fees - $taxes - $sum($base, 'refunded_minor')),
-                'pending_payments' => $minorToMajor($sum($pending)),
-            ],
-            'orders' => [
-                'total_orders' => $count($base), 'paid_orders' => $count($paid),
-                'pending_orders' => $count($pending), 'refunded_orders' => $count($refunds),
-            ],
-            'sales_breakdown' => [
-                'ticket_sales' => $minorToMajor($sum($ticketIds)), 'ticket_count' => $ticketQuantity,
-                'food_sales' => $minorToMajor($sum($foodIds)), 'food_item_count' => $foodQuantity,
-            ],
+            'currency' => $defaultCurrency,
+            'financials' => $primary['financials'],
+            'orders' => $primary['orders'],
+            'sales_breakdown' => $primary['sales_breakdown'],
+            'currency_breakdown' => $currencyBreakdown,
         ]);
     }
 
@@ -73,15 +97,53 @@ class EventReportsController extends Controller
         $tickets = OrderItem::query()->join('orders', 'orders.id', '=', 'order_items.order_id')
             ->where('orders.event_id', $event->id)->whereNull('orders.deleted_at')->whereNotNull('order_items.ticket_tier_id');
         $total = (int) (clone $tickets)->sum('order_items.quantity');
-        $checked = (int) (clone $tickets)->whereNotNull('orders.checked_in_at')->sum('order_items.quantity');
-        $recent = Order::withoutGlobalScopes()->where('event_id', $event->id)->whereNull('deleted_at')
-            ->whereNotNull('checked_in_at')->orderByDesc('checked_in_at')->limit(20)
-            ->get(['order_number', 'ticket_code', 'customer_name', 'checked_in_at', 'checked_in_by']);
+        $eventOrders = fn ($query) => $query->where('event_id', $event->id)->whereNull('deleted_at');
+        $checkedIndividual = (int) Ticket::query()
+            ->whereNotNull('checked_in_at')
+            ->whereHas('order', $eventOrders)
+            ->count();
+        $legacyTicketLines = fn () => (clone $tickets)->whereNotExists(fn ($query) => $query->selectRaw('1')
+            ->from('tickets')->whereColumn('tickets.order_item_id', 'order_items.id'));
+        $checkedLegacy = (int) $legacyTicketLines()
+            ->whereNotNull('orders.checked_in_at')->sum('order_items.quantity');
+        $checked = min($total, $checkedIndividual + $checkedLegacy);
+
+        $individualRecent = Ticket::query()
+            ->whereNotNull('checked_in_at')
+            ->whereHas('order', $eventOrders)
+            ->with(['order' => fn ($query) => $query->select('id', 'order_number', 'ticket_code', 'customer_name')])
+            ->orderByDesc('checked_in_at')->limit(20)->get()
+            ->map(fn (Ticket $ticket): array => [
+                'order_number' => $ticket->order?->order_number,
+                'ticket_code' => $ticket->order?->ticket_code,
+                'customer_name' => $ticket->order?->customer_name,
+                'checked_in_at' => $ticket->checked_in_at?->format('Y-m-d H:i:s'),
+                'checked_in_by' => $ticket->checked_in_by,
+                'ticket_serial' => (int) $ticket->serial,
+                'admission_scope' => 'individual',
+            ]);
+        $legacyRecent = Order::withoutGlobalScopes()->where('event_id', $event->id)->whereNull('deleted_at')
+            ->whereNotNull('checked_in_at')->whereDoesntHave('tickets')
+            ->orderByDesc('checked_in_at')->limit(20)->get(['order_number', 'ticket_code', 'customer_name', 'checked_in_at', 'checked_in_by'])
+            ->map(fn (Order $order): array => [
+                'order_number' => $order->order_number,
+                'ticket_code' => $order->ticket_code,
+                'customer_name' => $order->customer_name,
+                'checked_in_at' => $order->checked_in_at?->format('Y-m-d H:i:s'),
+                'checked_in_by' => $order->checked_in_by,
+                'ticket_serial' => null,
+                'admission_scope' => 'group',
+            ]);
+        $recent = collect($individualRecent->all())
+            ->merge($legacyRecent->all())
+            ->sortByDesc('checked_in_at')
+            ->take(20)
+            ->values();
 
         return response()->json([
             'event_id' => $event->id, 'event_title' => $event->title,
             'check_ins' => ['total_tickets' => $total, 'checked_in' => $checked, 'pending_check_in' => max(0, $total - $checked), 'check_in_rate' => $total > 0 ? round($checked / $total * 100, 2) : 0],
-            'recent_check_ins' => $recent->map(fn ($o) => ['order_number' => $o->order_number, 'ticket_code' => $o->ticket_code, 'customer_name' => $o->customer_name, 'checked_in_at' => $o->checked_in_at?->format('Y-m-d H:i:s'), 'checked_in_by' => $o->checked_in_by]),
+            'recent_check_ins' => $recent,
         ]);
     }
 
@@ -117,7 +179,8 @@ class EventReportsController extends Controller
                 'remaining_unsold_stock' => $remainingUnsoldStock,
                 'recommended_cook_target' => $recommendedCookTarget,
                 'uncollected_portions' => $uncollectedPortions,
-                'estimated_waste_rate' => $recommendedCookTarget > 0 ? round($uncollectedPortions / $recommendedCookTarget * 100, 2) : 0,
+                'uncollected_portion_rate' => $recommendedCookTarget > 0 ? round($uncollectedPortions / $recommendedCookTarget * 100, 2) : 0,
+                'recorded_ingredient_waste' => app(IngredientStockService::class)->wastageForEvent($event),
             ],
             'by_vendor' => $byVendor, 'items_needing_attention' => $attention->items(), 'pagination' => ['current_page' => $attention->currentPage(), 'last_page' => $attention->lastPage(), 'per_page' => $attention->perPage(), 'total' => $attention->total()],
         ]);

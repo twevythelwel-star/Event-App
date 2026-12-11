@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Exceptions\SecurityException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SubmitHostApplicationRequest;
 use App\Models\HostApplication;
 use App\Models\TicketDispute;
 use App\Services\DisputeService;
@@ -27,30 +28,9 @@ class SupportRequestsController extends Controller
 
     // ---- Event Host applications ------------------------------------------------------------
 
-    public function submitHostApplication(Request $request): JsonResponse
+    public function submitHostApplication(SubmitHostApplicationRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'organization_name' => ['required', 'string', 'min:3', 'max:255'],
-            'description' => ['nullable', 'string', 'max:2000'],
-            'country' => ['required', Rule::in(['JM', 'US'])],
-            'contact_phone' => ['required', 'string', 'max:32'],
-            'website_or_social' => ['nullable', 'string', 'max:255'],
-            'legal_full_name' => ['nullable', 'string', 'max:255'],
-            'business_entity_type' => ['nullable', 'string', 'max:64'],
-            'government_id_type' => ['nullable', 'string', 'max:64'],
-            'government_id_last4' => ['nullable', 'string', 'max:16'],
-            'document_expires_at' => ['nullable', 'date'],
-            'identity_document' => ['nullable', 'file'],
-            'food_handler_permit_number' => ['nullable', 'string', 'max:120'],
-            'alcohol_license_number' => ['nullable', 'string', 'max:120'],
-            'ack_independent_compliance' => ['sometimes', 'accepted'],
-            'ack_food_safety_temperatures' => ['sometimes', 'accepted'],
-            'ack_allergen_disclosure' => ['sometimes', 'accepted'],
-            'ack_permits_and_inspections' => ['sometimes', 'accepted'],
-            'ack_alcohol_compliance' => ['sometimes', 'accepted'],
-            'ack_identity_accountability' => ['sometimes', 'accepted'],
-            'enforce_host_compliance' => ['nullable', 'boolean'],
-        ]);
+        $data = $request->validated();
 
         return $this->run(function () use ($request, $data) {
             $application = HostApplicationService::submitApplication($request->user(), $data);

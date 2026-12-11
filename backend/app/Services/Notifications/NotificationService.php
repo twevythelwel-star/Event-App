@@ -60,6 +60,9 @@ class NotificationService
     /** Moments that are only worth a lock-screen alert, never an SMS or email. */
     public const PUSH_ONLY_TRIGGERS = ['gate_admitted'];
 
+    /** Messages that promote an organizer or another event and require explicit marketing consent. */
+    public const MARKETING_TRIGGERS = ['host_announcement', 'reengagement_offer'];
+
     /** Lock-screen alerts the buyer should see right away (push "Urgency: high"). */
     public const URGENT_PUSH_TRIGGERS = ['pickup_instructions', 'gate_admitted', 'ticket_revoked'];
 
@@ -161,7 +164,13 @@ class NotificationService
             return [];
         }
         // Optional categories honor the account's notification preferences (Settings → Notifications).
-        // Guest orders have no account preferences, so they always receive service messages.
+        // Marketing messages require an opted-in account; guests have no recorded marketing consent.
+        if (in_array($trigger, self::MARKETING_TRIGGERS, true)) {
+            $order->loadMissing('user');
+            if (! $order->user || ! AccountSettingsService::wantsNotification($order->user, 'marketing')) {
+                return [];
+            }
+        }
         if ($trigger === 'event_reminders' && $order->user_id
             && ! AccountSettingsService::wantsNotification($order->user, 'event_reminders')) {
             return [];
@@ -188,6 +197,9 @@ class NotificationService
         $created = [];
         foreach ($targets as $channel => $recipient) {
             $key = "order:{$order->id}:{$trigger}:{$channel}".($uniqueSuffix ? ":{$uniqueSuffix}" : '');
+            $message = $channel === 'sms' && in_array($trigger, self::MARKETING_TRIGGERS, true)
+                ? $text.' Reply STOP to opt out.'
+                : $text;
 
             $log = NotificationLog::withoutGlobalScopes()->firstOrCreate(['idempotency_key' => $key], [
                 'organizer_id' => $order->organizer_id,
@@ -199,7 +211,7 @@ class NotificationService
                 'channel' => $channel,
                 'trigger' => $trigger,
                 'title' => $title,
-                'message' => $text,
+                'message' => $message,
                 'email_subject' => $channel === 'email' ? "EventBite: {$title}" : null,
                 'status' => 'queued',
                 'provider' => match ($channel) {
@@ -229,6 +241,12 @@ class NotificationService
         if ($log->status !== 'failed') {
             throw new \InvalidArgumentException("Only failed messages can be retried (this one is {$log->status}).");
         }
+        if (in_array($log->trigger, self::MARKETING_TRIGGERS, true)) {
+            $order = $log->order_id ? Order::withoutGlobalScopes()->with('user')->find($log->order_id) : null;
+            if (! $order?->user || ! AccountSettingsService::wantsNotification($order->user, 'marketing')) {
+                throw new \InvalidArgumentException('This customer has opted out of marketing messages.');
+            }
+        }
 
         $log->status = 'queued';
         $log->failure_reason = null;
@@ -242,6 +260,11 @@ class NotificationService
         self::dispatchAfterCommit($log->id);
 
         return $log->fresh();
+    }
+
+    public static function isMarketingTrigger(string $trigger): bool
+    {
+        return in_array($trigger, self::MARKETING_TRIGGERS, true);
     }
 
     /**

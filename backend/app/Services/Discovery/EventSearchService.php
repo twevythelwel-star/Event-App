@@ -359,7 +359,7 @@ final class EventSearchService
         return $query->withoutEagerLoads()
             ->whereNotNull('latitude')
             ->whereNotNull('longitude')
-            ->select(['id', 'title', 'city', 'state_code', 'venue_name', 'date_str', 'event_date_iso', 'start_time', 'ends_at', 'latitude', 'longitude', 'is_featured'])
+            ->select(['id', 'title', 'city', 'state_code', 'venue_name', 'date_str', 'event_date_iso', 'start_time', 'ends_at', 'timezone', 'latitude', 'longitude', 'is_featured'])
             ->limit(500)
             ->get()
             ->reject(fn (Event $e) => EventListing::hasEnded($e))
@@ -426,7 +426,7 @@ final class EventSearchService
 
     /**
      * Facet counts for the sidebar: categories, cities and states available under the
-     * current text/location/date filters.
+     * current text/location/date filters. Aggregate rows, not events, so they are read as plain rows.
      *
      * @param  Builder<Event>  $base
      */
@@ -434,15 +434,15 @@ final class EventSearchService
     {
         $categories = (clone $base)->whereNotNull('category')->where('category', '!=', '')
             ->selectRaw('LOWER(category) as key, MIN(category) as label, COUNT(*) as count')
-            ->groupBy('key')->orderByDesc('count')->limit(12)->get();
+            ->groupBy('key')->orderByDesc('count')->limit(12)->toBase()->get();
 
         $states = (clone $base)->whereNotNull('state_code')->where('state_code', '!=', '')
             ->selectRaw('state_code as key, COUNT(*) as count')
-            ->groupBy('state_code')->orderByDesc('count')->limit(20)->get();
+            ->groupBy('state_code')->orderByDesc('count')->limit(20)->toBase()->get();
 
         $cities = (clone $base)->whereNotNull('city')->where('city', '!=', '')
             ->selectRaw('LOWER(city) as key, MIN(city) as label, state_code, COUNT(*) as count')
-            ->groupBy('key', 'state_code')->orderByDesc('count')->limit(20)->get();
+            ->groupBy('key', 'state_code')->orderByDesc('count')->limit(20)->toBase()->get();
 
         return [
             'categories' => $categories,
@@ -467,11 +467,11 @@ final class EventSearchService
 
         $categories = $this->baseQuery()->whereNotNull('category')->where('category', '!=', '')
             ->whereRaw('LOWER(category) LIKE ?', [$like])
-            ->selectRaw('MIN(category) as label, COUNT(*) as count')->groupByRaw('LOWER(category)')->limit(5)->get();
+            ->selectRaw('MIN(category) as label, COUNT(*) as count')->groupByRaw('LOWER(category)')->limit(5)->toBase()->get();
 
         $cities = $this->baseQuery()->whereNotNull('city')->where('city', '!=', '')
             ->whereRaw('LOWER(city) LIKE ?', [$like])
-            ->selectRaw('MIN(city) as label, state_code, COUNT(*) as count')->groupByRaw('LOWER(city), state_code')->limit(5)->get();
+            ->selectRaw('MIN(city) as label, state_code, COUNT(*) as count')->groupByRaw('LOWER(city), state_code')->limit(5)->toBase()->get();
 
         return ['events' => $events, 'categories' => $categories, 'cities' => $cities];
     }

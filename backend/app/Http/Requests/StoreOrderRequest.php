@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
+use App\Payments\PaymentMethods;
 use App\Support\Currency;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -22,7 +23,7 @@ class StoreOrderRequest extends FormRequest
             'customer_name' => ['required', 'string', 'min:2', 'max:120'],
             'customer_phone' => ['required', 'string', 'min:7', 'max:30'],
             'email' => ['nullable', 'email', 'max:150'],
-            'method' => ['required', 'in:bank,zelle,cashapp,cash,card'],
+            'method' => ['required', 'in:bank,zelle,cashapp,cash,card,free'],
             'currency' => ['nullable', Rule::in(Currency::supportedCodes())],
             'payment_reference' => ['nullable', 'string', 'max:100'],
             'sender_name' => ['nullable', 'string', 'max:120'],
@@ -31,6 +32,8 @@ class StoreOrderRequest extends FormRequest
             // 0 is allowed: untouched rows on the order form are skipped; the service still requires one line.
             'items.*.quantity' => ['required', 'integer', 'min:0', 'max:100'],
             'items.*.selected_choices' => ['nullable', 'array'],
+            'items.*.removed_ingredients' => ['nullable', 'array', 'max:30'],
+            'items.*.removed_ingredients.*' => ['string', 'max:60'],
             'items.*.custom_donation_amount' => ['nullable', 'numeric', 'min:0'],
             'items.*.portion_size' => ['nullable', 'string', 'max:50'],
             'items.*.special_instructions' => ['nullable', 'string', 'max:300'],
@@ -47,7 +50,7 @@ class StoreOrderRequest extends FormRequest
             'food.delivery_location' => ['nullable', 'string', 'max:160'],
             'packaging_fee' => ['nullable', 'numeric', 'min:0'],
             'notes' => ['nullable', 'string', 'max:500'],
-            'idempotency_key' => ['nullable', 'string', 'max:120'],
+            'idempotency_key' => [PaymentMethods::isProcessor((string) $this->input('method', '')) ? 'required' : 'nullable', 'string', 'max:120'],
         ];
     }
 }

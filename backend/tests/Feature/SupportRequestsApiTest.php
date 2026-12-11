@@ -59,6 +59,24 @@ class SupportRequestsApiTest extends TestCase
         $this->actingAs($this->user('host'))->postJson('/api/v1/host-applications', $payload)->assertStatus(422);
     }
 
+    public function test_web_and_api_host_applications_share_the_same_rules(): void
+    {
+        $attendee = $this->user('attendee');
+        $invalid = ['organization_name' => 'AB', 'country' => 'CA', 'contact_phone' => '', 'ack_alcohol_compliance' => 'no'];
+        $keys = ['organization_name', 'country', 'contact_phone', 'ack_alcohol_compliance'];
+
+        $this->actingAs($attendee)->postJson('/api/v1/host-applications', $invalid)
+            ->assertUnprocessable()->assertJsonValidationErrors($keys);
+        $this->actingAs($attendee)->postJson(route('host.apply.submit'), $invalid)
+            ->assertUnprocessable()->assertJsonValidationErrors($keys);
+        $this->actingAs($attendee)->post(route('host.apply.submit'), $invalid)->assertSessionHasErrors($keys);
+        $this->assertSame(0, HostApplication::where('user_id', $attendee->id)->count());
+
+        $this->actingAs($attendee)->postJson(route('host.apply.submit'), [
+            'organization_name' => 'Hope Road Fish Fry', 'country' => 'US', 'contact_phone' => '+1 305 555 0199',
+        ])->assertCreated()->assertJsonPath('application.status', 'pending');
+    }
+
     public function test_only_administrators_review_host_applications(): void
     {
         $id = $this->pendingApplication()->id;

@@ -90,6 +90,8 @@ final class TicketPricing
 
     /**
      * How many of this ticket type may still be sold under its release schedule (null: no schedule).
+     *
+     * @param  array<string, mixed>  $tier  a ticket type as stored in the event's ticket_tiers JSON
      */
     public static function releasedRemaining(array $tier, int $sold, ?int $now = null): ?int
     {
@@ -108,7 +110,12 @@ final class TicketPricing
         return max(0, $released - $sold);
     }
 
-    /** The next release that has not opened yet, for "20 more on Friday at 10 AM". */
+    /**
+     * The next release that has not opened yet, for "20 more on Friday at 10 AM".
+     *
+     * @param  array<string, mixed>  $tier  a ticket type as stored in the event's ticket_tiers JSON
+     * @return array{quantity: int, opens: ?int, opens_iso: ?string}|null
+     */
     public static function nextRelease(array $tier, ?int $now = null): ?array
     {
         $now ??= now()->getTimestamp();
@@ -124,6 +131,7 @@ final class TicketPricing
     /**
      * Prices `quantity` tickets of this type, splitting across price steps when the purchase crosses one.
      *
+     * @param  array<string, mixed>  $tier  a ticket type as stored in the event's ticket_tiers JSON
      * @return list<array{quantity: int, unit_price_minor: int, label: ?string}>
      */
     public static function lines(array $tier, string $currency, ?Event $event, int $quantity, int $sold, ?int $now = null): array
@@ -178,13 +186,20 @@ final class TicketPricing
         return self::merge($lines);
     }
 
-    /** The price the next ticket would sell at (for display). */
+    /**
+     * The price the next ticket would sell at (for display).
+     *
+     * @param  array<string, mixed>  $tier  a ticket type as stored in the event's ticket_tiers JSON
+     */
     public static function nextPriceMinor(array $tier, string $currency, ?Event $event, int $sold, ?int $now = null): ?int
     {
         return self::lines($tier, $currency, $event, 1, $sold, $now)[0]['unit_price_minor'] ?? null;
     }
 
-    /** @return list<array{up_to: int, price_minor: int}> valid steps in order */
+    /**
+     * @param  array<string, mixed>  $tier  a ticket type as stored in the event's ticket_tiers JSON
+     * @return list<array{up_to: int, price_minor: int}> valid steps in order
+     */
     public static function steps(array $tier, string $currency): array
     {
         $steps = [];
@@ -200,7 +215,10 @@ final class TicketPricing
         return $steps;
     }
 
-    /** @return list<array{min_quantity: int, percent: int}> */
+    /**
+     * @param  array<string, mixed>  $tier  a ticket type as stored in the event's ticket_tiers JSON
+     * @return list<array{min_quantity: int, percent: int}>
+     */
     public static function groupDiscounts(array $tier): array
     {
         $rules = [];
@@ -216,6 +234,9 @@ final class TicketPricing
         return $rules;
     }
 
+    /**
+     * @param  array<string, mixed>  $tier  a ticket type as stored in the event's ticket_tiers JSON
+     */
     public static function groupPercent(array $tier, int $quantity): int
     {
         $percent = 0;
@@ -228,7 +249,10 @@ final class TicketPricing
         return $percent;
     }
 
-    /** @return list<array{quantity: int, opens: ?int, opens_iso: ?string}> */
+    /**
+     * @param  array<string, mixed>  $tier  a ticket type as stored in the event's ticket_tiers JSON
+     * @return list<array{quantity: int, opens: ?int, opens_iso: ?string}>
+     */
     public static function releases(array $tier): array
     {
         $out = [];
@@ -248,6 +272,7 @@ final class TicketPricing
     /**
      * Food and drink included with each ticket of this type (a bundle): menu item ids and how many per ticket.
      *
+     * @param  array<string, mixed>  $tier  a ticket type as stored in the event's ticket_tiers JSON
      * @return list<array{menu_item_id: string, quantity: int}>
      */
     public static function bundleItems(array $tier): array
@@ -264,6 +289,9 @@ final class TicketPricing
         return $items;
     }
 
+    /**
+     * @param  array<string, mixed>  $tier  a ticket type as stored in the event's ticket_tiers JSON
+     */
     private static function tierEarlyBird(array $tier, string $currency, int $now): ?int
     {
         $ends = $tier['early_bird_ends_iso'] ?? null;
@@ -275,6 +303,9 @@ final class TicketPricing
             ? max(0, (int) $tier['early_bird_price_minor']) : null;
     }
 
+    /**
+     * @param  array<string, mixed>  $row  a tier or price step with price_minor or price
+     */
     private static function minor(array $row, string $currency): ?int
     {
         if (isset($row['price_minor']) && is_numeric($row['price_minor'])) {
@@ -287,7 +318,10 @@ final class TicketPricing
         return null;
     }
 
-    /** @param list<array{quantity: int, unit_price_minor: int, label: ?string}> $lines */
+    /**
+     * @param  list<array{quantity: int, unit_price_minor: int, label: ?string}>  $lines
+     * @return list<array{quantity: int, unit_price_minor: int, label: ?string}>
+     */
     private static function merge(array $lines): array
     {
         $out = [];

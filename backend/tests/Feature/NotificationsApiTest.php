@@ -2,9 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendNotificationJob;
 use App\Models\NotificationLog;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\AccountSettingsService;
+use App\Services\Notifications\NotificationService;
+use App\Services\Notifications\TwilioSmsSender;
+use App\Services\Notifications\WebPush\WebPushSender;
 use Database\Seeders\DemoAccountsSeeder;
 use Database\Seeders\DemoOrdersSeeder;
 use Database\Seeders\FishFryEventsSeeder;
@@ -151,6 +156,27 @@ class NotificationsApiTest extends TestCase
         $this->assertSame('SMsecondTry', $log->fresh()->provider_message_id);
     }
 
+    public function test_queued_marketing_message_is_suppressed_if_consent_is_withdrawn_before_delivery(): void
+    {
+        $orderData = $this->placeOrder();
+        $order = Order::withoutGlobalScopes()->findOrFail($orderData['id']);
+        $user = $this->user('attendee');
+        AccountSettingsService::saveNotificationPreferences($user, ['marketing' => true]);
+        Http::fake([self::TWILIO_URL => Http::response(['sid' => 'SMshould-not-send'], 201)]);
+
+        $created = app(NotificationService::class)->queueForOrder($order, 'host_announcement', ['title' => 'New event', 'body' => 'Tickets available.'], 'consent-test');
+        $sms = collect($created)->firstWhere('channel', 'sms');
+        $this->assertNotNull($sms);
+        $this->assertStringContainsString('Reply STOP to opt out.', $sms->message);
+
+        AccountSettingsService::saveNotificationPreferences($user, ['marketing' => false]);
+        (new SendNotificationJob($sms->id))->handle(app(TwilioSmsSender::class), app(WebPushSender::class));
+
+        $this->assertSame('failed', $sms->fresh()->status);
+        $this->assertStringContainsString('consent was withdrawn', $sms->fresh()->failure_reason);
+        Http::assertNothingSent();
+    }
+
     public function test_temporary_twilio_outage_does_not_break_ordering(): void
     {
         $this->configureTwilio();
@@ -173,12 +199,14 @@ class NotificationsApiTest extends TestCase
 
         $this->actingAs($host)->postJson("/api/v1/operations/orders/{$order['id']}/payment", ['status' => 'paid'])->assertOk();
         $this->actingAs($host)->postJson("/api/v1/operations/orders/{$order['id']}/payment", ['status' => 'paid'])->assertOk();
+        $this->actingAs($host)->postJson("/api/v1/operations/orders/{$order['id']}/fulfillment", ['fulfillment_status' => 'accepted'])->assertOk();
+        $this->actingAs($host)->postJson("/api/v1/operations/orders/{$order['id']}/fulfillment", ['fulfillment_status' => 'preparing'])->assertOk();
         $this->actingAs($host)->postJson("/api/v1/operations/orders/{$order['id']}/fulfillment", ['fulfillment_status' => 'ready_for_pickup'])->assertOk();
         $this->actingAs($host)->postJson("/api/v1/operations/orders/{$order['id']}/close")->assertOk();
 
         $sms = $this->logsFor($order['id'])->where('channel', 'sms');
         $this->assertSame(
-            ['order_collection_completed', 'order_received', 'order_status_update', 'payment_verified', 'pickup_instructions', 'ticket_issued'],
+            ['order_collection_completed', 'order_received', 'order_status_update', 'order_status_update', 'order_status_update', 'payment_verified', 'pickup_instructions', 'ticket_issued'],
             $sms->pluck('trigger')->sort()->values()->all()
         );
         $this->assertStringContainsString('ready', $sms->firstWhere('trigger', 'pickup_instructions')->message);

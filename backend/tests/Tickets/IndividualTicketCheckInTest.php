@@ -341,8 +341,8 @@ class IndividualTicketCheckInTest extends TestCase
 
         // Each page carries that ticket's own credential, never the whole-order code.
         $html = view('checkout.pdf-passes', [
-            'order' => $order->fresh()->load('tickets'), 'event' => $this->event,
-            'tickets' => OrderDocuments::printableTickets($order->fresh()->load('tickets'), false, $owner->id),
+            'order' => $order->fresh()->load('tickets.orderItem', 'tickets.venueSeat'), 'event' => $this->event,
+            'tickets' => OrderDocuments::printableTickets($order->fresh()->load('tickets.orderItem', 'tickets.venueSeat'), false, $owner->id),
         ])->render();
         foreach ($tickets as $ticket) {
             $this->assertStringContainsString(OrderDocuments::qrDataUri((string) $ticket->token_encrypted, 220), $html);

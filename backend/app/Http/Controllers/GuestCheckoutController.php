@@ -18,6 +18,7 @@ use App\Services\OrderPlacementService;
 use App\Services\Payments\StripeConnectService;
 use App\Services\PriceCalculationService;
 use App\Support\ImageSubjects;
+use App\Support\ResponsiveImage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -340,7 +341,7 @@ class GuestCheckoutController extends Controller
     /**
      * Food guests can order: fixed-price items only (choices, packages and custom amounts need the full menu flow).
      *
-     * @return Collection<int, array{id: string, name: string, category: string, price_minor: int, currency: string, available_stock: int|null, max_per_order: int, instructions: bool, image: \App\Support\ResponsiveImage|null, fallback_icon: string}>
+     * @return Collection<int, array{id: string, name: string, category: string, price_minor: int, currency: string, available_stock: int|null, max_per_order: int, instructions: bool, image: ResponsiveImage|null, fallback_icon: string}>
      */
     private function guestFood(Event $event): Collection
     {

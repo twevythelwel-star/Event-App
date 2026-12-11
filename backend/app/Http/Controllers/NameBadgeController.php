@@ -35,7 +35,7 @@ class NameBadgeController extends Controller
 
         return view('badges.verify', [
             'event' => $event,
-            'name' => $model->holder?->name ?? $order->customer_name ?? 'Guest',
+            'name' => $model->holder->name ?? $order->customer_name ?? 'Guest',
             'tier' => $tier,
         ]);
     }
