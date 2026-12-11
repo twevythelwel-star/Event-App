@@ -14,10 +14,10 @@
 @endpush
 
 @section('content')
-<div class="eb-page eb-coming-soon" style="text-align:center; padding: var(--space-8, 3rem) 1rem;">
-    <x-brand-logo variant="primary" alt="EventBite" style="margin: 0 auto var(--space-4, 1rem);" />
+<div class="eb-page eb-coming-soon iu-text-align-center iu-padding-var-space-8-3rem-1rem">
+    <x-brand-logo class="iu-margin-0-auto-var-space-4-1rem" variant="primary" alt="EventBite" />
     <h1>Something new is coming</h1>
-    <p class="eb-text-supporting" style="max-width: 52ch; margin: 0 auto var(--space-5, 1.5rem);">
+    <p class="eb-text-supporting iu-max-width-52ch iu-margin-0-auto-var-space-5-1-5rem">
         We're working on something exciting for the EventBite community.
         In the meantime, there's plenty to discover.
     </p>

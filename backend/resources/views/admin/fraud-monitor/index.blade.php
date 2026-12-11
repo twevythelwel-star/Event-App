@@ -14,20 +14,20 @@
     @endif
 
     <div class="ac-card">
-        <h2 style="margin-top:0;">Rejections by staff, event and IP — last 24 hours</h2>
+        <h2 class="iu-margin-top-0">Rejections by staff, event and IP — last 24 hours</h2>
         @if($actors24h->isEmpty())
             <div class="ac-empty"><strong>No scanner or handover rejections in the last 24 hours</strong></div>
         @else
             <div class="ac-table-wrap">
                 <table class="ac-table">
-                    <thead><tr><th>Staff</th><th>IP</th><th>Event</th><th style="text-align:right">Rejections</th></tr></thead>
+                    <thead><tr><th>Staff</th><th>IP</th><th>Event</th><th class="iu-text-align-right">Rejections</th></tr></thead>
                     <tbody>
                         @foreach($actors24h as $row)
                             <tr>
                                 <td>{{ $row->user_id ?? 'system' }}</td>
                                 <td><code>{{ $row->ip_address }}</code></td>
                                 <td>{{ \Illuminate\Support\Str::limit((string) $row->event_id, 13) }}</td>
-                                <td style="text-align:right"><strong>{{ $row->rejections }}</strong></td>
+                                <td class="iu-text-align-right"><strong>{{ $row->rejections }}</strong></td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -37,19 +37,19 @@
     </div>
 
     <div class="ac-card">
-        <h2 style="margin-top:0;">Signal mix — last 7 days</h2>
+        <h2 class="iu-margin-top-0">Signal mix — last 7 days</h2>
         @if($actionMix->isEmpty())
             <div class="ac-empty"><strong>No security events recorded yet</strong></div>
         @else
             <div class="ac-table-wrap">
                 <table class="ac-table">
-                    <thead><tr><th>Action</th><th>Outcome</th><th style="text-align:right">Count</th></tr></thead>
+                    <thead><tr><th>Action</th><th>Outcome</th><th class="iu-text-align-right">Count</th></tr></thead>
                     <tbody>
                         @foreach($actionMix as $row)
                             <tr>
                                 <td>{{ str_replace('_', ' ', $row->action) }}</td>
                                 <td>{{ $row->outcome }}</td>
-                                <td style="text-align:right">{{ $row->total }}</td>
+                                <td class="iu-text-align-right">{{ $row->total }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -59,7 +59,7 @@
     </div>
 
     <div class="ac-card">
-        <h2 style="margin-top:0;">Recent rejections — last 7 days</h2>
+        <h2 class="iu-margin-top-0">Recent rejections — last 7 days</h2>
         @if($recentRejections->isEmpty())
             <div class="ac-empty"><strong>No rejections recorded</strong></div>
         @else

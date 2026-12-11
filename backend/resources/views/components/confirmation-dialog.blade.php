@@ -2,20 +2,20 @@
 
 <div
     id="{{ $id }}"
-    class="eb-modal-backdrop modal-backdrop"
+    class="eb-modal-backdrop modal-backdrop iu-display-none"
     role="dialog"
     aria-modal="true"
     aria-labelledby="{{ $id }}-title"
-    style="display: none;"
+   
 >
     <div class="eb-modal">
-        <h3 id="{{ $id }}-title" class="eb-h3" style="margin-bottom: var(--space-2); color: {{ $isDestructive ? 'var(--color-error-text)' : 'var(--color-text-primary)' }};">
+        <h3 id="{{ $id }}-title" class="eb-h3 iu-margin-bottom-var-space-2" style="color: {{ $isDestructive ? 'var(--color-error-text)' : 'var(--color-text-primary)' }}">
             {{ $title }}
         </h3>
-        <p class="eb-text-body" style="margin-bottom: var(--space-6);">
+        <p class="eb-text-body iu-margin-bottom-var-space-6">
             {{ $message }}
         </p>
-        <div style="display: flex; justify-content: flex-end; gap: var(--space-3);">
+        <div class="iu-display-flex iu-justify-content-flex-end iu-gap-var-space-3">
             <button type="button" class="eb-btn eb-btn-secondary" data-csp-click="dom.hide" data-csp-target="{{ $id }}">
                 Cancel
             </button>

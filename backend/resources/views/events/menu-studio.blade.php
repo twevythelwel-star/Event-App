@@ -8,8 +8,8 @@
     $fmt = fn (int $minor) => \App\Support\Money::formatMinor($minor, $currency);
     $tabs = ['menu' => 'Menu Builder', 'packages' => 'Package Builder', 'preview' => 'Attendee Preview'];
 @endphp
-<div class="eb-stack" style="gap: var(--space-5);">
-    <div class="eb-section-header" style="flex-wrap: wrap; gap: var(--space-3);">
+<div class="eb-stack iu-gap-var-space-5">
+    <div class="eb-section-header iu-flex-wrap-wrap iu-gap-var-space-3">
         <div>
             <p class="eb-text-supporting eb-m-0"><a href="{{ route('events.edit', $event->id) }}">← {{ $event->title }}</a></p>
             <h1 class="eb-text-page-title eb-m-0">Menu studio</h1>
@@ -18,7 +18,7 @@
         @php
             $foodPaymentMethods = \App\Services\Checkout\PaymentOptions::forEvent($event);
         @endphp
-        <div class="eb-cluster" style="gap: var(--space-2); align-items: center;">
+        <div class="eb-cluster iu-gap-var-space-2 iu-align-items-center">
             <span class="eb-help-text">
                 Food payment options:
                 <strong>{{ $foodPaymentMethods !== [] ? collect($foodPaymentMethods)->map(fn ($m) => $m['label'] . (!empty($m['handle']) ? ' (' . $m['handle'] . ')' : ''))->join(' · ') : 'None configured' }}</strong>
@@ -30,7 +30,7 @@
     {{-- Saved / refused messages come from the layout; field errors are listed here since the forms are folded. --}}
     @if($errors->any() && !$errors->has('error'))
         <x-alert type="error" title="Not saved: please check the form" id="studio-errors" tabindex="-1">
-            <ul style="margin: 4px 0 0; padding-left: 1.1rem;">@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul>
+            <ul class="iu-margin-4px-0-0 iu-padding-left-1-1rem">@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul>
         </x-alert>
         <script nonce="{{ $cspNonce ?? '' }}">document.addEventListener('DOMContentLoaded', () => document.getElementById('studio-errors')?.focus());</script>
     @endif
@@ -43,7 +43,7 @@
     </nav>
 
     {{-- Menu Builder --}}
-    <section role="tabpanel" id="panel-menu" aria-labelledby="tab-menu" class="eb-stack" style="gap: var(--space-4);" @if($tab !== 'menu') hidden @endif>
+    <section role="tabpanel" id="panel-menu" aria-labelledby="tab-menu" class="eb-stack iu-gap-var-space-4" @if($tab !== 'menu') hidden @endif>
         <details class="eb-panel eb-m-0" @if($items->isEmpty() || old('item_type_form') === 'new-item') open @endif>
             <summary class="eb-text-card-title">＋ Add a menu item</summary>
             @include('events.partials.menu-item-form', ['item' => null, 'formId' => 'new-item'])
@@ -72,7 +72,7 @@
                     @else
                         <span class="eb-studio-thumb eb-studio-thumb-empty" aria-hidden="true">No photo</span>
                     @endif
-                    <div style="flex: 1; min-width: 0;">
+                    <div class="iu-flex-1 iu-min-width-0">
                         <h2 class="eb-text-card-title eb-m-0">{{ $item->name }} @unless($item->is_active)<span class="eb-badge eb-badge-warning">Hidden</span>@endunless @if($item->is_featured)<span class="eb-badge eb-badge-info">Featured</span>@endif</h2>
                         <p class="eb-text-supporting eb-m-0">{{ $item->category }} · {{ $fmt($item->priceMinorIn($currency)) }}{{ $item->available_stock !== null ? ' · ' . $item->available_stock . ' left' : '' }}{{ $item->max_per_order ? ' · limit ' . $item->max_per_order . ' per customer' : '' }}</p>
                     </div>
@@ -87,13 +87,13 @@
                 </details>
             </li>
         @empty
-            <li class="eb-text-supporting" style="list-style: none;">No items yet. Add the dishes, sides and drinks you'll sell; packages are built from them.</li>
+            <li class="eb-text-supporting iu-list-style-none">No items yet. Add the dishes, sides and drinks you'll sell; packages are built from them.</li>
         @endforelse
         </ol>
     </section>
 
     {{-- Package Builder --}}
-    <section role="tabpanel" id="panel-packages" aria-labelledby="tab-packages" class="eb-stack" style="gap: var(--space-4);" @if($tab !== 'packages') hidden @endif>
+    <section role="tabpanel" id="panel-packages" aria-labelledby="tab-packages" class="eb-stack iu-gap-var-space-4" @if($tab !== 'packages') hidden @endif>
         @if($items->isEmpty())
             <x-alert type="info">Add some menu items first. A package is made from the event's own items, so nothing is entered twice.</x-alert>
         @else
@@ -111,7 +111,7 @@
                     @else
                         <span class="eb-studio-thumb eb-studio-thumb-empty" aria-hidden="true">No photo</span>
                     @endif
-                    <div style="flex: 1; min-width: 0;">
+                    <div class="iu-flex-1 iu-min-width-0">
                         <h2 class="eb-text-card-title eb-m-0">{{ $package->name }} <span class="eb-badge eb-badge-purple">Package</span> @unless($package->is_active)<span class="eb-badge eb-badge-warning">Hidden</span>@endunless</h2>
                         <p class="eb-text-supporting eb-m-0">{{ $fmt($package->priceMinorIn($currency)) }} ·
                             {{ collect($config['components'] ?? [])->map(fn ($c) => (($c['quantity'] ?? 1) > 1 ? $c['quantity'] . ' × ' : '') . $name($c['menu_item_id']))->implode(', ') }}
@@ -132,7 +132,7 @@
     </section>
 
     {{-- Attendee Preview: the checkout food page itself, with nothing submitted --}}
-    <section role="tabpanel" id="panel-preview" aria-labelledby="tab-preview" class="eb-stack" style="gap: var(--space-4);" @if($tab !== 'preview') hidden @endif>
+    <section role="tabpanel" id="panel-preview" aria-labelledby="tab-preview" class="eb-stack iu-gap-var-space-4" @if($tab !== 'preview') hidden @endif>
         <x-alert type="info">This is the food page guests see at checkout. Try choices and quantities to see the example order and total; nothing here is ordered.
             @if(!$event->foodOrderingState()['open']) <strong>Right now guests can't order food:</strong> {{ $event->foodOrderingState()['reason'] }} @endif</x-alert>
         @if($preview['menu']->isEmpty() && $preview['packages']->isEmpty())

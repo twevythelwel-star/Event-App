@@ -31,7 +31,7 @@
         </table></div>
     </section>
 
-    <section class="ac-card ac-section" aria-labelledby="staff-heading" style="margin-top:16px">
+    <section class="ac-card ac-section iu-margin-top-16px" aria-labelledby="staff-heading">
         <div class="ac-card-head"><h2 id="staff-heading">Event staff positions</h2></div>
         <div class="ac-table-wrap"><table class="ac-table">
             <thead><tr><th scope="col">Position</th><th scope="col">Can</th><th scope="col">Cannot</th><th scope="col" class="num">Active</th></tr></thead>
@@ -48,7 +48,7 @@
         </table></div>
     </section>
 
-    <section class="ac-card ac-section" aria-labelledby="admins-heading" style="margin-top:16px">
+    <section class="ac-card ac-section iu-margin-top-16px" aria-labelledby="admins-heading">
         <div class="ac-card-head"><h2 id="admins-heading">Delegated administrators</h2></div>
         @if(!$canManage)
             <div class="ac-empty"><strong>Only System Administrators can view or change administrator permissions</strong>Ask a System Administrator if you need more access.</div>
@@ -64,12 +64,12 @@
                     @endphp
                     <form method="POST" action="{{ route('admin.console.roles.administrators.update', $admin) }}" class="ac-confirm" id="admin-{{ $admin->id }}">
                         @csrf
-                        <h3><a class="ac-link" href="{{ route('admin.console.users.show', $admin) }}">{{ $admin->name }}</a> <span class="ac-cell-sub" style="display:inline">{{ $admin->email }}</span></h3>
+                        <h3><a class="ac-link" href="{{ route('admin.console.users.show', $admin) }}">{{ $admin->name }}</a> <span class="ac-cell-sub iu-display-inline">{{ $admin->email }}</span></h3>
                         @if($isSelf)
                             <p>You cannot change your own permissions.</p>
                         @else
-                            <fieldset style="border:0;padding:0;margin:0 0 12px">
-                                <legend class="ac-label" style="margin-bottom:6px">Capabilities</legend>
+                            <fieldset class="iu-border-0 iu-padding-0 iu-margin-0-0-12px">
+                                <legend class="ac-label iu-margin-bottom-6px">Capabilities</legend>
                                 <div class="ac-form-row">
                                     @foreach($capabilities as $flag => $capability)
                                         <label class="ac-check">
@@ -91,7 +91,7 @@
                                 </div>
                                 <div class="ac-field">
                                     <span class="ac-label">Assigned organizers</span>
-                                    <div style="max-height:150px;overflow:auto;border:1px solid var(--ac-line);border-radius:8px;padding:8px;background:var(--ac-surface-muted)">
+                                    <div class="iu-max-height-150px iu-overflow-auto iu-border-1px-solid-var-ac-line iu-border-radius-8px iu-padding-8px iu-background-var-ac-surface-muted">
                                         @forelse($organizers as $organizer)
                                             <label class="ac-check"><input type="checkbox" name="organizer_ids[]" value="{{ $organizer->id }}" @checked(in_array((string) $organizer->id, array_map('strval', $assigned), true))> {{ $organizer->name }}</label>
                                         @empty
@@ -100,7 +100,7 @@
                                     </div>
                                 </div>
                             </div>
-                            <label class="ac-check" style="margin-top:12px"><input type="checkbox" name="confirm" value="1" required> I have checked what these permissions allow</label>
+                            <label class="ac-check iu-margin-top-12px"><input type="checkbox" name="confirm" value="1" required> I have checked what these permissions allow</label>
                             <div class="ac-form-actions"><button class="ac-btn ac-btn-dark" type="submit" data-loading-text="Saving…">Save permissions</button></div>
                         @endif
                     </form>

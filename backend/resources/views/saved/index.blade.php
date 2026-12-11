@@ -4,7 +4,7 @@
 @section('page-title', 'Saved events')
 
 @section('content')
-<div class="eb-dashboard-shell eb-stack" style="gap: var(--layout-section-gap);">
+<div class="eb-dashboard-shell eb-stack iu-gap-var-layout-section-gap">
     <x-page-header
         title="Saved events"
         badge="Your bookmarks"
@@ -27,11 +27,11 @@
         @else
             <div class="eb-grid-4">
                 @foreach($events as $event)
-                    <div class="eb-stack" style="gap: 0.5rem;">
+                    <div class="eb-stack iu-gap-0-5rem">
                         <x-event-card :event="$event" />
                         <form method="POST" action="{{ route('events.save.toggle', $event->id) }}">
                             @csrf
-                            <button type="submit" class="eb-btn eb-btn-ghost eb-btn-sm" style="width: 100%;">
+                            <button type="submit" class="eb-btn eb-btn-ghost eb-btn-sm iu-width-100">
                                 <x-icon name="heart" size="sm" />
                                 <span>Remove from saved</span>
                             </button>

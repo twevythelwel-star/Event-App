@@ -48,8 +48,8 @@
                 @foreach($events as $event)
                     <tr>
                         <td class="ac-cell-main">{{ $event->title }}</td>
-                        <td style="min-width:180px">{{ $event->organizer?->name ?? $event->organizer_name }}</td>
-                        <td style="min-width:190px">{{ $event->date_str }}<span class="ac-cell-sub">{{ $event->time_str }}</span></td>
+                        <td class="iu-min-width-180px">{{ $event->organizer?->name ?? $event->organizer_name }}</td>
+                        <td class="iu-min-width-190px">{{ $event->date_str }}<span class="ac-cell-sub">{{ $event->time_str }}</span></td>
                         <td><span class="ac-badge {{ $statusTone[$event->status] ?? '' }}">{{ ucfirst($event->status) }}</span></td>
                         <td><span class="ac-badge {{ $event->is_ordering_open ? 'success' : '' }}">{{ $event->is_ordering_open ? 'Open' : 'Closed' }}</span></td>
                         <td class="num">{{ number_format($event->orders_total) }}</td>

@@ -11,7 +11,7 @@
 
 <div {{ $attributes->merge(['class' => $block ? 'eb-loading-block' : '']) }} role="status" aria-live="polite">
     @if($logo)
-        <x-brand-logo variant="loading" alt="" style="margin-bottom: 0.5rem;" />
+        <x-brand-logo class="iu-margin-bottom-0-5rem" variant="loading" alt="" />
     @endif
     <span class="eb-loading"><span class="eb-spinner" aria-hidden="true"></span><span>{{ $label }}</span></span>
 </div>

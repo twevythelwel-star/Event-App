@@ -4,7 +4,7 @@
 @section('page-title', 'Membership & season passes')
 
 @section('content')
-<div class="eb-stack" style="gap: var(--layout-section-gap);">
+<div class="eb-stack iu-gap-var-layout-section-gap">
     <x-page-header title="Passes" badge="Membership · Season · Multi-event"
                    description="Sell or issue passes that admit the holder once per covered event — same organizer, event date inside the validity window.">
         <x-button variant="secondary" size="sm" :href="route('host.business')">Business Suite</x-button>
@@ -12,7 +12,7 @@
     </x-page-header>
 
     @if(session('status'))<x-alert type="success">{{ session('status') }}</x-alert>@endif
-    @if($errors->any())<x-alert type="error"><ul style="margin:4px 0 0;padding-left:1.1rem;">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></x-alert>@endif
+    @if($errors->any())<x-alert type="error"><ul class="iu-margin-4px-0-0 iu-padding-left-1-1rem">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></x-alert>@endif
 
     <p class="eb-help-text eb-m-0">
         Passes are credentials, not payments — admission is verified at the gate exactly like a ticket.
@@ -24,7 +24,7 @@
     <section class="eb-panel card" aria-labelledby="newpass-heading">
         <div class="eb-card-header card-header"><div><h2 id="newpass-heading" class="eb-card-title card-title">New pass product</h2>
         <p class="eb-card-subtitle card-subtitle">Defines what a pass covers: every published event by the organizer dated inside the window.</p></div></div>
-        <form method="POST" action="{{ route('host.passes.products.store') }}" class="eb-grid-3" style="gap: var(--space-3);">
+        <form method="POST" action="{{ route('host.passes.products.store') }}" class="eb-grid-3 iu-gap-var-space-3">
             @csrf
             <x-form-field name="organizer_id" label="Organization" type="select" :options="$organizers->pluck('name','id')->all()" required />
             <x-form-field name="name" label="Pass name" :value="old('name')" placeholder="e.g. Summer Season Pass" required />
@@ -33,8 +33,8 @@
             <x-form-field name="valid_from" label="Valid from" type="date" :value="old('valid_from')" required />
             <x-form-field name="valid_until" label="Valid until" type="date" :value="old('valid_until')" required />
             <x-form-field name="max_redemptions" label="Max admissions (optional)" type="number" min="1" :value="old('max_redemptions')" help="Blank = once per covered event." />
-            <div style="grid-column:1/-1;"><x-form-field name="description" label="Description (optional)" type="textarea" :value="old('description')" /></div>
-            <div style="grid-column:1/-1;"><button type="submit" class="eb-btn eb-btn-primary" data-prevent-double-submit="true">Create pass product</button></div>
+            <div class="iu-grid-column-1-1"><x-form-field name="description" label="Description (optional)" type="textarea" :value="old('description')" /></div>
+            <div class="iu-grid-column-1-1"><button type="submit" class="eb-btn eb-btn-primary" data-prevent-double-submit="true">Create pass product</button></div>
         </form>
     </section>
     @endif
@@ -53,11 +53,11 @@
                     <td>{{ $p->purchases_count }}</td>
                     <td><span class="eb-badge {{ $p->is_active ? 'eb-badge-success' : 'eb-badge-neutral' }}">{{ $p->is_active ? 'Active' : 'Inactive' }}</span></td>
                     <td>
-                        <div class="eb-cluster" style="gap: var(--space-2);">
+                        <div class="eb-cluster iu-gap-var-space-2">
                             <form method="POST" action="{{ route('host.passes.products.toggle', $p->id) }}">@csrf
                                 <button class="eb-btn eb-btn-ghost eb-btn-sm" type="submit">{{ $p->is_active ? 'Deactivate' : 'Activate' }}</button></form>
-                            <form method="POST" action="{{ route('host.passes.issue', $p->id) }}" class="eb-cluster" style="gap: var(--space-1);">@csrf
-                                <input class="eb-input" style="max-width:190px;" type="email" name="email" placeholder="attendee@email.com" required aria-label="Attendee email">
+                            <form method="POST" action="{{ route('host.passes.issue', $p->id) }}" class="eb-cluster iu-gap-var-space-1">@csrf
+                                <input class="eb-input iu-max-width-190px" type="email" name="email" placeholder="attendee@email.com" required aria-label="Attendee email">
                                 <button class="eb-btn eb-btn-secondary eb-btn-sm" type="submit">Issue</button></form>
                         </div>
                     </td>

@@ -16,13 +16,13 @@
 @endpush
 
 @section('content')
-<div class="eb-dashboard-shell eb-stack" style="gap: var(--layout-section-gap);">
+<div class="eb-dashboard-shell eb-stack iu-gap-var-layout-section-gap">
     <x-page-header
         title="Host dashboard"
         badge="Event host"
         description="Your events, orders waiting on you, food to prepare and the staff working your events.">
         <x-slot:actions>
-            <div class="eb-cluster" style="gap: var(--space-2); flex-wrap: wrap;">
+            <div class="eb-cluster iu-gap-var-space-2 iu-flex-wrap-wrap">
                 <x-button variant="secondary" size="sm" icon="payment" href="#review">Payments to review ({{ $pending_verification_count ?? 0 }})</x-button>
                 <x-button variant="secondary" size="sm" :href="route('host.audience')">Audience</x-button>
                 <x-button variant="secondary" size="sm" :href="route('host.passes')">Passes</x-button>
@@ -131,24 +131,24 @@
             </div>
         </div>
         <div class="eb-grid-4">
-            <a href="#review" class="eb-card" style="padding: var(--space-4); color: inherit; text-decoration: none;">
+            <a href="#review" class="eb-card iu-padding-var-space-4 iu-color-inherit iu-text-decoration-none">
                 <div class="eb-help-text">Payments to verify</div>
-                <div style="font-size: 1.6rem; font-weight: 800;">{{ $pending_verification_count ?? 0 }}</div>
+                <div class="iu-font-size-1-6rem iu-font-weight-800">{{ $pending_verification_count ?? 0 }}</div>
                 <div class="eb-help-text">Transfers customers say they sent</div>
             </a>
-            <a href="#refund-requests" class="eb-card" style="padding: var(--space-4); color: inherit; text-decoration: none;">
+            <a href="#refund-requests" class="eb-card iu-padding-var-space-4 iu-color-inherit iu-text-decoration-none">
                 <div class="eb-help-text">Refund requests</div>
-                <div style="font-size: 1.6rem; font-weight: 800;">{{ $pending_refund_count ?? 0 }}</div>
+                <div class="iu-font-size-1-6rem iu-font-weight-800">{{ $pending_refund_count ?? 0 }}</div>
                 <div class="eb-help-text">Waiting for your decision</div>
             </a>
-            <a href="#cancellations" class="eb-card" style="padding: var(--space-4); color: inherit; text-decoration: none;">
+            <a href="#cancellations" class="eb-card iu-padding-var-space-4 iu-color-inherit iu-text-decoration-none">
                 <div class="eb-help-text">Cancellations</div>
-                <div style="font-size: 1.6rem; font-weight: 800;">{{ $pending_cancellation_count ?? 0 }}</div>
+                <div class="iu-font-size-1-6rem iu-font-weight-800">{{ $pending_cancellation_count ?? 0 }}</div>
                 <div class="eb-help-text">Policy requests to review</div>
             </a>
-            <a href="#forecast" class="eb-card" style="padding: var(--space-4); color: inherit; text-decoration: none;">
+            <a href="#forecast" class="eb-card iu-padding-var-space-4 iu-color-inherit iu-text-decoration-none">
                 <div class="eb-help-text">Food to prepare</div>
-                <div style="font-size: 1.6rem; font-weight: 800;">{{ $prep_with_buffer ?? 0 }}</div>
+                <div class="iu-font-size-1-6rem iu-font-weight-800">{{ $prep_with_buffer ?? 0 }}</div>
                 <div class="eb-help-text">Portions plus your buffer</div>
             </a>
         </div>
@@ -169,23 +169,23 @@
                 <x-empty-state icon="events" title="No published events yet" description="Publish an event and it appears here with its sales at a glance."
                     :action-href="route('events.create.wizard')" action-label="Start the quick setup" />
             @else
-                <div class="eb-stack" style="gap: var(--space-3);">
+                <div class="eb-stack iu-gap-var-space-3">
                     @foreach($upcomingRows as $row)
                         @php
                             $ev = $row['event'];
                             $perf = $event_performance[$ev->id] ?? null;
                             $evDate = $row['ts'] ? \Illuminate\Support\Carbon::createFromTimestamp($row['ts'])->setTimezone($ev->timezone ?: 'America/New_York') : null;
                         @endphp
-                        <article class="eb-card" style="padding: var(--space-3) var(--space-4);">
-                            <div class="eb-cluster" style="justify-content: space-between; gap: var(--space-3); flex-wrap: wrap;">
-                                <div style="min-width: 0;">
-                                    <a href="{{ route('events.edit', $ev->id) }}" style="font-weight: 700; color: var(--color-text-primary);">{{ $ev->title }}</a>
+                        <article class="eb-card iu-padding-var-space-3-var-space-4">
+                            <div class="eb-cluster iu-justify-content-space-between iu-gap-var-space-3 iu-flex-wrap-wrap">
+                                <div class="iu-min-width-0">
+                                    <a class="iu-font-weight-700 iu-color-var-color-text-primary" href="{{ route('events.edit', $ev->id) }}">{{ $ev->title }}</a>
                                     <div class="eb-help-text">
                                         {{ $evDate?->format('D, M j \a\t g:i A') ?? ($ev->date_str ?: 'Date TBA') }}
                                         @if($ev->venue_name) · {{ $ev->venue_name }}@endif
                                     </div>
                                 </div>
-                                <div class="eb-cluster" style="gap: var(--space-2); flex-wrap: wrap;">
+                                <div class="eb-cluster iu-gap-var-space-2 iu-flex-wrap-wrap">
                                     @if($perf)<span class="eb-badge eb-badge-neutral">{{ $perf['tickets_sold'] }} sold · {{ $perf['confirmed_revenue_formatted'] }}</span>@endif
                                     <x-status-indicator :status="$ev->status" />
                                     <x-button variant="ghost" size="sm" :href="route('events.edit', $ev->id)">Manage</x-button>
@@ -209,14 +209,14 @@
             @if($activityRows->isEmpty())
                 <x-empty-state icon="clock" title="No activity yet" description="Orders and check-ins appear here as they happen." />
             @else
-                <ol class="eb-stack" style="gap: var(--space-2); margin: 0; padding: 0; list-style: none;">
+                <ol class="eb-stack iu-gap-var-space-2 iu-margin-0 iu-padding-0 iu-list-style-none">
                     @foreach($activityRows as $item)
-                        <li class="eb-card" style="padding: var(--space-2) var(--space-3); display: flex; justify-content: space-between; gap: var(--space-3); align-items: baseline;">
-                            <div style="min-width: 0;">
+                        <li class="eb-card iu-padding-var-space-2-var-space-3 iu-display-flex iu-justify-content-space-between iu-gap-var-space-3 iu-align-items-baseline">
+                            <div class="iu-min-width-0">
                                 <div class="eb-fw-6">{{ $item['label'] }}</div>
                                 <div class="eb-help-text">{{ ($event_titles ?? [])[$item['event_id']] ?? 'Event' }} · {{ $item['detail'] }}</div>
                             </div>
-                            <span class="eb-help-text" style="white-space: nowrap;">{{ $atEvent($item['at'], $item['event_id']) }}</span>
+                            <span class="eb-help-text iu-white-space-nowrap">{{ $atEvent($item['at'], $item['event_id']) }}</span>
                         </li>
                     @endforeach
                 </ol>
@@ -239,27 +239,27 @@
                 ['label' => 'Expiring in ' . \App\Services\Compliance\HostComplianceOverview::EXPIRY_WINDOW_DAYS . ' days', 'value' => count($compliance['expiring']), 'anchor' => 'expiring', 'ok' => count($compliance['expiring']) === 0],
             ];
         @endphp
-        <section id="compliance" class="eb-card eb-stack eb-compliance" aria-labelledby="dash-compliance-title" style="padding: 1.25rem; gap: 0.75rem;">
-            <div class="eb-cluster" style="justify-content: space-between; align-items: flex-start; gap: 0.75rem;">
+        <section id="compliance" class="eb-card eb-stack eb-compliance iu-padding-1-25rem iu-gap-0-75rem" aria-labelledby="dash-compliance-title">
+            <div class="eb-cluster iu-justify-content-space-between iu-align-items-flex-start iu-gap-0-75rem">
                 <div>
                     <h2 id="dash-compliance-title" class="eb-text-section-title eb-m-0">Compliance and verification</h2>
-                    <p class="eb-text-supporting" style="margin: 0.2rem 0 0;">
+                    <p class="eb-text-supporting iu-margin-0-2rem-0-0">
                         <span class="eb-badge {{ $badgeClass }}">{{ $compliance['account']['label'] }}</span>
                         {{ $compliance['account']['summary'] }}
                     </p>
                 </div>
                 <x-button :variant="$tone === 'success' ? 'secondary' : 'primary'" :href="route('host.compliance')">Open compliance</x-button>
             </div>
-            <div class="eb-grid-3" style="gap: 0.5rem;">
+            <div class="eb-grid-3 iu-gap-0-5rem">
                 @foreach($tiles as $tile)
-                    <a href="{{ route('host.compliance') }}#{{ $tile['anchor'] }}" class="eb-card" style="padding: 0.6rem 0.8rem; color: inherit; text-decoration: none;">
+                    <a href="{{ route('host.compliance') }}#{{ $tile['anchor'] }}" class="eb-card iu-padding-0-6rem-0-8rem iu-color-inherit iu-text-decoration-none">
                         <div class="eb-help-text">{{ $tile['label'] }}</div>
                         <div class="eb-fw-7"><span aria-hidden="true">{{ $tile['ok'] ? '✓' : '!' }}</span> {{ $tile['value'] }}</div>
                     </a>
                 @endforeach
             </div>
             @if($compliance['account']['todo'])
-                <ul style="margin: 0; padding-left: 1.1rem;">
+                <ul class="iu-margin-0 iu-padding-left-1-1rem">
                     @foreach($compliance['account']['todo'] as $todo)
                         <li>{{ $todo['text'] }} <a href="{{ $todo['url'] }}">Go there</a></li>
                     @endforeach
@@ -290,14 +290,14 @@
                 @endphp
                 <tr>
                     <td>
-                        <div class="eb-cluster" style="flex-wrap: nowrap;">
-                            <div style="width: 44px; height: 44px; border-radius: var(--radius-sm); overflow: hidden; background: var(--color-background-secondary); border: 1px solid var(--color-border); flex-shrink: 0;">
+                        <div class="eb-cluster iu-flex-wrap-nowrap">
+                            <div class="iu-width-44px iu-height-44px iu-border-radius-var-radius-sm iu-overflow-hidden iu-background-var-color-background-secondary iu-border-1px-solid-var-color-border iu-flex-shrink-0">
                                 @if($event->display_image_url)
-                                    <x-responsive-image :image="$event->coverImage()" alt="" sizes="44px" style="width: 100%; height: 100%;" />
+                                    <x-responsive-image class="iu-width-100 iu-height-100" :image="$event->coverImage()" alt="" sizes="44px" />
                                 @endif
                             </div>
                             <div>
-                                <a href="{{ route('events.show', $event->id) }}" style="font-weight: 700; color: var(--color-text-primary);">{{ $event->title }}</a>
+                                <a class="iu-font-weight-700 iu-color-var-color-text-primary" href="{{ route('events.show', $event->id) }}">{{ $event->title }}</a>
                                 @if($event->category)<div class="eb-help-text">{{ $event->category }}</div>@endif
                             </div>
                         </div>
@@ -311,11 +311,11 @@
                         <span class="eb-badge {{ $event->is_ordering_open ? 'eb-badge-success' : '' }}">{{ $event->is_ordering_open ? 'Open' : 'Closed' }}</span>
                     </td>
                     <td class="eb-table-num">
-                        <div class="eb-text-price" style="font-size: 0.92rem;">{{ $perf['confirmed_revenue_formatted'] }}</div>
+                        <div class="eb-text-price iu-font-size-0-92rem">{{ $perf['confirmed_revenue_formatted'] }}</div>
                         <div class="eb-help-text">{{ $perf['tickets_sold'] }} tickets · {{ $perf['food_portions'] }} meals · {{ $perf['orders_count'] }} orders</div>
                     </td>
                     <td class="eb-table-num">
-                        <div class="eb-cluster" style="gap: var(--space-1); flex-wrap: wrap;">
+                        <div class="eb-cluster iu-gap-var-space-1 iu-flex-wrap-wrap">
                             <x-button variant="secondary" size="sm" :href="route('events.edit', $event->id)">Manage</x-button>
                             <x-button variant="ghost" size="sm" :href="route('events.ticketing', $event->id)">Tickets</x-button>
                             <x-button variant="ghost" size="sm" :href="route('events.menu-studio', $event->id)">Menu</x-button>
@@ -343,7 +343,7 @@
     {{-- Ticket Sales Charts & Order Analytics --}}
     <div id="analytics" class="eb-grid-2">
         @php $chartDays = (int) request()->query('days', 0); @endphp
-        <div class="eb-cluster" style="grid-column: 1 / -1; gap: 10px; flex-wrap: wrap; align-items: center;">
+        <div class="eb-cluster iu-grid-column-1-1 iu-gap-10px iu-flex-wrap-wrap iu-align-items-center">
             <span class="eb-text-label" id="reporting-period-label">Reporting period (KPIs, finances and analytics):</span>
             @foreach([0 => 'All time', 7 => '7 days', 30 => '30 days', 90 => '90 days', 365 => '1 year'] as $d => $lbl)
                 <a href="{{ request()->fullUrlWithQuery(['days' => $d]) }}#analytics"
@@ -371,9 +371,9 @@
                 <x-chart kind="sales" :url="route('host.dashboard.chart-data', ['days' => $chartDays])" title="Settled revenue & 7-day forecast" :height="'240px'" exportable />
                 <x-chart kind="orders" :url="route('host.dashboard.chart-data', ['days' => $chartDays])" title="Orders per day" :height="'200px'" />
             @endif
-            <details style="margin-top: .75rem;">
-                <summary class="eb-help-text" style="cursor:pointer;">Tier breakdown (all time)</summary>
-                <div class="eb-chart-stack" style="margin-top:.5rem;">
+            <details class="iu-margin-top-75rem">
+                <summary class="eb-help-text iu-cursor-pointer">Tier breakdown (all time)</summary>
+                <div class="eb-chart-stack iu-margin-top-5rem">
                     @foreach($tierRows as $tRow)
                         @php $barPct = (int) round(($tRow['sold'] / $maxTierSold) * 100); @endphp
                         <div class="eb-chart-row">
@@ -400,8 +400,8 @@
 
             @if(!empty($payment_method_breakdown))
                 <div class="eb-mt-4">
-                    <span class="eb-text-label" style="display: block; margin-bottom: 0.45rem;">By payment method</span>
-                    <div class="eb-cluster" style="gap: 0.45rem;">
+                    <span class="eb-text-label iu-display-block iu-margin-bottom-0-45rem">By payment method</span>
+                    <div class="eb-cluster iu-gap-0-45rem">
                         @foreach($payment_method_breakdown as $pmRow)
                             <span class="eb-badge eb-badge-neutral">{{ $pmRow['label'] }}: {{ $pmRow['count'] }} ({{ $pmRow['percent'] }}%)</span>
                         @endforeach
@@ -410,9 +410,9 @@
             @endif
 
             <x-chart kind="status" :url="route('host.dashboard.chart-data', ['days' => $chartDays])" title="Order status mix" :height="'220px'" />
-            <details style="margin-top:.75rem;">
-                <summary class="eb-help-text" style="cursor:pointer;">Status breakdown detail</summary>
-                <div class="eb-chart-stack" style="margin-top:.5rem;">
+            <details class="iu-margin-top-75rem">
+                <summary class="eb-help-text iu-cursor-pointer">Status breakdown detail</summary>
+                <div class="eb-chart-stack iu-margin-top-5rem">
                     @foreach(($order_status_breakdown ?? []) as $sRow)
                         <div class="eb-chart-row">
                             <div class="eb-chart-row-head">
@@ -442,7 +442,7 @@
                       :empty="collect($review_orders ?? [])->isEmpty()" empty-title="Nothing to review" empty-text="Zelle, Cash App, and bank transfer confirmations that customers submit appear here.">
             @foreach($review_orders ?? [] as $order)
                 <tr>
-                    <td style="font-family: var(--font-mono);">{{ $order->order_number }}</td>
+                    <td class="iu-font-family-var-font-mono">{{ $order->order_number }}</td>
                     <td>{{ $eventTitles[$order->event_id] ?? '—' }}</td>
                     <td>{{ $order->customer_name }}</td>
                     <td>
@@ -453,7 +453,7 @@
                     </td>
                     <td class="eb-table-num">{{ $money($order) }}</td>
                     <td><x-status-indicator :status="$order->status" /></td>
-                    <td class="eb-table-num" style="white-space: nowrap;">
+                    <td class="eb-table-num iu-white-space-nowrap">
                         <button type="button" class="eb-btn eb-btn-primary eb-btn-sm" data-payment-decision="paid" data-order="{{ $order->id }}" data-number="{{ $order->order_number }}">Verify</button>
                         <button type="button" class="eb-btn eb-btn-destructive eb-btn-sm" data-payment-decision="rejected" data-order="{{ $order->id }}" data-number="{{ $order->order_number }}">Reject</button>
                     </td>
@@ -473,14 +473,14 @@
         @forelse($cancellation_requests ?? [] as $cancellation)
             @php $cancelOrder = $cancellation->order; @endphp
             @if($cancelOrder)
-                <article class="eb-card eb-stack" style="gap: 10px;">
-                    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                <article class="eb-card eb-stack iu-gap-10px">
+                    <div class="iu-display-flex iu-justify-content-space-between iu-gap-12px iu-flex-wrap-wrap">
                         <strong>#{{ $cancelOrder->order_number }} · {{ $cancelOrder->event?->title ?? 'Event' }} · {{ $cancelOrder->customer_name }}</strong>
                         <span>Request: {{ str_replace('_', ' ', $cancellation->status) }} · Order: {{ str_replace('_', ' ', $cancelOrder->status) }}</span>
                     </div>
                     <p class="eb-text-supporting eb-m-0">Customer reason: {{ $cancellation->customer_reason ?: 'No reason supplied' }}</p>
                     @if($cancellation->status === 'pending')
-                        <form method="POST" action="{{ route('host.cancellations.review', $cancellation->id) }}" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                        <form class="iu-display-flex iu-gap-8px iu-flex-wrap-wrap iu-align-items-center" method="POST" action="{{ route('host.cancellations.review', $cancellation->id) }}">
                             @csrf
                             <select name="decision" required aria-label="Cancellation decision"><option value="approved">Approve</option><option value="rejected">Reject</option></select>
                             <input name="reason" required maxlength="500" placeholder="Decision reason" aria-label="Decision reason">
@@ -492,7 +492,7 @@
                         @if($providerPaymentExists)
                             <p role="status" class="eb-help-text">A provider refund must be processed and confirmed by its provider integration. Manual refund recording is disabled for this order.</p>
                         @else
-                        <form method="POST" action="{{ route('host.cancellations.refund', $cancellation->id) }}" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                        <form class="iu-display-flex iu-gap-8px iu-flex-wrap-wrap iu-align-items-center" method="POST" action="{{ route('host.cancellations.refund', $cancellation->id) }}">
                             @csrf
                             <input name="amount" required type="number" min="0.01" step="0.01" max="{{ \App\Support\Money::ofMinor((int) $cancelOrder->amount_paid_minor - (int) $cancelOrder->refunded_minor, $cancelOrder->currency)->toMajorNumber() }}" placeholder="Refund amount" aria-label="Refund amount">
                             <input name="reason" required maxlength="500" placeholder="Refund reason" aria-label="Refund reason">
@@ -520,20 +520,20 @@
         @forelse($refund_requests ?? [] as $refundRequest)
             @php $rrOrder = $refundRequest->order; @endphp
             @if($rrOrder)
-                <article class="eb-card eb-stack" style="gap: 10px;">
-                    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                <article class="eb-card eb-stack iu-gap-10px">
+                    <div class="iu-display-flex iu-justify-content-space-between iu-gap-12px iu-flex-wrap-wrap">
                         <strong>#{{ $rrOrder->order_number }} · {{ $rrOrder->event?->title ?? 'Event' }} · {{ $rrOrder->customer_name }}</strong>
                         <span>Request: {{ str_replace('_', ' ', $refundRequest->status) }} · {{ \App\Support\Money::formatMinor((int) $refundRequest->amount_minor, $refundRequest->currency) }}</span>
                     </div>
                     <p class="eb-text-supporting eb-m-0">Customer reason: {{ $refundRequest->reason }}</p>
                     @if($refundRequest->status === \App\Models\RefundRequest::PENDING)
-                        <form method="POST" action="{{ route('host.refund-requests.review', $refundRequest->id) }}" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                        <form class="iu-display-flex iu-gap-8px iu-flex-wrap-wrap iu-align-items-center" method="POST" action="{{ route('host.refund-requests.review', $refundRequest->id) }}">
                             @csrf
                             <input type="hidden" name="decision" value="approved">
                             <input name="reason" required maxlength="500" placeholder="Approval note (optional context for the customer)" aria-label="Approval reason">
                             <button class="eb-btn eb-btn-primary eb-btn-sm" type="submit">Approve &amp; refund</button>
                         </form>
-                        <form method="POST" action="{{ route('host.refund-requests.review', $refundRequest->id) }}" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                        <form class="iu-display-flex iu-gap-8px iu-flex-wrap-wrap iu-align-items-center" method="POST" action="{{ route('host.refund-requests.review', $refundRequest->id) }}">
                             @csrf
                             <input type="hidden" name="decision" value="denied">
                             <input name="reason" required maxlength="500" placeholder="Why is this refund declined?" aria-label="Denial reason">
@@ -562,7 +562,7 @@
                       :empty="collect($recent_orders ?? [])->isEmpty()" empty-title="No orders yet" empty-text="Orders appear here as soon as customers check out.">
             @foreach($recent_orders ?? [] as $order)
                 <tr>
-                    <td style="font-family: var(--font-mono);">{{ $order->order_number }}</td>
+                    <td class="iu-font-family-var-font-mono">{{ $order->order_number }}</td>
                     <td>{{ $eventTitles[$order->event_id] ?? '—' }}</td>
                     <td>{{ $order->customer_name }}</td>
                     <td>{{ ucwords(str_replace('_', ' ', (string) $order->method)) }}</td>
@@ -584,8 +584,8 @@
                 </div>
             </div>
             @forelse(($financials ?? []) as $code => $sum)
-                @if(count($financials) > 1)<h3 class="eb-text-label" style="margin: var(--space-3) 0 var(--space-2);">{{ $code }}</h3>@endif
-                <dl class="eb-grid-2" style="gap: var(--space-3); margin: 0;">
+                @if(count($financials) > 1)<h3 class="eb-text-label iu-margin-var-space-3-0-var-space-2">{{ $code }}</h3>@endif
+                <dl class="eb-grid-2 iu-gap-var-space-3 iu-margin-0">
                     @foreach(['received' => 'Received', 'pending' => 'Still owed', 'refunded' => 'Refunded', 'cash' => 'Cash recorded on site', 'gross' => 'All orders (incl. unpaid)', 'net' => 'Received, net of refunds'] as $key => $label)
                         <div>
                             <dt class="eb-text-label">{{ $label }}</dt>
@@ -598,13 +598,13 @@
             @endforelse
 
             {{-- Settlement & payout transparency --}}
-            <div style="margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--color-border);">
-                <div class="eb-cluster" style="justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
+            <div class="iu-margin-top-var-space-4 iu-padding-top-var-space-3 iu-border-top-1px-solid-var-color-border">
+                <div class="eb-cluster iu-justify-content-space-between iu-flex-wrap-wrap iu-gap-0-5rem">
                     <strong class="eb-text-label">Settlements &amp; payouts</strong>
                     <x-button variant="secondary" size="sm" :href="route('host.settlements')">Open settlements</x-button>
                 </div>
                 @forelse(($settlement_summary ?? []) as $sRow)
-                    <p class="eb-help-text" style="margin: 0.4rem 0 0;">
+                    <p class="eb-help-text iu-margin-0-4rem-0-0">
                         {{ $sRow['currency'] }}:
                         pending {{ \App\Support\Money::formatMinor($sRow['pending_minor'], $sRow['currency']) }} ·
                         processing {{ \App\Support\Money::formatMinor($sRow['processing_minor'], $sRow['currency']) }} ·
@@ -612,7 +612,7 @@
                         @if($sRow['next_payout_at']) · next payout {{ $sRow['next_payout_at'] }}@endif
                     </p>
                 @empty
-                    <p class="eb-help-text" style="margin: 0.4rem 0 0;">No processor settlements yet — card and processor payments appear here with their fee breakdown once they succeed.</p>
+                    <p class="eb-help-text iu-margin-0-4rem-0-0">No processor settlements yet — card and processor payments appear here with their fee breakdown once they succeed.</p>
                 @endforelse
             </div>
         </section>
@@ -644,7 +644,7 @@
                                     </td>
                                     <td class="eb-table-num">{{ $row['sold'] }}</td>
                                     <td class="eb-table-num">{{ $row['collected'] }}</td>
-                                    <td class="eb-table-num" style="font-weight: 700; color: var(--color-accent);">{{ $row['prep_target'] }}</td>
+                                    <td class="eb-table-num iu-font-weight-700 iu-color-var-color-accent">{{ $row['prep_target'] }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -687,8 +687,8 @@
                     </td>
                     <td class="eb-table-num">
                         @if(!$worker->isRevoked() && !$worker->isExpired())
-                            <form method="POST" action="{{ route('host.events.staff.revoke', [$worker->event_id, $worker->id]) }}"
-                                  data-confirm="Revoke this person's access now? They lose access immediately." data-confirm-destructive style="display: inline;">
+                            <form class="iu-display-inline" method="POST" action="{{ route('host.events.staff.revoke', [$worker->event_id, $worker->id]) }}"
+                                  data-confirm="Revoke this person's access now? They lose access immediately." data-confirm-destructive>
                                 @csrf
                                 <input type="hidden" name="reason" value="Revoked from the host dashboard">
                                 <button type="submit" class="eb-btn eb-btn-destructive eb-btn-sm">Revoke</button>

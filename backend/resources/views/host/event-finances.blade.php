@@ -7,7 +7,7 @@
 @php
     $fmt = fn (?string $cur, int $minor = 0) => $minor === 0 && $cur === null ? '—' : \App\Support\Money::formatMinor($minor, $cur ?: $currency);
 @endphp
-<div class="eb-stack" style="gap: var(--layout-section-gap);">
+<div class="eb-stack iu-gap-var-layout-section-gap">
     <x-page-header title="Finances" :badge="$event->title"
                    description="Profitability plan, expenses and profit & loss — every figure comes from your real orders, charges and recorded expenses.">
         <x-button variant="secondary" size="sm" icon="download" :href="route('host.events.finances.export', $event->id)">Export P&L (CSV)</x-button>
@@ -33,7 +33,7 @@
             @endif
         </div>
 
-        <form method="POST" action="{{ route('host.events.finances.plan', $event->id) }}" class="eb-grid-3" style="gap: var(--space-4);">
+        <form method="POST" action="{{ route('host.events.finances.plan', $event->id) }}" class="eb-grid-3 iu-gap-var-space-4">
             @csrf
             <x-form-field name="currency" label="Currency" :value="old('currency', $plan->currency ?? $currency)" required />
             <x-form-field name="venue_cost" label="Venue cost" type="number" step="0.01" min="0" :value="old('venue_cost', isset($plan) ? $plan->venue_cost_minor / 100 : '')" help="Deposit, hire, power, etc." />
@@ -44,10 +44,10 @@
             <x-form-field name="expected_tickets" label="Expected tickets" type="number" min="0" :value="old('expected_tickets', $plan->expected_tickets ?? '')" />
             <x-form-field name="expected_ticket_revenue" label="Expected ticket revenue" type="number" step="0.01" min="0" :value="old('expected_ticket_revenue', isset($plan) ? $plan->expected_ticket_revenue_minor / 100 : '')" />
             <x-form-field name="expected_food_revenue" label="Expected food revenue" type="number" step="0.01" min="0" :value="old('expected_food_revenue', isset($plan) ? $plan->expected_food_revenue_minor / 100 : '')" />
-            <div style="grid-column: 1 / -;">
+            <div class="iu-grid-column-1">
                 <x-form-field name="notes" label="Notes (optional)" :value="old('notes', $plan->notes ?? '')" />
             </div>
-            <div class="eb-cluster" style="grid-column: 1 / -1; gap: var(--space-3);">
+            <div class="eb-cluster iu-grid-column-1-1 iu-gap-var-space-3">
                 <button type="submit" class="eb-btn eb-btn-primary">{{ $plan ? 'Update plan' : 'Save plan' }}</button>
                 @if($plan)<span class="eb-help-text">Plan saved {{ $plan->updated_at->diffForHumans() }}.</span>@endif
             </div>
@@ -55,21 +55,21 @@
 
         @if($calculator)
             <div class="eb-grid-4 eb-mt-4">
-                <div class="eb-panel" style="padding: var(--space-4); text-align:center;">
+                <div class="eb-panel iu-padding-var-space-4 iu-text-align-center">
                     <div class="eb-text-label">Total expected costs</div>
-                    <div class="eb-text-price" style="font-size:1.4rem;">{{ $calculator['format']($calculator['total_cost']) }}</div>
+                    <div class="eb-text-price iu-font-size-1-4rem">{{ $calculator['format']($calculator['total_cost']) }}</div>
                 </div>
-                <div class="eb-panel" style="padding: var(--space-4); text-align:center;">
+                <div class="eb-panel iu-padding-var-space-4 iu-text-align-center">
                     <div class="eb-text-label">Expected revenue</div>
-                    <div class="eb-text-price" style="font-size:1.4rem;">{{ $calculator['format']($calculator['expected_revenue']) }}</div>
+                    <div class="eb-text-price iu-font-size-1-4rem">{{ $calculator['format']($calculator['expected_revenue']) }}</div>
                 </div>
-                <div class="eb-panel" style="padding: var(--space-4); text-align:center;">
+                <div class="eb-panel iu-padding-var-space-4 iu-text-align-center">
                     <div class="eb-text-label">Expected profit</div>
-                    <div class="eb-text-price" style="font-size:1.4rem; color: {{ $calculator['expected_profit'] >= 0 ? 'var(--color-success-text, #15803d)' : 'var(--color-error-text, #b91c1c)' }};">{{ $calculator['format']($calculator['expected_profit']) }}</div>
+                    <div class="eb-text-price iu-font-size-1-4rem" style="color: {{ $calculator['expected_profit'] >= 0 ? 'var(--color-success-text, #15803d)' : 'var(--color-error-text, #b91c1c)' }}">{{ $calculator['format']($calculator['expected_profit']) }}</div>
                 </div>
-                <div class="eb-panel" style="padding: var(--space-4); text-align:center;">
+                <div class="eb-panel iu-padding-var-space-4 iu-text-align-center">
                     <div class="eb-text-label">Break-even tickets</div>
-                    <div class="eb-text-price" style="font-size:1.4rem;">{{ $calculator['break_even_tickets'] ?? '—' }}</div>
+                    <div class="eb-text-price iu-font-size-1-4rem">{{ $calculator['break_even_tickets'] ?? '—' }}</div>
                     <div class="eb-help-text eb-m-0">{{ $calculator['average_ticket_price'] ? 'at ~'.$calculator['format']($calculator['average_ticket_price']).'/ticket' : 'add expected tickets for an estimate' }}</div>
                 </div>
             </div>
@@ -90,7 +90,7 @@
             </div>
         </div>
         @forelse($pnl as $cur => $rows)
-            <div class="eb-table-wrap" style="margin-bottom: var(--space-4);">
+            <div class="eb-table-wrap iu-margin-bottom-var-space-4">
                 <table class="eb-table">
                     <caption class="sr-only">Profit and loss for {{ $cur }}</caption>
                     <tbody>
@@ -155,7 +155,7 @@
             @endforeach
         </div>
 
-        <form method="POST" action="{{ route('host.events.finances.expenses.store', $event->id) }}" class="eb-grid-4" style="gap: var(--space-3); margin-bottom: var(--space-4);">
+        <form method="POST" action="{{ route('host.events.finances.expenses.store', $event->id) }}" class="eb-grid-4 iu-gap-var-space-3 iu-margin-bottom-var-space-4">
             @csrf
             <x-form-field name="category" label="Category" type="select" :options="\App\Models\EventExpense::CATEGORIES" required />
             <x-form-field name="payee" label="Payee / vendor (optional)" :value="old('payee')" />
@@ -164,8 +164,8 @@
             <x-form-field name="currency" label="Currency" :value="old('currency', $currency)" required />
             <x-form-field name="expense_on" label="Date" type="date" :value="old('expense_on', now()->toDateString())" required />
             <x-form-field name="status" label="Status" type="select" :options="['planned' => 'Planned', 'paid' => 'Paid']" :value="old('status', 'planned')" required />
-            <div style="display:flex; align-items:flex-end;">
-                <button type="submit" class="eb-btn eb-btn-primary" style="width:100%;">Add expense</button>
+            <div class="iu-display-flex iu-align-items-flex-end">
+                <button type="submit" class="eb-btn eb-btn-primary iu-width-100">Add expense</button>
             </div>
         </form>
 

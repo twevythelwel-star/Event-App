@@ -1,10 +1,10 @@
             <section aria-labelledby="photos-heading">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 12px;">
+                <div class="iu-display-flex iu-justify-content-space-between iu-align-items-center iu-margin-bottom-12px iu-gap-12px">
                     <h2 id="photos-heading" class="eb-text-section-title eb-m-0">Photos</h2>
-                    <span style="font-size: 11px; color: var(--color-legacy-muted);">From this listing</span>
+                    <span class="iu-font-size-11px iu-color-var-color-legacy-muted">From this listing</span>
                 </div>
 
-                <ul class="gallery-scroll" style="list-style: none; margin: 0; padding: 0;">
+                <ul class="gallery-scroll iu-list-style-none iu-margin-0 iu-padding-0">
                     @foreach($photos as $photo)
                         <li class="gallery-item">
                             <button type="button" class="gallery-open" data-lightbox-src="{{ $photo['image']->src }}" data-lightbox-caption="{{ $photo['caption'] }}{{ $photo['kind'] === 'illustrative' ? ' (illustrative photo)' : '' }}"

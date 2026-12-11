@@ -16,13 +16,13 @@
     <link rel="stylesheet" href="@vasset('css/brand.min.css')">
 </head>
 <body class="ac-body">
-    <main class="ac-content" style="max-width:560px;margin:12vh auto 0">
+    <main class="ac-content iu-max-width-560px iu-margin-12vh-auto-0">
         <div class="ac-card">
             <x-brand-logo variant="compact" />
-            <div class="ac-card-body" style="padding:28px">
+            <div class="ac-card-body iu-padding-28px">
                 <span class="ac-badge danger">429 · Too many attempts</span>
-                <h1 style="margin:12px 0 6px;font-size:22px">Slow down for a moment</h1>
-                <p style="margin:0;color:var(--ac-text-2)">
+                <h1 class="iu-margin-12px-0-6px iu-font-size-22px">Slow down for a moment</h1>
+                <p class="iu-margin-0 iu-color-var-ac-text-2">
                     You've made too many requests in a short time — this protects accounts from
                     automated abuse. Wait a minute, then try again. If you were signing in,
                     your password has not been changed.

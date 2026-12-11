@@ -15,7 +15,7 @@
 
 @section('content')
     @php $statusTone = ['published' => 'success', 'draft' => '', 'unpublished' => 'warning', 'cancelled' => 'danger']; @endphp
-    <section class="ac-card" aria-labelledby="gates-heading" style="margin-bottom:16px" id="publication-gates">
+    <section class="ac-card iu-margin-bottom-16px" aria-labelledby="gates-heading" id="publication-gates">
         <div class="ac-card-head"><h2 id="gates-heading">Compliance publication gates</h2>@can(\App\Support\AdminAuthorization::COMPLIANCE_SUSPEND_EVENT, $event)<a class="ac-link" href="{{ route('admin.console.compliance-centre.declaration', $event->id) }}">Declarations and suspension</a>@endcan
             @php $openGates = collect($gates)->whereNull('override')->count(); @endphp
             <span class="ac-badge {{ $openGates ? 'danger' : 'success' }}">{{ $openGates ? $openGates . ' blocking' : 'None blocking' }}</span></div>
@@ -26,8 +26,8 @@
             @error('confirm')<div class="ac-alert error" role="alert">{{ $message }}</div>@enderror
             @error('revoke_reason')<div class="ac-alert error" role="alert">{{ $message }}</div>@enderror
             @forelse($gates as $gate)
-                <div style="padding:10px 0;border-bottom:1px solid var(--ac-line)">
-                    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+                <div class="iu-padding-10px-0 iu-border-bottom-1px-solid-var-ac-line">
+                    <div class="iu-display-flex iu-justify-content-space-between iu-gap-10px iu-flex-wrap-wrap">
                         <span>{{ $gate['message'] }}</span>
                         @if($gate['override'])
                             <span class="ac-badge warning">Overridden until {{ $gate['override']->review_by->format('j M Y') }}</span>
@@ -36,9 +36,9 @@
                         @endif
                     </div>
                     @if($canOverride && $gate['overridable'] && !$gate['override'])
-                        <details style="margin-top:8px">
+                        <details class="iu-margin-top-8px">
                             <summary class="ac-link">Override this requirement</summary>
-                            <form method="POST" action="{{ route('admin.console.compliance.overrides.store', $event->id) }}" style="margin-top:8px">
+                            <form class="iu-margin-top-8px" method="POST" action="{{ route('admin.console.compliance.overrides.store', $event->id) }}">
                                 @csrf
                                 <input type="hidden" name="gate_code" value="{{ $gate['code'] }}">
                                 <div class="ac-form-row">
@@ -47,7 +47,7 @@
                                     <div class="ac-field"><label for="review-{{ md5($gate['code']) }}">Expires (review by)</label>
                                         <input id="review-{{ md5($gate['code']) }}" class="ac-input" type="date" name="review_by" required min="{{ now()->addDay()->toDateString() }}" max="{{ now()->addDays(\App\Http\Controllers\Admin\CompliancePublicationOverrideController::MAX_DAYS)->toDateString() }}"></div>
                                 </div>
-                                <label class="ac-check" style="display:block;margin:6px 0"><input type="checkbox" name="confirm" value="1" required> I have authority to override this requirement, and this is recorded in the audit log.</label>
+                                <label class="ac-check iu-display-block iu-margin-6px-0"><input type="checkbox" name="confirm" value="1" required> I have authority to override this requirement, and this is recorded in the audit log.</label>
                                 <button class="ac-btn ac-btn-danger ac-btn-sm" type="submit">Record override</button>
                             </form>
                         </details>
@@ -58,7 +58,7 @@
             @endforelse
 
             @if($overrides->isNotEmpty())
-                <h3 style="font-size:14px;margin:14px 0 6px">Overrides</h3>
+                <h3 class="iu-font-size-14px iu-margin-14px-0-6px">Overrides</h3>
                 <div class="ac-table-wrap"><table class="ac-table">
                     <thead><tr><th>Requirement</th><th>Reason</th><th>By</th><th>Expires</th><th>Status</th><th></th></tr></thead>
                     <tbody>@foreach($overrides as $override)
@@ -66,8 +66,8 @@
                             <td>{{ $override->review_by->format('j M Y') }}</td>
                             <td>@if($override->revoked_at)<span class="ac-badge">Revoked</span><span class="ac-cell-sub">{{ $override->revoke_reason }}</span>@elseif($override->isActive())<span class="ac-badge warning">Active</span>@else<span class="ac-badge">Expired</span>@endif</td>
                             <td>@if($canOverride && $override->isActive())
-                                <form method="POST" action="{{ route('admin.console.compliance.overrides.revoke', $override) }}" style="display:flex;gap:6px">@csrf
-                                    <label class="ac-label" for="revoke-{{ $override->id }}" style="position:absolute;left:-9999px">Reason for revoking</label>
+                                <form class="iu-display-flex iu-gap-6px" method="POST" action="{{ route('admin.console.compliance.overrides.revoke', $override) }}">@csrf
+                                    <label class="ac-label iu-position-absolute iu-left-9999px" for="revoke-{{ $override->id }}">Reason for revoking</label>
                                     <input id="revoke-{{ $override->id }}" class="ac-input" name="revoke_reason" required minlength="5" maxlength="2000" placeholder="Reason">
                                     <button class="ac-btn ac-btn-sm" type="submit">Revoke</button></form>@endif</td></tr>
                     @endforeach</tbody>
@@ -96,12 +96,12 @@
             <div class="ac-card-head"><h2 id="orders-heading">Order activity</h2></div>
             <div class="ac-card-body">
                 @if($ordersTotal === 0)
-                    <p style="margin:0;color:var(--ac-text-2)">No orders yet.</p>
+                    <p class="iu-margin-0 iu-color-var-ac-text-2">No orders yet.</p>
                 @else
-                    <div class="ac-metric-value">{{ number_format($ordersTotal) }} <span style="font-size:14px;font-weight:600;color:var(--ac-text-2)">orders, all time</span></div>
-                    <div style="margin-top:10px">
+                    <div class="ac-metric-value">{{ number_format($ordersTotal) }} <span class="iu-font-size-14px iu-font-weight-600 iu-color-var-ac-text-2">orders, all time</span></div>
+                    <div class="iu-margin-top-10px">
                         @foreach($statusCounts as $status => $count)
-                            <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--ac-line)">
+                            <div class="iu-display-flex iu-justify-content-space-between iu-padding-6px-0 iu-border-bottom-1px-solid-var-ac-line">
                                 @include('admin.partials.status', ['status' => $status])
                                 <strong>{{ number_format($count) }}</strong>
                             </div>
@@ -112,7 +112,7 @@
         </section>
     </div>
 
-    <section class="ac-card ac-section" aria-labelledby="compliance-heading" style="margin-top:16px">
+    <section class="ac-card ac-section iu-margin-top-16px" aria-labelledby="compliance-heading">
         <div class="ac-card-head"><h2 id="compliance-heading">Food safety, allergen &amp; alcohol compliance</h2></div>
         <div class="ac-card-body">
             <dl class="ac-dl">
@@ -152,20 +152,20 @@
             }
         }
     @endphp
-    <section class="ac-card ac-section" aria-labelledby="images-heading" style="margin-top:16px">
+    <section class="ac-card ac-section iu-margin-top-16px" aria-labelledby="images-heading">
         <div class="ac-card-head"><h2 id="images-heading">Uploaded images ({{ $images->count() }})</h2></div>
         <div class="ac-card-body">
             @if($images->isEmpty())
-                <p style="margin:0;color:var(--ac-text-2)">The host has not uploaded any images for this event.</p>
+                <p class="iu-margin-0 iu-color-var-ac-text-2">The host has not uploaded any images for this event.</p>
             @else
-                <p style="margin:0 0 12px;color:var(--ac-text-2)">Hiding an image takes it off public pages without deleting it; the host still sees it, marked, with your reason. Restoring shows it again.</p>
+                <p class="iu-margin-0-0-12px iu-color-var-ac-text-2">Hiding an image takes it off public pages without deleting it; the host still sees it, marked, with your reason. Restoring shows it again.</p>
                 <ul class="ac-image-review">
                     @foreach($images as $image)
                         <li>
                             <img src="{{ $image['url'] }}" alt="{{ $image['alt'] ?: $image['label'] }}" loading="lazy" width="160" height="120">
                             <div><strong>{{ $image['label'] }}</strong>
-                                @if($image['hidden'])<span class="ac-badge danger" style="margin-left:6px">Hidden</span>@endif
-                                <div style="color:var(--ac-text-2);font-size:.85rem">{{ $image['alt'] ?: 'No alt text' }}</div>
+                                @if($image['hidden'])<span class="ac-badge danger iu-margin-left-6px">Hidden</span>@endif
+                                <div class="iu-color-var-ac-text-2 iu-font-size-85rem">{{ $image['alt'] ?: 'No alt text' }}</div>
                             </div>
                             @if($canModerate)
                                 <form method="POST" action="{{ route('admin.console.events.images.moderate', $event->id) }}" class="ac-image-review-form">
@@ -185,13 +185,13 @@
         </div>
     </section>
 
-    <section class="ac-card ac-section" aria-labelledby="moderation-heading" style="margin-top:16px">
+    <section class="ac-card ac-section iu-margin-top-16px" aria-labelledby="moderation-heading">
         <div class="ac-card-head"><h2 id="moderation-heading">Moderation</h2></div>
         <div class="ac-card-body">
             @if(!$canModerate)
-                <p style="margin:0;color:var(--ac-text-2)">You can view this event but not change it. Moderation needs the Event moderation permission for this organizer.</p>
+                <p class="iu-margin-0 iu-color-var-ac-text-2">You can view this event but not change it. Moderation needs the Event moderation permission for this organizer.</p>
             @elseif($actions === [])
-                <p style="margin:0;color:var(--ac-text-2)">No moderation actions apply to an event that is {{ $event->status }}. Drafts and cancellations stay with the host.</p>
+                <p class="iu-margin-0 iu-color-var-ac-text-2">No moderation actions apply to an event that is {{ $event->status }}. Drafts and cancellations stay with the host.</p>
             @else
                 @php
                     $explain = [
@@ -211,7 +211,7 @@
                             <label for="reason-{{ $action }}">Reason (shown in the audit log)</label>
                             <textarea class="ac-textarea" id="reason-{{ $action }}" name="reason" required minlength="5" maxlength="500"></textarea>
                         </div>
-                        <label class="ac-check" style="margin-top:10px"><input type="checkbox" name="confirm" value="1" required> I confirm this change</label>
+                        <label class="ac-check iu-margin-top-10px"><input type="checkbox" name="confirm" value="1" required> I confirm this change</label>
                         <div class="ac-form-actions">
                             <button class="ac-btn {{ in_array($action, ['unpublish', 'close_ordering'], true) ? 'ac-btn-danger' : 'ac-btn-dark' }}" type="submit" data-loading-text="Saving…">{{ $label }}</button>
                         </div>

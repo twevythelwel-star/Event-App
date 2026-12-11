@@ -6,13 +6,13 @@
 @props(['kind' => 'sales', 'url' => null, 'title' => null, 'height' => '260px', 'exportable' => false])
 
 <div class="eb-chart-panel" style="height: {{ $height }};">
-    @if($title)<div class="eb-chart-panel-title" style="font-weight:600;font-size:.85rem;margin-bottom:.5rem;">{{ $title }}</div>@endif
-    <div style="position:relative;height:calc(100% - {{ $title ? '1.75rem' : '0' }});">
+    @if($title)<div class="eb-chart-panel-title iu-font-weight-600 iu-font-size-85rem iu-margin-bottom-5rem">{{ $title }}</div>@endif
+    <div class="iu-position-relative" style="height:calc(100% - {{ $title ? '1.75rem' : '0' }})">
         <canvas id="eb-chart-{{ $kind }}-{{ \Illuminate\Support\Str::random(6) }}"
                 data-eb-chart="{{ $kind }}" data-eb-chart-url="{{ $url }}"></canvas>
     </div>
     @if($exportable && $url)
-        <div style="margin-top:.5rem;text-align:right;">
+        <div class="iu-margin-top-5rem iu-text-align-right">
             <a class="eb-btn eb-btn-ghost eb-btn-sm" href="{{ $url }}{{ str_contains($url, '?') ? '&' : '?' }}format=csv">Export CSV</a>
         </div>
     @endif

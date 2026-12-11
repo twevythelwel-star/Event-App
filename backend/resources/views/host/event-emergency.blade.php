@@ -9,7 +9,7 @@
     $contactsOld = old('contacts', collect($profile?->contacts ?? [])->map(fn ($c) => trim(($c['name'] ?? '').' | '.($c['role'] ?? '').' | '.($c['phone'] ?? ''), ' |'))->implode("\n"));
     $pointsOld = old('assembly_points', collect($profile?->assembly_points ?? [])->pluck('label')->implode("\n"));
 @endphp
-<div class="eb-stack" style="gap: var(--layout-section-gap);">
+<div class="eb-stack iu-gap-var-layout-section-gap">
     <x-page-header title="Emergency command center" :badge="$event->title"
                    description="Issue announcements, track acknowledgements, log incidents and keep emergency contacts current. This supplements — never replaces — calling emergency services.">
         <x-button variant="secondary" size="sm" :href="route('host.events.attendees', $event->id)">Attendees</x-button>
@@ -43,22 +43,22 @@
             <div><h2 id="announce-heading" class="eb-card-title card-title">Emergency announcements</h2>
             <p class="eb-card-subtitle card-subtitle">Visible to staff on the worker terminal and to attendees on their ticket page for 12 hours. Acknowledgements are tracked per person.</p></div>
         </div>
-        <form method="POST" action="{{ route('host.events.emergency.announce', $event->id) }}" class="eb-grid-2" style="gap: var(--space-3); margin-bottom: var(--space-4);">
+        <form method="POST" action="{{ route('host.events.emergency.announce', $event->id) }}" class="eb-grid-2 iu-gap-var-space-3 iu-margin-bottom-var-space-4">
             @csrf
             <x-form-field name="severity" label="Severity" type="select" :options="\App\Models\EventEmergencyAnnouncement::SEVERITIES" value="warning" required />
             <x-form-field name="audience" label="Audience" type="select" :options="\App\Models\EventEmergencyAnnouncement::AUDIENCES" value="all" required />
             <x-form-field name="title" label="Title" :value="old('title')" placeholder="e.g. Evacuate via north gates" required />
-            <div style="display:flex;align-items:flex-end;"><button type="submit" class="eb-btn eb-btn-primary" style="width:100%;">Issue announcement</button></div>
-            <div style="grid-column:1/-1;"><x-form-field name="message" label="Message" type="textarea" :value="old('message')" placeholder="Clear instructions for staff and attendees" required /></div>
+            <div class="iu-display-flex iu-align-items-flex-end"><button type="submit" class="eb-btn eb-btn-primary iu-width-100">Issue announcement</button></div>
+            <div class="iu-grid-column-1-1"><x-form-field name="message" label="Message" type="textarea" :value="old('message')" placeholder="Clear instructions for staff and attendees" required /></div>
         </form>
         @forelse($announcements as $a)
-            <div style="border-top:1px solid var(--color-border); padding: var(--space-3) 0;">
-                <div class="eb-cluster" style="gap: var(--space-2);">
+            <div class="iu-border-top-1px-solid-var-color-border iu-padding-var-space-3-0">
+                <div class="eb-cluster iu-gap-var-space-2">
                     <span class="eb-badge {{ $sevBadge($a->severity) }}">{{ $a->severityLabel() }}</span>
                     <strong>{{ $a->title }}</strong>
                     <span class="eb-help-text">{{ $a->created_at->diffForHumans() }} · {{ \App\Models\EventEmergencyAnnouncement::AUDIENCES[$a->audience] ?? $a->audience }} · by {{ $a->creator?->name }}</span>
                 </div>
-                <p style="margin: var(--space-2) 0;">{{ $a->message }}</p>
+                <p class="iu-margin-var-space-2-0">{{ $a->message }}</p>
                 <div class="eb-help-text">Acknowledged by {{ $a->acks_count }} {{ \Illuminate\Support\Str::plural('person', $a->acks_count) }}</div>
             </div>
         @empty
@@ -71,7 +71,7 @@
         <section class="eb-panel card" aria-labelledby="incidents-heading">
             <div class="eb-card-header card-header"><div><h2 id="incidents-heading" class="eb-card-title card-title">Incident log</h2>
             <p class="eb-card-subtitle card-subtitle">Medical, security, weather, lost attendees and other reports.</p></div></div>
-            <form method="POST" action="{{ route('host.events.emergency.incidents.store', $event->id) }}" class="eb-stack" style="gap: var(--space-2); margin-bottom: var(--space-4);">
+            <form method="POST" action="{{ route('host.events.emergency.incidents.store', $event->id) }}" class="eb-stack iu-gap-var-space-2 iu-margin-bottom-var-space-4">
                 @csrf
                 <div class="eb-grid-2">
                     <x-form-field name="type" label="Type" type="select" :options="\App\Models\EventIncident::TYPES" required />
@@ -82,13 +82,13 @@
                 <button type="submit" class="eb-btn eb-btn-secondary">Log incident</button>
             </form>
             @forelse($incidents as $i)
-                <div style="border-top:1px solid var(--color-border); padding: var(--space-3) 0;">
-                    <div class="eb-cluster" style="gap: var(--space-2);">
+                <div class="iu-border-top-1px-solid-var-color-border iu-padding-var-space-3-0">
+                    <div class="eb-cluster iu-gap-var-space-2">
                         <span class="eb-badge {{ $sevBadge($i->severity) }}">{{ $i->severity }}</span>
                         <strong>{{ $i->typeLabel() }}</strong>
                         <span class="eb-badge {{ $i->status === 'open' ? 'eb-badge-warning' : 'eb-badge-success' }}">{{ ucfirst($i->status) }}</span>
                     </div>
-                    <p style="margin: var(--space-2) 0;">{{ $i->description }}@if($i->location) <span class="eb-help-text">· {{ $i->location }}</span>@endif</p>
+                    <p class="iu-margin-var-space-2-0">{{ $i->description }}@if($i->location) <span class="eb-help-text">· {{ $i->location }}</span>@endif</p>
                     <div class="eb-help-text">Reported by {{ $i->reporter?->name }} {{ $i->created_at->diffForHumans() }}
                         @if($i->status === 'resolved')· resolved by {{ $i->resolver?->name }} @endif</div>
                     @if($i->status === 'open')
@@ -106,7 +106,7 @@
         <section class="eb-panel card" aria-labelledby="profile-heading">
             <div class="eb-card-header card-header"><div><h2 id="profile-heading" class="eb-card-title card-title">Emergency profile</h2>
             <p class="eb-card-subtitle card-subtitle">Contacts, assembly points and procedures — visible to your team.</p></div></div>
-            <form method="POST" action="{{ route('host.events.emergency.profile', $event->id) }}" class="eb-stack" style="gap: var(--space-3);">
+            <form method="POST" action="{{ route('host.events.emergency.profile', $event->id) }}" class="eb-stack iu-gap-var-space-3">
                 @csrf
                 <x-form-field name="contacts" label="Emergency contacts (one per line: Name | Role | Phone)" type="textarea" :value="$contactsOld" />
                 <x-form-field name="assembly_points" label="Assembly points (one per line)" type="textarea" :value="$pointsOld" />
@@ -121,13 +121,13 @@
     <section class="eb-panel card" aria-labelledby="lostfound-heading">
         <div class="eb-card-header card-header"><div><h2 id="lostfound-heading" class="eb-card-title card-title">Lost &amp; found</h2>
         <p class="eb-card-subtitle card-subtitle">Items turned in during the event. Track until claimed or disposed.</p></div></div>
-        <form method="POST" action="{{ route('host.events.emergency.lost-found.store', $event->id) }}" class="eb-grid-2" style="gap: var(--space-3); margin-bottom: var(--space-4);">
+        <form method="POST" action="{{ route('host.events.emergency.lost-found.store', $event->id) }}" class="eb-grid-2 iu-gap-var-space-3 iu-margin-bottom-var-space-4">
             @csrf
             <x-form-field name="description" label="Item" :value="old('description')" placeholder="e.g. Black jacket, keys on ring" required />
             <x-form-field name="found_location" label="Found at" :value="old('found_location')" placeholder="e.g. North gate, table 12" />
             <x-form-field name="found_by_name" label="Found by (optional)" :value="old('found_by_name')" />
-            <div style="display:flex;align-items:flex-end;"><button type="submit" class="eb-btn eb-btn-secondary" style="width:100%;">Log item</button></div>
-            <div style="grid-column:1/-1;"><x-form-field name="notes" label="Notes (optional)" type="textarea" :value="old('notes')" placeholder="Distinguishing features, where it's held" /></div>
+            <div class="iu-display-flex iu-align-items-flex-end"><button type="submit" class="eb-btn eb-btn-secondary iu-width-100">Log item</button></div>
+            <div class="iu-grid-column-1-1"><x-form-field name="notes" label="Notes (optional)" type="textarea" :value="old('notes')" placeholder="Distinguishing features, where it's held" /></div>
         </form>
         <x-data-table caption="Lost and found items" :columns="['Item', 'Found at', 'By', 'Status', 'Claimant', 'Actions']">
             @forelse($lostFound as $item)
@@ -139,13 +139,13 @@
                     <td>@if($item->claimant_name){{ $item->claimant_name }}@if($item->claimant_contact)<div class="eb-help-text">{{ $item->claimant_contact }}</div>@endif @else — @endif</td>
                     <td>
                         @if($item->status === 'stored')
-                            <form method="POST" action="{{ route('host.events.emergency.lost-found.update', [$event->id, $item->id]) }}" class="eb-cluster" style="gap: var(--space-1);">
+                            <form method="POST" action="{{ route('host.events.emergency.lost-found.update', [$event->id, $item->id]) }}" class="eb-cluster iu-gap-var-space-1">
                                 @csrf
                                 <input type="hidden" name="status" value="claimed">
-                                <input class="eb-input" style="max-width:110px;" name="claimant_name" placeholder="Claimant" aria-label="Claimant name">
+                                <input class="eb-input iu-max-width-110px" name="claimant_name" placeholder="Claimant" aria-label="Claimant name">
                                 <button class="eb-btn eb-btn-ghost eb-btn-sm" type="submit">Claimed</button>
                             </form>
-                            <form method="POST" action="{{ route('host.events.emergency.lost-found.update', [$event->id, $item->id]) }}" style="margin-top:4px;">
+                            <form class="iu-margin-top-4px" method="POST" action="{{ route('host.events.emergency.lost-found.update', [$event->id, $item->id]) }}">
                                 @csrf <input type="hidden" name="status" value="disposed">
                                 <button class="eb-btn eb-btn-ghost eb-btn-sm" type="submit">Dispose</button>
                             </form>

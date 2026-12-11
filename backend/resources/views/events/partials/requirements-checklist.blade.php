@@ -9,14 +9,14 @@
     $statuses = \App\Services\Compliance\EventRequirementChecklist::STATUSES;
     $interactive = $interactive ?? false;
 @endphp
-<div class="eb-stack" style="gap: var(--space-4);" data-requirements-checklist>
+<div class="eb-stack iu-gap-var-space-4" data-requirements-checklist>
     <p class="eb-help-text eb-m-0" role="status">
         {{ $checklist['verified'] }} of {{ $checklist['required'] }} {{ \Illuminate\Support\Str::plural('item', $checklist['required']) }} verified.
         An item is only verified after an EventBite administrator checks what you submit. Confirming the declarations, or submitting a permit number, does not make an event compliant on its own.
     </p>
 
     @foreach($checklist['sections'] as $section)
-        <section class="eb-stack" style="gap: var(--space-2);" aria-label="{{ $section['label'] }}">
+        <section class="eb-stack iu-gap-var-space-2" aria-label="{{ $section['label'] }}">
             <h3 class="eb-text-label eb-m-0">{{ $section['label'] }}@if($section['same_as_event']) <span class="eb-help-text">(at the event location)</span>@endif</h3>
             <p class="eb-help-text eb-m-0">
                 @if(count($section['jurisdiction']['chain']) < 2 && empty($section['jurisdiction']['missing']))
@@ -30,15 +30,15 @@
             @endif
 
             @forelse($section['items'] as $item)
-                <div class="eb-card" style="padding: var(--space-3);" id="item-{{ md5($item['key']) }}">
-                    <div style="display:flex;justify-content:space-between;gap:var(--space-2);flex-wrap:wrap;align-items:flex-start">
+                <div class="eb-card iu-padding-var-space-3" id="item-{{ md5($item['key']) }}">
+                    <div class="iu-display-flex iu-justify-content-space-between iu-gap-var-space-2 iu-flex-wrap-wrap iu-align-items-flex-start">
                         <div>
                             <strong>{{ $item['title'] }}</strong>
                             <div class="eb-help-text">{{ $item['level']['name'] }}@if(!$item['level']['node']) (not in the database yet)@endif</div>
                         </div>
                         <span class="eb-badge eb-badge-{{ $tones[$item['status']] ?? 'info' }}">{{ $statuses[$item['status']] ?? $item['status'] }}</span>
                     </div>
-                    <div class="eb-help-text" style="margin-top: var(--space-1);">
+                    <div class="eb-help-text iu-margin-top-var-space-1">
                         @if($item['rule'])
                             {{ $item['base'] === 'not_required' ? 'Not required' : 'Required' }} for {{ $item['rule']->conditionSummary() }}.
                             @if($item['rule']->description) {{ $item['rule']->description }}@endif
@@ -51,7 +51,7 @@
                         @endif
                     </div>
                     @if($item['evidence'])
-                        <div class="eb-help-text" style="margin-top: var(--space-1);">
+                        <div class="eb-help-text iu-margin-top-var-space-1">
                             You submitted {{ $item['evidence']->reference_number }} from {{ $item['evidence']->issuing_authority }}
                             on {{ $item['evidence']->submitted_at?->format('j M Y') }}@if($item['evidence']->expires_on), expiring {{ $item['evidence']->expires_on->format('j M Y') }}@endif.
                             @if($item['evidence']->review_comment) Reviewer: “{{ $item['evidence']->review_comment }}”@endif
@@ -62,7 +62,7 @@
                     @if($interactive && $item['can_submit'] && (!$item['evidence'] || in_array($item['status'], ['submitted', 'rejected', 'expired', 'verified'], true)))
                         <details class="eb-mt-2">
                             <summary>{{ $item['evidence'] ? 'Submit updated details' : 'Submit permit or licence details' }}</summary>
-                            <form method="POST" action="{{ route('events.requirements.evidence', $event->id) }}" enctype="multipart/form-data" class="eb-stack" style="gap: var(--space-2); margin-top: var(--space-2);">
+                            <form method="POST" action="{{ route('events.requirements.evidence', $event->id) }}" enctype="multipart/form-data" class="eb-stack iu-gap-var-space-2 iu-margin-top-var-space-2">
                                 @csrf
                                 <input type="hidden" name="item_key" value="{{ $item['key'] }}">
                                 @php $fid = 'ev-' . md5($item['key']); @endphp

@@ -9,7 +9,7 @@
     $dead = ['refunded', 'cancelled', 'rejected', 'expired'];
     $ticketQty = fn ($o) => $o->items->whereNotNull('ticket_tier_id')->sum('quantity');
 @endphp
-<div class="eb-stack" style="gap: var(--layout-section-gap);">
+<div class="eb-stack iu-gap-var-layout-section-gap">
     <x-page-header title="My wallet" description="Everything you hold in one place — tickets, food orders, receipts, rewards and reservations." />
 
     {{-- Rewards summary --}}
@@ -76,7 +76,7 @@
                 @endphp
                 <tr>
                     <td>
-                        <div class="eb-cluster" style="gap: 8px; align-items: center; flex-wrap: nowrap;">
+                        <div class="eb-cluster iu-gap-8px iu-align-items-center iu-flex-wrap-nowrap">
                             @if($wImg)
                                 <span class="eb-checkout-item-media eb-checkout-item-media--sm" aria-hidden="true">
                                     <x-responsive-image :image="$wImg" sizes="36px" alt="" class="eb-checkout-item-thumb" />
@@ -115,7 +115,7 @@
                     <td>{{ $o->currency }} {{ number_format(((float) $o->total_amount), 2) }}</td>
                     <td>{{ $o->created_at->format('M j, Y') }}</td>
                     <td>
-                        <div class="eb-cluster" style="gap: 6px; flex-wrap: nowrap;">
+                        <div class="eb-cluster iu-gap-6px iu-flex-wrap-nowrap">
                             <x-button variant="ghost" size="sm" :href="route('tickets.invoice', $o->id)">View</x-button>
                             <x-button variant="secondary" size="sm" :href="route('tickets.invoice', ['order' => $o->id, 'format' => 'pdf'])">PDF</x-button>
                         </div>

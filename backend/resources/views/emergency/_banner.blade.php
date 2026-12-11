@@ -6,15 +6,15 @@
     $emUserId = auth()->id();
 @endphp
 @if($emAnnouncements->isNotEmpty())
-    <div class="eb-stack" style="gap: var(--space-2); margin-bottom: var(--space-4);" role="alert">
+    <div class="eb-stack iu-gap-var-space-2 iu-margin-bottom-var-space-4" role="alert">
         @foreach($emAnnouncements as $ann)
             @php $emAcked = $emUserId && \App\Models\EventEmergencyAck::where('announcement_id', $ann->id)->where('user_id', $emUserId)->exists(); @endphp
-            <div class="eb-panel" style="padding: var(--space-3) var(--space-4); border-left: 4px solid {{ $ann->severity === 'critical' ? 'var(--color-danger, #dc2626)' : ($ann->severity === 'warning' ? 'var(--color-warning, #d97706)' : 'var(--color-info, #0284c7)') }};">
-                <div class="eb-cluster" style="gap: var(--space-2);">
+            <div class="eb-panel iu-padding-var-space-3-var-space-4" style="border-left: 4px solid {{ $ann->severity === 'critical' ? 'var(--color-danger, #dc2626)' : ($ann->severity === 'warning' ? 'var(--color-warning, #d97706)' : 'var(--color-info, #0284c7)') }}">
+                <div class="eb-cluster iu-gap-var-space-2">
                     <strong>{{ $ann->title }}</strong>
                     <span class="eb-badge {{ $ann->severity === 'critical' ? 'eb-badge-danger' : ($ann->severity === 'warning' ? 'eb-badge-warning' : 'eb-badge-info') }}">{{ $ann->severityLabel() }}</span>
                 </div>
-                <p style="margin: var(--space-2) 0;">{{ $ann->message }}</p>
+                <p class="iu-margin-var-space-2-0">{{ $ann->message }}</p>
                 @auth
                     @if($emAcked)
                         <span class="eb-help-text">✓ Acknowledged</span>

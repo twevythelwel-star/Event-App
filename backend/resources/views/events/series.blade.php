@@ -21,12 +21,12 @@
     </x-slot:actions>
 </x-page-header>
 
-<div class="eb-stack" style="gap: var(--space-6); margin-top: var(--space-4);">
+<div class="eb-stack iu-gap-var-space-6 iu-margin-top-var-space-4">
 
     {{-- Create a series --}}
     <section class="card-navy" aria-labelledby="new-series-heading">
-        <h2 id="new-series-heading" class="eb-text-section-title" style="margin: 0 0 var(--space-3);">New series</h2>
-        <form method="POST" action="{{ route('event-series.store') }}" class="eb-stack" style="gap: var(--space-3);">
+        <h2 id="new-series-heading" class="eb-text-section-title iu-margin-0-0-var-space-3">New series</h2>
+        <form method="POST" action="{{ route('event-series.store') }}" class="eb-stack iu-gap-var-space-3">
             @csrf
 
             <div class="form-field">
@@ -50,7 +50,7 @@
                 @error('title')<p class="form-error">{{ $message }}</p>@enderror
             </div>
 
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-3);">
+            <div class="iu-display-grid iu-grid-template-columns-repeat-auto-fit-minmax-180px-1fr iu-gap-var-space-3">
                 <div class="form-field">
                     <label for="frequency" class="form-label">Frequency</label>
                     <select id="frequency" name="frequency" class="form-control" required>
@@ -89,24 +89,24 @@
 
     {{-- Existing series --}}
     <section aria-labelledby="series-list-heading">
-        <h2 id="series-list-heading" class="eb-text-section-title" style="margin: 0 0 var(--space-3);">Your series</h2>
+        <h2 id="series-list-heading" class="eb-text-section-title iu-margin-0-0-var-space-3">Your series</h2>
 
         @if($series->isEmpty())
             <div class="card-navy">
                 <p class="eb-text-supporting eb-m-0">No recurring events yet. Create one above to run an event on a schedule.</p>
             </div>
         @else
-            <ul class="eb-stack" style="gap: var(--space-3); list-style: none; margin: 0; padding: 0;">
+            <ul class="eb-stack iu-gap-var-space-3 iu-list-style-none iu-margin-0 iu-padding-0">
                 @foreach($series as $item)
                     <li class="card-navy eb-between">
-                        <div style="min-width: 0;">
-                            <div class="eb-cluster" style="gap: var(--space-2);">
-                                <a href="{{ route('event-series.show', $item) }}" style="font-weight: 800; color: var(--color-legacy-heading); text-decoration: none;">
+                        <div class="iu-min-width-0">
+                            <div class="eb-cluster iu-gap-var-space-2">
+                                <a class="iu-font-weight-800 iu-color-var-color-legacy-heading iu-text-decoration-none" href="{{ route('event-series.show', $item) }}">
                                     {{ $item->title }}
                                 </a>
                                 <span class="eb-badge {{ $item->status === 'active' ? 'eb-badge-success' : ($item->status === 'paused' ? 'eb-badge-warning' : 'eb-badge-error') }}">{{ ucfirst($item->status) }}</span>
                             </div>
-                            <p class="eb-help-text" style="margin: 4px 0 0;">
+                            <p class="eb-help-text iu-margin-4px-0-0">
                                 {{ $item->frequencyLabel() }} · from {{ $item->first_occurrence_date->format('M j, Y') }}
                                 · {{ $item->occurrences_count }} occurrence(s){{ $item->end_date ? ' · ends ' . $item->end_date->format('M j, Y') : '' }}
                                 · {{ $item->events()->withoutGlobalScopes()->count() }} event(s) created

@@ -2,8 +2,8 @@
 @php $current = $subject?->display_image_url; @endphp
 <fieldset class="eb-fieldset" data-photo-field>
     <legend class="eb-text-label">Photo</legend>
-    <div class="eb-grid-2" style="align-items: start;">
-        <div class="eb-stack" style="gap: var(--space-2);">
+    <div class="eb-grid-2 iu-align-items-start">
+        <div class="eb-stack iu-gap-var-space-2">
             <label class="eb-file-upload">
                 <span class="eb-text-label">{{ $current ? 'Choose a new photo to replace this one' : 'Choose a photo of this food' }}</span>
                 <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="eb-input">
@@ -19,7 +19,7 @@
                 <label class="eb-choice-label"><input type="checkbox" class="eb-checkbox" name="remove_photo" value="1"> <span>Remove the photo</span></label>
             @endif
         </div>
-        <div class="eb-food-card-media" style="border-radius: var(--radius-md);">
+        <div class="eb-food-card-media iu-border-radius-var-radius-md">
             <img data-photo-preview src="{{ $current ?? '' }}" alt="Photo preview" style="object-position: {{ $subject?->image_position ?? '50% 50%' }};" @unless($current) hidden @endunless>
         </div>
     </div>

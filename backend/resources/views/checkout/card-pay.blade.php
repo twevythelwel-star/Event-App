@@ -19,10 +19,10 @@
     </x-alert>
 
     <section class="eb-card eb-checkout-body" aria-labelledby="card-pay-heading">
-        <h2 id="card-pay-heading" class="eb-text-section-title" style="margin: 0 0 var(--space-2);">
+        <h2 id="card-pay-heading" class="eb-text-section-title iu-margin-0-0-var-space-2">
             Pay {{ \App\Support\Money::formatMinor($balanceMinor, $currency) }} for order {{ $order->order_number }}
         </h2>
-        <p class="eb-text-supporting" style="margin: 0 0 var(--space-4);">
+        <p class="eb-text-supporting iu-margin-0-0-var-space-4">
             {{ $event?->title ?? 'Your event' }} · {{ $order->customer_name }}
         </p>
 
@@ -33,8 +33,8 @@
             $cardTicketCover = ($event && $event->hasFlyer()) ? $event->coverImage() : null;
         @endphp
         @if($displayOrderItems->isNotEmpty())
-            <div class="eb-checkout-selected-strip" aria-label="Selected items in your order" style="margin-bottom: var(--space-4);">
-                <span class="eb-text-label" style="display: block; margin-bottom: var(--space-2);">Selected items</span>
+            <div class="eb-checkout-selected-strip iu-margin-bottom-var-space-4" aria-label="Selected items in your order">
+                <span class="eb-text-label iu-display-block iu-margin-bottom-var-space-2">Selected items</span>
                 <ul class="eb-checkout-selected-list">
                     @foreach($displayOrderItems as $oi)
                         @php
@@ -61,12 +61,12 @@
             </div>
         @endif
 
-        <div id="payment-element" role="region" aria-label="Card payment form" style="margin-bottom: var(--space-4);"></div>
+        <div class="iu-margin-bottom-var-space-4" id="payment-element" role="region" aria-label="Card payment form"></div>
 
         <p id="card-pay-error" class="eb-field-error" role="alert" hidden></p>
         <p id="card-pay-status" class="eb-help-text" role="status" aria-live="polite" hidden></p>
 
-        <div class="eb-cluster" style="gap: var(--space-3);">
+        <div class="eb-cluster iu-gap-var-space-3">
             <button type="button" id="pay-button" class="eb-btn eb-btn-primary" disabled>
                 Pay {{ \App\Support\Money::formatMinor($balanceMinor, $currency) }}
             </button>

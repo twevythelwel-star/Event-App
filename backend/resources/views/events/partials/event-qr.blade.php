@@ -7,7 +7,7 @@
 @endphp
 <section id="event-qr" class="card eb-event-qr eb-promotional-qr-card" aria-labelledby="event-qr-heading" data-qr-type="promotional">
     <div class="card-header">
-        <div class="eb-promotional-qr-badge-row" style="margin-bottom:0.5rem;">
+        <div class="eb-promotional-qr-badge-row iu-margin-bottom-0-5rem">
             <span class="eb-promotional-qr-badge">Promotional Event QR &middot; Not an Admission Ticket</span>
         </div>
         <h2 id="event-qr-heading" class="card-title">Event QR code</h2>

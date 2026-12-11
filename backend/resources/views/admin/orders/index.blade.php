@@ -33,11 +33,11 @@
                     @foreach($events as $event)<option value="{{ $event->id }}" @selected(($filters['event'] ?? '') === (string) $event->id)>{{ $event->title }}</option>@endforeach
                 </select>
             </div>
-            <div class="ac-field" style="min-width:140px">
+            <div class="ac-field iu-min-width-140px">
                 <label for="from">Placed from</label>
                 <input class="ac-input" id="from" name="from" type="date" value="{{ $filters['from'] ?? '' }}">
             </div>
-            <div class="ac-field" style="min-width:140px">
+            <div class="ac-field iu-min-width-140px">
                 <label for="to">to</label>
                 <input class="ac-input" id="to" name="to" type="date" value="{{ $filters['to'] ?? '' }}">
             </div>
@@ -75,6 +75,6 @@
         @endif
     </div>
     @unless($canSeeCustomers)
-        <p class="ac-hint" style="margin-top:10px">Customer names and contact details are hidden. Only System Administrators can open them, and each view is recorded.</p>
+        <p class="ac-hint iu-margin-top-10px">Customer names and contact details are hidden. Only System Administrators can open them, and each view is recorded.</p>
     @endunless
 @endsection

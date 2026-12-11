@@ -37,7 +37,7 @@
             @endif
         </div>
         <div class="eb-food-summary-title-group">
-            <div class="eb-cluster" style="justify-content: space-between; align-items: center; gap: var(--space-2); width: 100%;">
+            <div class="eb-cluster iu-justify-content-space-between iu-align-items-center iu-gap-var-space-2 iu-width-100">
                 <h2 id="food-summary-heading" class="eb-text-card-title eb-m-0">Your food</h2>
                 <span class="eb-badge eb-badge-brand eb-food-summary-count" data-summary-count>0 items</span>
             </div>

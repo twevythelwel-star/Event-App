@@ -42,7 +42,7 @@
 
     <x-alert type="info" title="Checking out as a guest">
         No account needed. We'll email your order confirmation and a private link to track your order and show your ticket.
-        Already have an account? <a href="{{ route('login') }}" style="color: inherit; font-weight: 700;">Sign in</a> for the full checkout.
+        Already have an account? <a class="iu-color-inherit iu-font-weight-700" href="{{ route('login') }}">Sign in</a> for the full checkout.
     </x-alert>
 
     <form method="POST" action="{{ route('guest.checkout.save', $event) }}" class="eb-card eb-checkout-body" novalidate>
@@ -53,12 +53,12 @@
                 $guestTicketCover = $event->hasFlyer() ? $event->coverImage() : null;
                 $guestTicketThumbUrl = $guestTicketCover?->src ?? '';
             @endphp
-            <fieldset style="border: 0; padding: 0; margin: 0 0 var(--space-5);">
+            <fieldset class="iu-border-0 iu-padding-0 iu-margin-0-0-var-space-5">
                 <legend class="eb-text-section-title eb-mb-3">Tickets</legend>
-                <div class="eb-stack" style="gap: var(--space-3);">
+                <div class="eb-stack iu-gap-var-space-3">
                     @foreach($tiers as $tier)
-                        <div class="eb-cluster eb-guest-item-row" data-guest-choice data-choice-name="{{ $tier['name'] }}" data-thumb-url="{{ $guestTicketThumbUrl }}" data-fallback-icon="ticket" style="justify-content: space-between; gap: var(--space-3); flex-wrap: wrap;">
-                            <div class="eb-cluster" style="gap: var(--space-3); min-width: 0; flex: 1;">
+                        <div class="eb-cluster eb-guest-item-row iu-justify-content-space-between iu-gap-var-space-3 iu-flex-wrap-wrap" data-guest-choice data-choice-name="{{ $tier['name'] }}" data-thumb-url="{{ $guestTicketThumbUrl }}" data-fallback-icon="ticket">
+                            <div class="eb-cluster iu-gap-var-space-3 iu-min-width-0 iu-flex-1">
                                 @if($guestTicketCover)
                                     <span class="eb-checkout-item-media" aria-hidden="true">
                                         <x-responsive-image :image="$guestTicketCover" sizes="44px" alt="" class="eb-checkout-item-thumb" />
@@ -68,7 +68,7 @@
                                         <x-icon name="ticket" :size="18" />
                                     </span>
                                 @endif
-                                <div style="min-width: 0;">
+                                <div class="iu-min-width-0">
                                     <strong>{{ $tier['name'] }}</strong>
                                     @if($tier['description'])<div class="eb-help-text">{{ \Illuminate\Support\Str::limit($tier['description'], 120) }}</div>@endif
                                     <div class="eb-help-text">
@@ -78,7 +78,7 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="eb-form-group" style="margin: 0; width: 110px;">
+                            <div class="eb-form-group iu-margin-0 iu-width-110px">
                                 <label class="eb-label" for="tier-{{ $tier['id'] }}">Qty</label>
                                 <input class="eb-input" id="tier-{{ $tier['id'] }}" name="tiers[{{ $tier['id'] }}]" type="number" data-guest-qty
                                        min="0" max="{{ max(0, (int) $tier['max']) }}" value="{{ old('tiers.' . $tier['id'], $cart['tiers'][$tier['id']] ?? 0) }}"
@@ -91,10 +91,10 @@
         @endif
 
         @if($hasFood)
-            <fieldset style="border: 0; padding: 0; margin: 0 0 var(--space-5);">
-                <legend class="eb-text-section-title" style="margin-bottom: var(--space-2);">Food &amp; drinks</legend>
-                <p class="eb-help-text" style="margin: 0 0 var(--space-3);">Simple items only — dishes with custom choices are available after you <a href="{{ route('register') }}">create a free account</a>.</p>
-                <div class="eb-stack" style="gap: var(--space-3);">
+            <fieldset class="iu-border-0 iu-padding-0 iu-margin-0-0-var-space-5">
+                <legend class="eb-text-section-title iu-margin-bottom-var-space-2">Food &amp; drinks</legend>
+                <p class="eb-help-text iu-margin-0-0-var-space-3">Simple items only — dishes with custom choices are available after you <a href="{{ route('register') }}">create a free account</a>.</p>
+                <div class="eb-stack iu-gap-var-space-3">
                     @foreach($food as $item)
                         @php
                             $guestItemImg = $item['image'] ?? null;
@@ -103,8 +103,8 @@
                             $guestThumbUrl = ($guestSmallWebp && is_file(public_path($guestSmallWebp))) ? '/' . $guestSmallWebp : ($guestItemImg?->src ?? '');
                             $guestIcon = $item['fallback_icon'] ?? 'utensils';
                         @endphp
-                        <div class="eb-cluster eb-guest-item-row" data-guest-choice data-choice-name="{{ $item['name'] }}" data-thumb-url="{{ $guestThumbUrl }}" data-thumb-pos="{{ $guestItemImg?->objectPosition() ?? '50% 50%' }}" data-fallback-icon="{{ $guestIcon }}" style="justify-content: space-between; gap: var(--space-3); flex-wrap: wrap;">
-                            <div class="eb-cluster" style="gap: var(--space-3); min-width: 0; flex: 1;">
+                        <div class="eb-cluster eb-guest-item-row iu-justify-content-space-between iu-gap-var-space-3 iu-flex-wrap-wrap" data-guest-choice data-choice-name="{{ $item['name'] }}" data-thumb-url="{{ $guestThumbUrl }}" data-thumb-pos="{{ $guestItemImg?->objectPosition() ?? '50% 50%' }}" data-fallback-icon="{{ $guestIcon }}">
+                            <div class="eb-cluster iu-gap-var-space-3 iu-min-width-0 iu-flex-1">
                                 @if($guestItemImg)
                                     <span class="eb-checkout-item-media" aria-hidden="true">
                                         <x-responsive-image :image="$guestItemImg" sizes="44px" alt="" class="eb-checkout-item-thumb" />
@@ -114,7 +114,7 @@
                                         <x-icon :name="$guestIcon" :size="18" />
                                     </span>
                                 @endif
-                                <div style="min-width: 0;">
+                                <div class="iu-min-width-0">
                                     <strong>{{ $item['name'] }}</strong>
                                     <div class="eb-help-text">
                                         {{ $money($item['price_minor']) }} each
@@ -123,7 +123,7 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="eb-form-group" style="margin: 0; width: 110px;">
+                            <div class="eb-form-group iu-margin-0 iu-width-110px">
                                 <label class="eb-label" for="item-{{ $item['id'] }}">Qty</label>
                                 <input class="eb-input" id="item-{{ $item['id'] }}" name="items[{{ $item['id'] }}]" type="number" data-guest-qty
                                        min="0" max="20" value="{{ old('items.' . $item['id'], $cart['items'][$item['id']]['quantity'] ?? 0) }}">
@@ -132,11 +132,11 @@
                     @endforeach
                 </div>
 
-                <div class="eb-stack" style="gap: var(--space-3); margin-top: var(--space-4);">
+                <div class="eb-stack iu-gap-var-space-3 iu-margin-top-var-space-4">
                     @if($deliveryOffered)
-                        <fieldset style="border: 0; padding: 0; margin: 0;">
+                        <fieldset class="iu-border-0 iu-padding-0 iu-margin-0">
                             <legend class="eb-label">Food collection</legend>
-                            <div class="eb-stack" style="gap: var(--space-2); margin-top: var(--space-2);">
+                            <div class="eb-stack iu-gap-var-space-2 iu-margin-top-var-space-2">
                                 <x-payment-method name="food[method]" value="pickup" label="Pickup at the event" description="Collect with your order code" icon="pin" :checked="old('food.method', 'pickup') !== 'delivery'" />
                                 <x-payment-method name="food[method]" value="delivery" label="Delivery" description="To your table or area" icon="truck" :checked="old('food.method') === 'delivery'" />
                             </div>
@@ -161,12 +161,12 @@
                         </div>
                     @endif
 
-                    <fieldset style="border: 0; padding: 0; margin: 0;">
+                    <fieldset class="iu-border-0 iu-padding-0 iu-margin-0">
                         <legend class="eb-label">Dietary needs (optional)</legend>
-                        <div class="eb-cluster" style="gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2);">
+                        <div class="eb-cluster iu-gap-var-space-2 iu-flex-wrap-wrap iu-margin-top-var-space-2">
                             @foreach($dietaryTags as $tag => $label)
-                                <label class="eb-badge eb-badge-neutral" style="cursor: pointer;">
-                                    <input type="checkbox" name="food[dietary][]" value="{{ $tag }}" @checked(in_array($tag, (array) old('food.dietary', (array) ($cart['food']['dietary'] ?? [])), true)) style="margin-right: 4px;">
+                                <label class="eb-badge eb-badge-neutral iu-cursor-pointer">
+                                    <input class="iu-margin-right-4px" type="checkbox" name="food[dietary][]" value="{{ $tag }}" @checked(in_array($tag, (array) old('food.dietary', (array) ($cart['food']['dietary'] ?? [])), true))>
                                     {{ $label }}
                                 </label>
                             @endforeach
@@ -176,8 +176,8 @@
             </fieldset>
         @endif
 
-        <div class="eb-checkout-selected-strip" data-guest-selected-strip aria-live="polite" hidden style="margin: 0 0 var(--space-5);">
-            <span class="eb-text-label" style="display: block; margin-bottom: var(--space-2);">Selected for your order</span>
+        <div class="eb-checkout-selected-strip iu-margin-0-0-var-space-5" data-guest-selected-strip aria-live="polite" hidden>
+            <span class="eb-text-label iu-display-block iu-margin-bottom-var-space-2">Selected for your order</span>
             <ul class="eb-checkout-selected-list" data-guest-selected-list></ul>
             <template data-guest-icon-templates>
                 @foreach(['ticket', 'utensils', 'fish', 'cup', 'cake', 'leaf', 'package', 'wheat'] as $gIcon)
@@ -186,7 +186,7 @@
             </template>
         </div>
 
-        <h2 class="eb-text-section-title" style="margin: 0 0 var(--space-3);">Your details</h2>
+        <h2 class="eb-text-section-title iu-margin-0-0-var-space-3">Your details</h2>
         <x-form-field name="guest_name" label="Full name" :value="old('guest_name', $details['name'] ?? '')" :required="true"
             autocomplete="name" help="Shown to staff when you collect food or check in." :error="$errors->first('guest_name')" />
         <x-form-field name="guest_email" type="email" label="Email" :value="old('guest_email', $details['email'] ?? '')" :required="true"
@@ -198,7 +198,7 @@
             $hasFreeGuestOption = collect($tiers)->contains(fn ($t) => (int) ($t['price_minor'] ?? 1) === 0)
                 || $food->contains(fn ($f) => (int) ($f['price_minor'] ?? 1) === 0);
         @endphp
-        <fieldset style="border: 0; padding: 0; margin: var(--space-5) 0 0;" aria-describedby="guest-method-help">
+        <fieldset class="iu-border-0 iu-padding-0 iu-margin-var-space-5-0-0" aria-describedby="guest-method-help">
             <legend class="eb-text-section-title eb-mb-3">Payment method</legend>
             @if($methods === [] && $hasFreeGuestOption)
                 <input type="hidden" name="method" value="free">
@@ -208,7 +208,7 @@
             @elseif($methods === [])
                 <x-alert type="error">The organizer hasn't set up a way to pay yet, so orders can't be placed. Please check back later.</x-alert>
             @else
-                <div class="eb-stack" style="gap: var(--space-2);">
+                <div class="eb-stack iu-gap-var-space-2">
                     @foreach($methods as $method)
                         <x-payment-method :value="$method['value']" :label="$method['label']" :description="$method['description']"
                             :icon="$method['icon']" :checked="$selectedMethod === $method['value']" name="method" required />
@@ -217,10 +217,10 @@
                 @foreach($methods as $method)
                     @if(!empty($method['handle']) || !empty($method['instructions']))
                         <div class="eb-mt-3" data-pay-instructions="{{ $method['value'] }}" @if($selectedMethod !== $method['value']) hidden @endif>
-                            <p class="eb-text-label" style="margin: 0 0 4px;">{{ $method['label'] }} — how to pay</p>
-                            <div class="eb-checkout-instructions eb-stack" style="gap: var(--space-2);">
+                            <p class="eb-text-label iu-margin-0-0-4px">{{ $method['label'] }} — how to pay</p>
+                            <div class="eb-checkout-instructions eb-stack iu-gap-var-space-2">
                                 @if(!empty($method['handle']))
-                                    <div class="eb-cluster" style="justify-content: space-between; gap: var(--space-2); flex-wrap: wrap;">
+                                    <div class="eb-cluster iu-justify-content-space-between iu-gap-var-space-2 iu-flex-wrap-wrap">
                                         <span>Send to {{ $method['value'] === 'cashapp' ? 'Cash App $Cashtag' : 'Zelle' }}: <strong class="eb-text-ticket-code">{{ $method['handle'] }}</strong></span>
                                         <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-csp-click="copy" data-csp-copy="{{ $method['handle'] }}" data-csp-copied="Copied ✓">Copy</button>
                                     </div>
@@ -232,7 +232,7 @@
                         </div>
                     @endif
                 @endforeach
-                <p id="guest-method-help" class="eb-help-text" style="margin: var(--space-2) 0 0;">Your order shows Pending until the organizer verifies your payment.</p>
+                <p id="guest-method-help" class="eb-help-text iu-margin-var-space-2-0-0">Your order shows Pending until the organizer verifies your payment.</p>
                 @error('method')<p class="eb-field-error" role="alert">{{ $message }}</p>@enderror
             @endif
         </fieldset>
@@ -241,14 +241,14 @@
             <fieldset class="eb-fieldset eb-mt-4" data-pay-reference="{{ $manualValues->implode(',') }}"
                       @if(!$manualSelected) hidden @endif>
                 <legend class="eb-text-label">Payment verification</legend>
-                <p class="eb-help-text" style="margin-top: 0;">
+                <p class="eb-help-text iu-margin-top-0">
                     @if($requiresRef || $requiresSender)
                         You can enter your transfer confirmation details now, or on the next screen after reviewing your exact order total.
                     @else
                         Already sent a transfer? Add the confirmation details below, or submit them from your tracking link after ordering.
                     @endif
                 </p>
-                <div class="eb-stack" style="gap: var(--space-3);">
+                <div class="eb-stack iu-gap-var-space-3">
                     <x-form-field name="payment_reference"
                         :label="$requiresRef ? $refBaseLabel : ($refBaseLabel . ' (optional)')"
                         :value="old('payment_reference', $details['payment_reference'] ?? '')"
@@ -264,7 +264,7 @@
         @endif
 
         <div class="eb-checkout-bar">
-            <span class="eb-text-label" style="display: block;">No account needed</span>
+            <span class="eb-text-label iu-display-block">No account needed</span>
             <button type="submit" class="eb-btn eb-btn-primary" data-prevent-double-submit="true"
                     data-track="checkout_step" data-step="guest_details"
                     @disabled($methods === [] && !$hasFreeGuestOption)>Review order</button>

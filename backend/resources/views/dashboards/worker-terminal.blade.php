@@ -22,7 +22,7 @@
         badge="Staff operations"
         :description="'On-site operations desk for ' . ($event->title ?? 'Assigned Event') . ' · Station: ' . strtoupper($station)">
         <x-slot:actions>
-            <div class="eb-cluster" style="gap: 0.5rem;">
+            <div class="eb-cluster iu-gap-0-5rem">
                 <span class="eb-badge {{ auth()->check() ? 'eb-badge-success' : 'eb-badge-neutral' }}" id="conn_badge">Online</span>
                 <span class="eb-badge eb-badge-success">{{ $shiftStatusLabel }}</span>
                 <span class="eb-badge eb-badge-neutral">Worker: {{ auth()->user()?->name ?? 'Staff Member' }}</span>
@@ -73,25 +73,25 @@
     {{-- 1. Assigned Event Information --}}
     <section id="assigned-event" class="eb-assigned-event-banner" aria-labelledby="assigned-event-heading">
         <div class="eb-assigned-event-thumb">
-            <x-responsive-image :image="$event->coverImage()" alt="" sizes="72px" width="72" height="72" :eager="true"
-                style="width: 100%; height: 100%; object-fit: cover;" />
+            <x-responsive-image class="iu-width-100 iu-height-100 iu-object-fit-cover" :image="$event->coverImage()" alt="" sizes="72px" width="72" height="72" :eager="true"
+                />
         </div>
-        <div style="min-width: 0;">
-            <div class="eb-cluster" style="gap: 0.45rem; margin-bottom: 0.3rem;">
+        <div class="iu-min-width-0">
+            <div class="eb-cluster iu-gap-0-45rem iu-margin-bottom-0-3rem">
                 <span class="eb-badge eb-badge-purple">{{ $workerRole->label() }}</span>
                 <span class="eb-badge eb-badge-success">Station: {{ strtoupper($station) }}</span>
                 @if($event->currency)<span class="eb-badge eb-badge-neutral">{{ $event->currency }}</span>@endif
             </div>
-            <h2 id="assigned-event-heading" class="eb-text-section-title" style="margin: 0 0 0.2rem;">{{ $event->title }}</h2>
+            <h2 id="assigned-event-heading" class="eb-text-section-title iu-margin-0-0-0-2rem">{{ $event->title }}</h2>
             <p class="eb-text-supporting eb-m-0">
                 Venue: {{ $event->venue_name ?? 'On-Site' }}{{ $event->city ? ', ' . $event->city : '' }}
                 @if($event->date_str) &bull; {{ $event->date_str }}{{ $event->time_str ? ' · ' . $event->time_str : '' }} @endif
             </p>
         </div>
-        <div style="text-align: right;">
-            <span class="eb-text-label" style="display: block;">Session Worker</span>
-            <strong style="font-size: 0.95rem; color: var(--color-text-primary);">{{ auth()->user()?->name ?? 'Staff Member' }}</strong>
-            <div class="eb-help-text" style="margin-top: 0.15rem;">
+        <div class="iu-text-align-right">
+            <span class="eb-text-label iu-display-block">Session Worker</span>
+            <strong class="iu-font-size-0-95rem iu-color-var-color-text-primary">{{ auth()->user()?->name ?? 'Staff Member' }}</strong>
+            <div class="eb-help-text iu-margin-top-0-15rem">
                 Shift: {{ $assignment->starts_at ? $assignment->starts_at->format('M j, g:i A') : 'Immediate' }}
                 &mdash; {{ $assignment->expires_at ? $assignment->expires_at->format('M j, g:i A') : 'Open' }}
             </div>
@@ -162,11 +162,11 @@
                         :value="$stats['staff_on_shift'] ?? 0"
                         note="Assignments active right now" />
                 </div>
-                <div id="live_stats_strip" class="eb-cluster" style="gap: 0.25rem 1.25rem; flex-wrap: wrap; margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid var(--color-border);">
+                <div id="live_stats_strip" class="eb-cluster iu-gap-0-25rem-1-25rem iu-flex-wrap-wrap iu-margin-top-0-9rem iu-padding-top-0-9rem iu-border-top-1px-solid-var-color-border">
                     <span class="eb-help-text">Live:</span>
-                    <span class="eb-help-text"><strong id="ls_admitted" style="color: var(--color-text-primary); font-size: 1rem;">—</strong> admitted</span>
-                    <span class="eb-help-text"><strong id="ls_food" style="color: var(--color-text-primary); font-size: 1rem;">—</strong> portions handed over</span>
-                    <span class="eb-help-text"><strong id="ls_staff" style="color: var(--color-text-primary); font-size: 1rem;">—</strong> staff on shift</span>
+                    <span class="eb-help-text"><strong class="iu-color-var-color-text-primary iu-font-size-1rem" id="ls_admitted">—</strong> admitted</span>
+                    <span class="eb-help-text"><strong class="iu-color-var-color-text-primary iu-font-size-1rem" id="ls_food">—</strong> portions handed over</span>
+                    <span class="eb-help-text"><strong class="iu-color-var-color-text-primary iu-font-size-1rem" id="ls_staff">—</strong> staff on shift</span>
                     <span class="eb-help-text" id="ls_updated"></span>
                 </div>
             </div>
@@ -184,7 +184,7 @@
                 <span class="eb-badge eb-badge-warning">Payment Desk</span>
             </div>
 
-            <form id="cash_form" data-csp-submit="recordPayment" data-url="{{ route('worker.cash', $event->id) }}" class="eb-grid-2" style="gap: 1rem;">
+            <form id="cash_form" data-csp-submit="recordPayment" data-url="{{ route('worker.cash', $event->id) }}" class="eb-grid-2 iu-gap-1rem">
                 <div class="eb-form-group eb-m-0">
                     <label class="eb-label" for="cash_order_num">Order Number</label>
                     <input type="text" id="cash_order_num" class="eb-input" placeholder="ORD-2026-XXXX" required>
@@ -195,19 +195,19 @@
                     <input type="number" step="0.01" min="0.01" id="cash_amount" class="eb-input" placeholder="0.00" required>
                 </div>
 
-                <div class="eb-form-group" style="grid-column: 1 / -1; margin: 0;">
+                <div class="eb-form-group iu-grid-column-1-1 iu-margin-0">
                     <label class="eb-label" for="cash_notes">Receipt Notes (Optional)</label>
                     <input type="text" id="cash_notes" class="eb-input" placeholder="e.g. Paid in cash at Gate B register">
                 </div>
 
-                <div style="grid-column: 1 / -1; display: flex; justify-content: flex-end;">
+                <div class="iu-grid-column-1-1 iu-display-flex iu-justify-content-flex-end">
                     <button type="submit" id="cash_submit" class="eb-btn eb-btn-primary">
                         <x-icon name="payment" size="sm" />
                         <span>Submit Cash Receipt (Record Audit Trail)</span>
                     </button>
                 </div>
             </form>
-            <p id="cash_result" role="status" aria-live="polite" class="eb-help-text" style="margin-top: 1rem; font-size: 0.9rem;"></p>
+            <p id="cash_result" role="status" aria-live="polite" class="eb-help-text iu-margin-top-1rem iu-font-size-0-9rem"></p>
         </section>
 
         {{-- Walk-up Box Office & Kitchen POS: a buyer at the desk, paying cash now --}}
@@ -229,55 +229,55 @@
 
             @if(session('pos_sale'))
                 @php $posSale = session('pos_sale'); @endphp
-                <div class="eb-alert eb-alert-success" role="status" style="margin-bottom: 1rem;">
+                <div class="eb-alert eb-alert-success iu-margin-bottom-1rem" role="status">
                     <strong>Sale complete — {{ $posSale['order_number'] }}</strong>
                     <div>{{ $posSale['customer_name'] }} · Total {{ $posSale['total'] }} · <strong>Change due {{ $posSale['change'] }}</strong></div>
                     <div class="eb-help-text">
-                        Ticket code <span style="font-family: var(--font-mono);">{{ $posSale['ticket_code'] }}</span>
+                        Ticket code <span class="iu-font-family-var-font-mono">{{ $posSale['ticket_code'] }}</span>
                         @if($posSale['tickets'] > 0) · {{ $posSale['tickets'] }} {{ \Illuminate\Support\Str::plural('ticket', $posSale['tickets']) }} issued @endif
                         @if($posSale['receipt_number']) · Cash receipt {{ $posSale['receipt_number'] }} @endif
                     </div>
                 </div>
             @endif
             @if(session('pos_error'))
-                <div class="eb-alert eb-alert-error" role="alert" style="margin-bottom: 1rem;">{{ session('pos_error') }}</div>
+                <div class="eb-alert eb-alert-error iu-margin-bottom-1rem" role="alert">{{ session('pos_error') }}</div>
             @endif
 
             @if($posTickets->isEmpty() && $posFood->isEmpty())
                 <p class="eb-help-text">Nothing is on sale for this event right now.</p>
             @else
-                <form method="POST" action="{{ route('worker.walk-up', $event->id) }}" class="eb-stack" style="gap: 1rem;">
+                <form method="POST" action="{{ route('worker.walk-up', $event->id) }}" class="eb-stack iu-gap-1rem">
                     @csrf
                     <input type="hidden" name="idempotency_key" value="pos-{{ \Illuminate\Support\Str::uuid() }}">
 
-                    <div class="eb-grid-2" style="gap: 1rem;">
+                    <div class="eb-grid-2 iu-gap-1rem">
                         @if($posTickets->isNotEmpty())
-                            <fieldset class="eb-stack" style="gap: 0.5rem; border: 0; padding: 0; margin: 0;">
+                            <fieldset class="eb-stack iu-gap-0-5rem iu-border-0 iu-padding-0 iu-margin-0">
                                 <legend class="eb-text-label">Box office — tickets</legend>
                                 @foreach($posTickets as $i => $line)
-                                    <label class="eb-cluster" style="justify-content: space-between; gap: 0.75rem;">
+                                    <label class="eb-cluster iu-justify-content-space-between iu-gap-0-75rem">
                                         <span>{{ $line['name'] }} <span class="eb-help-text">{{ \App\Support\Money::formatMinor($line['price_minor'], $posCurrency) }}</span></span>
                                         <input type="hidden" name="items[t{{ $i }}][id]" value="{{ $line['id'] }}">
-                                        <input type="number" name="items[t{{ $i }}][quantity]" class="eb-input" min="0" max="50" value="{{ $posQty($line['id']) }}" style="width: 5.5rem;" aria-label="Quantity of {{ $line['name'] }}">
+                                        <input type="number" name="items[t{{ $i }}][quantity]" class="eb-input iu-width-5-5rem" min="0" max="50" value="{{ $posQty($line['id']) }}" aria-label="Quantity of {{ $line['name'] }}">
                                     </label>
                                 @endforeach
                             </fieldset>
                         @endif
                         @if($posFood->isNotEmpty())
-                            <fieldset class="eb-stack" style="gap: 0.5rem; border: 0; padding: 0; margin: 0;">
+                            <fieldset class="eb-stack iu-gap-0-5rem iu-border-0 iu-padding-0 iu-margin-0">
                                 <legend class="eb-text-label">Kitchen — food &amp; drinks</legend>
                                 @foreach($posFood as $i => $line)
-                                    <label class="eb-cluster" style="justify-content: space-between; gap: 0.75rem;">
+                                    <label class="eb-cluster iu-justify-content-space-between iu-gap-0-75rem">
                                         <span>{{ $line['name'] }} <span class="eb-help-text">{{ \App\Support\Money::formatMinor($line['price_minor'], $posCurrency) }}</span></span>
                                         <input type="hidden" name="items[f{{ $i }}][id]" value="{{ $line['id'] }}">
-                                        <input type="number" name="items[f{{ $i }}][quantity]" class="eb-input" min="0" max="50" value="{{ $posQty($line['id']) }}" style="width: 5.5rem;" aria-label="Quantity of {{ $line['name'] }}">
+                                        <input type="number" name="items[f{{ $i }}][quantity]" class="eb-input iu-width-5-5rem" min="0" max="50" value="{{ $posQty($line['id']) }}" aria-label="Quantity of {{ $line['name'] }}">
                                     </label>
                                 @endforeach
                             </fieldset>
                         @endif
                     </div>
 
-                    <div class="eb-grid-2" style="gap: 1rem;">
+                    <div class="eb-grid-2 iu-gap-1rem">
                         <x-form-field name="customer_name" label="Buyer's name" :required="true" :value="old('customer_name')" />
                         <x-form-field name="customer_phone" type="tel" label="Buyer's phone (tickets & pickup alerts)" :required="true" :value="old('customer_phone')" />
                         <x-form-field name="email" type="email" label="Email for receipt (optional)" :value="old('email')" />
@@ -288,7 +288,7 @@
                         <x-form-field :name="'registration_answers['.$question['id'].']'" :label="$question['label']" :required="true" :value="old('registration_answers.'.$question['id'])" />
                     @endforeach
                     @if(filled($event->waiver_text))
-                        <label class="eb-cluster" style="gap: 0.5rem;">
+                        <label class="eb-cluster iu-gap-0-5rem">
                             <input type="checkbox" name="waiver_accepted" value="1" @checked(old('waiver_accepted'))>
                             <span>The buyer has read and accepted the event waiver.</span>
                         </label>
@@ -313,7 +313,7 @@
                         <h2 id="pending-payments-heading" class="eb-card-title card-title">Payments awaiting review</h2>
                         <p class="eb-card-subtitle card-subtitle">Check each reference against your account before verifying. Tickets are issued only once a payment is verified.</p>
                     </div>
-                    <div class="eb-cluster" style="gap: 0.5rem;">
+                    <div class="eb-cluster iu-gap-0-5rem">
                         <button type="button" id="payments_refresh" class="eb-btn eb-btn-ghost eb-btn-sm">
                             <x-icon name="refresh" size="sm" />
                             <span>Refresh</span>
@@ -321,8 +321,8 @@
                         <span class="eb-badge eb-badge-warning">Payment Desk</span>
                     </div>
                 </div>
-                <p id="payments_message" role="status" aria-live="polite" class="eb-help-text" style="margin: 0 0 0.75rem;"></p>
-                <div style="overflow-x: auto;">
+                <p id="payments_message" role="status" aria-live="polite" class="eb-help-text iu-margin-0-0-0-75rem"></p>
+                <div class="iu-overflow-x-auto">
                     <table class="eb-table" id="pending_payments_table" hidden>
                         <thead>
                             <tr>
@@ -351,11 +351,20 @@
                 <span class="eb-badge eb-badge-success">Station: {{ strtoupper($station) }}</span>
             </div>
 
+            <div class="iu-margin-bottom-1rem" aria-live="polite">
+                <div class="eb-cluster iu-justify-content-space-between iu-align-items-center">
+                    <strong>Kitchen queue</strong>
+                    <span id="food_queue_updated" class="eb-help-text">Refreshing…</span>
+                </div>
+                <ul id="food_queue" data-url="{{ route('worker.food-queue', $event->id) }}"
+                    class="iu-list-style-none iu-margin-0 iu-margin-top-0-5rem iu-padding-0 iu-display-grid iu-gap-0-5rem"></ul>
+            </div>
+
             <form id="lookup_form" data-url="{{ route('worker.lookup', $event->id) }}" data-collect-url="{{ route('worker.collect', $event->id) }}"
-                data-csp-submit="lookupOrder" class="eb-cluster" style="gap: 0.75rem; align-items: flex-end;">
-                <div class="eb-form-group" style="flex: 1 1 16rem; margin: 0;">
+                data-csp-submit="lookupOrder" class="eb-cluster iu-gap-0-75rem iu-align-items-flex-end">
+                <div class="eb-form-group iu-flex-1-1-16rem iu-margin-0">
                     <label class="eb-label" for="lookup_code">Ticket QR, ticket code or order number</label>
-                    <input type="text" id="lookup_code" class="eb-input" autocomplete="off" spellcheck="false" required style="font-family: var(--font-mono); font-size: 1rem;">
+                    <input type="text" id="lookup_code" class="eb-input iu-font-family-var-font-mono iu-font-size-1rem" autocomplete="off" spellcheck="false" required>
                 </div>
                 <button type="submit" id="lookup_submit" class="eb-btn eb-btn-primary">
                     <x-icon name="search" size="sm" />
@@ -363,13 +372,13 @@
                 </button>
             </form>
 
-            <p id="food_message" role="status" aria-live="polite" class="eb-help-text" style="margin-top: 1rem; font-size: 0.9rem;"></p>
-            <div id="food_order" hidden style="margin-top: 0.75rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 1rem; background: rgba(7, 15, 28, 0.72);">
-                <div class="eb-cluster" style="justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
-                    <strong id="food_order_title" style="font-size: 1rem; color: var(--color-text-primary);"></strong>
+            <p id="food_message" role="status" aria-live="polite" class="eb-help-text iu-margin-top-1rem iu-font-size-0-9rem"></p>
+            <div class="iu-margin-top-0-75rem iu-border-1px-solid-var-color-border iu-border-radius-var-radius-md iu-padding-1rem iu-background-rgba-7-15-28-0-72" id="food_order" hidden>
+                <div class="eb-cluster iu-justify-content-space-between iu-align-items-center iu-gap-0-75rem iu-margin-bottom-0-75rem">
+                    <strong class="iu-font-size-1rem iu-color-var-color-text-primary" id="food_order_title"></strong>
                     <span id="food_order_badge" class="eb-badge"></span>
                 </div>
-                <ul id="food_items" style="list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem;"></ul>
+                <ul class="iu-list-style-none iu-margin-0 iu-padding-0 iu-display-grid iu-gap-0-5rem" id="food_items"></ul>
             </div>
         </section>
     @endif
@@ -889,9 +898,9 @@ async function loadPendingPayments() {
             const method = (o.method || '').replace(/_/g, ' ');
             const ref = o.payment_reference ? `Ref. ${o.payment_reference}` : 'No reference given';
             const cells = [
-                `<td style="font-family: var(--font-mono);">${escapeHtml(o.order_number)}</td>`,
+                `<td class="iu-font-family-var-font-mono">${escapeHtml(o.order_number)}</td>`,
                 `<td>${escapeHtml(o.customer_name)}</td>`,
-                `<td><div style="text-transform: capitalize;">${escapeHtml(method)}</div><div class="eb-help-text">${escapeHtml(ref)}${o.sender_name ? ' · from ' + escapeHtml(o.sender_name) : ''}</div></td>`,
+                `<td><div class="iu-text-transform-capitalize">${escapeHtml(method)}</div><div class="eb-help-text">${escapeHtml(ref)}${o.sender_name ? ' · from ' + escapeHtml(o.sender_name) : ''}</div></td>`,
                 `<td class="eb-table-num">${escapeHtml(o.total_formatted || '')}<div class="eb-help-text">balance ${escapeHtml(o.balance_formatted || '')}</div></td>`,
             ];
             const decision = document.createElement('td');
@@ -1059,6 +1068,55 @@ function renderFoodOrder(order) {
         list.append(li);
     }
 }
+
+async function refreshFoodQueue() {
+    const list = document.getElementById('food_queue');
+    if (!list) return;
+    try {
+        const response = await fetch(list.dataset.url, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error('Queue unavailable');
+        list.replaceChildren();
+        if (data.orders.length === 0) {
+            const empty = document.createElement('li');
+            empty.className = 'eb-help-text';
+            empty.textContent = 'No paid orders waiting at this station.';
+            list.append(empty);
+        }
+        for (const order of data.orders) {
+            const row = document.createElement('li');
+            row.className = 'iu-border-1px-solid-var-color-border iu-border-radius-var-radius-md iu-padding-0-75rem';
+            const title = document.createElement('strong');
+            title.textContent = `${order.order_number} • ${order.customer_first_name}`;
+            const details = document.createElement('div');
+            details.className = 'eb-help-text';
+            details.textContent = order.items.map((item) => {
+                const estimate = item.estimated_prep_minutes ? ` · ~${item.estimated_prep_minutes} min` : '';
+                return `${item.name}: ${item.remaining} remaining · ${item.preparation_status.replaceAll('_', ' ')}${estimate}`;
+            }).join(' | ');
+            row.append(title, details);
+            row.addEventListener('click', () => {
+                document.getElementById('lookup_code').value = order.order_number;
+                lookupOrder();
+            });
+            row.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    row.click();
+                }
+            });
+            row.tabIndex = 0;
+            row.setAttribute('role', 'button');
+            list.append(row);
+        }
+        document.getElementById('food_queue_updated').textContent = `Updated ${new Date().toLocaleTimeString()}`;
+    } catch (error) {
+        document.getElementById('food_queue_updated').textContent = 'Queue refresh failed';
+    }
+}
+
+refreshFoodQueue();
+window.setInterval(refreshFoodQueue, 15000);
 
 async function lookupOrder() {
     const form = document.getElementById('lookup_form');

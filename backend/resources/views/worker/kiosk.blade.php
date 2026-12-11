@@ -4,31 +4,31 @@
 @section('page-title', 'Self check-in kiosk')
 
 @section('content')
-<div id="kiosk" class="eb-stack" style="gap: var(--space-5); max-width: 44rem; margin: 0 auto; text-align: center;"
+<div id="kiosk" class="eb-stack iu-gap-var-space-5 iu-max-width-44rem iu-margin-0-auto iu-text-align-center"
      data-scan-url="{{ route('worker.scan', $event) }}"
      data-badge-url="{{ route('worker.kiosk.badge', [$event, '__ORDER__']) }}">
     <header>
         <p class="eb-help-text eb-m-0">{{ $event->title }}</p>
-        <h1 style="font-size: clamp(1.8rem, 5vw, 3rem); margin: var(--space-2) 0;">Welcome! Scan your ticket</h1>
+        <h1 class="iu-font-size-clamp-1-8rem-5vw-3rem iu-margin-var-space-2-0">Welcome! Scan your ticket</h1>
         <p class="eb-help-text">Hold the QR code from your ticket or phone up to the scanner.</p>
     </header>
 
-    <form id="kiosk-form" class="eb-stack" style="gap: var(--space-3);" autocomplete="off">
+    <form id="kiosk-form" class="eb-stack iu-gap-var-space-3" autocomplete="off">
         <label class="eb-sr-only" for="kiosk-code">Ticket QR code</label>
-        <input id="kiosk-code" class="eb-input" style="font-size: 1.4rem; text-align: center; padding: var(--space-4);"
+        <input id="kiosk-code" class="eb-input iu-font-size-1-4rem iu-text-align-center iu-padding-var-space-4"
                name="ticket_code" maxlength="80" required autofocus inputmode="none" placeholder="Waiting for a scan…">
         <button type="submit" class="eb-btn eb-btn-primary">Check in</button>
     </form>
 
-    <div id="kiosk-result" role="status" aria-live="assertive" class="eb-panel card" style="padding: var(--space-5); min-height: 9rem; display: none;">
-        <p id="kiosk-headline" style="font-size: clamp(1.6rem, 4vw, 2.4rem); font-weight: 800; margin: 0;"></p>
-        <p id="kiosk-detail" class="eb-help-text" style="font-size: 1.1rem;"></p>
-        <a id="kiosk-badge" class="eb-btn eb-btn-secondary" target="_blank" rel="noopener" style="display: none;">Print my badge</a>
+    <div id="kiosk-result" role="status" aria-live="assertive" class="eb-panel card iu-padding-var-space-5 iu-min-height-9rem iu-display-none">
+        <p class="iu-font-size-clamp-1-6rem-4vw-2-4rem iu-font-weight-800 iu-margin-0" id="kiosk-headline"></p>
+        <p id="kiosk-detail" class="eb-help-text iu-font-size-1-1rem"></p>
+        <a id="kiosk-badge" class="eb-btn eb-btn-secondary iu-display-none" target="_blank" rel="noopener">Print my badge</a>
     </div>
 
-    <div class="eb-cluster" style="justify-content: center; gap: var(--space-3);">
+    <div class="eb-cluster iu-justify-content-center iu-gap-var-space-3">
         <button type="button" id="kiosk-fullscreen" class="eb-btn eb-btn-ghost eb-btn-sm">Full screen</button>
-        <label class="eb-cluster eb-help-text" style="gap: var(--space-1);"><input type="checkbox" id="kiosk-autoprint" checked> Print badge automatically</label>
+        <label class="eb-cluster eb-help-text iu-gap-var-space-1"><input type="checkbox" id="kiosk-autoprint" checked> Print badge automatically</label>
         <a class="eb-btn eb-btn-ghost eb-btn-sm" href="{{ route('worker.terminal', $event) }}">Exit kiosk</a>
     </div>
 </div>

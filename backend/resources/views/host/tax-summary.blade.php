@@ -8,7 +8,7 @@
 @endphp
 
 @section('content')
-<div class="eb-dashboard-shell eb-stack" style="gap: var(--layout-section-gap);">
+<div class="eb-dashboard-shell eb-stack iu-gap-var-layout-section-gap">
     <x-page-header
         title="Sales & tax summary"
         badge="Finances"
@@ -19,7 +19,7 @@
         </x-slot:actions>
     </x-page-header>
 
-    <form method="GET" action="{{ route('host.tax-summary') }}" class="eb-cluster" style="gap: 0.75rem; align-items: end;">
+    <form method="GET" action="{{ route('host.tax-summary') }}" class="eb-cluster iu-gap-0-75rem iu-align-items-end">
         <div>
             <label for="tax_year" class="eb-label">Year</label>
             <select id="tax_year" name="year" class="eb-select">
@@ -84,7 +84,7 @@
                 </table>
             </div>
 
-            <h3 class="eb-card-title card-title eb-mt-3" style="font-size: 1rem;">Tax by rate</h3>
+            <h3 class="eb-card-title card-title eb-mt-3 iu-font-size-1rem">Tax by rate</h3>
             @if($data['tax_lines'] === [])
                 <p class="eb-help-text">No sales tax was charged on {{ $currency }} orders this year.</p>
             @else

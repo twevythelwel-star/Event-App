@@ -31,7 +31,7 @@
     <div {{ $attributes->merge(['class' => "eb-alert {$class}"]) }} role="{{ in_array($type, ['error', 'warning'], true) ? 'alert' : 'status' }}">
         <x-icon :name="$icon" size="sm" />
         <div>
-            @if($title)<strong style="display: block;">{{ $title }}</strong>@endif
+            @if($title)<strong class="iu-display-block">{{ $title }}</strong>@endif
             {{ $slot }}
         </div>
     </div>

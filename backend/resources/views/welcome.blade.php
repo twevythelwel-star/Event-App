@@ -86,8 +86,8 @@
     @endif
     <section class="eb-home-hero eb-hero-cinematic" aria-labelledby="home-heading">
         <div class="eb-hero-backdrop" aria-hidden="true">
-            <img src="{{ asset('images/branding/backgrounds/eventbite-hero-1920.webp') }}" alt="" width="1920" height="1080" loading="eager" fetchpriority="high"
-                 style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.16;">
+            <img class="iu-position-absolute iu-inset-0 iu-width-100 iu-height-100 iu-object-fit-cover iu-opacity-16" src="{{ asset('images/branding/backgrounds/eventbite-hero-1920.webp') }}" alt="" width="1920" height="1080" loading="eager" fetchpriority="high"
+                >
             <span class="eb-hero-orb eb-hero-orb-lime"></span>
             <span class="eb-hero-orb eb-hero-orb-purple"></span>
             <span class="eb-hero-shape eb-hero-shape-ring"></span>
@@ -95,7 +95,7 @@
         </div>
         <div class="eb-hero-grid">
         <div class="eb-hero-copy">
-        <x-brand-logo variant="primary" alt="EventBite" style="margin-bottom: var(--space-3, 0.75rem);" />
+        <x-brand-logo class="iu-margin-bottom-var-space-3-0-75rem" variant="primary" alt="EventBite" />
         <p class="eb-hero-kicker"><x-icon name="sparkles" size="sm" /> Food · Music · Culture</p>
         <h1 id="home-heading" class="eb-text-display eb-hero-title">Events, food and culture across the U.S.</h1>
         <p class="eb-text-supporting eb-home-lede">
@@ -179,7 +179,7 @@
                     <img src="{{ \App\Support\VisualAssets::heroFor('festival')['url'] }}" alt="" class="eb-section-art" width="56" height="56" loading="lazy">
                     <div>
                         <h2 id="trending-heading" class="eb-text-section-title eb-m-0">Trending now</h2>
-                        <p class="eb-text-supporting" style="margin: 2px 0 0;">The events people are actually buying tickets for.</p>
+                        <p class="eb-text-supporting iu-margin-2px-0-0">The events people are actually buying tickets for.</p>
                     </div>
                 </div>
                 <a class="eb-text-label" href="{{ route('events.index') }}">See all events →</a>
@@ -199,7 +199,7 @@
                     <img src="{{ \App\Support\VisualAssets::heroFor('music')['url'] }}" alt="" class="eb-section-art" width="56" height="56" loading="lazy">
                     <div>
                         <h2 id="picked-heading" class="eb-text-section-title eb-m-0">Picked for you</h2>
-                        <p class="eb-text-supporting" style="margin: 2px 0 0;">Based on the events you viewed recently.</p>
+                        <p class="eb-text-supporting iu-margin-2px-0-0">Based on the events you viewed recently.</p>
                     </div>
                 </div>
             </div>
@@ -229,7 +229,7 @@
             <div class="eb-home-section-head">
                 <div>
                     <h2 id="traditions-heading" class="eb-text-section-title eb-m-0">Explore cuisines &amp; traditions</h2>
-                    <p class="eb-text-supporting" style="margin: 2px 0 0;">Food, music and celebrations from traditions across the diaspora — every cuisine welcome, none the default.</p>
+                    <p class="eb-text-supporting iu-margin-2px-0-0">Food, music and celebrations from traditions across the diaspora — every cuisine welcome, none the default.</p>
                 </div>
             </div>
             <ul class="eb-tradition-cards">
@@ -257,7 +257,7 @@
             <ul class="eb-tradition-cards">
                 @foreach($collections as $collection)
                     <li>
-                        <a href="{{ route('events.index', ['kind' => $collection['key']]) }}" class="eb-tradition-card{{ $collection['image'] ? ' has-art' : '' }}" style="--tint: {{ ['var(--color-accent)', 'var(--color-purple-text)', 'var(--color-info-text)', 'var(--color-warning-text)'][crc32($collection['key']) % 4] }}; --turn: {{ crc32($collection['key']) % 360 }}deg; position: relative;">
+                        <a href="{{ route('events.index', ['kind' => $collection['key']]) }}" class="eb-tradition-card{{ $collection['image'] ? ' has-art' : '' }} iu-position-relative" style="--tint: {{ ['var(--color-accent)', 'var(--color-purple-text)', 'var(--color-info-text)', 'var(--color-warning-text)'][crc32($collection['key']) % 4] }}; --turn: {{ crc32($collection['key']) % 360 }}deg">
                             {{-- An illustrative library photo of this kind of event, labelled; the name says what the collection is. --}}
                             <span class="eb-tradition-art" aria-hidden="true">@if($collection['image'])<x-responsive-image :image="$collection['image']" alt="" sizes="240px" />@endif</span>
                             <span class="eb-tradition-name">{{ $collection['label'] }}</span>
@@ -297,7 +297,7 @@
                     <img src="{{ $sectionArt['url'] }}" alt="" class="eb-section-art" width="56" height="56" loading="lazy">
                     <div>
                     <h2 id="{{ $section['id'] }}-heading" class="eb-text-section-title eb-m-0">{{ $section['title'] }}</h2>
-                    @if($section['note'])<p class="eb-text-supporting" style="margin: 2px 0 0;">{{ $section['note'] }}</p>@endif
+                    @if($section['note'])<p class="eb-text-supporting iu-margin-2px-0-0">{{ $section['note'] }}</p>@endif
                     </div>
                 </div>
                 @if($section['more'])<a class="eb-text-label" href="{{ $section['more'] }}">See all →</a>@endif
@@ -315,7 +315,7 @@
             <div class="eb-home-section-head">
                 <div>
                     <h2 id="organizers-heading" class="eb-text-section-title eb-m-0">Featured organizers</h2>
-                    <p class="eb-text-supporting" style="margin: 2px 0 0;">The hosts bringing the most upcoming events to EventBite.</p>
+                    <p class="eb-text-supporting iu-margin-2px-0-0">The hosts bringing the most upcoming events to EventBite.</p>
                 </div>
             </div>
             <ul class="eb-organizer-grid">
@@ -341,7 +341,7 @@
         <section aria-labelledby="markets-heading">
             <div class="eb-home-section-head">
                 <h2 id="markets-heading" class="eb-text-section-title eb-m-0">Popular cities &amp; destinations</h2>
-                <p class="eb-text-supporting" style="margin: 2px 0 0;">Cities and towns with the most upcoming events.</p>
+                <p class="eb-text-supporting iu-margin-2px-0-0">Cities and towns with the most upcoming events.</p>
             </div>
             <ul class="eb-home-markets">
                 @foreach($markets as $m)
@@ -364,8 +364,8 @@
     <section class="eb-host-cta" aria-labelledby="host-cta-heading">
         <div class="eb-host-cta-copy">
             <p class="eb-hero-kicker"><x-icon name="sparkles" size="sm" /> For organizers</p>
-            <h2 id="host-cta-heading" class="eb-text-section-title" style="margin: 0 0 var(--space-2);">Host your event on EventBite</h2>
-            <p class="eb-text-supporting" style="margin: 0 0 var(--space-4); max-width: 52ch;">
+            <h2 id="host-cta-heading" class="eb-text-section-title iu-margin-0-0-var-space-2">Host your event on EventBite</h2>
+            <p class="eb-text-supporting iu-margin-0-0-var-space-4 iu-max-width-52ch">
                 Sell tickets and take food pre-orders in one place. Set your own prices, choose how guests pay,
                 and keep your attendee list. Applying to host is free.
             </p>

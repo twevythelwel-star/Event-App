@@ -37,7 +37,7 @@
     </section>
 
     @if($upcoming->isNotEmpty())
-        <section class="ac-card" style="margin-top:16px">
+        <section class="ac-card iu-margin-top-16px">
             <div class="ac-card-head"><h2>Published, not yet in force</h2></div>
             <div class="ac-table-wrap"><table class="ac-table">
                 <thead><tr><th>Policy</th><th>Version</th><th>In force from</th></tr></thead>
@@ -46,22 +46,22 @@
         </section>
     @endif
 
-    <section class="ac-card" style="margin-top:16px">
+    <section class="ac-card iu-margin-top-16px">
         <div class="ac-card-head"><h2>Drafts</h2></div>
         @forelse($drafts as $v)
-            <div class="ac-card-body" style="border-top:1px solid var(--ac-border, var(--color-surface-elevated))">
-                <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <div class="ac-card-body iu-border-top-1px-solid-var-ac-border-var-color-surface-elevated">
+                <div class="iu-display-flex iu-justify-content-space-between iu-gap-8px iu-flex-wrap-wrap">
                     <strong>{{ $v->title }} · version {{ $v->version }}</strong><span class="ac-badge warning">Draft</span>
                 </div>
-                <p class="ac-hint" style="margin:4px 0">{{ $v->policy_name }} · {{ V::CATEGORIES[$v->category] ?? $v->category }} · {{ $rolesLabel($v) }} · {{ $where($v) }}
+                <p class="ac-hint iu-margin-4px-0">{{ $v->policy_name }} · {{ V::CATEGORIES[$v->category] ?? $v->category }} · {{ $rolesLabel($v) }} · {{ $where($v) }}
                     · {{ $v->acknowledgement_mandatory ? 'mandatory' : 'optional' }} · {{ $v->requires_reacknowledgement ? 'material change: everyone must accept again' : 'minor change: earlier acceptance still counts' }}
                     · in force {{ $v->effective_at ? 'from ' . $v->effective_at->format('j M Y') : 'when published' }} · drafted by {{ $v->drafter?->name ?? '—' }}</p>
-                <p style="margin:4px 0"><strong>What changed:</strong> {{ $v->change_summary }}</p>
-                <details><summary>Full text</summary><p style="white-space:pre-line">{{ $v->body }}</p></details>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:8px">
+                <p class="iu-margin-4px-0"><strong>What changed:</strong> {{ $v->change_summary }}</p>
+                <details><summary>Full text</summary><p class="iu-white-space-pre-line">{{ $v->body }}</p></details>
+                <div class="iu-display-flex iu-gap-8px iu-flex-wrap-wrap iu-align-items-flex-end iu-margin-top-8px">
                     @can('publish', $v)
-                        <form method="POST" action="{{ route('admin.console.compliance-centre.policies.publish', $v) }}" style="display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap">@csrf
-                            <label style="display:flex;gap:6px;max-width:560px"><input type="checkbox" name="confirm" value="1" required>
+                        <form class="iu-display-flex iu-gap-6px iu-align-items-flex-end iu-flex-wrap-wrap" method="POST" action="{{ route('admin.console.compliance-centre.policies.publish', $v) }}">@csrf
+                            <label class="iu-display-flex iu-gap-6px iu-max-width-560px"><input type="checkbox" name="confirm" value="1" required>
                                 <span>{{ $v->acknowledgement_mandatory && $v->requires_reacknowledgement
                                     ? 'I understand everyone it applies to must acknowledge it at their next visit, and cannot take restricted actions until they do.'
                                     : 'I understand this replaces the current version without asking anyone to accept it again.' }}</span></label>
@@ -80,12 +80,12 @@
         @endforelse
     </section>
 
-    <section class="ac-card" style="margin-top:16px">
+    <section class="ac-card iu-margin-top-16px">
         <div class="ac-card-head"><h2>Version history</h2></div>
         <div class="ac-card-body">
             <p class="ac-hint">Every version ever published, newest first. They are kept unchanged so each acknowledgement can be traced to the exact text accepted.</p>
             @foreach($history as $name => $versions)
-                <details style="margin-top:6px"><summary>{{ $versions->first()->title }} <span class="ac-hint">({{ $name }}, {{ $versions->count() }} {{ \Illuminate\Support\Str::plural('version', $versions->count()) }})</span></summary>
+                <details class="iu-margin-top-6px"><summary>{{ $versions->first()->title }} <span class="ac-hint">({{ $name }}, {{ $versions->count() }} {{ \Illuminate\Support\Str::plural('version', $versions->count()) }})</span></summary>
                     <div class="ac-table-wrap"><table class="ac-table">
                         <thead><tr><th>Version</th><th>Status</th><th>Published</th><th>In force from</th><th>Change</th><th></th></tr></thead>
                         <tbody>@foreach($versions as $v)
@@ -103,9 +103,9 @@
     </section>
 
     @can('create', \App\Models\Compliance\CompliancePolicyVersion::class)
-        <section class="ac-card" style="margin-top:16px">
+        <section class="ac-card iu-margin-top-16px">
             <div class="ac-card-head"><h2>Draft a new version or a new policy</h2></div>
-            <form method="POST" action="{{ route('admin.console.compliance-centre.policies.store') }}" class="ac-card-body" style="display:grid;gap:10px">@csrf
+            <form method="POST" action="{{ route('admin.console.compliance-centre.policies.store') }}" class="ac-card-body iu-display-grid iu-gap-10px">@csrf
                 <div class="ac-field"><label for="p-name">Policy</label>
                     <select id="p-name" class="ac-select" name="policy_name">
                         <option value="">A new policy</option>
@@ -117,7 +117,7 @@
                 <div class="ac-field"><label for="p-category">Category</label>
                     <select id="p-category" class="ac-select" name="category">@foreach(V::CATEGORIES as $value => $label)<option value="{{ $value }}" @selected(old('category') === $value)>{{ $label }}</option>@endforeach</select></div>
                 <fieldset class="ac-field"><legend>Applies to</legend>
-                    @foreach(V::ROLES as $value => $label)<label style="margin-right:12px"><input type="checkbox" name="applicable_roles[]" value="{{ $value }}" @checked(in_array($value, old('applicable_roles', []), true))> {{ $label }}</label>@endforeach
+                    @foreach(V::ROLES as $value => $label)<label class="iu-margin-right-12px"><input type="checkbox" name="applicable_roles[]" value="{{ $value }}" @checked(in_array($value, old('applicable_roles', []), true))> {{ $label }}</label>@endforeach
                 </fieldset>
                 <div class="ac-field"><label for="p-states">Jurisdictions (leave empty for everywhere; hold Ctrl to choose several)</label>
                     <select id="p-states" class="ac-select" name="applicable_jurisdictions[]" multiple size="5">@foreach($states as $s)<option value="{{ $s->code }}" @selected(in_array($s->code, old('applicable_jurisdictions', []), true))>{{ $s->name }}</option>@endforeach</select></div>

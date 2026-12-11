@@ -12,14 +12,14 @@
     $categories = \App\Models\VendorApplication::CATEGORIES;
     $applyLink = route('vendors.apply', $event->id);
 @endphp
-<div class="eb-stack" style="gap: var(--space-5);">
+<div class="eb-stack iu-gap-var-space-5">
     <div>
         <p class="eb-text-supporting eb-m-0"><a href="{{ route('events.edit', $event->id) }}">← {{ $event->title }}</a></p>
         <h1 class="eb-text-page-title eb-m-0">Vendors & sponsors</h1>
         <p class="eb-text-supporting eb-m-0">Invite food, merchandise and craft vendors, exhibitors and sponsors; sell booths; and credit sponsors on the event page, flyer and tickets.</p>
     </div>
     @if($errors->any())
-        <x-alert type="error" title="Not saved"><ul style="margin: 4px 0 0; padding-left: 1.1rem;">@foreach($errors->all() as $m)<li>{{ $m }}</li>@endforeach</ul></x-alert>
+        <x-alert type="error" title="Not saved"><ul class="iu-margin-4px-0-0 iu-padding-left-1-1rem">@foreach($errors->all() as $m)<li>{{ $m }}</li>@endforeach</ul></x-alert>
     @endif
 
     <nav class="eb-tabs" role="tablist" aria-label="Vendors and sponsors">
@@ -30,11 +30,11 @@
     </nav>
 
     {{-- Applications --}}
-    <section role="tabpanel" id="panel-applications" aria-labelledby="tab-applications" class="eb-stack" style="gap: var(--space-4);" @if($tab !== 'applications') hidden @endif>
+    <section role="tabpanel" id="panel-applications" aria-labelledby="tab-applications" class="eb-stack iu-gap-var-space-4" @if($tab !== 'applications') hidden @endif>
         <div class="eb-panel eb-m-0">
             <p class="eb-m-0"><strong>Invite vendors:</strong> share this link. Applicants sign in with their own account.
                 @unless($event->vendor_applications_open)<span class="eb-badge eb-badge-warning">Applications are closed</span> <a href="{{ route('events.partners', ['id' => $event->id, 'tab' => 'settings']) }}">Open them in Settings</a>@endunless</p>
-            <p class="eb-cluster" style="margin: var(--space-2) 0 0;"><input class="eb-input" readonly value="{{ $applyLink }}" aria-label="Vendor application link" style="flex: 1 1 280px;" data-csp-click="select">
+            <p class="eb-cluster iu-margin-var-space-2-0-0"><input class="eb-input iu-flex-1-1-280px" readonly value="{{ $applyLink }}" aria-label="Vendor application link" data-csp-click="select">
                 <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-csp-click="copy" data-csp-copy="{{ $applyLink }}" data-csp-copied="Copied">Copy link</button></p>
         </div>
         <nav class="eb-cluster" aria-label="Filter applications">
@@ -45,23 +45,23 @@
         </nav>
         @forelse($applications as $app)
             <article class="eb-panel eb-m-0" aria-labelledby="app-{{ $app->id }}">
-                <div class="eb-cluster" style="justify-content: space-between;">
+                <div class="eb-cluster iu-justify-content-space-between">
                     <h2 id="app-{{ $app->id }}" class="eb-text-card-title eb-m-0">{{ $app->business_name }}</h2>
                     <span class="eb-cluster"><span class="eb-badge eb-badge-info">{{ $app->categoryLabel() }}</span>
                         <span class="eb-badge {{ ['approved' => 'eb-badge-success', 'declined' => 'eb-badge-error', 'pending' => 'eb-badge-warning'][$app->status] ?? '' }}">{{ $app->statusLabel() }}</span></span>
                 </div>
-                <p class="eb-text-supporting" style="margin: 4px 0;">{{ $app->contact_name }} · <a href="mailto:{{ $app->email }}">{{ $app->email }}</a> · {{ $app->phone }}@if($app->website) · <a href="{{ $app->website }}" rel="noopener nofollow" target="_blank">Website</a>@endif</p>
-                <p style="margin: 0 0 4px; white-space: pre-line;">{{ $app->description }}</p>
+                <p class="eb-text-supporting iu-margin-4px-0">{{ $app->contact_name }} · <a href="mailto:{{ $app->email }}">{{ $app->email }}</a> · {{ $app->phone }}@if($app->website) · <a href="{{ $app->website }}" rel="noopener nofollow" target="_blank">Website</a>@endif</p>
+                <p class="iu-margin-0-0-4px iu-white-space-pre-line">{{ $app->description }}</p>
                 @if($app->needs)<p class="eb-help-text eb-m-0">Needs: {{ $app->needs }}</p>@endif
-                <p class="eb-help-text" style="margin: 4px 0 0;">Asked for: {{ $app->offer?->name ?? 'no particular booth' }} · {{ $app->show_publicly ? 'Happy to be listed on the event page' : 'Not to be listed publicly' }} · applied {{ $app->created_at->copy()->setTimezone($tz)->format('M j, g:i A') }}</p>
+                <p class="eb-help-text iu-margin-4px-0-0">Asked for: {{ $app->offer?->name ?? 'no particular booth' }} · {{ $app->show_publicly ? 'Happy to be listed on the event page' : 'Not to be listed publicly' }} · applied {{ $app->created_at->copy()->setTimezone($tz)->format('M j, g:i A') }}</p>
                 @if($app->status === 'approved')
-                    <p style="margin: var(--space-2) 0 0;"><strong>Booth:</strong> {{ $app->offer?->name ?? '—' }}{{ $app->booth_label ? ' · ' . $app->booth_label : '' }} · <strong>Fee:</strong> {{ $app->fee_minor ? $fmt($app->fee_minor) : 'none' }}
+                    <p class="iu-margin-var-space-2-0-0"><strong>Booth:</strong> {{ $app->offer?->name ?? '—' }}{{ $app->booth_label ? ' · ' . $app->booth_label : '' }} · <strong>Fee:</strong> {{ $app->fee_minor ? $fmt($app->fee_minor) : 'none' }}
                         <span class="eb-badge {{ $app->fee_status === 'paid' ? 'eb-badge-success' : ($app->fee_status === 'unpaid' ? 'eb-badge-warning' : '') }}">{{ \App\Models\VendorApplication::FEE_STATUSES[$app->fee_status] ?? $app->fee_status }}</span></p>
                     @if((int) $app->fee_minor > 0)
                         <form method="POST" action="{{ route('events.partners.applications.fee', [$event->id, $app->id]) }}" class="eb-cluster eb-mt-2">
                             @csrf
                             <label class="sr-only" for="fee-{{ $app->id }}">Booth fee status</label>
-                            <select class="eb-select eb-input" name="fee_status" id="fee-{{ $app->id }}" style="max-width: 200px;">
+                            <select class="eb-select eb-input iu-max-width-200px" name="fee_status" id="fee-{{ $app->id }}">
                                 @foreach(['unpaid' => 'Fee due', 'paid' => 'Fee paid', 'waived' => 'Fee waived'] as $k => $l)<option value="{{ $k }}" @selected($app->fee_status === $k)>{{ $l }}</option>@endforeach
                             </select>
                             <button class="eb-btn eb-btn-secondary eb-btn-sm" type="submit">Record</button>
@@ -71,14 +71,14 @@
                         <form method="POST" action="{{ route('events.partners.applications.sponsor', [$event->id, $app->id]) }}" class="eb-cluster eb-mt-2">
                             @csrf
                             <label class="eb-text-label" for="lvl-{{ $app->id }}">Add as sponsor at</label>
-                            <select class="eb-select eb-input" name="level" id="lvl-{{ $app->id }}" style="max-width: 160px;">@foreach($levels as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select>
+                            <select class="eb-select eb-input iu-max-width-160px" name="level" id="lvl-{{ $app->id }}">@foreach($levels as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select>
                             <button class="eb-btn eb-btn-secondary eb-btn-sm" type="submit">Add sponsor</button>
                         </form>
                     @endif
                     <details class="eb-mt-3">
                         <summary class="eb-text-label">Operations — contract, payout &amp; documents</summary>
-                        <div class="eb-grid-2" style="gap: var(--space-3); margin-top: var(--space-3);">
-                            <form method="POST" action="{{ route('events.partners.applications.contract', [$event->id, $app->id]) }}" class="eb-stack" style="gap: var(--space-2);">
+                        <div class="eb-grid-2 iu-gap-var-space-3 iu-margin-top-var-space-3">
+                            <form method="POST" action="{{ route('events.partners.applications.contract', [$event->id, $app->id]) }}" class="eb-stack iu-gap-var-space-2">
                                 @csrf
                                 <strong class="eb-text-label">Contract</strong>
                                 <label class="sr-only" for="cs-{{ $app->id }}">Contract status</label>
@@ -89,7 +89,7 @@
                                 <input class="eb-input" type="date" name="insurance_expires_at" value="{{ $app->insurance_expires_at?->toDateString() }}" aria-label="Insurance expires">
                                 <button class="eb-btn eb-btn-secondary eb-btn-sm" type="submit">Save contract</button>
                             </form>
-                            <form method="POST" action="{{ route('events.partners.applications.payout', [$event->id, $app->id]) }}" class="eb-stack" style="gap: var(--space-2);">
+                            <form method="POST" action="{{ route('events.partners.applications.payout', [$event->id, $app->id]) }}" class="eb-stack iu-gap-var-space-2">
                                 @csrf
                                 <strong class="eb-text-label">Payout to vendor</strong>
                                 <label class="sr-only" for="ps-{{ $app->id }}">Payout status</label>
@@ -112,21 +112,21 @@
                                     </form>
                                 </div>
                             @empty
-                                <p class="eb-help-text" style="margin: var(--space-2) 0 0;">No documents yet — contracts, insurance certificates and health permits can be attached here.</p>
+                                <p class="eb-help-text iu-margin-var-space-2-0-0">No documents yet — contracts, insurance certificates and health permits can be attached here.</p>
                             @endforelse
                             <form method="POST" action="{{ route('events.partners.applications.documents.store', [$event->id, $app->id]) }}" enctype="multipart/form-data" class="eb-cluster eb-mt-2">
                                 @csrf
-                                <input type="file" name="document" class="eb-input" style="max-width: 320px;" accept=".pdf,.jpg,.jpeg,.png,.webp" required aria-label="Vendor document file">
+                                <input type="file" name="document" class="eb-input iu-max-width-320px" accept=".pdf,.jpg,.jpeg,.png,.webp" required aria-label="Vendor document file">
                                 <button class="eb-btn eb-btn-secondary eb-btn-sm" type="submit">Upload</button>
                             </form>
                         </div>
                     </details>
                 @endif
-                @if($app->decision_note)<p class="eb-help-text" style="margin: 4px 0 0;">Note to applicant: {{ $app->decision_note }}</p>@endif
+                @if($app->decision_note)<p class="eb-help-text iu-margin-4px-0-0">Note to applicant: {{ $app->decision_note }}</p>@endif
                 @if(in_array($app->status, ['pending', 'approved'], true))
                     <details class="eb-mt-3" @if($app->status === 'pending') open @endif>
                         <summary class="eb-text-label">{{ $app->status === 'pending' ? 'Decide' : 'Change decision' }}</summary>
-                        <form method="POST" action="{{ route('events.partners.applications.decide', [$event->id, $app->id]) }}" class="eb-stack" style="gap: var(--space-3); margin-top: var(--space-2);">
+                        <form method="POST" action="{{ route('events.partners.applications.decide', [$event->id, $app->id]) }}" class="eb-stack iu-gap-var-space-3 iu-margin-top-var-space-2">
                             @csrf
                             <div class="eb-grid-2">
                                 <x-form-field name="offer_id" :id="'offer-' . $app->id" type="select" label="Booth type" :value="$app->offer_id"
@@ -152,9 +152,9 @@
     </section>
 
     {{-- Booth types --}}
-    <section role="tabpanel" id="panel-booths" aria-labelledby="tab-booths" class="eb-stack" style="gap: var(--space-4);" @if($tab !== 'booths') hidden @endif>
+    <section role="tabpanel" id="panel-booths" aria-labelledby="tab-booths" class="eb-stack iu-gap-var-space-4" @if($tab !== 'booths') hidden @endif>
         @foreach($offers->concat([null]) as $offer)
-            <form method="POST" action="{{ $offer ? route('events.partners.offers.update', [$event->id, $offer->id]) : route('events.partners.offers.store', $event->id) }}" class="eb-panel eb-stack" style="gap: var(--space-3); margin: 0;">
+            <form method="POST" action="{{ $offer ? route('events.partners.offers.update', [$event->id, $offer->id]) : route('events.partners.offers.store', $event->id) }}" class="eb-panel eb-stack iu-gap-var-space-3 iu-margin-0">
                 @csrf @if($offer) @method('PUT') @endif
                 <h2 class="eb-text-card-title eb-m-0">{{ $offer ? $offer->name : '＋ Add a booth type' }}@if($offer) <span class="eb-help-text">{{ $offer->taken() }} given out{{ $offer->quantity ? ' of ' . $offer->quantity : '' }}</span>@endif</h2>
                 @php $k = $offer?->id ?? 'new'; @endphp
@@ -184,11 +184,11 @@
     </section>
 
     {{-- Sponsors --}}
-    <section role="tabpanel" id="panel-sponsors" aria-labelledby="tab-sponsors" class="eb-stack" style="gap: var(--space-4);" @if($tab !== 'sponsors') hidden @endif>
+    <section role="tabpanel" id="panel-sponsors" aria-labelledby="tab-sponsors" class="eb-stack iu-gap-var-space-4" @if($tab !== 'sponsors') hidden @endif>
         <h2 class="eb-text-section-title eb-m-0">Sponsorship packages</h2>
         @foreach($packages->concat([null]) as $package)
             @php $k = $package?->id ?? 'new'; @endphp
-            <form method="POST" action="{{ $package ? route('events.partners.packages.update', [$event->id, $package->id]) : route('events.partners.packages.store', $event->id) }}" class="eb-panel eb-stack" style="gap: var(--space-3); margin: 0;">
+            <form method="POST" action="{{ $package ? route('events.partners.packages.update', [$event->id, $package->id]) : route('events.partners.packages.store', $event->id) }}" class="eb-panel eb-stack iu-gap-var-space-3 iu-margin-0">
                 @csrf @if($package) @method('PUT') @endif
                 <div class="eb-grid-2">
                     <x-form-field name="level" :id="'p-level-' . $k" type="select" label="Level" :value="$package?->level ?? 'gold'" :options="$levels" />
@@ -208,7 +208,7 @@
         <h2 class="eb-text-section-title eb-m-0">Sponsors</h2>
         @foreach($sponsors->concat([null]) as $sponsor)
             @php $k = $sponsor?->id ?? 'new'; @endphp
-            <form method="POST" enctype="multipart/form-data" action="{{ $sponsor ? route('events.partners.sponsors.update', [$event->id, $sponsor->id]) : route('events.partners.sponsors.store', $event->id) }}" class="eb-panel eb-stack" style="gap: var(--space-3); margin: 0;">
+            <form method="POST" enctype="multipart/form-data" action="{{ $sponsor ? route('events.partners.sponsors.update', [$event->id, $sponsor->id]) : route('events.partners.sponsors.store', $event->id) }}" class="eb-panel eb-stack iu-gap-var-space-3 iu-margin-0">
                 @csrf @if($sponsor) @method('PUT') @endif
                 <h3 class="eb-text-card-title eb-m-0">{{ $sponsor ? $sponsor->name . ' · ' . $sponsor->levelLabel() : '＋ Add a sponsor' }}</h3>
                 <div class="eb-grid-2">
@@ -220,8 +220,8 @@
                     <x-form-field name="website" :id="'s-web-' . $k" label="Website (https://)" :value="$sponsor?->website" />
                 </div>
                 <x-form-field name="description" :id="'s-desc-' . $k" type="textarea" label="Description (optional)" :value="$sponsor?->description" />
-                <div class="eb-grid-2" style="align-items: start;">
-                    <div class="eb-stack" style="gap: var(--space-2);">
+                <div class="eb-grid-2 iu-align-items-start">
+                    <div class="eb-stack iu-gap-var-space-2">
                         <label class="eb-label" for="s-logo-{{ $k }}">{{ $sponsor?->logo_path ? 'Replace the logo' : 'Logo (PNG with a transparent background works best)' }}</label>
                         <input type="file" id="s-logo-{{ $k }}" name="logo" accept="image/png,image/jpeg,image/webp" class="eb-input">
                         <x-form-field name="logo_alt_text" :id="'s-alt-' . $k" label="Logo alt text" :value="$sponsor?->logo_alt_text" placeholder="e.g. Harbour Bank logo" />
@@ -237,7 +237,7 @@
                         <label class="eb-choice-label"><input type="checkbox" class="eb-checkbox" name="show_on_flyer" value="1" @checked($sponsor?->show_on_flyer)><span>The generated flyer</span></label>
                         <label class="eb-choice-label"><input type="checkbox" class="eb-checkbox" name="show_on_ticket" value="1" @checked($sponsor?->show_on_ticket)><span>Tickets</span></label>
                     </div>
-                    <p class="eb-help-text" style="margin: 4px 0 0;">An uploaded flyer is the host's own artwork and is never changed; the generated flyer lists flyer sponsors by name.</p>
+                    <p class="eb-help-text iu-margin-4px-0-0">An uploaded flyer is the host's own artwork and is never changed; the generated flyer lists flyer sponsors by name.</p>
                 </fieldset>
                 <div class="eb-cluster">
                     <button class="eb-btn eb-btn-primary eb-btn-sm" type="submit">{{ $sponsor ? 'Save sponsor' : 'Add sponsor' }}</button>
@@ -250,7 +250,7 @@
 
     {{-- Settings --}}
     <section role="tabpanel" id="panel-settings" aria-labelledby="tab-settings" @if($tab !== 'settings') hidden @endif>
-        <form method="POST" action="{{ route('events.partners.settings', $event->id) }}" class="eb-panel eb-stack" style="gap: var(--space-3); margin: 0;">
+        <form method="POST" action="{{ route('events.partners.settings', $event->id) }}" class="eb-panel eb-stack iu-gap-var-space-3 iu-margin-0">
             @csrf
             <label class="eb-choice-label"><input type="checkbox" class="eb-checkbox" name="open" value="1" @checked($event->vendor_applications_open)><span><strong>Accept vendor, exhibitor and sponsor applications</strong></span></label>
             <x-form-field name="closes_at" id="vendor-closes" type="datetime-local" label="Applications close (event's local time, optional)" :value="$event->vendor_applications_close_at?->copy()->setTimezone($tz)->format('Y-m-d\TH:i')" />

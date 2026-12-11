@@ -41,17 +41,17 @@
             </div>
         </section>
 
-        <section class="ac-card ac-section" aria-labelledby="payments-heading" style="margin-top:16px">
+        <section class="ac-card ac-section iu-margin-top-16px" aria-labelledby="payments-heading">
             <div class="ac-card-head"><h2 id="payments-heading">Event defaults and payments</h2></div>
             <div class="ac-card-body ac-form-row">
-                <fieldset style="border:0;padding:0;margin:0">
+                <fieldset class="iu-border-0 iu-padding-0 iu-margin-0">
                     <legend class="ac-label">Currencies hosts can price in</legend>
                     @foreach($currencies as $currency)
                         <label class="ac-check"><input type="checkbox" name="supported_currencies[]" value="{{ $currency }}" @checked(in_array($currency, $selectedCurrencies, true))> {{ $currency }}</label>
                     @endforeach
                     @error('supported_currencies')<span class="ac-error">{{ $message }}</span>@enderror
                 </fieldset>
-                <fieldset style="border:0;padding:0;margin:0">
+                <fieldset class="iu-border-0 iu-padding-0 iu-margin-0">
                     <legend class="ac-label">Payment methods attendees can use</legend>
                     @foreach($paymentMethods as $method => $label)
                         <label class="ac-check"><input type="checkbox" name="supported_payment_methods[]" value="{{ $method }}" @checked(in_array($method, $selectedMethods, true))> {{ $label }}</label>
@@ -62,7 +62,7 @@
             </div>
         </section>
 
-        <section class="ac-card ac-section" aria-labelledby="security-heading" style="margin-top:16px">
+        <section class="ac-card ac-section iu-margin-top-16px" aria-labelledby="security-heading">
             <div class="ac-card-head"><h2 id="security-heading">Security and data retention</h2></div>
             <div class="ac-card-body">
                 <label class="ac-check">
@@ -70,7 +70,7 @@
                     <input type="checkbox" name="mandatory_2fa_for_admins" value="1" @checked((bool) $value('mandatory_2fa_for_admins'))>
                     <span><strong>Require two-factor sign-in for administrators</strong><span class="ac-cell-sub">Strongly recommended. Turning it off needs confirmation.</span></span>
                 </label>
-                <div class="ac-form-row" style="margin-top:14px">
+                <div class="ac-form-row iu-margin-top-14px">
                     <div class="ac-field">
                         <label for="admin_session_timeout_minutes">Administrator session timeout (minutes)</label>
                         <input class="ac-input" type="number" id="admin_session_timeout_minutes" name="admin_session_timeout_minutes" min="5" max="480" value="{{ $value('admin_session_timeout_minutes') }}" required>
@@ -96,7 +96,7 @@
             </div>
         </section>
 
-        <div class="ac-card ac-section" style="margin-top:16px">
+        <div class="ac-card ac-section iu-margin-top-16px">
             <div class="ac-card-body">
                 @error('confirm_risky')
                     <div class="ac-alert warning" role="alert"><x-icon name="warning" size="sm" /><span>{{ $message }}</span></div>

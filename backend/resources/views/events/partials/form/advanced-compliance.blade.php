@@ -14,7 +14,7 @@
         || $errors->hasAny(array_merge($complianceFieldKeys, $complianceDeclKeys))
         || ($e && $e->status === 'published');
 @endphp
-<div style="display: flex; justify-content: flex-end; margin: 0 0 .4rem;">
+<div class="iu-display-flex iu-justify-content-flex-end iu-margin-0-0-4rem">
     <button type="button" class="eb-advanced-toggle" data-advanced-toggle aria-expanded="{{ $advancedOpen ? 'true' : 'false' }}">
         <span class="eb-advanced-toggle-chevron" aria-hidden="true">▾</span>
         <span data-advanced-toggle-label>{{ $advancedOpen ? 'Hide advanced options' : 'Show advanced options' }}</span>

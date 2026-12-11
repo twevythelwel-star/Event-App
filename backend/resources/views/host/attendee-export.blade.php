@@ -4,13 +4,13 @@
 @section('page-title', 'Attendee Data Export')
 
 @section('content')
-<div class="eb-dashboard-shell eb-stack" style="gap: var(--layout-section-gap);">
+<div class="eb-dashboard-shell eb-stack iu-gap-var-layout-section-gap">
     <x-page-header
         title="Attendee Data Export"
         badge="GDPR data portability"
         description="Export attendee contact details, ticket types, attendance status and food preferences for {{ $event->title }}.">
         <x-slot:actions>
-            <div class="eb-cluster" style="gap: var(--space-2); flex-wrap: wrap;">
+            <div class="eb-cluster iu-gap-var-space-2 iu-flex-wrap-wrap">
                 <a class="eb-btn eb-btn-secondary eb-btn-sm" href="{{ route('host.dashboard') }}">Host dashboard</a>
                 <a class="eb-btn eb-btn-secondary eb-btn-sm" href="{{ route('host.live') }}">Live command center</a>
             </div>
@@ -19,13 +19,13 @@
 
     <div class="eb-grid-2">
         <section class="eb-panel card eb-m-0" aria-labelledby="export-options-heading">
-            <h2 id="export-options-heading" style="margin-top: 0;">Export options</h2>
+            <h2 class="iu-margin-top-0" id="export-options-heading">Export options</h2>
             <p class="eb-help-text">
                 Exports are limited to events you manage and are recorded in the audit log below.
                 Tick <strong>anonymize</strong> to pseudonymize names, emails and phone numbers (GDPR data minimization).
             </p>
 
-            <form id="attendee-export-form" class="eb-stack" style="gap: var(--space-3);" novalidate>
+            <form id="attendee-export-form" class="eb-stack iu-gap-var-space-3" novalidate>
                 <div class="eb-grid-2">
                     <label class="eb-field">
                         <span>Format</span>
@@ -76,19 +76,19 @@
                     <input type="search" name="search" class="eb-input" maxlength="120" placeholder="Optional">
                 </label>
 
-                <label class="eb-check" style="display:flex;gap:var(--space-2);align-items:center;">
+                <label class="eb-check iu-display-flex iu-gap-var-space-2 iu-align-items-center">
                     <input type="checkbox" name="anonymize" value="1">
                     <span>Anonymize personal data (pseudonymized names, emails and phones)</span>
                 </label>
 
-                <div class="eb-cluster" style="gap: var(--space-2);">
+                <div class="eb-cluster iu-gap-var-space-2">
                     <button type="submit" class="eb-btn eb-btn-primary" id="attendee-export-submit">Export attendees</button>
                     <span class="eb-help-text" id="attendee-export-status" role="status" aria-live="polite"></span>
                 </div>
 
                 <div id="attendee-export-progress" hidden>
-                    <div class="eb-progress" style="height:8px;background:var(--color-background-secondary);border-radius:999px;overflow:hidden;">
-                        <div id="attendee-export-progress-bar" style="height:100%;width:0%;background:var(--color-accent);transition:width .2s;"></div>
+                    <div class="eb-progress iu-height-8px iu-background-var-color-background-secondary iu-border-radius-999px iu-overflow-hidden">
+                        <div class="iu-height-100 iu-width-0 iu-background-var-color-accent iu-transition-width-2s" id="attendee-export-progress-bar"></div>
                     </div>
                     <div class="eb-help-text" id="attendee-export-progress-text">Preparing export…</div>
                 </div>
@@ -96,7 +96,7 @@
         </section>
 
         <section class="eb-panel card eb-m-0" aria-labelledby="export-history-heading">
-            <h2 id="export-history-heading" style="margin-top: 0;">Recent exports</h2>
+            <h2 class="iu-margin-top-0" id="export-history-heading">Recent exports</h2>
             @if($exportHistory->isEmpty())
                 <p class="eb-muted">No exports recorded for this event yet.</p>
             @else

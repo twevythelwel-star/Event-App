@@ -5,7 +5,8 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
-        "minify:css": "node scripts/minify-css.mjs"
+        "minify:css": "node scripts/minify-css.mjs",
+        "minify:css:watch": "node --watch scripts/minify-css.mjs"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",

@@ -39,18 +39,18 @@
                 <div class="muted">Order {{ $order->order_number }}</div>
                 <div class="muted">Issued {{ ($order->verified_at ?? $order->created_at)?->copy()->setTimezone($tz)->format('F j, Y g:i A T') }}</div>
             </td>
-            <td style="text-align: right;">
+            <td class="iu-text-align-right">
                 <strong>{{ $sellerName }}</strong>
                 @if($organizer?->business_location)<div class="muted">{{ $organizer->business_location }}</div>@endif
                 @if($event?->organizer_email)<div class="muted">{{ $event->organizer_email }}</div>@endif
-                <div style="margin-top: 8px;"><span class="stamp">{{ strtoupper(\App\Support\PaymentStatusPresenter::label($order->status)) }}</span></div>
+                <div class="iu-margin-top-8px"><span class="stamp">{{ strtoupper(\App\Support\PaymentStatusPresenter::label($order->status)) }}</span></div>
             </td>
         </tr>
     </table>
 
-    <table class="header" style="margin-top: 22px;">
+    <table class="header iu-margin-top-22px">
         <tr>
-            <td style="width: 50%;">
+            <td class="iu-width-50">
                 <div class="label">Billed to</div>
                 <strong>{{ $order->customer_name }}</strong>
                 @if($order->email)<div class="muted">{{ $order->email }}</div>@endif

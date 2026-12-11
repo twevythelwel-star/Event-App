@@ -20,6 +20,7 @@
         ['route' => 'admin.console.fraud-monitor.index', 'match' => 'admin.console.fraud-monitor.*', 'label' => 'Fraud Monitor', 'icon' => 'shield', 'can' => Admin::AUDIT_VIEW],
         ['route' => 'admin.console.support.index', 'match' => 'admin.console.support.*', 'label' => 'Support', 'icon' => 'users', 'can' => Admin::USERS_VIEW],
         ['route' => 'admin.console.settings.edit', 'match' => 'admin.console.settings.*', 'label' => 'Platform Settings', 'icon' => 'settings', 'can' => Admin::SETTINGS_MANAGE],
+        ['route' => 'admin.console.business-suite.index', 'match' => 'admin.console.business-suite.*', 'label' => 'Business Suite Entitlements', 'icon' => 'sparkles', 'can' => Admin::BUSINESS_SUITE_MANAGE],
         ['route' => 'admin.console.qr-codes.index', 'match' => 'admin.console.qr-codes.*', 'label' => 'QR Codes', 'icon' => 'qr', 'can' => Admin::SETTINGS_MANAGE],
         ['route' => 'admin.console.notifications.index', 'match' => 'admin.console.notifications.*', 'label' => 'Notifications', 'icon' => 'bell', 'can' => Admin::SETTINGS_MANAGE],
         ['route' => 'admin.console.fraud.index', 'match' => 'admin.console.fraud.*', 'label' => 'Fraud Prevention', 'icon' => 'lock', 'can' => Admin::SETTINGS_MANAGE],
@@ -110,7 +111,7 @@
 
     <div class="ac-main">
         <header class="ac-topbar">
-            <div style="display:flex;align-items:center;gap:10px;min-width:0">
+            <div class="iu-display-flex iu-align-items-center iu-gap-10px iu-min-width-0">
                 <button type="button" class="ac-btn ac-btn-sm ac-menu-toggle" aria-controls="acShell" aria-expanded="false" id="acMenuToggle">
                     <x-icon name="menu-bars" size="sm" /><span>Menu</span>
                 </button>
@@ -122,7 +123,7 @@
                 </nav>
             </div>
 
-            <div style="display:flex;align-items:center;gap:10px">
+            <div class="iu-display-flex iu-align-items-center iu-gap-10px">
                 <x-theme-toggle variant="icon" />
                 <details class="ac-account">
                 <summary aria-label="Account menu">
@@ -133,7 +134,7 @@
                     </span>
                 </summary>
                 <div class="ac-account-menu" role="menu">
-                    <div style="padding:8px 10px;font-size:12px;color:var(--ac-text-3)">Signed in as<br><strong style="color:var(--ac-text)">{{ $adminUser->email }}</strong></div>
+                    <div class="iu-padding-8px-10px iu-font-size-12px iu-color-var-ac-text-3">Signed in as<br><strong class="iu-color-var-ac-text">{{ $adminUser->email }}</strong></div>
                     <hr>
                     <a href="{{ route('settings.show') }}" role="menuitem">My account settings</a>
                     <a href="{{ route('home') }}" role="menuitem">Back to EventBite</a>
@@ -153,7 +154,7 @@
                     <h1>@yield('heading')</h1>
                     @hasSection('subheading')<p>@yield('subheading')</p>@endif
                 </div>
-                @hasSection('actions')<div style="display:flex;gap:8px;flex-wrap:wrap">@yield('actions')</div>@endif
+                @hasSection('actions')<div class="iu-display-flex iu-gap-8px iu-flex-wrap-wrap">@yield('actions')</div>@endif
             </div>
 
             @if(session('success'))

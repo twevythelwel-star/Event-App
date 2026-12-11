@@ -216,4 +216,17 @@ class BladeComponentsTest extends TestCase
         $this->assertStringNotContainsString('eb-breadcrumbs', $head);
         $this->assertGreaterThan(strpos($html, 'id="main-content"'), strpos($html, '<nav class="eb-breadcrumbs"'));
     }
+
+    /** Moving inline styles into classes once wrote a class into closing tags ("Food menu< class=…/span>"). */
+    public function test_no_view_has_a_class_written_into_a_closing_tag(): void
+    {
+        $broken = [];
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(resource_path('views'), \FilesystemIterator::SKIP_DOTS)) as $file) {
+            if (str_ends_with($file->getFilename(), '.blade.php') && preg_match('/<\s+class="[^"]*"\/[a-z]/', (string) file_get_contents($file->getPathname()))) {
+                $broken[] = str_replace(resource_path('views').DIRECTORY_SEPARATOR, '', $file->getPathname());
+            }
+        }
+
+        $this->assertSame([], $broken);
+    }
 }

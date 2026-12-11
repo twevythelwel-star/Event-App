@@ -5,10 +5,15 @@
 `resources/css/app.css` imports the design-system modules. `scripts/minify-css.mjs` minifies every module and concatenates the app and admin bundles so each layout makes one versioned stylesheet request. After editing any module, run:
 
 ```bash
-npm run minify:css
+npm run minify:css        # one-off rebuild
+npm run minify:css:watch  # rebuild on every save while editing CSS
 ```
 
-`layouts/app.blade.php` loads `css/bundle-app.min.css`; `layouts/admin.blade.php` loads `css/bundle-admin.min.css`. Page-critical rules should remain in the early modules. Module 10 handles responsive overrides, and the theme-toggle module owns light-theme overrides.
+The `*.min.css` outputs (including `bundle-app.min.css` / `bundle-admin.min.css`) are generated artifacts and are **not committed** — `composer setup` and CI run `minify:css` for you. `layouts/app.blade.php` loads `css/bundle-app.min.css`; `layouts/admin.blade.php` loads `css/bundle-admin.min.css`. Page-critical rules should remain in the early modules. Module 10 handles responsive overrides, and the theme-toggle module owns light-theme overrides.
+
+## Inline styles
+
+Blade views must not use `style="…"` attributes for static presentation — rules belong in the cascade. `scripts/inline-styles-to-classes.mjs` converts remaining static inline styles into `.iu-*` utility classes emitted into `14-inline-utilities.css` (appended last in both bundles, so it wins ties). The script is idempotent and manifest-driven (`scripts/.inline-utilities.json`, committed — do not delete or regenerated utilities will be lost). Declarations containing Blade output stay inline as a residual `style` attribute; attributes wrapped in Blade control directives (`@if … @endif` inside the tag) are left untouched. `scripts/audit-blade-styles.mjs` reports leftover/unbalanced cases. Exceptions that must keep inline styles: `resources/views/emails/**` (mail clients strip classes), `resources/views/errors/**` and `resources/views/widgets/event-embed.blade.php` (self-contained pages that do not load the bundles), `resources/views/checkout/pdf-*.blade.php` (dompdf), and genuinely dynamic values (`style="width: {{ $pct }}%"`).
 
 ## Module ownership
 
@@ -25,6 +30,7 @@ npm run minify:css
 - `10-responsive.css` — width and device-specific overrides that cannot be expressed locally.
 - `theme-toggle.css` — light-theme token overrides and theme-control behavior.
 - `brand.css` and `animations.css` — brand assets and shared decorative motion.
+- `14-inline-utilities.css` — generated `.iu-*` classes converted from former inline `style` attributes. Do not edit by hand; regenerate via `scripts/inline-styles-to-classes.mjs`.
 
 ## Buttons
 

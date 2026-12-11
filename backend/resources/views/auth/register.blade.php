@@ -386,7 +386,7 @@
         {{-- Error Alerts --}}
         @if ($errors->any())
             <div class="alert-danger" role="alert">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0; margin-top: 1px;">
+                <svg class="iu-flex-shrink-0 iu-margin-top-1px" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
                 <div>
@@ -509,8 +509,8 @@
                             required
                             autocomplete="new-password"
                             placeholder="Min 8 characters"
-                            class="auth-input"
-                            style="padding-right: 40px;"
+                            class="auth-input iu-padding-right-40px"
+                           
                         >
                         <button
                             type="button"
@@ -542,8 +542,8 @@
                             required
                             autocomplete="new-password"
                             placeholder="Repeat password"
-                            class="auth-input"
-                            style="padding-right: 40px;"
+                            class="auth-input iu-padding-right-40px"
+                           
                         >
                         <button
                             type="button"
@@ -579,17 +579,17 @@
 
             <!-- Mandatory Platform Policy Acknowledgements (Sections A, B, C & D) -->
             <input type="hidden" name="enforce_policy_acknowledgements" value="1">
-            <div class="form-group" id="mandatory-policy-acknowledgements" style="background: var(--color-surface-recessed); background-image: var(--gradient-surface-recessed-3d); border: 1px solid var(--color-border); box-shadow: var(--shadow-3d-inset); border-radius: 16px; padding: 14px 16px;">
-                <div style="font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-primary); margin-bottom: 10px;">
+            <div class="form-group iu-background-var-color-surface-recessed iu-background-image-var-gradient-surface-recessed-3d iu-border-1px-solid-var-color-border iu-box-shadow-var-shadow-3d-inset iu-border-radius-16px iu-padding-14px-16px" id="mandatory-policy-acknowledgements">
+                <div class="iu-font-size-0-78rem iu-font-weight-800 iu-text-transform-uppercase iu-letter-spacing-0-05em iu-color-var-color-text-primary iu-margin-bottom-10px">
                     Mandatory Platform Policy Acknowledgements
                 </div>
-                <p style="font-size: 0.8rem; color: var(--color-text-secondary); margin: 0 0 10px;">Read the full <a href="{{ route('legal.show', 'terms') }}" target="_blank" rel="noopener" style="color: var(--color-accent); text-decoration: underline;">Terms of Service</a>, <a href="{{ route('legal.show', 'food-safety') }}" target="_blank" rel="noopener" style="color: var(--color-accent); text-decoration: underline;">Food Safety Policy</a>, <a href="{{ route('legal.show', 'alcohol') }}" target="_blank" rel="noopener" style="color: var(--color-accent); text-decoration: underline;">Alcohol Policy</a> and <a href="{{ route('legal.show', 'privacy') }}" target="_blank" rel="noopener" style="color: var(--color-accent); text-decoration: underline;">Privacy Policy</a>.</p>
+                <p class="iu-font-size-0-8rem iu-color-var-color-text-secondary iu-margin-0-0-10px">Read the full <a class="iu-color-var-color-accent iu-text-decoration-underline" href="{{ route('legal.show', 'terms') }}" target="_blank" rel="noopener">Terms of Service</a>, <a class="iu-color-var-color-accent iu-text-decoration-underline" href="{{ route('legal.show', 'food-safety') }}" target="_blank" rel="noopener">Food Safety Policy</a>, <a class="iu-color-var-color-accent iu-text-decoration-underline" href="{{ route('legal.show', 'alcohol') }}" target="_blank" rel="noopener">Alcohol Policy</a> and <a class="iu-color-var-color-accent iu-text-decoration-underline" href="{{ route('legal.show', 'privacy') }}" target="_blank" rel="noopener">Privacy Policy</a>.</p>
                 @unless(\App\Support\LegalPages::counselReviewed())
-                    <p style="font-size: 0.75rem; color: var(--color-warning-text); margin: 0 0 10px;">These policies are draft wording pending review by qualified US legal counsel; they are not yet legally approved.</p>
+                    <p class="iu-font-size-0-75rem iu-color-var-color-warning-text iu-margin-0-0-10px">These policies are draft wording pending review by qualified US legal counsel; they are not yet legally approved.</p>
                 @endunless
 
                 <!-- A. Platform Terms and Conditions -->
-                <div class="terms-row" style="margin-bottom: 10px;">
+                <div class="terms-row iu-margin-bottom-10px">
                     <input type="checkbox" id="accept_platform_terms" name="accept_platform_terms" value="1" {{ old('accept_platform_terms') ? 'checked' : '' }} required>
                     <label for="accept_platform_terms" class="terms-label">
                         <strong>A. Platform Terms and Conditions *</strong> — I accept EventBite's Terms of Service, understand EventBite's role as an event discovery, ticketing and food-ordering platform, acknowledge that hosts are independently responsible for the legality and safety of their events, and agree not to use EventBite to facilitate unlawful activities.
@@ -597,7 +597,7 @@
                 </div>
 
                 <!-- B. Food Safety Disclaimer -->
-                <div class="terms-row" style="margin-bottom: 10px;">
+                <div class="terms-row iu-margin-bottom-10px">
                     <input type="checkbox" id="accept_food_safety_disclaimer" name="accept_food_safety_disclaimer" value="1" {{ old('accept_food_safety_disclaimer') ? 'checked' : '' }} required>
                     <label for="accept_food_safety_disclaimer" class="terms-label">
                         <strong>B. Food Safety Disclaimer *</strong> — I understand that anyone preparing, handling, transporting or serving food must comply with applicable food-safety laws covering safe food preparation and handling, cooking and holding temperatures, refrigeration and storage, cross-contamination prevention, handwashing and sanitation, food transportation, allergen identification and disclosure, foodborne illness prevention, required food-service permits and inspections, and safe disposal of food and waste.
@@ -605,7 +605,7 @@
                 </div>
 
                 <!-- C. Alcohol Policy -->
-                <div class="terms-row" style="margin-bottom: 10px;">
+                <div class="terms-row iu-margin-bottom-10px">
                     <input type="checkbox" id="accept_alcohol_policy" name="accept_alcohol_policy" value="1" {{ old('accept_alcohol_policy') ? 'checked' : '' }} required>
                     <label for="accept_alcohol_policy" class="terms-label">
                         <strong>C. Alcohol Policy *</strong> — I understand that alcohol may only be sold, supplied or served when legally authorized under state and local laws with required licences and permits, minimum legal drinking ages and valid ID verification must be enforced, alcohol must not be served to prohibited persons, responsible-service and liquor liability obligations apply to hosts, and purchasing an event ticket does not automatically authorize alcohol consumption or imply that EventBite grants an alcohol licence.
@@ -613,7 +613,7 @@
                 </div>
 
                 <!-- D. Host Responsibility Notice -->
-                <div class="terms-row" style="margin-bottom: 4px;">
+                <div class="terms-row iu-margin-bottom-4px">
                     <input type="checkbox" id="agree_terms" name="agree_terms" value="1" {{ old('agree_terms') ? 'checked' : '' }} required>
                     <label for="agree_terms" class="terms-label">
                         <strong>D. Host Responsibility & Auditable Consent *</strong> — I understand that applying to become an Event Host requires separate mandatory individual compliance acknowledgements and identity verification, and I consent to EventBite recording my policy acceptance status, policy version, UTC timestamp, IP address, and registration context.

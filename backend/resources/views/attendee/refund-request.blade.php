@@ -3,17 +3,17 @@
 @section('page-title', 'Request a refund')
 
 @section('content')
-<div class="eb-checkout" style="max-width: 720px; margin: 0 auto;">
+<div class="eb-checkout iu-max-width-720px iu-margin-0-auto">
     <x-alert type="info" title="Refund requests">
         Refunds are reviewed by the event organizer. Once approved, the refund is returned through the
         same payment method where possible and you’ll get a confirmation.
     </x-alert>
 
     <section class="eb-card eb-checkout-body" aria-labelledby="refund-heading">
-        <h2 id="refund-heading" class="eb-text-section-title" style="margin: 0 0 var(--space-2);">
+        <h2 id="refund-heading" class="eb-text-section-title iu-margin-0-0-var-space-2">
             Order {{ $order->order_number }} — {{ $event?->title ?? 'Event' }}
         </h2>
-        <p class="eb-text-supporting" style="margin: 0 0 var(--space-4);">
+        <p class="eb-text-supporting iu-margin-0-0-var-space-4">
             Paid: {{ \App\Support\Money::formatMinor((int) $order->amount_paid_minor, $order->currency) }}
             · Already refunded: {{ \App\Support\Money::formatMinor((int) ($order->refunded_minor ?? 0), $order->currency) }}
             · Refundable now: {{ \App\Support\Money::formatMinor($refundableMinor, $order->currency) }}
@@ -22,7 +22,7 @@
         @if($ineligibility)
             <x-alert type="warning" title="Not eligible">{{ $ineligibility }}</x-alert>
         @else
-            <form method="POST" action="{{ $refundStoreAction ?? route('tickets.refund-request.store', $order) }}" class="eb-stack" style="gap: var(--space-4);">
+            <form method="POST" action="{{ $refundStoreAction ?? route('tickets.refund-request.store', $order) }}" class="eb-stack iu-gap-var-space-4">
                 @csrf
                 <div class="eb-field">
                     <label class="eb-label" for="amount_minor">Refund amount (minor units, optional)</label>
@@ -38,7 +38,7 @@
                     @error('reason')<p class="eb-field-error">{{ $message }}</p>@enderror
                     @error('refund')<p class="eb-field-error">{{ $message }}</p>@enderror
                 </div>
-                <div class="eb-cluster" style="gap: var(--space-3);">
+                <div class="eb-cluster iu-gap-var-space-3">
                     <button type="submit" class="eb-btn eb-btn-primary">Send refund request</button>
                     <a href="{{ $backUrl ?? route('tickets.show', $order) }}" class="eb-btn eb-btn-ghost">Back to ticket</a>
                 </div>
@@ -47,19 +47,19 @@
     </section>
 
     @if(count($requests))
-        <section class="eb-card eb-checkout-body" aria-labelledby="history-heading" style="margin-top: var(--space-5);">
-            <h2 id="history-heading" class="eb-text-section-title" style="margin: 0 0 var(--space-3);">Your requests</h2>
-            <ul class="eb-stack" style="gap: var(--space-3); list-style: none; padding: 0; margin: 0;">
+        <section class="eb-card eb-checkout-body iu-margin-top-var-space-5" aria-labelledby="history-heading">
+            <h2 id="history-heading" class="eb-text-section-title iu-margin-0-0-var-space-3">Your requests</h2>
+            <ul class="eb-stack iu-gap-var-space-3 iu-list-style-none iu-padding-0 iu-margin-0">
                 @foreach($requests as $rr)
-                    <li class="eb-card" style="padding: var(--space-3) var(--space-4);">
-                        <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                    <li class="eb-card iu-padding-var-space-3-var-space-4">
+                        <div class="iu-display-flex iu-justify-content-space-between iu-gap-12px iu-flex-wrap-wrap">
                             <strong>{{ \App\Support\Money::formatMinor((int) $rr->amount_minor, $rr->currency) }}</strong>
                             <span class="eb-badge">{{ str_replace('_', ' ', $rr->status) }}</span>
                         </div>
-                        <p class="eb-text-supporting" style="margin: 6px 0 0;">{{ $rr->reason }}</p>
-                        @if($rr->decision_reason)<p class="eb-help-text" style="margin: 6px 0 0;">Organizer: {{ $rr->decision_reason }}</p>@endif
+                        <p class="eb-text-supporting iu-margin-6px-0-0">{{ $rr->reason }}</p>
+                        @if($rr->decision_reason)<p class="eb-help-text iu-margin-6px-0-0">Organizer: {{ $rr->decision_reason }}</p>@endif
                         @if($rr->isOpen() && ! isset($guestToken))
-                            <form method="POST" action="{{ route('refund-requests.cancel', $rr) }}" style="margin-top: 8px;">
+                            <form class="iu-margin-top-8px" method="POST" action="{{ route('refund-requests.cancel', $rr) }}">
                                 @csrf
                                 <button type="submit" class="eb-btn eb-btn-ghost eb-btn-sm">Withdraw request</button>
                             </form>

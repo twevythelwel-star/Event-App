@@ -11,7 +11,7 @@
     $h = $venue['height'];
     $byArea = $seatMap->groupBy(fn ($row) => $row['area']->id);
 @endphp
-<section aria-labelledby="seats-heading" class="eb-stack eb-seat-picker" style="gap: var(--space-3);" data-seat-picker>
+<section aria-labelledby="seats-heading" class="eb-stack eb-seat-picker iu-gap-var-space-3" data-seat-picker>
     <h2 id="seats-heading" class="eb-text-section-title eb-m-0">Choose your seats</h2>
     <p class="eb-text-supporting eb-m-0">Pick one seat for each ticket of
         {{ collect($seatedTiers)->map(fn ($id) => $tierNames[$id] ?? null)->filter()->join(', ', ' and ') }}.

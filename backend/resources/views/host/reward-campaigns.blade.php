@@ -4,7 +4,7 @@
 @section('page-title', 'Reward Campaigns')
 
 @section('content')
-<div class="eb-dashboard-shell eb-stack" style="gap: var(--layout-section-gap);">
+<div class="eb-dashboard-shell eb-stack iu-gap-var-layout-section-gap">
     <x-page-header
         title="Reward campaigns"
         badge="Host tools"
@@ -23,9 +23,9 @@
 
     {{-- Create campaign --}}
     <section class="eb-card" aria-label="Create campaign">
-        <div class="eb-stack" style="gap: 0.75rem;">
-            <h2 style="margin: 0; font-size: 1.15rem;">New campaign</h2>
-            <form method="POST" action="{{ route('api.host.reward-campaigns.store') }}" class="eb-stack" style="gap: 0.75rem;">
+        <div class="eb-stack iu-gap-0-75rem">
+            <h2 class="iu-margin-0 iu-font-size-1-15rem">New campaign</h2>
+            <form method="POST" action="{{ route('api.host.reward-campaigns.store') }}" class="eb-stack iu-gap-0-75rem">
                 @csrf
                 <div class="eb-grid-2">
                     <label class="eb-field">
@@ -60,7 +60,7 @@
 
     {{-- Campaigns --}}
     <section aria-label="Your campaigns">
-        <h2 style="font-size: 1.15rem;">Your campaigns</h2>
+        <h2 class="iu-font-size-1-15rem">Your campaigns</h2>
         @if($campaigns->isEmpty())
             <x-empty-state
                 icon="star"
@@ -68,11 +68,11 @@
                 description="Create a campaign above to start rewarding attendees with bonus points.">
             </x-empty-state>
         @else
-            <div class="eb-stack" style="gap: 0.75rem;">
+            <div class="eb-stack iu-gap-0-75rem">
                 @foreach($campaigns as $campaign)
                     @php $stats = $analytics->firstWhere('campaign.id', $campaign->id); @endphp
                     <div class="eb-card">
-                        <div class="eb-stack" style="gap: 0.5rem;">
+                        <div class="eb-stack iu-gap-0-5rem">
                             <div class="eb-between">
                                 <div>
                                     <strong>{{ $campaign->name }}</strong>
@@ -81,7 +81,7 @@
                                 <span>{{ number_format($campaign->points_reward) }} pts per action</span>
                             </div>
                             @if($campaign->description)
-                                <p style="margin: 0; font-size: 0.85rem; color: var(--color-text-muted, #94A3B8);">{{ $campaign->description }}</p>
+                                <p class="iu-margin-0 iu-font-size-0-85rem iu-color-var-color-text-muted-94a3b8">{{ $campaign->description }}</p>
                             @endif
                             <div class="eb-grid-4">
                                 <div><strong>{{ number_format($stats['participants'] ?? 0) }}</strong><br><small>Participants</small></div>
@@ -107,9 +107,9 @@
 
     {{-- Host rewards --}}
     <section aria-label="Your rewards">
-        <h2 style="font-size: 1.15rem;">Your rewards</h2>
+        <h2 class="iu-font-size-1-15rem">Your rewards</h2>
         @if($rewards->isEmpty())
-            <p style="color: var(--color-text-muted, #94A3B8);">No host-specific rewards yet. Create one via the API at <code>POST /api/v1/host/rewards</code>.</p>
+            <p class="iu-color-var-color-text-muted-94a3b8">No host-specific rewards yet. Create one via the API at <code>POST /api/v1/host/rewards</code>.</p>
         @else
             <div class="eb-table-wrap">
                 <table class="eb-table">

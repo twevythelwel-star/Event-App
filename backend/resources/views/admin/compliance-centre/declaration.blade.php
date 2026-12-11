@@ -24,8 +24,8 @@
                     </dl>
                     @foreach($declarations as $group => $spec)
                         @php $given = (array) ($ack->{$group . '_declarations'} ?? []); @endphp
-                        <h3 style="font-size:13px;margin:12px 0 4px">{{ $spec['title'] }}</h3>
-                        <ul style="margin:0;padding-left:18px">
+                        <h3 class="iu-font-size-13px iu-margin-12px-0-4px">{{ $spec['title'] }}</h3>
+                        <ul class="iu-margin-0 iu-padding-left-18px">
                             @foreach($spec['items'] as $field => $text)
                                 @php $entry = $given[$field] ?? null; $ok = is_array($entry) ? !empty($entry['accepted']) : (bool) $entry; @endphp
                                 <li>{{ $ok ? '✓' : '✗ Not confirmed:' }} {{ $text }}</li>
@@ -45,23 +45,23 @@
                 @if($blocking->isEmpty())
                     <p>Nothing blocks publication.</p>
                 @else
-                    <ul style="margin:0;padding-left:18px">@foreach($blocking as $gate)<li>{{ $gate['message'] }}</li>@endforeach</ul>
+                    <ul class="iu-margin-0 iu-padding-left-18px">@foreach($blocking as $gate)<li>{{ $gate['message'] }}</li>@endforeach</ul>
                 @endif
-                <p style="margin-top:10px"><a class="ac-link" href="{{ route('admin.console.events.show', $event->id) }}">Event page (overrides and moderation)</a></p>
+                <p class="iu-margin-top-10px"><a class="ac-link" href="{{ route('admin.console.events.show', $event->id) }}">Event page (overrides and moderation)</a></p>
             </div>
             <div class="ac-card-head"><h2>Compliance suspension</h2></div>
             <div class="ac-card-body">
                 @if($event->compliance_suspended_at)
                     <p><span class="ac-badge danger">Suspended</span> since {{ $event->compliance_suspended_at->format('j M Y H:i') }}: {{ $event->compliance_suspension_reason }}</p>
-                    <form method="POST" action="{{ route('admin.console.compliance-centre.events.reinstate', $event->id) }}" class="ac-stack" style="display:grid;gap:8px">@csrf
+                    <form method="POST" action="{{ route('admin.console.compliance-centre.events.reinstate', $event->id) }}" class="ac-stack iu-display-grid iu-gap-8px">@csrf
                         <div class="ac-field"><label for="reinstate-reason">Why it can be reinstated</label><input id="reinstate-reason" class="ac-input" name="reason" required minlength="10" maxlength="1000"></div>
                         <p class="ac-hint">Reinstating does not republish the event. The host publishes it again, and every compliance gate runs.</p>
                         <button class="ac-btn ac-btn-sm" type="submit">Reinstate event</button>
                     </form>
                 @else
-                    <form method="POST" action="{{ route('admin.console.compliance-centre.events.suspend', $event->id) }}" class="ac-stack" style="display:grid;gap:8px">@csrf
+                    <form method="POST" action="{{ route('admin.console.compliance-centre.events.suspend', $event->id) }}" class="ac-stack iu-display-grid iu-gap-8px">@csrf
                         <div class="ac-field"><label for="suspend-reason">Compliance reason (the host sees it; at least 20 characters)</label><textarea id="suspend-reason" class="ac-input" name="reason" required minlength="20" maxlength="1000" rows="3">{{ old('reason') }}</textarea></div>
-                        <label style="display:flex;gap:6px;align-items:flex-start"><input type="checkbox" name="confirm" value="1" required> <span>Unpublish this event, close ordering and stop it being published until it is reinstated.</span></label>
+                        <label class="iu-display-flex iu-gap-6px iu-align-items-flex-start"><input type="checkbox" name="confirm" value="1" required> <span>Unpublish this event, close ordering and stop it being published until it is reinstated.</span></label>
                         <button class="ac-btn ac-btn-danger ac-btn-sm" type="submit">Suspend event</button>
                     </form>
                 @endif
@@ -69,7 +69,7 @@
         </section>
     </div>
 
-    <section class="ac-card" style="margin-top:16px">
+    <section class="ac-card iu-margin-top-16px">
         <div class="ac-card-head"><h2>Acknowledgement history</h2></div>
         @if($history->isEmpty())
             <div class="ac-card-body ac-empty">None.</div>

@@ -30,7 +30,7 @@
                     <td><span class="ac-badge {{ $identity ? 'warning' : '' }}">{{ $identity ? 'Granted' . ($p->identity_access_granted_at ? ' ' . $p->identity_access_granted_at->format('j M Y') : '') : 'No' }}</span></td>
                     <td>
                         @can(\App\Support\AdminAuthorization::IDENTITY_ACCESS_GRANT, $admin)
-                            <form method="POST" action="{{ route('admin.console.compliance-centre.access.update', $admin) }}" style="display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end">@csrf
+                            <form class="iu-display-flex iu-gap-6px iu-flex-wrap-wrap iu-align-items-flex-end" method="POST" action="{{ route('admin.console.compliance-centre.access.update', $admin) }}">@csrf
                                 <div class="ac-field"><label for="g-{{ $admin->id }}">Identity documents</label>
                                     <select id="g-{{ $admin->id }}" class="ac-select" name="grant"><option value="0" @selected(!$identity)>No access</option><option value="1" @selected($identity)>Grant access</option></select></div>
                                 @unless($isSystem)
@@ -38,7 +38,7 @@
                                         <select id="m-{{ $admin->id }}" class="ac-select" name="manage"><option value="0" @selected(!$p?->can_manage_compliance)>No</option><option value="1" @selected($p?->can_manage_compliance)>Granted</option></select></div>
                                 @endunless
                                 <div class="ac-field"><label for="why-{{ $admin->id }}">Reason</label><input id="why-{{ $admin->id }}" class="ac-input" name="reason" required minlength="10" maxlength="500"></div>
-                                <label style="display:flex;gap:4px"><input type="checkbox" name="confirm" value="1" required> Confirm</label>
+                                <label class="iu-display-flex iu-gap-4px"><input type="checkbox" name="confirm" value="1" required> Confirm</label>
                                 <button class="ac-btn ac-btn-sm" type="submit">Save</button>
                             </form>
                         @elseif(auth()->id() === $admin->id)

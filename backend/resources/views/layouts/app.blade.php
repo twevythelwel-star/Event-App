@@ -180,14 +180,14 @@
                     </form>
                 </div>
             @else
-                <div class="eb-sidebar-footer sidebar-footer eb-sidebar-footer-auth" style="flex-direction: column; align-items: stretch;">
-                    <div class="eb-text-label" style="display: flex; align-items: center; gap: 0.5rem;">
+                <div class="eb-sidebar-footer sidebar-footer eb-sidebar-footer-auth iu-flex-direction-column iu-align-items-stretch">
+                    <div class="eb-text-label iu-display-flex iu-align-items-center iu-gap-0-5rem">
                         <x-icon name="tickets" size="sm" />
                         <span>Join EventBite</span>
                     </div>
-                    <div style="display: flex; gap: 0.5rem;">
-                        <a href="{{ route('login') }}" class="eb-btn eb-btn-secondary eb-btn-sm" style="flex: 1;" id="sidebarFooterLoginBtn">Sign In</a>
-                        <a href="{{ route('register') }}" class="eb-btn eb-btn-primary eb-btn-sm" style="flex: 1;" id="sidebarFooterRegisterBtn">Sign Up</a>
+                    <div class="iu-display-flex iu-gap-0-5rem">
+                        <a href="{{ route('login') }}" class="eb-btn eb-btn-secondary eb-btn-sm iu-flex-1" id="sidebarFooterLoginBtn">Sign In</a>
+                        <a href="{{ route('register') }}" class="eb-btn eb-btn-primary eb-btn-sm iu-flex-1" id="sidebarFooterRegisterBtn">Sign Up</a>
                     </div>
                 </div>
             @endauth
@@ -241,7 +241,7 @@
                             <x-icon name="settings" size="sm" />
                         </a>
 
-                        <form action="{{ route('logout') }}" method="POST" style="margin: 0; display: inline;">
+                        <form class="iu-margin-0 iu-display-inline" action="{{ route('logout') }}" method="POST">
                             @csrf
                             <button type="submit" class="eb-btn-icon header-action-btn" title="Sign Out" aria-label="Sign Out">
                                 <x-icon name="logout" size="sm" />

@@ -73,7 +73,7 @@
         badge="Attendee"
         description="Discover what's happening near you — food festivals, live music and community celebrations. Your tickets, orders and saved events live below.">
         <x-slot:actions>
-            <div class="eb-cluster" style="gap: var(--space-2);">
+            <div class="eb-cluster iu-gap-var-space-2">
                 <span class="eb-badge eb-badge-neutral">
                     <span>Currency: {{ $prefCurrency }}</span>
                 </span>
@@ -150,11 +150,11 @@
 
     {{-- Event Host Status & Privileges Banner --}}
     @if($authUser && $authUser->hasRole(\App\Enums\AccountType::EVENT_HOST))
-        <section class="eb-card eb-panel" aria-label="Event Host privileges" style="border-color: rgba(52, 211, 153, 0.35);">
-            <div class="eb-cluster" style="justify-content: space-between; align-items: center; gap: 1rem;">
+        <section class="eb-card eb-panel iu-border-color-rgba-52-211-153-0-35" aria-label="Event Host privileges">
+            <div class="eb-cluster iu-justify-content-space-between iu-align-items-center iu-gap-1rem">
                 <div>
                     <span class="eb-badge eb-badge-success">Approved Event Host</span>
-                    <h2 class="eb-text-card-title" style="margin: 0.35rem 0 0.15rem;">Host Command Center Available</h2>
+                    <h2 class="eb-text-card-title iu-margin-0-35rem-0-0-15rem">Host Command Center Available</h2>
                     <p class="eb-text-supporting eb-m-0">You hold active Event Host privileges to create events, upload flyers, and manage ticketing and food operations.</p>
                 </div>
                 <form class="eb-m-0" action="{{ route('context.switch') }}" method="POST">
@@ -168,20 +168,20 @@
             </div>
         </section>
     @elseif(!empty($hostApplication) && $hostApplication->isPending())
-        <section class="eb-card eb-panel" aria-label="Host application status" style="border-color: rgba(251, 191, 36, 0.35);">
-            <div class="eb-cluster" style="justify-content: space-between; align-items: center; gap: 1rem;">
+        <section class="eb-card eb-panel iu-border-color-rgba-251-191-36-0-35" aria-label="Host application status">
+            <div class="eb-cluster iu-justify-content-space-between iu-align-items-center iu-gap-1rem">
                 <div>
                     <span class="eb-badge eb-badge-warning">Application Under Review</span>
-                    <h2 class="eb-text-card-title" style="margin: 0.35rem 0 0.15rem;">Event Host Request for "{{ $hostApplication->organization_name }}"</h2>
+                    <h2 class="eb-text-card-title iu-margin-0-35rem-0-0-15rem">Event Host Request for "{{ $hostApplication->organization_name }}"</h2>
                     <p class="eb-text-supporting eb-m-0">Submitted on {{ $hostApplication->created_at->format('M j, Y') }}. Our operations desk is reviewing your request.</p>
                 </div>
             </div>
         </section>
     @elseif($authUser && !$authUser->hasRole(\App\Enums\AccountType::EVENT_HOST))
         <section class="eb-card eb-panel" aria-label="Apply for Event Host privileges">
-            <div class="eb-cluster" style="justify-content: space-between; align-items: center; gap: 1rem;">
+            <div class="eb-cluster iu-justify-content-space-between iu-align-items-center iu-gap-1rem">
                 <div>
-                    <h2 class="eb-text-card-title" style="margin: 0 0 0.2rem;">Want to organize events on EventBite?</h2>
+                    <h2 class="eb-text-card-title iu-margin-0-0-0-2rem">Want to organize events on EventBite?</h2>
                     <p class="eb-text-supporting eb-m-0">Apply for Event Host privileges to publish flyers, sell digital tickets, and accept advance food orders.</p>
                 </div>
                 <a href="{{ route('host.apply') }}" class="eb-btn eb-btn-secondary">Apply for Host Privileges</a>
@@ -225,7 +225,7 @@
             </div>
             <div class="eb-grid-4">
                 @foreach($recommendedEvents as $pick)
-                    <div class="eb-stack" style="gap: var(--space-1);">
+                    <div class="eb-stack iu-gap-var-space-1">
                         <x-event-card :event="$pick['event']" />
                         <p class="eb-help-text eb-m-0">{{ $pick['reason'] }}</p>
                     </div>
@@ -244,23 +244,23 @@
             <x-button variant="primary" size="sm" icon="events" :href="route('events.index')">Browse all events</x-button>
         </div>
 
-        <form method="GET" action="{{ route('events.index') }}" class="eb-cluster" role="search" aria-label="Search events" style="gap: var(--space-2); flex-wrap: nowrap;">
-            <div class="eb-form-group" style="flex: 1 1 auto; margin: 0; min-width: 0;">
+        <form method="GET" action="{{ route('events.index') }}" class="eb-cluster iu-gap-var-space-2 iu-flex-wrap-nowrap" role="search" aria-label="Search events">
+            <div class="eb-form-group iu-flex-1-1-auto iu-margin-0 iu-min-width-0">
                 <label class="sr-only" for="discover-search-q">Search events</label>
                 <input type="search" id="discover-search-q" name="q" class="eb-input" placeholder="Search events, artists, food…" autocomplete="off">
             </div>
-            <div class="eb-form-group" style="flex: 0 1 9rem; margin: 0; min-width: 0;">
+            <div class="eb-form-group iu-flex-0-1-9rem iu-margin-0 iu-min-width-0">
                 <label class="sr-only" for="discover-search-city">City or state</label>
                 <input type="text" id="discover-search-city" name="city" class="eb-input" placeholder="City or state" autocomplete="off">
             </div>
-            <button type="submit" class="eb-btn eb-btn-primary" style="flex-shrink: 0;">
+            <button type="submit" class="eb-btn eb-btn-primary iu-flex-shrink-0">
                 <x-icon name="search" size="sm" />
                 <span>Search</span>
             </button>
         </form>
 
         @if($discoverGroups->isNotEmpty())
-            <div class="eb-cluster" style="gap: var(--space-2); flex-wrap: wrap;" aria-label="Browse by kind of event">
+            <div class="eb-cluster iu-gap-var-space-2 iu-flex-wrap-wrap" aria-label="Browse by kind of event">
                 @foreach($discoverGroups as $group)
                     <a href="{{ route('events.index', ['kind' => $group['key']]) }}" class="eb-discover-chip">{{ $group['label'] }}</a>
                 @endforeach
@@ -282,7 +282,7 @@
                         {{ $featuredEvent->date_str }}@if($featuredEvent->time_str) · {{ $featuredEvent->time_str }}@endif
                         @if($featuredLocation !== '') · {{ \Illuminate\Support\Str::limit($featuredLocation, 60) }}@endif
                     </p>
-                    <div class="eb-cluster" style="justify-content: space-between; align-items: center; gap: var(--space-3);">
+                    <div class="eb-cluster iu-justify-content-space-between iu-align-items-center iu-gap-var-space-3">
                         <span class="eb-text-price">{{ $featuredPrice ?? 'Tickets not on sale' }}</span>
                         <span class="eb-event-card-cta">View event <span aria-hidden="true">→</span></span>
                     </div>
@@ -325,28 +325,28 @@
                     @endphp
                     <article class="eb-assigned-event-banner">
                         <div class="eb-assigned-event-thumb">
-                            <x-responsive-image :image="$event->coverImage()" alt="" sizes="72px" style="width: 100%; height: 100%; object-fit: cover;" />
+                            <x-responsive-image class="iu-width-100 iu-height-100 iu-object-fit-cover" :image="$event->coverImage()" alt="" sizes="72px" />
                         </div>
                         @php $keepsake = $event->visibleGallery()->first(); @endphp
                         @if($keepsake)
                             <div class="eb-assigned-event-thumb" aria-hidden="true">
-                                <x-responsive-image :image="$keepsake->responsiveImage()" alt="" sizes="72px" style="width: 100%; height: 100%; object-fit: cover;" />
+                                <x-responsive-image class="iu-width-100 iu-height-100 iu-object-fit-cover" :image="$keepsake->responsiveImage()" alt="" sizes="72px" />
                             </div>
                         @endif
-                        <div style="min-width: 0;">
-                            <div class="eb-cluster" style="gap: 0.4rem; margin-bottom: 0.25rem;">
+                        <div class="iu-min-width-0">
+                            <div class="eb-cluster iu-gap-0-4rem iu-margin-bottom-0-25rem">
                                 <span class="eb-badge eb-badge-success">Booked on your pass</span>
                                 @if($event->category)<span class="eb-badge eb-badge-neutral">{{ $event->category }}</span>@endif
                             </div>
-                            <h3 class="eb-text-card-title" style="margin: 0 0 0.2rem;">
-                                <a href="{{ route('events.show', $event->id) }}" style="color: var(--color-text-primary); text-decoration: none;">{{ $event->title }}</a>
+                            <h3 class="eb-text-card-title iu-margin-0-0-0-2rem">
+                                <a class="iu-color-var-color-text-primary iu-text-decoration-none" href="{{ route('events.show', $event->id) }}">{{ $event->title }}</a>
                             </h3>
                             <p class="eb-help-text eb-m-0">
                                 {{ $event->date_str ?: 'Date TBA' }}{{ $event->time_str ? ' · ' . $event->time_str : '' }}
                                 &bull; {{ $event->venue_name ?: 'Venue TBA' }}{{ $event->city ? ', ' . $event->city : '' }}
                             </p>
                         </div>
-                        <div class="eb-cluster" style="gap: 0.5rem;">
+                        <div class="eb-cluster iu-gap-0-5rem">
                             @if($matchingOrder)
                                 <a href="{{ route('tickets.show', $matchingOrder) }}" class="eb-btn eb-btn-primary eb-btn-sm">Open pass</a>
                             @endif
@@ -389,7 +389,7 @@
                 @endphp
                 <tr>
                     <td>
-                        <div class="eb-cluster" style="gap: 10px; align-items: center; flex-wrap: nowrap;">
+                        <div class="eb-cluster iu-gap-10px iu-align-items-center iu-flex-wrap-nowrap">
                             @if($fItemImg)
                                 <span class="eb-checkout-item-media eb-checkout-item-media--sm" aria-hidden="true">
                                     <x-responsive-image :image="$fItemImg" sizes="36px" alt="" class="eb-checkout-item-thumb" />
@@ -399,8 +399,8 @@
                                     <x-icon :name="$fItemIcon" :size="15" />
                                 </span>
                             @endif
-                            <div style="min-width: 0;">
-                                <div style="font-weight: 700; color: var(--color-text-primary);">{{ $fItem->name }}</div>
+                            <div class="iu-min-width-0">
+                                <div class="iu-font-weight-700 iu-color-var-color-text-primary">{{ $fItem->name }}</div>
                                 @if($optionsSummary !== '')
                                     <div class="eb-help-text">{{ $optionsSummary }}</div>
                                 @endif
@@ -409,7 +409,7 @@
                     </td>
                     <td>{{ $row['event_title'] }}</td>
                     <td>
-                        <div style="font-family: var(--font-mono); font-weight: 700; color: var(--color-accent);">{{ $row['pickup_number'] }}</div>
+                        <div class="iu-font-family-var-font-mono iu-font-weight-700 iu-color-var-color-accent">{{ $row['pickup_number'] }}</div>
                         <div class="eb-help-text">Pass: {{ $fOrder->ticket_code }}</div>
                     </td>
                     <td class="eb-table-num">{{ (int) $fItem->quantity }}</td>
@@ -445,25 +445,25 @@
             @foreach($ordersList as $order)
                 <tr>
                     <td>
-                        <div style="font-weight: 700; color: var(--color-text-primary); font-family: var(--font-mono);">#{{ $order->order_number }}</div>
+                        <div class="iu-font-weight-700 iu-color-var-color-text-primary iu-font-family-var-font-mono">#{{ $order->order_number }}</div>
                         <span class="eb-help-text">Code: {{ $order->ticket_code }}</span>
                         @php($cancellation = $ordersEstimates->firstWhere('id', $order->id)['cancellation'] ?? [])
-                        <div class="eb-help-text" style="margin-top: 0.3rem;">
+                        <div class="eb-help-text iu-margin-top-0-3rem">
                             Refund: {{ str_replace('_', ' ', $cancellation['refundStatus'] ?? 'not_started') }}
                             @if(!empty($cancellation['deadline'])) · Requests close {{ \Illuminate\Support\Carbon::parse($cancellation['deadline'])->format('M d, Y g:i A T') }} @endif
                         </div>
-                        @if(!empty($cancellation['policyNotes']))<div class="eb-help-text" style="margin-top: 0.15rem;">{{ $cancellation['policyNotes'] }}</div>@endif
+                        @if(!empty($cancellation['policyNotes']))<div class="eb-help-text iu-margin-top-0-15rem">{{ $cancellation['policyNotes'] }}</div>@endif
                         @foreach(($cancellation['refundHistory'] ?? []) as $refund)
-                            <div class="eb-help-text" style="margin-top: 0.15rem;">Refund {{ \App\Support\Money::formatMinor((int) $refund['amount_minor'], $order->currency) }} · {{ $refund['refundedAt'] }} · {{ $refund['reason'] }}</div>
+                            <div class="eb-help-text iu-margin-top-0-15rem">Refund {{ \App\Support\Money::formatMinor((int) $refund['amount_minor'], $order->currency) }} · {{ $refund['refundedAt'] }} · {{ $refund['reason'] }}</div>
                         @endforeach
                         @if(!empty($cancellation['eligible']))
-                            <form method="POST" action="{{ route('attendee.cancellations.store', $order->id) }}" class="eb-cluster" style="margin-top: 0.45rem; gap: 0.4rem;">
+                            <form method="POST" action="{{ route('attendee.cancellations.store', $order->id) }}" class="eb-cluster iu-margin-top-0-45rem iu-gap-0-4rem">
                                 @csrf
-                                <input class="eb-input" style="max-width: 220px; min-height: 34px; padding: 0.35rem 0.65rem;" name="reason" maxlength="500" placeholder="Reason (optional)" aria-label="Cancellation reason">
+                                <input class="eb-input iu-max-width-220px iu-min-height-34px iu-padding-0-35rem-0-65rem" name="reason" maxlength="500" placeholder="Reason (optional)" aria-label="Cancellation reason">
                                 <button class="eb-btn eb-btn-secondary eb-btn-sm" type="submit">Request cancellation</button>
                             </form>
                         @elseif(!empty($cancellation['status']))
-                            <div class="eb-help-text" style="margin-top: 0.25rem;">Request status: {{ str_replace('_', ' ', $cancellation['status']) }}</div>
+                            <div class="eb-help-text iu-margin-top-0-25rem">Request status: {{ str_replace('_', ' ', $cancellation['status']) }}</div>
                         @endif
                     </td>
                     <td>{{ date('M d, Y', strtotime((string) $order->created_at)) }}</td>
@@ -482,7 +482,7 @@
                         </span>
                     </td>
                     <td class="eb-table-num">
-                        <div class="eb-cluster" style="justify-content: flex-end; gap: 0.35rem;">
+                        <div class="eb-cluster iu-justify-content-flex-end iu-gap-0-35rem">
                             <a href="{{ route('tickets.show', $order->id) }}" class="eb-btn eb-btn-secondary eb-btn-sm">
                                 View<span class="sr-only"> order {{ $order->order_number }}</span>
                             </a>
@@ -517,7 +517,7 @@
                             <div class="eb-notification-item-main">
                                 <span class="eb-notification-icon"><x-icon name="staff" size="sm" /></span>
                                 <div>
-                                    <div style="font-weight: 700; color: var(--color-text-primary);">Staff Assignment Offer: {{ $invite->worker_role->label() }}</div>
+                                    <div class="iu-font-weight-700 iu-color-var-color-text-primary">Staff Assignment Offer: {{ $invite->worker_role->label() }}</div>
                                     <div class="eb-help-text">{{ $invite->event?->title ?? 'Event' }} · Station: {{ str_replace('_', ' ', $invite->station_assignment ?? 'all') }}</div>
                                 </div>
                             </div>
@@ -529,14 +529,14 @@
                             <div class="eb-notification-item-main">
                                 <span class="eb-notification-icon"><x-icon name="bell" size="sm" /></span>
                                 <div>
-                                    <div style="font-weight: 700; color: var(--color-text-primary);">{{ $item->title ?: $item->email_subject ?: ucfirst(str_replace('_', ' ', (string) $item->trigger)) }}</div>
+                                    <div class="iu-font-weight-700 iu-color-var-color-text-primary">{{ $item->title ?: $item->email_subject ?: ucfirst(str_replace('_', ' ', (string) $item->trigger)) }}</div>
                                     <div class="eb-help-text">
                                         @if($item->order_number) Order #{{ $item->order_number }} · @endif
                                         {{ \Illuminate\Support\Str::limit((string) $item->message, 110) }}
                                     </div>
                                 </div>
                             </div>
-                            <span class="eb-help-text" style="white-space: nowrap;">{{ $item->created_at?->diffForHumans() }}</span>
+                            <span class="eb-help-text iu-white-space-nowrap">{{ $item->created_at?->diffForHumans() }}</span>
                         </li>
                     @endforeach
                 </ul>
@@ -565,9 +565,9 @@
 
             <div class="eb-profile-checklist">
                 @foreach($profileItems as $check)
-                    <a href="{{ $check['href'] }}" class="eb-profile-check-item {{ $check['done'] ? 'is-complete' : 'is-pending' }}" style="text-decoration: none; color: inherit;">
+                    <a href="{{ $check['href'] }}" class="eb-profile-check-item {{ $check['done'] ? 'is-complete' : 'is-pending' }} iu-text-decoration-none iu-color-inherit">
                         <div>
-                            <div style="font-weight: 700; color: var(--color-text-primary);">{{ $check['label'] }}</div>
+                            <div class="iu-font-weight-700 iu-color-var-color-text-primary">{{ $check['label'] }}</div>
                             <div class="eb-help-text">{{ $check['detail'] }}</div>
                         </div>
                         <span class="eb-badge {{ $check['done'] ? 'eb-badge-success' : 'eb-badge-warning' }}">
@@ -583,7 +583,7 @@
     <section class="eb-card eb-panel" id="staff-access" aria-labelledby="staff-access-heading">
         <div class="eb-card-header card-header">
             <div>
-                <div class="eb-cluster" style="gap: 0.5rem; margin-bottom: 0.25rem;">
+                <div class="eb-cluster iu-gap-0-5rem iu-margin-bottom-0-25rem">
                     <span class="eb-badge eb-badge-purple">Event Staff Access</span>
                     <span class="eb-help-text">Privacy-Preserving Staff Assignment</span>
                 </div>
@@ -596,24 +596,24 @@
         </div>
 
         @if($pendingStaffInvites->isNotEmpty())
-            <div class="eb-stack" style="gap: 0.75rem; margin-bottom: 1.25rem;">
+            <div class="eb-stack iu-gap-0-75rem iu-margin-bottom-1-25rem">
                 <h3 class="eb-text-label">Pending Staff Assignment Offers</h3>
                 @foreach($pendingStaffInvites as $invitation)
-                    <div class="eb-card" style="padding: 1rem;">
-                        <div class="eb-cluster" style="justify-content: space-between; align-items: flex-start; gap: 0.75rem;">
+                    <div class="eb-card iu-padding-1rem">
+                        <div class="eb-cluster iu-justify-content-space-between iu-align-items-flex-start iu-gap-0-75rem">
                             <div>
-                                <div style="font-weight: 800; font-size: 1rem; color: var(--color-text-primary);">{{ $invitation->event?->title ?? 'Event' }}</div>
-                                <div class="eb-help-text" style="margin-top: 0.2rem;">
-                                    Position: <strong style="color: var(--color-accent);">{{ $invitation->worker_role->label() }}</strong>
+                                <div class="iu-font-weight-800 iu-font-size-1rem iu-color-var-color-text-primary">{{ $invitation->event?->title ?? 'Event' }}</div>
+                                <div class="eb-help-text iu-margin-top-0-2rem">
+                                    Position: <strong class="iu-color-var-color-accent">{{ $invitation->worker_role->label() }}</strong>
                                     &bull; Station: {{ str_replace('_', ' ', $invitation->station_assignment ?? 'all') }}
                                     &bull; Host: {{ $invitation->assignedBy?->name ?? 'Event Host' }}
                                 </div>
-                                <div class="eb-help-text" style="margin-top: 0.15rem;">
+                                <div class="eb-help-text iu-margin-top-0-15rem">
                                     Shift: {{ $invitation->starts_at ? $invitation->starts_at->format('M j, Y g:i A') : 'Immediate' }} &mdash;
                                     {{ $invitation->expires_at ? $invitation->expires_at->format('M j, Y g:i A') : 'No Expiry' }} ({{ $invitation->timezone ?? 'UTC' }})
                                 </div>
                             </div>
-                            <div class="eb-cluster" style="gap: 0.5rem;">
+                            <div class="eb-cluster iu-gap-0-5rem">
                                 <form class="eb-m-0" action="{{ route('staff-assignments.accept', $invitation->id) }}" method="POST">
                                     @csrf
                                     <button type="submit" class="eb-btn eb-btn-primary eb-btn-sm">Accept Assignment</button>
@@ -630,12 +630,12 @@
         @endif
 
         @if (session('claim_code_generated') && session('plain_code'))
-            <div class="eb-ticket-serial-plate" style="justify-content: center; text-align: center; flex-direction: column; margin-bottom: 1.25rem;">
+            <div class="eb-ticket-serial-plate iu-justify-content-center iu-text-align-center iu-flex-direction-column iu-margin-bottom-1-25rem">
                 <span class="eb-badge eb-badge-success">Single-Use Staff Claim Code</span>
-                <div class="eb-ticket-serial-code" style="font-size: 1.85rem; margin: 0.35rem 0;">
+                <div class="eb-ticket-serial-code iu-font-size-1-85rem iu-margin-0-35rem-0">
                     {{ session('plain_code') }}
                 </div>
-                <p class="eb-help-text" style="margin: 0 0 0.75rem;">
+                <p class="eb-help-text iu-margin-0-0-0-75rem">
                     Share this code with your Event Host. Valid for <strong>10 minutes</strong> (until {{ session('code_expires_at') }}). Single-use only.
                 </p>
                 <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-csp-click="copy" data-csp-copy="{{ session('plain_code') }}" data-csp-copied="Copied ✓">
@@ -643,10 +643,10 @@
                 </button>
             </div>
         @else
-            <div class="eb-cluster" style="justify-content: space-between; align-items: center; gap: 1rem; padding: 1.15rem; border-radius: 14px; background: rgba(7, 15, 28, 0.68); border: 1px solid rgba(139, 179, 255, 0.16); margin-bottom: 1rem;">
-                <div style="max-width: 600px;">
-                    <div style="font-weight: 700; color: var(--color-text-primary); font-size: 0.95rem;">Working as staff at an upcoming event?</div>
-                    <p class="eb-help-text" style="margin: 0.25rem 0 0;">
+            <div class="eb-cluster iu-justify-content-space-between iu-align-items-center iu-gap-1rem iu-padding-1-15rem iu-border-radius-14px iu-background-rgba-7-15-28-0-68 iu-border-1px-solid-rgba-139-179-255-0-16 iu-margin-bottom-1rem">
+                <div class="iu-max-width-600px">
+                    <div class="iu-font-weight-700 iu-color-var-color-text-primary iu-font-size-0-95rem">Working as staff at an upcoming event?</div>
+                    <p class="eb-help-text iu-margin-0-25rem-0-0">
                         Generate an expiring 10-minute code. The Event Host will enter it to verify your account without accessing your private profile or email directory.
                     </p>
                 </div>
@@ -658,7 +658,7 @@
         @endif
 
         @if($staffShifts->isNotEmpty())
-            <div class="eb-stack" style="gap: 0.5rem;">
+            <div class="eb-stack iu-gap-0-5rem">
                 <span class="eb-text-label">My Event Staff Assignments</span>
                 <x-data-table
                     caption="My event staff assignments"
@@ -666,7 +666,7 @@
                     :empty="false">
                     @foreach($staffShifts as $assignment)
                         <tr>
-                            <td><strong style="color: var(--color-text-primary);">{{ $assignment->event?->title ?? 'Assigned Event' }}</strong></td>
+                            <td><strong class="iu-color-var-color-text-primary">{{ $assignment->event?->title ?? 'Assigned Event' }}</strong></td>
                             <td><span class="eb-badge eb-badge-purple">{{ $assignment->worker_role->label() }}</span></td>
                             <td>
                                 <span class="eb-help-text">

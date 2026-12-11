@@ -53,7 +53,7 @@
                    badge="Simple setup"
                    description="Six short steps, about five minutes. You can save a draft at any point and finish the advanced details later in the full studio.">
         <x-slot:actions>
-            <div class="eb-cluster" style="gap: var(--space-2);">
+            <div class="eb-cluster iu-gap-var-space-2">
                 <x-button variant="secondary" size="sm" :href="route('host.dashboard')">Host dashboard</x-button>
                 <x-button variant="ghost" size="sm" :href="route('events.create')">Prefer the full studio?</x-button>
             </div>
@@ -77,7 +77,7 @@
     {{-- Starter templates: links work without JavaScript (?template= prefills server-side);
          with JavaScript the click is intercepted and fields are filled in place. --}}
     <div>
-        <p class="eb-text-label" style="margin: 0 0 .5rem;">Start from a template <span class="eb-help-text">(optional — every field stays editable)</span></p>
+        <p class="eb-text-label iu-margin-0-0-5rem">Start from a template <span class="eb-help-text">(optional — every field stays editable)</span></p>
         <div class="eb-wizard-templates" role="group" aria-label="Event templates">
             @foreach($templates as $key => $templateDef)
                 <a href="{{ route('events.create.wizard', array_filter(['template' => $key, 'draft' => $e?->id])) }}"
@@ -244,7 +244,7 @@
             @error('ticket_tiers')<x-alert type="error">{{ $message }}</x-alert>@enderror
             <div id="wizard-tier-rows" class="eb-stack" data-next-index="{{ $tierNextIndex }}">
                 @foreach($wizardTierRows as $i => $row)
-                    <div class="eb-grid-3" data-wizard-tier-row style="grid-column: 1 / -1; padding: .8rem; border: 1px solid var(--color-border); border-radius: 12px;">
+                    <div class="eb-grid-3 iu-grid-column-1-1 iu-padding-8rem iu-border-1px-solid-var-color-border iu-border-radius-12px" data-wizard-tier-row>
                         <x-form-field :name="'ticket_tiers[' . $i . '][name]'" label="Ticket name" :value="$row['name']" :required="true" placeholder="e.g. General admission" />
                         <x-form-field :name="'ticket_tiers[' . $i . '][price]'" type="number" label="Price (USD)" :value="$row['price']" :required="true" :min="0" :step="0.01" placeholder="0.00" />
                         <x-form-field :name="'ticket_tiers[' . $i . '][available_stock]'" type="number" label="Tickets available" :value="$row['available_stock']" :required="true" :min="1" placeholder="100" />
@@ -257,7 +257,7 @@
                 @endforeach
             </div>
             <template id="wizard-tier-template">
-                <div class="eb-grid-3" data-wizard-tier-row style="grid-column: 1 / -1; padding: .8rem; border: 1px solid var(--color-border); border-radius: 12px;">
+                <div class="eb-grid-3 iu-grid-column-1-1 iu-padding-8rem iu-border-1px-solid-var-color-border iu-border-radius-12px" data-wizard-tier-row>
                     <x-form-field name="ticket_tiers[__INDEX__][name]" label="Ticket name" :required="true" placeholder="e.g. VIP" />
                     <x-form-field name="ticket_tiers[__INDEX__][price]" type="number" label="Price (USD)" :required="true" :min="0" :step="0.01" placeholder="0.00" />
                     <x-form-field name="ticket_tiers[__INDEX__][available_stock]" type="number" label="Tickets available" :required="true" :min="1" placeholder="100" />
@@ -289,10 +289,10 @@
             @endphp
             <fieldset class="eb-fieldset eb-mt-4">
                 <legend class="eb-text-label">Payment options — Zelle, Cash App &amp; pickup</legend>
-                <p class="eb-help-text" style="margin-top: 0;">Guests can use these payment methods to pay for both food orders and tickets, and submit their confirmation details for your verification.</p>
+                <p class="eb-help-text iu-margin-top-0">Guests can use these payment methods to pay for both food orders and tickets, and submit their confirmation details for your verification.</p>
                 <input type="hidden" name="payment_policy_submitted" value="1">
                 <div class="eb-grid-2">
-                    <div class="eb-stack" style="gap: var(--space-2); padding: .75rem; border: 1px solid var(--color-border); border-radius: 10px;">
+                    <div class="eb-stack iu-gap-var-space-2 iu-padding-75rem iu-border-1px-solid-var-color-border iu-border-radius-10px">
                         <input type="hidden" name="enable_zelle" value="0">
                         <label class="eb-choice-label">
                             <input type="checkbox" class="eb-checkbox" name="enable_zelle" value="1" data-wiz-pay-toggle="zelle" @checked($wizZelle)>
@@ -307,7 +307,7 @@
                                       placeholder="e.g. Include your order code in memo"
                                       :error="$errors->first('zelle_instructions')" />
                     </div>
-                    <div class="eb-stack" style="gap: var(--space-2); padding: .75rem; border: 1px solid var(--color-border); border-radius: 10px;">
+                    <div class="eb-stack iu-gap-var-space-2 iu-padding-75rem iu-border-1px-solid-var-color-border iu-border-radius-10px">
                         <input type="hidden" name="enable_cashapp" value="0">
                         <label class="eb-choice-label">
                             <input type="checkbox" class="eb-checkbox" name="enable_cashapp" value="1" data-wiz-pay-toggle="cashapp" @checked($wizCashApp)>
@@ -323,7 +323,7 @@
                                       :error="$errors->first('cash_app_instructions')" />
                     </div>
                 </div>
-                <div class="eb-stack" style="gap: var(--space-2); margin-top: var(--space-3);">
+                <div class="eb-stack iu-gap-var-space-2 iu-margin-top-var-space-3">
                     <input type="hidden" name="enable_cash" value="0">
                     <label class="eb-choice-label">
                         <input type="checkbox" class="eb-checkbox" name="enable_cash" value="1" @checked($wizCash)>
@@ -378,13 +378,13 @@
                 </div>
             </fieldset>
 
-            <div style="display: flex; justify-content: flex-end; margin-bottom: var(--space-2);">
+            <div class="iu-display-flex iu-justify-content-flex-end iu-margin-bottom-var-space-2">
                 <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" id="wizard-confirm-all">Confirm all declarations</button>
             </div>
             @foreach($declarationGroups as $group)
                 <fieldset class="eb-fieldset eb-mb-3">
                     <legend class="eb-text-label">{{ $group['title'] }}</legend>
-                    <div class="eb-stack" style="gap: var(--space-2);">
+                    <div class="eb-stack iu-gap-var-space-2">
                         @foreach($group['items'] as $field => $statement)
                             <label class="eb-choice-label">
                                 <input type="checkbox" class="eb-checkbox" name="{{ $field }}" value="1" data-decl-box @checked(old($field))>
@@ -433,7 +433,7 @@
                     <x-form-field name="flyer_alt_text" label="Flyer alt text (optional)" placeholder="Describe the flyer for screen readers" />
                 </div>
             </details>
-            <div class="eb-cluster" style="justify-content: space-between; flex-wrap: wrap;">
+            <div class="eb-cluster iu-justify-content-space-between iu-flex-wrap-wrap">
                 <span class="eb-wizard-status" data-step-status role="status" aria-live="polite"></span>
                 <div class="eb-cluster">
                     <button type="button" class="eb-btn eb-btn-ghost" data-wizard-back>← Back</button>

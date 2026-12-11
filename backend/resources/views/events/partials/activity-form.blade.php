@@ -6,7 +6,7 @@
     $defaultDate = $event->starts_at?->copy()->setTimezone($tz)->format('Y-m-d') ?? $event->event_date_iso;
     $picked = old('performer_ids', $a ? $a->performers->pluck('id')->all() : []);
 @endphp
-<form method="POST" action="{{ $a ? route('events.schedule-studio.activities.update', [$event->id, $a->id]) : route('events.schedule-studio.activities.store', $event->id) }}" class="eb-stack" style="gap: var(--space-3);">
+<form method="POST" action="{{ $a ? route('events.schedule-studio.activities.update', [$event->id, $a->id]) : route('events.schedule-studio.activities.store', $event->id) }}" class="eb-stack iu-gap-var-space-3">
     @csrf
     @if($a) @method('PUT') @endif
     <div class="eb-grid-2">

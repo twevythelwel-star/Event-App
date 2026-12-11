@@ -1,6 +1,6 @@
 {{-- One "choose N" selection in a package. $n is its index (or __N__). --}}
 @php $options = collect($group['options'] ?? [])->keyBy('menu_item_id'); @endphp
-<div class="eb-panel" data-repeat-row style="margin: 0; padding: var(--space-3);">
+<div class="eb-panel iu-margin-0 iu-padding-var-space-3" data-repeat-row>
     <div class="eb-grid-4">
         <div class="eb-form-group">
             <label class="eb-label" for="pg-{{ $formId }}-{{ $n }}-title">Choice name</label>
@@ -14,9 +14,9 @@
             <label class="eb-label" for="pg-{{ $formId }}-{{ $n }}-max">At most</label>
             <input class="eb-input" type="number" min="1" max="20" id="pg-{{ $formId }}-{{ $n }}-max" name="choice_groups[{{ $n }}][max]" value="{{ (int) ($group['max'] ?? 1) }}">
         </div>
-        <div class="eb-form-group" style="align-self: end;"><button type="button" class="eb-btn eb-btn-ghost eb-btn-sm" data-repeat-remove>Remove</button></div>
+        <div class="eb-form-group iu-align-self-end"><button type="button" class="eb-btn eb-btn-ghost eb-btn-sm" data-repeat-remove>Remove</button></div>
     </div>
-    <div class="eb-stack" style="gap: var(--space-1);">
+    <div class="eb-stack iu-gap-var-space-1">
         @foreach($items as $menuItem)
             @php $option = $options->get($menuItem->id); @endphp
             <div class="eb-package-option">

@@ -11,7 +11,7 @@
 @endphp
 @if($schedule->isNotEmpty())
 <section class="eb-schedule" aria-labelledby="schedule-heading">
-    <div class="eb-schedule-head">
+    <div class="eb-schedule-head iu-margin-0 iu-margin-0 iu-margin-0 iu-margin-0">
         <{{ $h }} id="schedule-heading" class="eb-text-section-title" style="margin: 0;">Schedule</{{ $h }}>
         @if($stageNames->count() > 1)
             <label class="eb-schedule-filter">
@@ -64,7 +64,7 @@
                     <div>
                         <p class="eb-schedule-title eb-m-0">{{ $person->name }}</p>
                         <p class="eb-text-label eb-m-0">{{ $person->roleLabel() }}@if($person->headline) · {{ $person->headline }}@endif</p>
-                        @if($person->bio)<p class="eb-help-text" style="margin: 4px 0 0;">{{ \Illuminate\Support\Str::limit($person->bio, 220) }}</p>@endif
+                        @if($person->bio)<p class="eb-help-text iu-margin-4px-0-0">{{ \Illuminate\Support\Str::limit($person->bio, 220) }}</p>@endif
                         @if($person->safeLinks())
                             <p class="eb-lineup-links">@foreach($person->safeLinks() as $link)<a href="{{ $link['url'] }}" rel="noopener nofollow" target="_blank">{{ $link['label'] }}<span class="sr-only"> (opens in a new tab)</span></a>@endforeach</p>
                         @endif

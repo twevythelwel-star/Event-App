@@ -43,18 +43,18 @@
                             <div class="label">{{ $theme->label }} · Admission pass · Ticket {{ $ticket->serial }} of {{ $order->tickets->count() }}</div>
                             <h1>{{ $event?->title ?? 'Event pass' }}</h1>
                         </td>
-                        <td style="text-align: right;"><span class="code">{{ $order->ticket_code }}-{{ $ticket->serial }}</span></td>
+                        <td class="iu-text-align-right"><span class="code">{{ $order->ticket_code }}-{{ $ticket->serial }}</span></td>
                     </tr>
                 </table>
             </div>
             <div class="body">
             <table>
                 <tr>
-                    <td style="width: 50%;">
+                    <td class="iu-width-50">
                         <div class="label">When &amp; where</div>
                         <div>{{ $when }}</div>
                         <div class="muted">{{ $where }}</div>
-                        @if($slotLabel)<div style="margin-top: 4px;"><strong>Entry slot:</strong> {{ $slotLabel }}</div>@endif
+                        @if($slotLabel)<div class="iu-margin-top-4px"><strong>Entry slot:</strong> {{ $slotLabel }}</div>@endif
                     </td>
                     <td>
                         <div class="label">Ticket holder &amp; type</div>
@@ -80,7 +80,7 @@
             <div class="body">
             <div>{{ $when }}</div>
             <div class="muted">{{ $where }}</div>
-            <div class="muted" style="margin-top: 4px;">{{ $order->customer_name }} · Order {{ $order->order_number }}</div>
+            <div class="muted iu-margin-top-4px">{{ $order->customer_name }} · Order {{ $order->order_number }}</div>
             <div class="qr">
                 <img src="{{ \App\Support\OrderDocuments::qrDataUri((string) $order->secure_ticket_token, 220) }}" alt="QR code for order {{ $order->order_number }}">
             </div>

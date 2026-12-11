@@ -31,14 +31,14 @@
     </div>
     <fieldset class="eb-fieldset">
         <legend class="eb-text-label">Pickup windows (optional)</legend>
-        <p class="eb-help-text" style="margin-top: 0;">Guests choose one when they order. Each window can take a limited number of orders. Windows must fall within food service hours.</p>
-        <div class="eb-stack" data-window-rows style="gap: var(--space-2);">
+        <p class="eb-help-text iu-margin-top-0">Guests choose one when they order. Each window can take a limited number of orders. Windows must fall within food service hours.</p>
+        <div class="eb-stack iu-gap-var-space-2" data-window-rows>
             @foreach($windowRows as $w => $window)
                 <div class="eb-grid-4" data-window-row>
                     <x-form-field :name="'food_pickup_windows[' . $w . '][start]'" :id="'pw-' . $w . '-start'" type="time" label="From" :value="$window['start'] ?? ''" />
                     <x-form-field :name="'food_pickup_windows[' . $w . '][end]'" :id="'pw-' . $w . '-end'" type="time" label="Until" :value="$window['end'] ?? ''" />
                     <x-form-field :name="'food_pickup_windows[' . $w . '][max_orders]'" :id="'pw-' . $w . '-max'" type="number" label="Most orders" :value="$window['max_orders'] ?? ''" :min="1" />
-                    <div class="eb-form-group" style="align-self: end;"><button type="button" class="eb-btn eb-btn-ghost eb-btn-sm" data-window-remove>Remove</button></div>
+                    <div class="eb-form-group iu-align-self-end"><button type="button" class="eb-btn eb-btn-ghost eb-btn-sm" data-window-remove>Remove</button></div>
                 </div>
             @endforeach
         </div>
@@ -47,7 +47,7 @@
                 <div class="eb-form-group"><label class="eb-label" for="pw-__I__-start">From</label><input class="eb-input" id="pw-__I__-start" type="time" name="food_pickup_windows[__I__][start]"></div>
                 <div class="eb-form-group"><label class="eb-label" for="pw-__I__-end">Until</label><input class="eb-input" id="pw-__I__-end" type="time" name="food_pickup_windows[__I__][end]"></div>
                 <div class="eb-form-group"><label class="eb-label" for="pw-__I__-max">Most orders</label><input class="eb-input" id="pw-__I__-max" type="number" min="1" name="food_pickup_windows[__I__][max_orders]"></div>
-                <div class="eb-form-group" style="align-self: end;"><button type="button" class="eb-btn eb-btn-ghost eb-btn-sm" data-window-remove>Remove</button></div>
+                <div class="eb-form-group iu-align-self-end"><button type="button" class="eb-btn eb-btn-ghost eb-btn-sm" data-window-remove>Remove</button></div>
             </div>
         </template>
         <input type="hidden" name="food_pickup_windows_submitted" value="1">

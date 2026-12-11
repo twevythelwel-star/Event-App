@@ -47,7 +47,8 @@
             "@php artisan key:generate",
             "@php artisan migrate --force",
             "npm install --ignore-scripts",
-            "npm run build"
+            "npm run build",
+            "npm run minify:css"
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",

@@ -14,11 +14,11 @@
     $viewerId = auth()->id() !== null ? (int) auth()->id() : null;
     $printableTickets = \App\Support\OrderDocuments::printableTickets($order, $recipientOnly, $viewerId);
 @endphp
-<div class="eb-checkout" style="max-width: 720px;">
-    <div class="eb-cluster" style="justify-content: space-between; margin-bottom: var(--space-3); flex-wrap: wrap;" data-no-print>
-        <a href="{{ $backUrl }}" class="eb-help-text" style="text-decoration: none;">← Back to your ticket</a>
+<div class="eb-checkout iu-max-width-720px">
+    <div class="eb-cluster iu-justify-content-space-between iu-margin-bottom-var-space-3 iu-flex-wrap-wrap" data-no-print>
+        <a href="{{ $backUrl }}" class="eb-help-text iu-text-decoration-none">← Back to your ticket</a>
         @if($settled && !$keepsake && !$void)
-            <div class="eb-cluster" style="gap: var(--space-2);">
+            <div class="eb-cluster iu-gap-var-space-2">
                 <a href="{{ request()->fullUrlWithQuery(['format' => 'pdf']) }}" class="eb-btn eb-btn-primary eb-btn-sm" download>Download PDF tickets</a>
                 <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-csp-click="print">Print</button>
             </div>
@@ -30,17 +30,17 @@
             Printable QR passes are available only while an order is settled and the event is still upcoming.
         </x-alert>
     @elseif($printableTickets->isNotEmpty())
-        <div class="eb-stack" style="gap: var(--space-4);">
+        <div class="eb-stack iu-gap-var-space-4">
             @foreach($printableTickets as $idx => $qt)
                 <article class="eb-card eb-checkout-body" style="{{ $idx < $printableTickets->count() - 1 ? 'break-after: page; page-break-after: always;' : '' }}" aria-label="Pass {{ $qt->serial }}">
-                    <div class="eb-cluster" style="justify-content: space-between; flex-wrap: wrap; border-bottom: 1px solid var(--color-border); padding-bottom: var(--space-3); margin-bottom: var(--space-3);">
+                    <div class="eb-cluster iu-justify-content-space-between iu-flex-wrap-wrap iu-border-bottom-1px-solid-var-color-border iu-padding-bottom-var-space-3 iu-margin-bottom-var-space-3">
                         <div>
                             <span class="eb-text-label">Official Admission Pass · Ticket #{{ $qt->serial }} of {{ $order->tickets->count() }}</span>
-                            <h2 class="eb-text-section-title" style="margin: 2px 0 0;">{{ $event?->title ?? 'Event Pass' }}</h2>
+                            <h2 class="eb-text-section-title iu-margin-2px-0-0">{{ $event?->title ?? 'Event Pass' }}</h2>
                         </div>
                         <span class="eb-text-ticket-code">{{ $order->ticket_code }}-{{ $qt->serial }}</span>
                     </div>
-                    <div class="eb-grid-2" style="margin-bottom: var(--space-3);">
+                    <div class="eb-grid-2 iu-margin-bottom-var-space-3">
                         <div>
                             <span class="eb-text-label">When &amp; Where</span>
                             <div>{{ $event ? collect([\App\Services\ReceiptService::eventDate($event), \App\Services\ReceiptService::eventTime($event)])->filter()->implode(' · ') : '' }}</div>
@@ -52,21 +52,21 @@
                             <div class="eb-help-text">{{ $qt->orderItem?->name ?? 'General Admission' }}@if($qt->venueSeat) · Seat {{ $qt->venueSeat->spokenName() }}@endif</div>
                         </div>
                     </div>
-                    <div class="eb-ticket-qr-frame" style="margin: var(--space-3) auto; text-align: center;">
-                        <div class="eb-ticket-qr-well" data-qr-type="admission" style="display: inline-block;">
+                    <div class="eb-ticket-qr-frame iu-margin-var-space-3-auto iu-text-align-center">
+                        <div class="eb-ticket-qr-well iu-display-inline-block" data-qr-type="admission">
                             {!! \App\Support\QrCode::svg((string) $qt->token_encrypted, 200, 'QR pass ' . $order->ticket_code . ' seat ' . $qt->serial) !!}
                         </div>
                     </div>
-                    <p class="eb-help-text" style="text-align: center; margin: 0;">Order {{ $order->order_number }} · Admits 1 guest at the gate.</p>
+                    <p class="eb-help-text iu-text-align-center iu-margin-0">Order {{ $order->order_number }} · Admits 1 guest at the gate.</p>
                 </article>
             @endforeach
         </div>
     @else
         <article class="eb-card eb-checkout-body">
-            <h2 class="eb-text-section-title" style="margin: 0 0 var(--space-2);">{{ $event?->title ?? 'Event Pass' }}</h2>
+            <h2 class="eb-text-section-title iu-margin-0-0-var-space-2">{{ $event?->title ?? 'Event Pass' }}</h2>
             <p class="eb-help-text">{{ $order->customer_name }} · Order {{ $order->order_number }} · Code {{ $order->ticket_code }}</p>
-            <div class="eb-ticket-qr-frame" style="margin: var(--space-3) auto; text-align: center;">
-                <div class="eb-ticket-qr-well" data-qr-type="admission" style="display: inline-block;">
+            <div class="eb-ticket-qr-frame iu-margin-var-space-3-auto iu-text-align-center">
+                <div class="eb-ticket-qr-well iu-display-inline-block" data-qr-type="admission">
                     {!! \App\Support\QrCode::svg($order->secure_ticket_token, 220, 'QR pass ' . $order->ticket_code) !!}
                 </div>
             </div>

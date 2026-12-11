@@ -9,7 +9,7 @@
     @include('admin.compliance-centre._tabs', ['current' => $kind === 'alcohol' ? 'licences' : 'permits'])
     <div class="ac-alert warning" role="note"><div>Verify only what you have checked against the issuing authority's own records or the document. A host's submission alone never verifies an item, and you cannot review your own submission.</div></div>
 
-    <form method="GET" class="ac-filters" style="margin-bottom:12px">
+    <form method="GET" class="ac-filters iu-margin-bottom-12px">
         <div class="ac-field"><label for="evidence-status">Show</label>
             <select id="evidence-status" class="ac-select" name="status" data-csp-change="form.submit">
                 <option value="open" @selected($status === 'open')>Waiting for review</option>
@@ -28,9 +28,9 @@
     </form>
 
     @forelse($items as $item)
-        <article class="ac-card" style="margin-top:10px">
+        <article class="ac-card iu-margin-top-10px">
             <div class="ac-card-head">
-                <h2 style="font-size:15px">{{ $item->item_title }}</h2>
+                <h2 class="iu-font-size-15px">{{ $item->item_title }}</h2>
                 <span class="ac-badge {{ ['verified' => 'success', 'rejected' => 'danger', 'pending_verification' => 'info'][$item->status] ?? 'warning' }}">{{ $item->isExpired() && $item->status === 'verified' ? 'Expired' : \App\Models\EventComplianceEvidence::STATUSES[$item->status] }}</span>
             </div>
             <div class="ac-card-body">
@@ -45,14 +45,14 @@
                     @if($item->reviewed_at)<dt>Reviewed</dt><dd>{{ $item->reviewed_at->format('j M Y') }} by {{ $item->reviewer?->name ?? '—' }}@if($item->review_comment): “{{ $item->review_comment }}”@endif</dd>@endif
                 </dl>
                 @if(in_array($item->status, ['submitted', 'pending_verification'], true))
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:12px">
+                    <div class="iu-display-flex iu-gap-8px iu-flex-wrap-wrap iu-align-items-flex-end iu-margin-top-12px">
                         @if($item->status === 'submitted')
                             <form method="POST" action="{{ route('admin.console.compliance.evidence.review', [$item, 'start']) }}">@csrf<button class="ac-btn ac-btn-sm" type="submit">Start verification</button></form>
                         @endif
-                        <form method="POST" action="{{ route('admin.console.compliance.evidence.review', [$item, 'verify']) }}" style="display:flex;gap:6px;align-items:flex-end">@csrf
+                        <form class="iu-display-flex iu-gap-6px iu-align-items-flex-end" method="POST" action="{{ route('admin.console.compliance.evidence.review', [$item, 'verify']) }}">@csrf
                             <div class="ac-field"><label for="verify-{{ $item->id }}">How you checked it (optional)</label><input id="verify-{{ $item->id }}" class="ac-input" name="comment" maxlength="2000"></div>
                             <button class="ac-btn ac-btn-primary ac-btn-sm" type="submit">Verify</button></form>
-                        <form method="POST" action="{{ route('admin.console.compliance.evidence.review', [$item, 'reject']) }}" style="display:flex;gap:6px;align-items:flex-end">@csrf
+                        <form class="iu-display-flex iu-gap-6px iu-align-items-flex-end" method="POST" action="{{ route('admin.console.compliance.evidence.review', [$item, 'reject']) }}">@csrf
                             <div class="ac-field"><label for="reject-{{ $item->id }}">Reason (shown to the host)</label><input id="reject-{{ $item->id }}" class="ac-input" name="comment" required maxlength="2000"></div>
                             <button class="ac-btn ac-btn-danger ac-btn-sm" type="submit">Reject</button></form>
                     </div>

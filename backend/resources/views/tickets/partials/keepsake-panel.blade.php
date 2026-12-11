@@ -35,5 +35,5 @@
             data-filename="{{ \Illuminate\Support\Str::slug((string) $event->title) ?: 'event' }}-keepsake.png">
         <x-icon name="sparkles" size="sm" /> <span data-confirm-label>Share keepsake image</span>
     </button>
-    <p class="eb-help-text" style="margin: 0; font-size: 0.78rem;">The image shows the event's artwork, name, date and place only: no ticket number, QR code, name or payment details.</p>
+    <p class="eb-help-text iu-margin-0 iu-font-size-0-78rem">The image shows the event's artwork, name, date and place only: no ticket number, QR code, name or payment details.</p>
 </div>

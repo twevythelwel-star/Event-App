@@ -4,7 +4,7 @@
 @section('page-title', 'AI Event Co-pilot')
 
 @section('content')
-<div class="eb-stack" style="gap: var(--layout-section-gap);">
+<div class="eb-stack iu-gap-var-layout-section-gap">
     <x-page-header
         title="AI Event Co-pilot"
         badge="Beta"
@@ -13,7 +13,7 @@
             : 'Your planning assistant is running in offline mode — every feature still works with built-in smart defaults. Add an AI provider key to unlock richer suggestions.'" />
 
     <x-card title="Assistant status">
-        <div class="eb-cluster" style="gap: var(--space-3); flex-wrap: wrap;">
+        <div class="eb-cluster iu-gap-var-space-3 iu-flex-wrap-wrap">
             <span class="eb-badge">Provider: {{ $ai['provider'] }}</span>
             <span class="eb-badge">{{ $ai['available'] ? 'AI responses enabled' : 'Heuristic mode (no API key)' }}</span>
         </div>
@@ -21,22 +21,22 @@
 
     <x-card title="1. Event creation assistant">
         <p class="eb-muted eb-mb-3">Describe your event in plain language and get a title, description, category, venue type, pricing and marketing copy.</p>
-        <div class="eb-stack" style="gap: var(--space-3);">
+        <div class="eb-stack iu-gap-var-space-3">
             <textarea id="ai-prompt" class="eb-input" rows="3" placeholder="e.g. A family-friendly fish fry and live music night in Kingston with local vendors…"></textarea>
-            <div class="eb-cluster" style="gap: var(--space-3); flex-wrap: wrap;">
-                <input id="ai-city" class="eb-input" style="max-width: 180px;" placeholder="City">
-                <input id="ai-attendance" class="eb-input" style="max-width: 160px;" type="number" min="1" placeholder="Expected guests">
+            <div class="eb-cluster iu-gap-var-space-3 iu-flex-wrap-wrap">
+                <input id="ai-city" class="eb-input iu-max-width-180px" placeholder="City">
+                <input id="ai-attendance" class="eb-input iu-max-width-160px" type="number" min="1" placeholder="Expected guests">
                 <button type="button" class="eb-button eb-button--primary" id="ai-assist-btn">Get suggestions</button>
             </div>
-            <pre id="ai-assist-out" class="eb-code" style="display:none; white-space: pre-wrap;"></pre>
+            <pre id="ai-assist-out" class="eb-code iu-display-none iu-white-space-pre-wrap"></pre>
         </div>
     </x-card>
 
     <x-card title="2–5. Event tools (pick one of your events)">
-        <div class="eb-cluster" style="gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3);">
-            <select id="ai-event" class="eb-input" style="max-width: 320px;"><option value="">Loading your events…</option></select>
+        <div class="eb-cluster iu-gap-var-space-3 iu-flex-wrap-wrap iu-margin-bottom-var-space-3">
+            <select id="ai-event" class="eb-input iu-max-width-320px"><option value="">Loading your events…</option></select>
         </div>
-        <div class="eb-cluster" style="gap: var(--space-2); flex-wrap: wrap;">
+        <div class="eb-cluster iu-gap-var-space-2 iu-flex-wrap-wrap">
             <button type="button" class="eb-button eb-button--secondary" data-tool="schedule">Optimize schedule</button>
             <button type="button" class="eb-button eb-button--secondary" data-tool="performer-order">Performer order</button>
             <button type="button" class="eb-button eb-button--secondary" data-tool="conflicts">Schedule conflicts</button>
@@ -45,7 +45,7 @@
             <button type="button" class="eb-button eb-button--secondary" data-tool="report">Post-event report</button>
             <button type="button" class="eb-button eb-button--secondary" data-tool="marketing">Marketing copy</button>
         </div>
-        <pre id="ai-tool-out" class="eb-code" style="display:none; white-space: pre-wrap; margin-top: var(--space-3);"></pre>
+        <pre id="ai-tool-out" class="eb-code iu-display-none iu-white-space-pre-wrap iu-margin-top-var-space-3"></pre>
     </x-card>
 </div>
 @endsection

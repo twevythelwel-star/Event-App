@@ -523,7 +523,7 @@
         {{-- Status Notification --}}
         @if (session('status'))
             <div class="alert-banner alert-status" role="status">
-                <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" style="flex-shrink: 0; margin-top: 1px;">
+                <svg class="iu-flex-shrink-0 iu-margin-top-1px" width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
                     <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
                 </svg>
                 <span>{{ session('status') }}</span>
@@ -533,7 +533,7 @@
         {{-- Error Summary --}}
         @if ($errors->any())
             <div class="alert-banner alert-danger" role="alert">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0; margin-top: 1px;">
+                <svg class="iu-flex-shrink-0 iu-margin-top-1px" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
                 <div>
@@ -610,8 +610,8 @@
                         required
                         autocomplete="current-password"
                         placeholder="••••••••••••"
-                        class="auth-input"
-                        style="padding-right: 42px;"
+                        class="auth-input iu-padding-right-42px"
+                       
                     >
                     <button
                         type="button"
@@ -625,7 +625,7 @@
                             <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
                             <circle cx="12" cy="12" r="3"/>
                         </svg>
-                        <svg id="eyeOffIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                        <svg class="iu-display-none" id="eyeOffIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>
                             <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/>
                             <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>
@@ -663,24 +663,24 @@
         </form>
 
         {{-- Passwordless sign-in: email a single-use link --}}
-        <details style="margin-top: 1.25rem;">
-            <summary style="cursor: pointer; font-size: 0.84rem; font-weight: 600; color: var(--color-text-secondary); text-align: center;">
+        <details class="iu-margin-top-1-25rem">
+            <summary class="iu-cursor-pointer iu-font-size-0-84rem iu-font-weight-600 iu-color-var-color-text-secondary iu-text-align-center">
                 Sign in without a password
             </summary>
-            <form method="POST" action="{{ route('magic-link.send') }}" style="margin-top: 0.75rem;">
+            <form class="iu-margin-top-0-75rem" method="POST" action="{{ route('magic-link.send') }}">
                 @csrf
-                <div class="form-group" style="margin-bottom: 0.75rem;">
+                <div class="form-group iu-margin-bottom-0-75rem">
                     <label for="magic_email" class="form-label">Email Address</label>
                     <input type="email" id="magic_email" name="email" required autocomplete="email"
                            placeholder="name@example.com" class="auth-input">
                 </div>
-                <button type="submit" class="btn-social" style="width: 100%;">
+                <button type="submit" class="btn-social iu-width-100">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
                     </svg>
                     <span>Email me a sign-in link</span>
                 </button>
-                <p style="font-size: 0.74rem; color: var(--color-text-muted); text-align: center; margin: 0.6rem 0 0;">The link works once and expires in 15 minutes.</p>
+                <p class="iu-font-size-0-74rem iu-color-var-color-text-muted iu-text-align-center iu-margin-0-6rem-0-0">The link works once and expires in 15 minutes.</p>
             </form>
         </details>
 
@@ -766,7 +766,7 @@
                                     <span>{{ $preset['icon'] }}</span>
                                     <span>{{ $preset['label'] }}</span>
                                 </span>
-                                <span class="demo-preset-tag" style="background: rgba(7, 17, 31, 0.65); color: {{ $preset['color'] }}; border: 1px solid {{ $preset['border'] }};">
+                                <span class="demo-preset-tag iu-background-rgba-7-17-31-0-65" style="color: {{ $preset['color'] }}; border: 1px solid {{ $preset['border'] }}">
                                     {{ $preset['tag'] }}
                                 </span>
                             </div>
@@ -780,7 +780,7 @@
                     @endforeach
                 </div>
 
-                <p style="font-size: 0.72rem; color: var(--color-text-muted); text-align: center; margin-top: 0.65rem;">
+                <p class="iu-font-size-0-72rem iu-color-var-color-text-muted iu-text-align-center iu-margin-top-0-65rem">
                     Local development only. Click any card to fill credentials and test perspectives.
                 </p>
             </div>

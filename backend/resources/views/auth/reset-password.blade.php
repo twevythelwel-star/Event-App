@@ -188,7 +188,7 @@
 <div class="auth-wrapper">
     <div class="auth-card">
         <div class="auth-header">
-            <x-brand-logo variant="icon" class="auth-brand-icon" style="margin-bottom:0.9rem" />
+            <x-brand-logo variant="icon" class="auth-brand-icon iu-margin-bottom-0-9rem" />
             <span class="auth-brand-badge">
                 <span>🛡️</span>
                 <span>Security Verification</span>
@@ -200,7 +200,7 @@
         {{-- Errors --}}
         @if ($errors->any())
             <div class="alert-danger" role="alert">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0; margin-top: 1px;">
+                <svg class="iu-flex-shrink-0 iu-margin-top-1px" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
                 <div>
@@ -253,8 +253,8 @@
                         required
                         autocomplete="new-password"
                         placeholder="Min 8 characters"
-                        class="auth-input"
-                        style="padding-right: 42px;"
+                        class="auth-input iu-padding-right-42px"
+                       
                     >
                     <button
                         type="button"
@@ -286,8 +286,8 @@
                         required
                         autocomplete="new-password"
                         placeholder="Repeat new password"
-                        class="auth-input"
-                        style="padding-right: 42px;"
+                        class="auth-input iu-padding-right-42px"
+                       
                     >
                     <button
                         type="button"

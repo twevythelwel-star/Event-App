@@ -25,11 +25,11 @@
                             <span class="eb-badge eb-badge-error eb-photo-manager-flag">Hidden by an administrator</span>
                         @endif
                     </div>
-                    <span class="eb-badge {{ $media->media_type === 'cover' ? 'eb-badge-purple' : '' }}" style="align-self: flex-start;">{{ $media->media_type === 'cover' ? 'Main photo' : ($media->media_type === 'venue' ? 'Venue photo' : 'Gallery photo') }}</span>
+                    <span class="eb-badge {{ $media->media_type === 'cover' ? 'eb-badge-purple' : '' }} iu-align-self-flex-start">{{ $media->media_type === 'cover' ? 'Main photo' : ($media->media_type === 'venue' ? 'Venue photo' : 'Gallery photo') }}</span>
                     @if($media->isHidden() && $media->moderation_note)
                         <p class="eb-help-text eb-m-0">Reason: {{ $media->moderation_note }}</p>
                     @endif
-                    <form method="POST" action="{{ route('events.photos.update', [$event->id, $media->id]) }}" class="eb-stack" style="gap: var(--space-2);">
+                    <form method="POST" action="{{ route('events.photos.update', [$event->id, $media->id]) }}" class="eb-stack iu-gap-var-space-2">
                         @csrf
                         @method('PATCH')
                         <label class="eb-label" for="photo-alt-{{ $media->id }}">Alt text</label>
@@ -56,11 +56,11 @@
     @endif
 
     @if($open->isNotEmpty())
-        <form method="POST" action="{{ route('events.photos.store', $event->id) }}" enctype="multipart/form-data" class="eb-stack eb-photo-upload" style="gap: var(--space-3);" data-photo-upload>
+        <form method="POST" action="{{ route('events.photos.store', $event->id) }}" enctype="multipart/form-data" class="eb-stack eb-photo-upload iu-gap-var-space-3" data-photo-upload>
             @csrf
             <h3 class="eb-text-label eb-m-0">Add a photo</h3>
-            <div class="eb-grid-2" style="align-items: start;">
-                <div class="eb-stack" style="gap: var(--space-2);">
+            <div class="eb-grid-2 iu-align-items-start">
+                <div class="eb-stack iu-gap-var-space-2">
                     <label for="gallery-kind" class="eb-label">Kind of photo</label>
                     <select id="gallery-kind" name="kind" class="eb-input">
                         @foreach($open as $type => $k)
@@ -78,8 +78,8 @@
                     <input type="hidden" name="position_y" value="50" data-photo-focus-y>
                 </div>
                 <div>
-                    <div class="eb-focal-frame" style="aspect-ratio: 4 / 3;" hidden data-photo-preview-frame>
-                        <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Preview of the photo to add" data-photo-preview style="cursor: crosshair;">
+                    <div class="eb-focal-frame iu-aspect-ratio-4-3" hidden data-photo-preview-frame>
+                        <img class="iu-cursor-crosshair" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Preview of the photo to add" data-photo-preview>
                     </div>
                     <p class="eb-help-text" hidden data-photo-preview-help>Click the photo to choose what stays in view when it is cropped.</p>
                 </div>

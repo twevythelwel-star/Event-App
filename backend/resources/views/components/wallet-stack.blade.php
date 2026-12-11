@@ -114,7 +114,7 @@
                         @if($cover)
                             <x-responsive-image :image="$cover" sizes="48px" alt="" class="eb-checkout-item-thumb"
                                 :fit="$isPhotoCover ? 'cover' : 'contain'"
-                                :style="$isPhotoCover ? ('object-position:' . e($event->flyer_position ?: '50% 35%')) : 'object-fit: cover;'" />
+                                :style="$isPhotoCover ? '' : 'object-fit: cover;'" />
                         @else
                             <span class="eb-option-thumb-icon eb-checkout-item-icon"><x-icon name="ticket" :size="18" /></span>
                         @endif
@@ -148,7 +148,7 @@
                                     alt=""
                                     sizes="(min-width: 768px) 540px, 94vw"
                                     :fit="$isPhotoCover ? 'cover' : 'contain'"
-                                    :style="$isPhotoCover ? ('object-position:' . e($event->flyer_position ?: '50% 35%')) : 'object-fit: contain;'" />
+                                    :style="$isPhotoCover ? '' : 'object-fit: contain;'" />
                                 <div class="eb-event-card-scrim"></div>
                                 <x-image-label :image="$cover" corner="top-right" />
                                 <span class="eb-wallet-pass-kicker">{{ $theme->label }}</span>
@@ -219,17 +219,17 @@
                                 </div>
                                 <div>
                                     <dt class="eb-text-label">Total</dt>
-                                    <dd class="eb-text-price eb-m-0" style="font-size: 0.98rem;">{{ \App\Support\Money::format($order->total_amount, $order->currency) }}</dd>
+                                    <dd class="eb-text-price eb-m-0 iu-font-size-0-98rem">{{ \App\Support\Money::format($order->total_amount, $order->currency) }}</dd>
                                 </div>
                                 @if(!empty($order->pickup_number))
                                     <div>
                                         <dt class="eb-text-label">Food pickup</dt>
-                                        <dd class="eb-m-0" style="font-family: var(--font-mono); font-weight: 700; color: var(--color-accent);">#{{ ltrim((string) $order->pickup_number, '#') }}</dd>
+                                        <dd class="eb-m-0 iu-font-family-var-font-mono iu-font-weight-700 iu-color-var-color-accent">#{{ ltrim((string) $order->pickup_number, '#') }}</dd>
                                     </div>
                                 @else
                                     <div>
                                         <dt class="eb-text-label">Payment</dt>
-                                        <dd class="eb-m-0" style="font-size: 0.82rem; font-weight: 600; color: var(--color-text-secondary);">{{ \App\Support\PaymentStatusPresenter::methodLabel($order->method) }}</dd>
+                                        <dd class="eb-m-0 iu-font-size-0-82rem iu-font-weight-600 iu-color-var-color-text-secondary">{{ \App\Support\PaymentStatusPresenter::methodLabel($order->method) }}</dd>
                                     </div>
                                 @endif
                             </dl>

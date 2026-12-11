@@ -4,20 +4,20 @@
 @section('page-title', 'Staff Performance')
 
 @section('content')
-<div class="eb-dashboard-shell eb-stack" style="gap: var(--layout-section-gap);">
+<div class="eb-dashboard-shell eb-stack iu-gap-var-layout-section-gap">
     <x-page-header
         title="Staff Performance"
         badge="Live Event Command Center"
         description="Scan throughput, accuracy, handovers and coverage for event staff. Updates every 10 seconds.">
         <x-slot:actions>
-            <div class="eb-cluster" style="gap: var(--space-2); flex-wrap: wrap;">
+            <div class="eb-cluster iu-gap-var-space-2 iu-flex-wrap-wrap">
                 <a class="eb-btn eb-btn-secondary eb-btn-sm" href="{{ route('host.live') }}">Live dashboard</a>
                 <a class="eb-btn eb-btn-secondary eb-btn-sm" href="{{ route('host.dashboard') }}">Host dashboard</a>
             </div>
         </x-slot:actions>
     </x-page-header>
 
-    <div id="sp-root" class="eb-stack" style="gap: var(--layout-section-gap);">
+    <div id="sp-root" class="eb-stack iu-gap-var-layout-section-gap">
         <p class="eb-muted">Loading…</p>
     </div>
 </div>
@@ -41,9 +41,9 @@
     }
 
     function render() {
-        var picker = '<div class="eb-card" style="padding: var(--space-4); display:flex; gap: var(--space-3); align-items:center; flex-wrap:wrap;">'
+        var picker = '<div class="eb-card iu-padding-var-space-4 iu-display-flex iu-gap-var-space-3 iu-align-items-center iu-flex-wrap-wrap">'
             + '<label class="eb-fw-6" for="sp-event">Event</label>'
-            + '<select id="sp-event" class="eb-input" style="min-width: 280px;">'
+            + '<select id="sp-event" class="eb-input iu-min-width-280px">'
             + state.events.map(function (e) {
                 return '<option value="' + esc(e.id) + '"' + (state.selected === e.id ? ' selected' : '') + '>' + esc(e.title) + '</option>';
             }).join('') + '</select>'
@@ -51,15 +51,15 @@
 
         var body;
         if (!state.data || !state.data.staff || !state.data.staff.length) {
-            body = '<div class="eb-card" style="padding:var(--space-5);"><p class="eb-muted">No staff assigned to this event yet.</p></div>';
+            body = '<div class="eb-card iu-padding-var-space-5"><p class="eb-muted">No staff assigned to this event yet.</p></div>';
         } else {
             var rows = state.data.staff.map(function (s) {
                 var statusBadge = s.is_active
-                    ? '<span class="eb-badge" style="background:#dcfce7;color:#166534;">active</span>'
+                    ? '<span class="eb-badge iu-background-dcfce7 iu-color-166534">active</span>'
                     : '<span class="eb-badge">' + esc(s.status) + '</span>';
                 return '<tr>'
                     + '<td><strong>#' + esc(s.rank) + '</strong></td>'
-                    + '<td>' + esc(s.name) + '<div class="eb-muted" style="font-size:.8rem;">' + esc(s.email || '') + '</div></td>'
+                    + '<td>' + esc(s.name) + '<div class="eb-muted iu-font-size-8rem">' + esc(s.email || '') + '</div></td>'
                     + '<td>' + esc(s.role) + '</td>'
                     + '<td>' + esc(s.station || '—') + '</td>'
                     + '<td>' + statusBadge + '</td>'
@@ -71,7 +71,7 @@
                     + '<td class="eb-muted">' + esc(s.rejected_attempts) + ' rejected</td>'
                     + '</tr>';
             }).join('');
-            body = '<div class="eb-card" style="padding:0;overflow:auto;"><table class="eb-table" style="width:100%;font-size:.9rem;">'
+            body = '<div class="eb-card iu-padding-0 iu-overflow-auto"><table class="eb-table iu-width-100 iu-font-size-9rem">'
                 + '<thead><tr><th>#</th><th>Staff</th><th>Role</th><th>Station</th><th>Status</th><th>Scans</th><th>Accuracy</th><th>Rate</th><th>Handovers</th><th>Portions</th><th>Rejected</th></tr></thead>'
                 + '<tbody>' + rows + '</tbody></table></div>';
         }
@@ -93,7 +93,7 @@
         .then(function (data) {
             state.events = data.events || [];
             if (!state.events.length) {
-                root.innerHTML = '<div class="eb-card" style="padding:var(--space-5);"><p class="eb-muted">No manageable events yet.</p></div>';
+                root.innerHTML = '<div class="eb-card iu-padding-var-space-5"><p class="eb-muted">No manageable events yet.</p></div>';
                 return;
             }
             state.selected = state.events[0].id;
@@ -101,7 +101,7 @@
             setInterval(load, POLL_MS);
         })
         .catch(function () {
-            root.innerHTML = '<div class="eb-card" style="padding:var(--space-5);"><p class="eb-muted">Unable to load staff data.</p></div>';
+            root.innerHTML = '<div class="eb-card iu-padding-var-space-5"><p class="eb-muted">Unable to load staff data.</p></div>';
         });
 })();
 </script>

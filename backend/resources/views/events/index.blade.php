@@ -48,27 +48,27 @@
             </div>
 
             <!-- Profile / Account Actions -->
-            <div style="display: flex; align-items: center; gap: 12px;">
+            <div class="iu-display-flex iu-align-items-center iu-gap-12px">
                 @auth
-                    <div style="display: flex; align-items: center; gap: 10px; background: var(--color-surface-elevated); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 9999px; padding: 5px 14px 5px 6px;">
-                        <div style="width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--color-purple) 0%, var(--color-purple-text) 100%); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--color-legacy-heading); font-size: 0.85rem;">
+                    <div class="iu-display-flex iu-align-items-center iu-gap-10px iu-background-var-color-surface-elevated iu-border-1px-solid-rgba-255-255-255-0-15 iu-border-radius-9999px iu-padding-5px-14px-5px-6px">
+                        <div class="iu-width-32px iu-height-32px iu-border-radius-50 iu-background-linear-gradient-135deg-var-color-purple-0-var-color-purple-text-100 iu-display-flex iu-align-items-center iu-justify-content-center iu-font-weight-700 iu-color-var-color-legacy-heading iu-font-size-0-85rem">
                             {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
                         </div>
-                        <div style="text-align: left;">
-                            <div style="font-size: 0.82rem; font-weight: 700; color: var(--color-legacy-heading); line-height: 1.2;">{{ Auth::user()->name }}</div>
-                            <div style="font-size: 0.68rem; color: var(--color-success); font-weight: 600;">● Online</div>
+                        <div class="iu-text-align-left">
+                            <div class="iu-font-size-0-82rem iu-font-weight-700 iu-color-var-color-legacy-heading iu-line-height-1-2">{{ Auth::user()->name }}</div>
+                            <div class="iu-font-size-0-68rem iu-color-var-color-success iu-font-weight-600">● Online</div>
                         </div>
                     </div>
                 @else
-                    <a href="{{ route('login') }}" style="background: transparent; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 9999px; padding: 7px 16px; font-size: 0.82rem; font-weight: 600; color: var(--color-text-primary); text-decoration: none;">
+                    <a class="iu-background-transparent iu-border-1px-solid-rgba-255-255-255-0-2 iu-border-radius-9999px iu-padding-7px-16px iu-font-size-0-82rem iu-font-weight-600 iu-color-var-color-text-primary iu-text-decoration-none" href="{{ route('login') }}">
                         Sign In
                     </a>
-                    <a href="{{ route('register') }}" class="btn-gradient-cta" style="padding: 7px 18px; font-size: 0.82rem; border-radius: 9999px;">
+                    <a href="{{ route('register') }}" class="btn-gradient-cta iu-padding-7px-18px iu-font-size-0-82rem iu-border-radius-9999px">
                         Get Started
                     </a>
                 @endauth
 
-                <button type="button" data-csp-click="reload" title="Refresh Catalog" style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; color: var(--color-legacy-muted); cursor: pointer;">
+                <button class="iu-background-rgba-255-255-255-0-08 iu-border-1px-solid-rgba-255-255-255-0-15 iu-border-radius-50 iu-width-36px iu-height-36px iu-display-flex iu-align-items-center iu-justify-content-center iu-color-var-color-legacy-muted iu-cursor-pointer" type="button" data-csp-click="reload" title="Refresh Catalog">
                     <span class="sr-only">Refresh event catalog</span>
                     <x-icon name="search" size="sm" aria-label="Refresh event catalog" />
                 </button>
@@ -76,10 +76,10 @@
         </div>
     </header>
 
-    <div style="max-width: 1240px; margin: 0 auto; padding: 24px 24px 40px;">
+    <div class="iu-max-width-1240px iu-margin-0-auto iu-padding-24px-24px-40px">
         <!-- 2. Search Area with Rounded Search Field and Selectors -->
         <div class="discovery-search-card">
-            <div class="discovery-search-input-wrap" style="position: relative;">
+            <div class="discovery-search-input-wrap iu-position-relative">
                 <span class="discovery-search-icon"><x-icon name="search" size="sm" /></span>
                 <input
                     type="text"
@@ -90,13 +90,13 @@
                     autocomplete="off"
                     data-csp-input="scheduleServerSearch"
                 />
-                <div id="search-suggestions" role="listbox" aria-label="Search suggestions"
-                     style="display:none; position:absolute; top:100%; left:0; right:0; z-index:30; background:var(--color-surface-elevated); border:1px solid var(--color-border-strong); border-radius:12px; box-shadow:var(--shadow-lg, 0 8px 24px rgba(0,0,0,.25)); margin-top:4px; max-height:320px; overflow:auto;"></div>
+                <div class="iu-display-none iu-position-absolute iu-top-100 iu-left-0 iu-right-0 iu-z-index-30 iu-background-var-color-surface-elevated iu-border-1px-solid-var-color-border-strong iu-border-radius-12px iu-box-shadow-var-shadow-lg-0-8px-24px-rgba-0-0-0-25 iu-margin-top-4px iu-max-height-320px iu-overflow-auto" id="search-suggestions" role="listbox" aria-label="Search suggestions"
+                    ></div>
             </div>
 
             <div class="discovery-selectors-bar">
-                <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
-                    <div style="display: flex; align-items: center; gap: 6px;">
+                <div class="iu-display-flex iu-flex-wrap-wrap iu-gap-10px iu-align-items-center">
+                    <div class="iu-display-flex iu-align-items-center iu-gap-6px">
                         <x-icon name="map-pin" size="sm" />
                         <select id="filter-state" class="discovery-select" aria-label="Filter by state" data-csp-change="applyFilters">
                             <option value="all" @selected(($filters['state'] ?? '') === '')>All states & territories</option>
@@ -118,7 +118,7 @@
                         <input id="filter-zip" class="discovery-select" inputmode="numeric" maxlength="10" placeholder="ZIP code" value="{{ $filters['zip'] ?? '' }}" data-csp-input="scheduleServerSearch" aria-label="Filter by ZIP code">
                     </div>
 
-                    <div style="display: flex; align-items: center; gap: 6px;">
+                    <div class="iu-display-flex iu-align-items-center iu-gap-6px">
                         <x-icon name="calendar" size="sm" />
                         <select id="filter-date" class="discovery-select" aria-label="Filter by date" data-csp-change="applyFilters">
                             <option value="all" @selected(empty($filters['from']) && empty($filters['to']))>All Dates</option>
@@ -127,7 +127,7 @@
                         <input id="filter-date-from" class="discovery-select" type="date" aria-label="Events from date" value="{{ $filters['from'] ?? '' }}" data-csp-change="applyFilters">
                         <input id="filter-date-to" class="discovery-select" type="date" aria-label="Events through date" value="{{ $filters['to'] ?? '' }}" data-csp-change="applyFilters">
                     </div>
-                    <div style="display: flex; align-items: center; gap: 6px;">
+                    <div class="iu-display-flex iu-align-items-center iu-gap-6px">
                         <x-icon name="culture" size="sm" />
                         <select id="filter-tradition" class="discovery-select" aria-label="Filter by cuisine or tradition" data-csp-change="applyFilters">
                             <option value="">All cuisines &amp; traditions</option>
@@ -138,32 +138,32 @@
                     </div>
                     <input id="filter-price-min" class="discovery-select" type="number" min="0" step="0.01" placeholder="Min price $" aria-label="Minimum event price" value="{{ $filters['price_min'] ?? '' }}" data-csp-input="scheduleServerSearch">
                     <input id="filter-price-max" class="discovery-select" type="number" min="0" step="0.01" placeholder="Max price $" aria-label="Maximum event price" value="{{ $filters['price_max'] ?? '' }}" data-csp-input="scheduleServerSearch">
-                    <label style="font-size:0.8rem;color:var(--color-legacy-body)"><input id="filter-available" type="checkbox" @checked($filters['available'] ?? false) data-csp-change="applyFilters"> Taking orders</label>
-                    <label style="font-size:0.8rem;color:var(--color-legacy-body)"><input id="filter-free" type="checkbox" @checked($filters['free'] ?? false) data-csp-change="applyFilters"> Free</label>
+                    <label class="iu-font-size-0-8rem iu-color-var-color-legacy-body"><input id="filter-available" type="checkbox" @checked($filters['available'] ?? false) data-csp-change="applyFilters"> Taking orders</label>
+                    <label class="iu-font-size-0-8rem iu-color-var-color-legacy-body"><input id="filter-free" type="checkbox" @checked($filters['free'] ?? false) data-csp-change="applyFilters"> Free</label>
                     <select id="filter-sort" class="discovery-select" aria-label="Sort events" data-csp-change="applyFilters">
                         <option value="date" @selected(($filters['sort'] ?? 'date') === 'date')>Soonest first</option>
                         <option value="price_asc" @selected(($filters['sort'] ?? '') === 'price_asc')>Price: low to high</option>
                         <option value="price_desc" @selected(($filters['sort'] ?? '') === 'price_desc')>Price: high to low</option>
                         <option value="distance" @selected(($filters['sort'] ?? '') === 'distance')>Nearest first</option>
                     </select>
-                    <button type="button" id="btn-near-me" data-csp-click="nearMe" class="discovery-select" style="cursor:pointer;">
+                    <button type="button" id="btn-near-me" data-csp-click="nearMe" class="discovery-select iu-cursor-pointer">
                         <x-icon name="map-pin" size="sm" /> Near me
                     </button>
                     @if($filters['near'] ?? null)
-                        <button type="button" data-csp-click="clearNear" class="discovery-select" style="cursor:pointer;">Clear location</button>
+                        <button type="button" data-csp-click="clearNear" class="discovery-select iu-cursor-pointer">Clear location</button>
                     @endif
                 </div>
 
-                <div role="status" aria-live="polite" aria-atomic="true" style="font-size: 0.8rem; color: var(--color-legacy-muted); font-weight: 600;">
-                    Showing <strong style="color: var(--color-legacy-heading);" id="events-count">{{ $events->total() }}</strong> events
+                <div class="iu-font-size-0-8rem iu-color-var-color-legacy-muted iu-font-weight-600" role="status" aria-live="polite" aria-atomic="true">
+                    Showing <strong class="iu-color-var-color-legacy-heading" id="events-count">{{ $events->total() }}</strong> events
                 </div>
             </div>
         </div>
 
         <!-- 3. Category Shortcuts (4 prominent circular buttons) -->
-        <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
-            <h2 style="font-size: 1.05rem; font-weight: 800; color: var(--color-legacy-heading); margin: 0;">Explore by Category</h2>
-            <button type="button" data-csp-click="selectCategory" data-csp-args='["all"]' id="btn-cat-clear" style="background: none; border: none; color: var(--color-purple-text); font-size: 0.8rem; font-weight: 600; cursor: pointer;">
+        <div class="iu-margin-bottom-12px iu-display-flex iu-justify-content-space-between iu-align-items-center">
+            <h2 class="iu-font-size-1-05rem iu-font-weight-800 iu-color-var-color-legacy-heading iu-margin-0">Explore by Category</h2>
+            <button class="iu-background-none iu-border-none iu-color-var-color-purple-text iu-font-size-0-8rem iu-font-weight-600 iu-cursor-pointer" type="button" data-csp-click="selectCategory" data-csp-args='["all"]' id="btn-cat-clear">
                 View All
             </button>
         </div>
@@ -172,29 +172,29 @@
             <!-- Music -->
             <button type="button" class="category-btn cat-music" data-csp-click="selectCategory" data-csp-args='["music"]' id="cat-btn-music">
                 <div class="category-icon-circle"><x-icon name="music" /></div>
-                <div style="font-size: 0.85rem; font-weight: 700; color: var(--color-legacy-heading);">Music</div>
-                <div style="font-size: 0.68rem; color: var(--color-legacy-muted);">Concerts, DJs & live sets</div>
+                <div class="iu-font-size-0-85rem iu-font-weight-700 iu-color-var-color-legacy-heading">Music</div>
+                <div class="iu-font-size-0-68rem iu-color-var-color-legacy-muted">Concerts, DJs & live sets</div>
             </button>
 
             <!-- Food -->
             <button type="button" class="category-btn cat-food" data-csp-click="selectCategory" data-csp-args='["food"]' id="cat-btn-food">
                 <div class="category-icon-circle"><x-icon name="utensils" /></div>
-                <div style="font-size: 0.85rem; font-weight: 700; color: var(--color-legacy-heading);">Food</div>
-                <div style="font-size: 0.68rem; color: var(--color-legacy-muted);">Festivals & Cookouts</div>
+                <div class="iu-font-size-0-85rem iu-font-weight-700 iu-color-var-color-legacy-heading">Food</div>
+                <div class="iu-font-size-0-68rem iu-color-var-color-legacy-muted">Festivals & Cookouts</div>
             </button>
 
             <!-- Sports -->
             <button type="button" class="category-btn cat-sports" data-csp-click="selectCategory" data-csp-args='["sports"]' id="cat-btn-sports">
                 <div class="category-icon-circle"><x-icon name="sports" /></div>
-                <div style="font-size: 0.85rem; font-weight: 700; color: var(--color-legacy-heading);">Sports</div>
-                <div style="font-size: 0.68rem; color: var(--color-legacy-muted);">Games & Fitness</div>
+                <div class="iu-font-size-0-85rem iu-font-weight-700 iu-color-var-color-legacy-heading">Sports</div>
+                <div class="iu-font-size-0-68rem iu-color-var-color-legacy-muted">Games & Fitness</div>
             </button>
 
             <!-- Culture -->
             <button type="button" class="category-btn cat-culture" data-csp-click="selectCategory" data-csp-args='["culture"]' id="cat-btn-culture">
                 <div class="category-icon-circle"><x-icon name="culture" /></div>
-                <div style="font-size: 0.85rem; font-weight: 700; color: var(--color-legacy-heading);">Culture</div>
-                <div style="font-size: 0.68rem; color: var(--color-legacy-muted);">Heritage & Parades</div>
+                <div class="iu-font-size-0-85rem iu-font-weight-700 iu-color-var-color-legacy-heading">Culture</div>
+                <div class="iu-font-size-0-68rem iu-color-var-color-legacy-muted">Heritage & Parades</div>
             </button>
         </div>
 
@@ -205,8 +205,8 @@
             };
         @endphp
         @if(($facets['categories'] ?? collect())->isNotEmpty() || ($facets['states'] ?? collect())->isNotEmpty() || ($facets['cities'] ?? collect())->isNotEmpty())
-            <div style="margin: 4px 0 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
-                <span class="eb-text-label" style="font-size:.75rem;">Filters:</span>
+            <div class="iu-margin-4px-0-16px iu-display-flex iu-flex-wrap-wrap iu-gap-8px iu-align-items-center">
+                <span class="eb-text-label iu-font-size-75rem">Filters:</span>
                 @foreach(($facets['categories'] ?? []) as $facet)
                     <a href="{{ $facetLinks(['category' => $facet->key]) }}"
                        class="eb-badge {{ ($filters['category'] ?? '') === $facet->key ? 'eb-badge-success' : 'eb-badge-neutral' }}">
@@ -243,18 +243,18 @@
             $featuredLocation = \App\Support\EventListing::location($featuredEvent);
             $featuredBadgeTone = ['success' => 'eb-badge-success', 'danger' => 'eb-badge-error', 'warning' => 'eb-badge-warning'][$featuredAvailability['tone']] ?? 'eb-badge-info';
         @endphp
-        <div style="margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+        <div class="iu-margin-bottom-12px iu-display-flex iu-align-items-center iu-gap-8px">
             <x-icon name="sparkles" size="lg" />
-            <h2 style="font-size: 1.1rem; font-weight: 800; color: var(--color-legacy-heading); margin: 0;">Featured Event</h2>
+            <h2 class="iu-font-size-1-1rem iu-font-weight-800 iu-color-var-color-legacy-heading iu-margin-0">Featured Event</h2>
         </div>
 
         <div class="featured-event-card" id="primary-featured-card">
             <div class="featured-event-img-wrap">
-                <x-responsive-image :image="$featuredCover" :style="'object-position:' . e($featuredEvent->flyer_position ?: '50% 50%')" sizes="(min-width: 1024px) 600px, 100vw" />
+                <x-responsive-image :image="$featuredCover" sizes="(min-width: 1024px) 600px, 100vw" />
                 <div class="featured-event-overlay"></div>
                 <x-image-label :image="$featuredCover" />
                 <div class="featured-badge-pill">
-                    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                    <div class="iu-display-flex iu-flex-wrap-wrap iu-gap-8px">
                         <span class="featured-badge-tag"><x-icon name="star" size="sm" /> FEATURED</span>
                         @if($featuredEvent->category)
                             <span class="eb-badge eb-badge-info">{{ $featuredEvent->category }}</span>
@@ -265,17 +265,17 @@
                         <span>{{ $featuredAvailability['label'] }}</span>
                     </span>
                 </div>
-                <div style="position: absolute; bottom: 16px; left: 18px; right: 18px; z-index: 2;">
+                <div class="iu-position-absolute iu-bottom-16px iu-left-18px iu-right-18px iu-z-index-2">
                     @if($featuredEvent->tagline)
-                        <div style="font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: var(--color-legacy-body);">Highlight</div>
-                        <div style="font-size: 0.95rem; font-weight: 700; color: var(--color-legacy-heading);">{{ $featuredEvent->tagline }}</div>
+                        <div class="iu-font-size-0-7rem iu-font-weight-700 iu-text-transform-uppercase iu-color-var-color-legacy-body">Highlight</div>
+                        <div class="iu-font-size-0-95rem iu-font-weight-700 iu-color-var-color-legacy-heading">{{ $featuredEvent->tagline }}</div>
                     @endif
                 </div>
             </div>
 
             <div class="featured-event-body">
                 <div>
-                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--color-accent); font-weight: 700; margin-bottom: 8px;">
+                    <div class="iu-display-flex iu-flex-wrap-wrap iu-align-items-center iu-gap-8px iu-font-size-0-82rem iu-color-var-color-accent iu-font-weight-700 iu-margin-bottom-8px">
                         @if($featuredEvent->date_str)
                             <span><x-icon name="calendar" size="sm" /> {{ $featuredEvent->date_str }}</span>
                         @endif
@@ -287,21 +287,21 @@
                         @endif
                     </div>
 
-                    <h3 style="font-size: 1.45rem; font-weight: 800; color: var(--color-legacy-heading); line-height: 1.25; margin: 0 0 10px;">
+                    <h3 class="iu-font-size-1-45rem iu-font-weight-800 iu-color-var-color-legacy-heading iu-line-height-1-25 iu-margin-0-0-10px">
                         {{ $featuredEvent->title }}
                     </h3>
 
                     @if($featuredEvent->summary || $featuredEvent->description || $featuredEvent->tagline)
-                        <p class="eb-clamp-2" style="font-size: 0.88rem; color: var(--color-text-secondary); line-height: 1.55; margin: 0 0 16px;">
+                        <p class="eb-clamp-2 iu-font-size-0-88rem iu-color-var-color-text-secondary iu-line-height-1-55 iu-margin-0-0-16px">
                             {{ $featuredEvent->summary ?: ($featuredEvent->description ?: $featuredEvent->tagline) }}
                         </p>
                     @endif
 
                     @if($featuredEvent->venue_name || $featuredLocation !== '')
-                        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.84rem; color: var(--color-text-secondary); margin-bottom: 16px;">
+                        <div class="iu-display-flex iu-flex-wrap-wrap iu-align-items-center iu-gap-6px iu-font-size-0-84rem iu-color-var-color-text-secondary iu-margin-bottom-16px">
                             <x-icon name="map-pin" size="sm" />
                             @if($featuredEvent->venue_name)
-                                <span style="font-weight: 700; color: var(--color-text-primary);">{{ $featuredEvent->venue_name }}</span>
+                                <span class="iu-font-weight-700 iu-color-var-color-text-primary">{{ $featuredEvent->venue_name }}</span>
                             @endif
                             @if($featuredLocation !== '')
                                 <span>({{ $featuredLocation }})</span>
@@ -312,34 +312,34 @@
                     @endif
 
                     @if($featuredEvent->organizer_name)
-                        <div style="font-size: 0.78rem; color: var(--color-text-muted); margin-bottom: 12px;">
-                            Hosted by <strong style="color: var(--color-text-secondary);">{{ $featuredEvent->organizer_name }}</strong>
+                        <div class="iu-font-size-0-78rem iu-color-var-color-text-muted iu-margin-bottom-12px">
+                            Hosted by <strong class="iu-color-var-color-text-secondary">{{ $featuredEvent->organizer_name }}</strong>
                         </div>
                     @endif
                 </div>
 
                 <div>
-                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; background: var(--color-surface-recessed); border-radius: 14px; margin-bottom: 16px; border: 1px solid var(--color-border-strong); box-shadow: var(--shadow-3d-inset);">
+                    <div class="iu-display-flex iu-justify-content-space-between iu-align-items-center iu-gap-12px iu-padding-12px-16px iu-background-var-color-surface-recessed iu-border-radius-14px iu-margin-bottom-16px iu-border-1px-solid-var-color-border-strong iu-box-shadow-var-shadow-3d-inset">
                         <div>
-                            <div style="font-size: 0.72rem; color: var(--color-text-secondary); font-weight: 600;">Tickets</div>
-                            <div style="font-size: 1.05rem; font-weight: 800; color: var(--color-text-primary); font-variant-numeric: tabular-nums;">
+                            <div class="iu-font-size-0-72rem iu-color-var-color-text-secondary iu-font-weight-600">Tickets</div>
+                            <div class="iu-font-size-1-05rem iu-font-weight-800 iu-color-var-color-text-primary iu-font-variant-numeric-tabular-nums">
                                 {{ $featuredPrice ?? $featuredAvailability['label'] }}
                             </div>
                         </div>
-                        <div style="text-align: right;">
+                        <div class="iu-text-align-right">
                             <span class="eb-badge {{ $featuredBadgeTone }}">
                                 <span class="eb-badge-dot" aria-hidden="true"></span>
                                 <span>{{ $featuredAvailability['label'] }}</span>
                             </span>
                             @if($featuredEvent->supports_food_ordering)
-                                <div style="font-size: 0.72rem; color: var(--color-accent); font-weight: 700; margin-top: 4px;">
+                                <div class="iu-font-size-0-72rem iu-color-var-color-accent iu-font-weight-700 iu-margin-top-4px">
                                     <x-icon name="utensils" size="sm" /> Advance food menu available
                                 </div>
                             @endif
                         </div>
                     </div>
 
-                    <a href="{{ route('events.show', $featuredEvent->id) }}" class="btn-gradient-cta" style="width: 100%; box-sizing: border-box;" id="btn-featured-view-cta">
+                    <a href="{{ route('events.show', $featuredEvent->id) }}" class="btn-gradient-cta iu-width-100 iu-box-sizing-border-box" id="btn-featured-view-cta">
                         <span>View Event &amp; Menu</span>
                         <x-icon name="arrow-right" size="sm" />
                     </a>
@@ -349,12 +349,12 @@
         @endif
 
         <!-- 5. Coming Up (Horizontal Collection) -->
-        <div style="margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between;">
-            <div style="display: flex; align-items: center; gap: 8px;">
+        <div class="iu-margin-bottom-14px iu-display-flex iu-align-items-center iu-justify-content-space-between">
+            <div class="iu-display-flex iu-align-items-center iu-gap-8px">
                 <x-icon name="calendar" size="lg" />
-                <h2 style="font-size: 1.1rem; font-weight: 800; color: var(--color-legacy-heading); margin: 0;">Coming Up</h2>
+                <h2 class="iu-font-size-1-1rem iu-font-weight-800 iu-color-var-color-legacy-heading iu-margin-0">Coming Up</h2>
             </div>
-            <span style="font-size: 0.78rem; color: var(--color-text-secondary);">Next on the calendar</span>
+            <span class="iu-font-size-0-78rem iu-color-var-color-text-secondary">Next on the calendar</span>
         </div>
 
         <div class="trending-scroll-container" id="trending-container">
@@ -367,9 +367,9 @@
                     $trendBadge = ['success' => 'eb-badge-success', 'danger' => 'eb-badge-error', 'warning' => 'eb-badge-warning'][$trendAvailability['tone']] ?? 'eb-badge-info';
                 @endphp
                 <article class="trending-card">
-                    <a href="{{ route('events.show', $trend->id) }}" class="eb-card-link" style="display: flex; flex-direction: column; height: 100%;" aria-label="{{ $trend->title }}: view event details">
+                    <a href="{{ route('events.show', $trend->id) }}" class="eb-card-link iu-display-flex iu-flex-direction-column iu-height-100" aria-label="{{ $trend->title }}: view event details">
                         <div class="trending-card-media">
-                            <x-responsive-image :image="$trendCover" alt="" :style="'object-position:' . e($trend->flyer_position ?: '50% 50%')" sizes="300px" />
+                            <x-responsive-image :image="$trendCover" alt="" sizes="300px" />
                             <div class="eb-event-card-scrim"></div>
                             <x-image-label :image="$trendCover" />
                             @if($trend->category)
@@ -380,16 +380,16 @@
                                 <span>{{ $trendAvailability['label'] }}</span>
                             </span>
                         </div>
-                        <div style="padding: 16px; display: flex; flex-direction: column; flex: 1; justify-content: space-between; gap: 10px;">
+                        <div class="iu-padding-16px iu-display-flex iu-flex-direction-column iu-flex-1 iu-justify-content-space-between iu-gap-10px">
                             <div>
-                                <div style="font-size: 0.75rem; color: var(--color-accent); font-weight: 700; margin-bottom: 4px;">
+                                <div class="iu-font-size-0-75rem iu-color-var-color-accent iu-font-weight-700 iu-margin-bottom-4px">
                                     <x-icon name="calendar" size="sm" /> {{ $trend->date_str }}
                                 </div>
-                                <h3 style="font-size: 0.96rem; font-weight: 800; color: var(--color-legacy-heading); line-height: 1.3; margin: 0 0 6px;" class="eb-clamp-2">
+                                <h3 class="eb-clamp-2 iu-font-size-0-96rem iu-font-weight-800 iu-color-var-color-legacy-heading iu-line-height-1-3 iu-margin-0-0-6px">
                                     {{ $trend->title }}
                                 </h3>
                                 @if($trend->venue_name || $trendLocation !== '')
-                                    <div style="font-size: 0.78rem; color: var(--color-text-secondary);" class="eb-clamp-2">
+                                    <div class="eb-clamp-2 iu-font-size-0-78rem iu-color-var-color-text-secondary">
                                         <x-icon name="map-pin" size="sm" /> {{ implode(' · ', array_filter([$trend->venue_name, $trendLocation])) }}
                                     </div>
                                 @endif
@@ -406,10 +406,10 @@
         </div>
 
         <!-- 6. All Events Grid (Search & Filter Results) -->
-        <div style="margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
-            <h2 style="font-size: 1.1rem; font-weight: 800; color: var(--color-legacy-heading); margin: 0;">All Events</h2>
-            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-                <span style="font-size: 0.78rem; color: var(--color-purple-text); font-weight: 600;" id="active-category-display">
+        <div class="iu-margin-bottom-14px iu-display-flex iu-align-items-center iu-justify-content-space-between iu-gap-12px iu-flex-wrap-wrap">
+            <h2 class="iu-font-size-1-1rem iu-font-weight-800 iu-color-var-color-legacy-heading iu-margin-0">All Events</h2>
+            <div class="iu-display-flex iu-align-items-center iu-gap-12px iu-flex-wrap-wrap">
+                <span class="iu-font-size-0-78rem iu-color-var-color-purple-text iu-font-weight-600" id="active-category-display">
                     Category: All
                 </span>
                 @php $mapReady = $events->contains(fn ($e) => $e->latitude !== null && $e->longitude !== null); @endphp
@@ -447,17 +447,17 @@
             @endforeach
         </div>
         <div id="events-map" role="region" aria-label="Interactive map of events" data-pins='@json($mapPins ?? [])' hidden></div>
-        <noscript><p style="font-size:0.8rem;color:var(--color-legacy-muted);">Map view needs JavaScript; the list above shows every event.</p></noscript>
-        <nav aria-label="Event result pages" style="margin: 20px 0;">
+        <noscript><p class="iu-font-size-0-8rem iu-color-var-color-legacy-muted">Map view needs JavaScript; the list above shows every event.</p></noscript>
+        <nav class="iu-margin-20px-0" aria-label="Event result pages">
             {{ $events->links() }}
         </nav>
 
         <!-- Empty Results State -->
-        <div id="no-events-found" style="display: none; background: var(--color-surface-elevated); border: 1px dashed var(--color-border-strong); border-radius: 20px; padding: 44px 20px; text-align: center; margin: 20px 0;">
+        <div class="iu-display-none iu-background-var-color-surface-elevated iu-border-1px-dashed-var-color-border-strong iu-border-radius-20px iu-padding-44px-20px iu-text-align-center iu-margin-20px-0" id="no-events-found">
             <img src="{{ \App\Support\VisualAssets::emptyState('events') }}" alt="" class="eb-empty-state-art" width="200" height="138" loading="lazy">
-            <h3 style="font-size: 1.2rem; font-weight: 700; color: var(--color-legacy-heading); margin-bottom: 6px;">No Events Found</h3>
-            <p style="font-size: 0.85rem; color: var(--color-legacy-muted); margin-bottom: 16px;">Try adjusting your search terms or clearing your location and date filters.</p>
-            <button type="button" data-csp-click="clearAllFilters" class="btn-gradient-cta" style="padding: 8px 20px; font-size: 0.82rem; border-radius: 9999px;">
+            <h3 class="iu-font-size-1-2rem iu-font-weight-700 iu-color-var-color-legacy-heading iu-margin-bottom-6px">No Events Found</h3>
+            <p class="iu-font-size-0-85rem iu-color-var-color-legacy-muted iu-margin-bottom-16px">Try adjusting your search terms or clearing your location and date filters.</p>
+            <button type="button" data-csp-click="clearAllFilters" class="btn-gradient-cta iu-padding-8px-20px iu-font-size-0-82rem iu-border-radius-9999px">
                 Clear All Filters
             </button>
         </div>
@@ -595,15 +595,15 @@
     function renderSuggestions(data) {
         let html = '';
         (data.events || []).forEach(function (e) {
-            html += '<a role="option" href="' + e.url + '" style="display:block;padding:8px 12px;color:inherit;text-decoration:none;font-size:.85rem;">' +
-                '<strong>' + escapeHtml(e.title) + '</strong><br><span style="color:var(--color-legacy-muted);font-size:.75rem;">' +
+            html += '<a class="iu-display-block iu-padding-8px-12px iu-color-inherit iu-text-decoration-none iu-font-size-85rem" role="option" href="' + e.url + '">' +
+                '<strong>' + escapeHtml(e.title) + '</strong><br><span class="iu-color-var-color-legacy-muted iu-font-size-75rem">' +
                 escapeHtml([e.city, e.state].filter(Boolean).join(', ')) + '</span></a>';
         });
         (data.categories || []).forEach(function (c) {
-            html += '<button type="button" data-suggest-q="' + escapeHtml(c.label) + '" style="display:block;width:100%;text-align:left;padding:8px 12px;background:none;border:none;font-size:.85rem;cursor:pointer;color:var(--color-legacy-body);">Category: ' + escapeHtml(c.label) + ' (' + c.count + ')</button>';
+            html += '<button class="iu-display-block iu-width-100 iu-text-align-left iu-padding-8px-12px iu-background-none iu-border-none iu-font-size-85rem iu-cursor-pointer iu-color-var-color-legacy-body" type="button" data-suggest-q="' + escapeHtml(c.label) + '">Category: ' + escapeHtml(c.label) + ' (' + c.count + ')</button>';
         });
         (data.cities || []).forEach(function (c) {
-            html += '<button type="button" data-suggest-city="' + escapeHtml(c.label.toLowerCase()) + '" data-suggest-state="' + escapeHtml(c.state || '') + '" style="display:block;width:100%;text-align:left;padding:8px 12px;background:none;border:none;font-size:.85rem;cursor:pointer;color:var(--color-legacy-body);">' + escapeHtml(c.label) + (c.state ? ', ' + escapeHtml(c.state) : '') + ' (' + c.count + ')</button>';
+            html += '<button class="iu-display-block iu-width-100 iu-text-align-left iu-padding-8px-12px iu-background-none iu-border-none iu-font-size-85rem iu-cursor-pointer iu-color-var-color-legacy-body" type="button" data-suggest-city="' + escapeHtml(c.label.toLowerCase()) + '" data-suggest-state="' + escapeHtml(c.state || '') + '">' + escapeHtml(c.label) + (c.state ? ', ' + escapeHtml(c.state) : '') + ' (' + c.count + ')</button>';
         });
         if (!html) { hideSuggestions(); return; }
         suggestBox.innerHTML = html;
@@ -734,7 +734,7 @@
                 : domPoints;
 
             if (!points.length) {
-                mapEl.innerHTML = '<p style="padding:24px;color:var(--color-legacy-muted);font-size:.85rem;">None of these events have a verified location yet. List and grid views show everything.</p>';
+                mapEl.innerHTML = '<p class="iu-padding-24px iu-color-var-color-legacy-muted iu-font-size-85rem">None of these events have a verified location yet. List and grid views show everything.</p>';
                 return;
             }
             mapLoading = true;
@@ -852,7 +852,7 @@
                     renderClusters();
                 }, 60);
             }).catch(() => {
-                mapEl.innerHTML = '<p style="padding:24px;color:var(--color-legacy-muted);font-size:.85rem;">The map could not be loaded. List and grid views show every event.</p>';
+                mapEl.innerHTML = '<p class="iu-padding-24px iu-color-var-color-legacy-muted iu-font-size-85rem">The map could not be loaded. List and grid views show every event.</p>';
             }).finally(() => { mapLoading = false; });
         }
 

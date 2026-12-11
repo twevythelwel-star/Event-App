@@ -18,8 +18,8 @@
     <noscript><link href="https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&display=swap" rel="stylesheet"></noscript>
 @endonce
 <fieldset class="eb-country-picker" data-country-picker data-max="{{ $maxCountries }}">
-    <legend class="eb-text-label" style="padding: 0;">Countries and cuisines</legend>
-    <p class="eb-help-text" style="margin: 0 0 var(--space-2);">Choose up to {{ $maxCountries }} countries whose food or culture this event features. Guests can find your event by them.</p>
+    <legend class="eb-text-label iu-padding-0">Countries and cuisines</legend>
+    <p class="eb-help-text iu-margin-0-0-var-space-2">Choose up to {{ $maxCountries }} countries whose food or culture this event features. Guests can find your event by them.</p>
     <input type="hidden" name="country_ids_submitted" value="1">
 
     <div class="eb-country-summary" data-country-summary aria-live="polite">
@@ -28,7 +28,7 @@
     <p class="eb-help-text" data-country-limit role="status" hidden>You can choose up to {{ $maxCountries }}. Remove one to add another.</p>
 
     <label class="sr-only" for="country-search">Find a country</label>
-    <input type="search" id="country-search" class="eb-input" placeholder="Find a country" data-country-search style="max-width: 320px;">
+    <input type="search" id="country-search" class="eb-input iu-max-width-320px" placeholder="Find a country" data-country-search>
 
     @foreach($categories as $category)
         @php $ids = $category->regions->flatMap->countries->pluck('id')->unique(); $picked = $ids->intersect($chosenCountries)->count(); @endphp

@@ -15,7 +15,7 @@
         fbq('init', @json($fbPixelId));
         fbq('track', 'PageView');
     </script>
-    <noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id={{ $fbPixelId }}&ev=PageView&noscript=1" alt=""></noscript>
+    <noscript><img class="iu-display-none" height="1" width="1" src="https://www.facebook.com/tr?id={{ $fbPixelId }}&ev=PageView&noscript=1" alt=""></noscript>
 @endif
 @if($gaId)
     <script async src="https://www.googletagmanager.com/gtag/js?id={{ $gaId }}" nonce="{{ $cspNonce }}"></script>

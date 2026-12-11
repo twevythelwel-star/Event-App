@@ -11,15 +11,15 @@
 ])
 
 <header {{ $attributes->merge(['class' => 'eb-page-header']) }}>
-    <div style="min-width: 0;">
+    <div class="iu-min-width-0">
         @if($breadcrumbs)
-            <nav aria-label="Breadcrumb" class="eb-text-label" style="display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-2); color: var(--color-text-muted);">
+            <nav aria-label="Breadcrumb" class="eb-text-label iu-display-flex iu-flex-wrap-wrap iu-gap-var-space-2 iu-margin-bottom-var-space-2 iu-color-var-color-text-muted">
                 @foreach($breadcrumbs as $label => $url)
                     @if($url)
-                        <a href="{{ $url }}" style="color: var(--color-text-secondary);">{{ $label }}</a>
+                        <a class="iu-color-var-color-text-secondary" href="{{ $url }}">{{ $label }}</a>
                         <span aria-hidden="true">&rsaquo;</span>
                     @else
-                        <span aria-current="page" style="color: var(--color-text-primary);">{{ $label }}</span>
+                        <span class="iu-color-var-color-text-primary" aria-current="page">{{ $label }}</span>
                     @endif
                 @endforeach
             </nav>
@@ -29,7 +29,7 @@
             @if($badge)<span class="eb-badge eb-badge-purple">{{ $badge }}</span>@endif
         </div>
         @if($description)
-            <p class="eb-text-supporting" style="margin: var(--space-2) 0 0; max-width: 68ch;">{{ $description }}</p>
+            <p class="eb-text-supporting iu-margin-var-space-2-0-0 iu-max-width-68ch">{{ $description }}</p>
         @endif
     </div>
     @isset($actions)

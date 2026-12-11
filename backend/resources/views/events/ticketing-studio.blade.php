@@ -11,8 +11,8 @@
     $local = fn (?string $iso) => $iso ? \Illuminate\Support\Carbon::parse($iso)->setTimezone($tz)->format('Y-m-d\TH:i') : '';
     $tierName = $tiers->pluck('name', 'id');
 @endphp
-<div class="eb-stack" style="gap: var(--space-5);">
-    <div class="eb-cluster" style="justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: var(--space-3);">
+<div class="eb-stack iu-gap-var-space-5">
+    <div class="eb-cluster iu-justify-content-space-between iu-align-items-flex-start iu-flex-wrap-wrap iu-gap-var-space-3">
         <div>
             <p class="eb-text-supporting eb-m-0"><a href="{{ route('events.edit', $event->id) }}">← {{ $event->title }}</a></p>
             <h1 class="eb-text-page-title eb-m-0">Smarter ticketing</h1>
@@ -21,7 +21,7 @@
         @php
             $ticketPaymentMethods = \App\Services\Checkout\PaymentOptions::forEvent($event);
         @endphp
-        <div class="eb-cluster" style="gap: var(--space-2); align-items: center;">
+        <div class="eb-cluster iu-gap-var-space-2 iu-align-items-center">
             <span class="eb-help-text">
                 Payment options:
                 <strong>{{ $ticketPaymentMethods !== [] ? collect($ticketPaymentMethods)->map(fn ($m) => $m['label'] . (!empty($m['handle']) ? ' (' . $m['handle'] . ')' : ''))->join(' · ') : 'None configured' }}</strong>
@@ -30,7 +30,7 @@
         </div>
     </div>
     @if($errors->any())
-        <x-alert type="error" title="Not saved"><ul style="margin: 4px 0 0; padding-left: 1.1rem;">@foreach($errors->all() as $m)<li>{{ $m }}</li>@endforeach</ul></x-alert>
+        <x-alert type="error" title="Not saved"><ul class="iu-margin-4px-0-0 iu-padding-left-1-1rem">@foreach($errors->all() as $m)<li>{{ $m }}</li>@endforeach</ul></x-alert>
     @endif
     <nav class="eb-tabs" role="tablist" aria-label="Ticketing">
         @foreach($tabs as $key => $label)
@@ -40,7 +40,7 @@
     </nav>
 
     {{-- Pricing per ticket type --}}
-    <section role="tabpanel" id="panel-pricing" aria-labelledby="tab-pricing" class="eb-stack" style="gap: var(--space-4);" @if($tab !== 'pricing') hidden @endif>
+    <section role="tabpanel" id="panel-pricing" aria-labelledby="tab-pricing" class="eb-stack iu-gap-var-space-4" @if($tab !== 'pricing') hidden @endif>
         @forelse($tiers as $tier)
             @php
                 $tid = (string) $tier['id'];
@@ -53,11 +53,11 @@
             <details class="eb-panel eb-m-0" @if($loop->first) open @endif>
                 <summary class="eb-schedule-studio-row"><strong>{{ $tier['name'] ?? 'Ticket' }}</strong>
                     <span class="eb-help-text">{{ $sold[$tid] ?? 0 }} sold · {{ $stock === null ? 'no stock limit' : $stock . ' left' }} · {{ (int) ($held[$tid] ?? 0) }} held now</span></summary>
-                <form method="POST" action="{{ route('events.ticketing.pricing', [$event->id, $tid]) }}" class="eb-stack" style="gap: var(--space-4); margin-top: var(--space-3);">
+                <form method="POST" action="{{ route('events.ticketing.pricing', [$event->id, $tid]) }}" class="eb-stack iu-gap-var-space-4 iu-margin-top-var-space-3">
                     @csrf
                     <fieldset class="eb-fieldset">
                         <legend class="eb-text-label">Price steps (dynamic pricing)</legend>
-                        <p class="eb-help-text" style="margin: 0 0 var(--space-2);">For example: up to 50 tickets at 15, up to 150 at 20, up to 200 at 25. The price moves on by itself as tickets sell; a purchase that crosses a step pays each price for its share.</p>
+                        <p class="eb-help-text iu-margin-0-0-var-space-2">For example: up to 50 tickets at 15, up to 150 at 20, up to 200 at 25. The price moves on by itself as tickets sell; a purchase that crosses a step pays each price for its share.</p>
                         @foreach($steps as $i => $step)
                             <div class="eb-grid-2">
                                 <x-form-field :name="'price_steps[' . $i . '][up_to]'" :id="'st-' . $tid . '-' . $i . '-n'" type="number" :label="'Step ' . ($i + 1) . ': up to … tickets sold'" :value="$step['up_to'] ?? ''" />
@@ -74,7 +74,7 @@
                     </fieldset>
                     <fieldset class="eb-fieldset">
                         <legend class="eb-text-label">Limited releases</legend>
-                        <p class="eb-help-text" style="margin: 0 0 var(--space-2);">Only the tickets released so far can be sold, e.g. 20 VIP tickets now and 20 more next Friday. Leave the time empty for "now".</p>
+                        <p class="eb-help-text iu-margin-0-0-var-space-2">Only the tickets released so far can be sold, e.g. 20 VIP tickets now and 20 more next Friday. Leave the time empty for "now".</p>
                         @foreach($releases as $i => $release)
                             <div class="eb-grid-2">
                                 <x-form-field :name="'releases[' . $i . '][quantity]'" :id="'rl-' . $tid . '-' . $i . '-q'" type="number" :label="'Release ' . ($i + 1) . ': tickets'" :value="$release['quantity'] ?? ''" />
@@ -110,10 +110,10 @@
     </section>
 
     {{-- Discount codes --}}
-    <section role="tabpanel" id="panel-codes" aria-labelledby="tab-codes" class="eb-stack" style="gap: var(--space-4);" @if($tab !== 'codes') hidden @endif>
+    <section role="tabpanel" id="panel-codes" aria-labelledby="tab-codes" class="eb-stack iu-gap-var-space-4" @if($tab !== 'codes') hidden @endif>
         @foreach($codes->concat([null]) as $code)
             @php $k = $code?->id ?? 'new'; $restrict = (array) ($code?->ticket_tier_ids ?? []); @endphp
-            <form method="POST" action="{{ $code ? route('events.ticketing.codes.update', [$event->id, $code->id]) : route('events.ticketing.codes.store', $event->id) }}" class="eb-panel eb-stack" style="gap: var(--space-3); margin: 0;">
+            <form method="POST" action="{{ $code ? route('events.ticketing.codes.update', [$event->id, $code->id]) : route('events.ticketing.codes.store', $event->id) }}" class="eb-panel eb-stack iu-gap-var-space-3 iu-margin-0">
                 @csrf @if($code) @method('PUT') @endif
                 <h2 class="eb-text-card-title eb-m-0">{{ $code ? $code->code : '＋ New discount code' }}
                     @if($code)<span class="eb-help-text">{{ $code->summary($currency) }} · used {{ $code->liveUses() }}{{ $code->max_uses ? ' of ' . $code->max_uses : '' }} times</span>@endif</h2>
@@ -148,7 +148,7 @@
     </section>
 
     {{-- Promoters --}}
-    <section role="tabpanel" id="panel-promoters" aria-labelledby="tab-promoters" class="eb-stack" style="gap: var(--space-4);" @if($tab !== 'promoters') hidden @endif>
+    <section role="tabpanel" id="panel-promoters" aria-labelledby="tab-promoters" class="eb-stack iu-gap-var-space-4" @if($tab !== 'promoters') hidden @endif>
         @if($report->isNotEmpty())
             <x-data-table caption="Sales by promoter (paid orders)" :columns="['Promoter', 'Link', ['label' => 'Orders', 'numeric' => true], ['label' => 'Tickets', 'numeric' => true], ['label' => 'Revenue', 'numeric' => true], ['label' => 'Commission', 'numeric' => true]]" :empty="false">
                 @foreach($report as $row)
@@ -165,7 +165,7 @@
         @endif
         @foreach($affiliates->concat([null]) as $affiliate)
             @php $k = $affiliate?->id ?? 'new'; @endphp
-            <form method="POST" action="{{ $affiliate ? route('events.ticketing.promoters.update', [$event->id, $affiliate->id]) : route('events.ticketing.promoters.store', $event->id) }}" class="eb-panel eb-stack" style="gap: var(--space-3); margin: 0;">
+            <form method="POST" action="{{ $affiliate ? route('events.ticketing.promoters.update', [$event->id, $affiliate->id]) : route('events.ticketing.promoters.store', $event->id) }}" class="eb-panel eb-stack iu-gap-var-space-3 iu-margin-0">
                 @csrf @if($affiliate) @method('PUT') @endif
                 <h2 class="eb-text-card-title eb-m-0">{{ $affiliate ? $affiliate->name : '＋ Add a promoter' }}</h2>
                 <div class="eb-grid-2">
@@ -181,8 +181,8 @@
     </section>
 
     {{-- Complimentary --}}
-    <section role="tabpanel" id="panel-complimentary" aria-labelledby="tab-complimentary" class="eb-stack" style="gap: var(--space-4);" @if($tab !== 'complimentary') hidden @endif>
-        <form method="POST" action="{{ route('events.ticketing.complimentary', $event->id) }}" class="eb-panel eb-stack" style="gap: var(--space-3); margin: 0;">
+    <section role="tabpanel" id="panel-complimentary" aria-labelledby="tab-complimentary" class="eb-stack iu-gap-var-space-4" @if($tab !== 'complimentary') hidden @endif>
+        <form method="POST" action="{{ route('events.ticketing.complimentary', $event->id) }}" class="eb-panel eb-stack iu-gap-var-space-3 iu-margin-0">
             @csrf
             <h2 class="eb-text-card-title eb-m-0">Issue complimentary tickets</h2>
             <p class="eb-help-text eb-m-0">Free tickets for guests, press or crew. They come from the same stock as sales, go straight to the guest's EventBite wallet, and are recorded with your name and reason.</p>
@@ -207,9 +207,9 @@
     </section>
 
     {{-- Waitlist --}}
-    <section role="tabpanel" id="panel-waitlist" aria-labelledby="tab-waitlist" class="eb-stack" style="gap: var(--space-4);" @if($tab !== 'waitlist') hidden @endif>
+    <section role="tabpanel" id="panel-waitlist" aria-labelledby="tab-waitlist" class="eb-stack iu-gap-var-space-4" @if($tab !== 'waitlist') hidden @endif>
         <div class="eb-panel eb-m-0">
-            <p style="margin: 0 0 var(--space-2);">When tickets come free, people waiting are offered them in the order they joined: the tickets are held for them for {{ \App\Services\Checkout\WaitlistService::offerMinutes() }} minutes and they get a notice. This runs by itself every few minutes; you can also run it now, for example after adding stock.</p>
+            <p class="iu-margin-0-0-var-space-2">When tickets come free, people waiting are offered them in the order they joined: the tickets are held for them for {{ \App\Services\Checkout\WaitlistService::offerMinutes() }} minutes and they get a notice. This runs by itself every few minutes; you can also run it now, for example after adding stock.</p>
             <form method="POST" action="{{ route('events.ticketing.waitlist.offer', $event->id) }}">@csrf<button class="eb-btn eb-btn-secondary eb-btn-sm" type="submit">Offer free tickets now</button></form>
         </div>
         <x-data-table caption="Waitlist" :columns="['Joined', 'Ticket type', ['label' => 'Tickets', 'numeric' => true], 'Status']" :empty="$waitlist->isEmpty()" empty-title="Nobody is waiting" empty-text="Buyers can join when a ticket type is sold out.">
@@ -223,7 +223,7 @@
 
     {{-- Settings --}}
     <section role="tabpanel" id="panel-settings" aria-labelledby="tab-settings" @if($tab !== 'settings') hidden @endif>
-        <form method="POST" action="{{ route('events.ticketing.settings', $event->id) }}" class="eb-panel eb-stack" style="gap: var(--space-3); margin: 0;">
+        <form method="POST" action="{{ route('events.ticketing.settings', $event->id) }}" class="eb-panel eb-stack iu-gap-var-space-3 iu-margin-0">
             @csrf
             <label class="eb-choice-label"><input type="checkbox" class="eb-checkbox" name="allow_ticket_transfers" value="1" @checked($event->allow_ticket_transfers)>
                 <span><strong>Ticket transfers.</strong> Holders of paid tickets can pass them to another EventBite account before the event; the old QR code stops working.</span></label>
@@ -233,11 +233,11 @@
 
             <fieldset class="eb-fieldset">
                 <legend class="eb-text-label">Registration questions</legend>
-                <p class="eb-help-text" style="margin: 0 0 var(--space-2);">Ask buyers anything at checkout — dietary needs beyond the menu, t-shirt size, accessibility requirements. Answers are saved on the order and shown on the ticket. Leave a question's label empty to remove it.</p>
+                <p class="eb-help-text iu-margin-0-0-var-space-2">Ask buyers anything at checkout — dietary needs beyond the menu, t-shirt size, accessibility requirements. Answers are saved on the order and shown on the ticket. Leave a question's label empty to remove it.</p>
                 <div data-repeat>
-                    <div data-repeat-rows class="eb-stack" style="gap: var(--space-3);">
+                    <div data-repeat-rows class="eb-stack iu-gap-var-space-3">
                         @foreach((array) ($event->registration_questions ?? []) as $question)
-                            <div class="eb-panel eb-m-0 eb-stack" style="gap: var(--space-2);" data-repeat-row>
+                            <div class="eb-panel eb-m-0 eb-stack iu-gap-var-space-2" data-repeat-row>
                                 <div class="eb-grid-2">
                                     <x-form-field :name="'registration_questions[' . $loop->index . '][label]'" :id="'rq-' . $loop->index . '-l'" label="Question" :value="$question['label'] ?? ''" placeholder="e.g. T-shirt size" />
                                     <x-form-field :name="'registration_questions[' . $loop->index . '][type]'" :id="'rq-' . $loop->index . '-t'" type="select" label="Answer type" :value="$question['type'] ?? 'text'" :options="['text' => 'Short answer', 'textarea' => 'Paragraph', 'select' => 'Choose from a list']" />
@@ -249,7 +249,7 @@
                         @endforeach
                     </div>
                     <template>
-                        <div class="eb-panel eb-m-0 eb-stack" style="gap: var(--space-2);" data-repeat-row>
+                        <div class="eb-panel eb-m-0 eb-stack iu-gap-var-space-2" data-repeat-row>
                             <div class="eb-grid-2">
                                 <x-form-field name="registration_questions[__N__][label]" id="rq-__N__-l" label="Question" placeholder="e.g. T-shirt size" />
                                 <x-form-field name="registration_questions[__N__][type]" id="rq-__N__-t" type="select" label="Answer type" value="text" :options="['text' => 'Short answer', 'textarea' => 'Paragraph', 'select' => 'Choose from a list']" />
@@ -259,23 +259,23 @@
                             <div><button type="button" class="eb-btn eb-btn-ghost eb-btn-sm" data-repeat-remove>Remove question</button></div>
                         </div>
                     </template>
-                    <div style="margin-top: var(--space-2);"><button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-repeat-add>Add a question</button></div>
+                    <div class="iu-margin-top-var-space-2"><button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-repeat-add>Add a question</button></div>
                 </div>
             </fieldset>
 
             <fieldset class="eb-fieldset">
                 <legend class="eb-text-label">Waiver</legend>
-                <p class="eb-help-text" style="margin: 0 0 var(--space-2);">Shown to every buyer at checkout. When set, buyers must tick “I accept” before they can place the order; the acceptance time is recorded on the order. Leave empty for no waiver.</p>
+                <p class="eb-help-text iu-margin-0-0-var-space-2">Shown to every buyer at checkout. When set, buyers must tick “I accept” before they can place the order; the acceptance time is recorded on the order. Leave empty for no waiver.</p>
                 <x-form-field name="waiver_text" id="rq-waiver" type="textarea" label="Waiver text" :value="$event->waiver_text" placeholder="e.g. I understand this event involves…" />
             </fieldset>
 
             <fieldset class="eb-fieldset">
                 <legend class="eb-text-label">Event FAQs</legend>
-                <p class="eb-help-text" style="margin: 0 0 var(--space-2);">Questions and answers shown on the public event page — parking, what to bring, age limits, accessibility. Leave a row's question empty to remove it.</p>
+                <p class="eb-help-text iu-margin-0-0-var-space-2">Questions and answers shown on the public event page — parking, what to bring, age limits, accessibility. Leave a row's question empty to remove it.</p>
                 <div data-repeat>
-                    <div data-repeat-rows class="eb-stack" style="gap: var(--space-3);">
+                    <div data-repeat-rows class="eb-stack iu-gap-var-space-3">
                         @foreach((array) ($event->faqs ?? []) as $faq)
-                            <div class="eb-panel eb-m-0 eb-stack" style="gap: var(--space-2);" data-repeat-row>
+                            <div class="eb-panel eb-m-0 eb-stack iu-gap-var-space-2" data-repeat-row>
                                 <x-form-field :name="'faqs[' . $loop->index . '][question]'" :id="'faq-' . $loop->index . '-q'" label="Question" :value="$faq['question'] ?? ''" placeholder="e.g. Is there parking?" />
                                 <x-form-field :name="'faqs[' . $loop->index . '][answer]'" :id="'faq-' . $loop->index . '-a'" type="textarea" label="Answer" :value="$faq['answer'] ?? ''" :rows="2" />
                                 <div><button type="button" class="eb-btn eb-btn-ghost eb-btn-sm" data-repeat-remove>Remove</button></div>
@@ -283,13 +283,13 @@
                         @endforeach
                     </div>
                     <template>
-                        <div class="eb-panel eb-m-0 eb-stack" style="gap: var(--space-2);" data-repeat-row>
+                        <div class="eb-panel eb-m-0 eb-stack iu-gap-var-space-2" data-repeat-row>
                             <x-form-field name="faqs[__N__][question]" id="faq-__N__-q" label="Question" placeholder="e.g. Is there parking?" />
                             <x-form-field name="faqs[__N__][answer]" id="faq-__N__-a" type="textarea" label="Answer" :rows="2" />
                             <div><button type="button" class="eb-btn eb-btn-ghost eb-btn-sm" data-repeat-remove>Remove</button></div>
                         </div>
                     </template>
-                    <div style="margin-top: var(--space-2);"><button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-repeat-add>Add a question</button></div>
+                    <div class="iu-margin-top-var-space-2"><button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-repeat-add>Add a question</button></div>
                 </div>
             </fieldset>
 

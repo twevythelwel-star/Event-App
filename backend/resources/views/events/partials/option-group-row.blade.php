@@ -1,5 +1,5 @@
 {{-- One selection (option group) in the item form. $n is its index (or __N__ in the template). --}}
-<div class="eb-panel" data-repeat-row style="margin: 0; padding: var(--space-3);">
+<div class="eb-panel iu-margin-0 iu-padding-var-space-3" data-repeat-row>
     <div class="eb-grid-3">
         <div class="eb-form-group">
             <label class="eb-label" for="og-{{ $formId }}-{{ $n }}-title">Selection name</label>

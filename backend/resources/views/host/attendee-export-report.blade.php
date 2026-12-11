@@ -26,7 +26,7 @@
     <div class="meta">
         Filters:
         @forelse($filters as $key => $value)
-            <span style="margin-right:12px;"><strong>{{ str_replace('_', ' ', $key) }}:</strong> {{ $value }}</span>
+            <span class="iu-margin-right-12px"><strong>{{ str_replace('_', ' ', $key) }}:</strong> {{ $value }}</span>
         @empty
             None (all attendees)
         @endforelse

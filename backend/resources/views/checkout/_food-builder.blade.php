@@ -16,11 +16,11 @@
     $sections = $menu->groupBy(fn ($item) => $item->category ?: 'Menu');
 @endphp
 <div class="eb-food-order" data-food-builder data-currency="{{ $currency }}">
-    <div class="eb-stack" style="gap: var(--space-6);">
+    <div class="eb-stack iu-gap-var-space-6">
         @if($windows !== [] || $delivery)
             <fieldset class="eb-panel eb-food-fulfillment-panel eb-m-0">
-                <legend class="eb-text-section-title" style="padding: 0;">How you'll get your food</legend>
-                @if($event->pickup_instructions)<p class="eb-text-supporting" style="margin: 0 0 var(--space-3);">{{ $event->pickup_instructions }}</p>@endif
+                <legend class="eb-text-section-title iu-padding-0">How you'll get your food</legend>
+                @if($event->pickup_instructions)<p class="eb-text-supporting iu-margin-0-0-var-space-3">{{ $event->pickup_instructions }}</p>@endif
                 @if($delivery)
                     <div class="eb-option-tiles-grid eb-mb-3">
                         <label class="eb-choice-label eb-option-tile {{ ($food['method'] ?? 'pickup') !== 'delivery' ? 'is-selected' : '' }}">
@@ -28,7 +28,7 @@
                             <span class="eb-option-thumb-icon" aria-hidden="true"><x-icon name="utensils" :size="16" /></span>
                             <span class="eb-option-tile-copy">
                                 <span class="eb-option-tile-name">Pick up</span>
-                                <span class="eb-help-text" style="font-size: 0.75rem;">Collect at the event counter</span>
+                                <span class="eb-help-text iu-font-size-0-75rem">Collect at the event counter</span>
                             </span>
                         </label>
                         <label class="eb-choice-label eb-option-tile {{ ($food['method'] ?? '') === 'delivery' ? 'is-selected' : '' }}">
@@ -36,7 +36,7 @@
                             <span class="eb-option-thumb-icon" aria-hidden="true"><x-icon name="pin" :size="16" /></span>
                             <span class="eb-option-tile-copy">
                                 <span class="eb-option-tile-name">Deliver to my table or area</span>
-                                <span class="eb-help-text" style="font-size: 0.75rem;">Brought directly to your spot</span>
+                                <span class="eb-help-text iu-font-size-0-75rem">Brought directly to your spot</span>
                             </span>
                         </label>
                     </div>
@@ -63,8 +63,8 @@
         @if($menu->isNotEmpty())
             @php $savedDietary = array_map('strtolower', (array) ($food['dietary'] ?? [])); @endphp
             <fieldset class="eb-panel eb-m-0">
-                <legend class="eb-text-section-title" style="padding: 0;">Dietary needs for this order</legend>
-                <p class="eb-text-supporting" style="margin: 0 0 var(--space-3);">Flag anything the kitchen should know. Dishes are still made to their recipe — use “Leave out” on a dish for specific ingredients.</p>
+                <legend class="eb-text-section-title iu-padding-0">Dietary needs for this order</legend>
+                <p class="eb-text-supporting iu-margin-0-0-var-space-3">Flag anything the kitchen should know. Dishes are still made to their recipe — use “Leave out” on a dish for specific ingredients.</p>
                 <div class="eb-option-tiles-grid">
                     @foreach(\App\Models\MenuItem::DIETARY_TAGS as $tag => $label)
                         <label class="eb-choice-label eb-option-tile {{ in_array($tag, $savedDietary, true) ? 'is-selected' : '' }}">
@@ -77,34 +77,34 @@
         @endif
 
         @if($packages->isNotEmpty())
-            <section aria-labelledby="packages-heading" class="eb-stack" style="gap: var(--space-4);">
+            <section aria-labelledby="packages-heading" class="eb-stack iu-gap-var-space-4">
                 <div class="eb-food-section-header">
                     <div>
                         <span class="eb-food-section-kicker"><x-icon name="package" :size="13" /> Chef & Host Combinations</span>
-                        <h2 id="packages-heading" class="eb-text-section-title" style="margin: 2px 0 0;">Meal packages</h2>
-                        <p class="eb-text-supporting" style="margin: 2px 0 0;">Combinations put together by the host. Make your choices, swap what's allowed and add extras.</p>
+                        <h2 id="packages-heading" class="eb-text-section-title iu-margin-2px-0-0">Meal packages</h2>
+                        <p class="eb-text-supporting iu-margin-2px-0-0">Combinations put together by the host. Make your choices, swap what's allowed and add extras.</p>
                     </div>
                     <span class="eb-badge eb-badge-neutral">{{ $packages->count() }} {{ \Illuminate\Support\Str::plural('package', $packages->count()) }}</span>
                 </div>
                 @foreach($packages as $package)
                     @php $entries = $savedPackages->where('menu_item_id', $package->id)->values(); @endphp
-                    <div class="eb-stack" style="gap: var(--space-3);" data-package-group>
+                    <div class="eb-stack iu-gap-var-space-3" data-package-group>
                         @foreach($entries->isEmpty() ? [null] : $entries as $entry)
                             @include('checkout._package-card', ['package' => $package, 'entry' => $entry, 'index' => $packageIndex++])
                         @endforeach
-                        <button type="button" class="eb-btn eb-btn-ghost eb-btn-sm eb-package-another-btn" data-package-another style="align-self: flex-start; white-space: normal; text-align: left; max-width: 100%;">＋ Add another {{ $package->name }}, built differently</button>
+                        <button type="button" class="eb-btn eb-btn-ghost eb-btn-sm eb-package-another-btn iu-align-self-flex-start iu-white-space-normal iu-text-align-left iu-max-width-100" data-package-another>＋ Add another {{ $package->name }}, built differently</button>
                     </div>
                 @endforeach
             </section>
         @endif
 
         @if($menu->isNotEmpty())
-            <section aria-labelledby="food-heading" class="eb-stack" style="gap: var(--space-4);">
+            <section aria-labelledby="food-heading" class="eb-stack iu-gap-var-space-4">
                 <div class="eb-food-section-header">
                     <div>
                         <span class="eb-food-section-kicker"><x-icon name="utensils" :size="13" /> À La Carte Menu</span>
-                        <h2 id="food-heading" class="eb-text-section-title" style="margin: 2px 0 0;">{{ $packages->isNotEmpty() ? 'Build your own meal' : 'Food & drinks' }}</h2>
-                        <p class="eb-text-supporting" style="margin: 2px 0 0;">Choose individual items in any combination. Collect at the event with your ticket code.</p>
+                        <h2 id="food-heading" class="eb-text-section-title iu-margin-2px-0-0">{{ $packages->isNotEmpty() ? 'Build your own meal' : 'Food & drinks' }}</h2>
+                        <p class="eb-text-supporting iu-margin-2px-0-0">Choose individual items in any combination. Collect at the event with your ticket code.</p>
                     </div>
                     <span class="eb-badge eb-badge-neutral">{{ $menu->count() }} {{ \Illuminate\Support\Str::plural('dish', $menu->count()) }}</span>
                 </div>
@@ -121,7 +121,7 @@
                 @endif
 
                 @foreach($sections as $section => $items)
-                    <div id="menu-cat-{{ \Illuminate\Support\Str::slug($section) }}" class="eb-food-category-group eb-stack" style="gap: var(--space-3);">
+                    <div id="menu-cat-{{ \Illuminate\Support\Str::slug($section) }}" class="eb-food-category-group eb-stack iu-gap-var-space-3">
                         <div class="eb-food-category-heading">
                             <h3 class="eb-text-label eb-m-0">{{ $section }}</h3>
                             <span class="eb-food-category-rule" aria-hidden="true"></span>
@@ -143,7 +143,7 @@
                             <x-food-card :item="$item" :currency="$currency" layout="row" :class="$initItemQty > 0 ? 'is-selected' : ''"
                                          data-food-line data-name="{{ $item->name }}" data-unit-minor="{{ $item->priceMinorIn($currency) }}"
                                          data-thumb-url="{{ $itemThumbUrl }}" data-thumb-pos="{{ $itemImg?->objectPosition() ?? '50% 50%' }}" data-fallback-icon="{{ $itemFallbackIcon }}">
-                                <div class="eb-stack" style="gap: var(--space-3); width: 100%;">
+                                <div class="eb-stack iu-gap-var-space-3 iu-width-100">
                                     <x-food-item-options
                                         :item="$item"
                                         mode="item"

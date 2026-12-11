@@ -48,7 +48,7 @@
     </div>
 
     @foreach(['Pending review' => $pending, 'Due for review again' => $due] as $title => $queue)
-        <section class="ac-card" style="margin-top:16px">
+        <section class="ac-card iu-margin-top-16px">
             <div class="ac-card-head"><h2>{{ $title }} ({{ $queue->count() }})</h2></div>
             @if($queue->isEmpty())
                 <div class="ac-card-body ac-empty">Nothing here.</div>
@@ -73,7 +73,7 @@
         </section>
     @endforeach
 
-    <section class="ac-card" style="margin-top:16px">
+    <section class="ac-card iu-margin-top-16px">
         <div class="ac-card-head"><h2>Find a jurisdiction</h2></div>
         <div class="ac-card-body">
             <form method="GET" class="ac-filters" role="search">
@@ -96,7 +96,7 @@
         </div>
     </section>
 
-    <section class="ac-card" style="margin-top:16px">
+    <section class="ac-card iu-margin-top-16px">
         <div class="ac-card-head"><h2>States and the District of Columbia</h2>
             @if($country)<a class="ac-btn ac-btn-sm" href="{{ route('admin.console.compliance.jurisdictions.show', $country) }}">Federal records</a>@endif
         </div>

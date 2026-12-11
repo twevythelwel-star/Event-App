@@ -4,7 +4,7 @@
 @section('page-title', 'Policy updates')
 
 @section('content')
-<div class="eb-stack" style="gap: var(--layout-section-gap); max-width: 860px;">
+<div class="eb-stack iu-gap-var-layout-section-gap iu-max-width-860px">
     <x-page-header title="Policy updates" description="EventBite has published new or updated policies that apply to you. Read each one and tick it to accept it." />
 
     <x-alert :flash="true" />
@@ -20,8 +20,8 @@
         <form method="POST" action="{{ route('policies.acknowledge.store') }}" class="eb-stack">
             @csrf
             @foreach($outstanding as $name => $policy)
-                <section class="eb-card eb-stack" style="padding: 1.25rem; gap: 0.6rem;" aria-labelledby="policy-{{ $name }}">
-                    <div class="eb-cluster" style="justify-content: space-between; gap: 0.5rem;">
+                <section class="eb-card eb-stack iu-padding-1-25rem iu-gap-0-6rem" aria-labelledby="policy-{{ $name }}">
+                    <div class="eb-cluster iu-justify-content-space-between iu-gap-0-5rem">
                         <h2 id="policy-{{ $name }}" class="eb-text-section-title eb-m-0">{{ $policy['title'] }}</h2>
                         <span class="eb-badge {{ $policy['state'] === 'updated' ? 'eb-badge-warning' : 'eb-badge-error' }}">{{ $policy['state'] === 'updated' ? 'Updated' : 'New' }} · version {{ $policy['version'] }}</span>
                     </div>
@@ -32,8 +32,8 @@
                     @if($policy['change_summary'] && $policy['state'] === 'updated')
                         <p class="eb-m-0"><strong>What changed:</strong> {{ $policy['change_summary'] }}</p>
                     @endif
-                    <div style="white-space: pre-line; max-height: 18rem; overflow: auto; padding: 0.75rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm);" tabindex="0" aria-label="Full text of {{ $policy['title'] }}">{{ $policy['body'] ?? $policy['description'] }}</div>
-                    <label style="display: flex; gap: 0.6rem; align-items: flex-start;">
+                    <div class="iu-white-space-pre-line iu-max-height-18rem iu-overflow-auto iu-padding-0-75rem iu-border-1px-solid-var-color-border iu-border-radius-var-radius-sm" tabindex="0" aria-label="Full text of {{ $policy['title'] }}">{{ $policy['body'] ?? $policy['description'] }}</div>
+                    <label class="iu-display-flex iu-gap-0-6rem iu-align-items-flex-start">
                         <input type="checkbox" name="policies[]" value="{{ $name }}">
                         <span>I have read and accept <strong>{{ $policy['title'] }}</strong> (version {{ $policy['version'] }}).</span>
                     </label>

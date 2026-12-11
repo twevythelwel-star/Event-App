@@ -27,6 +27,6 @@
 @endphp
 
 <div class="image-placeholder {{ $type }}" style="width: {{ $config['w'] }}; height: {{ $config['h'] }}; min-height: {{ $config['h'] }};">
-    <div style="font-size: {{ $config['icon'] }}; margin-bottom: 8px; display: block;" aria-hidden="true">{{ $icon }}</div>
-    <span style="font-size: 14px; font-weight: 500;">{{ $labels[$type] ?? $labels['generic'] }}</span>
+    <div class="iu-margin-bottom-8px iu-display-block" style="font-size: {{ $config['icon'] }}" aria-hidden="true">{{ $icon }}</div>
+    <span class="iu-font-size-14px iu-font-weight-500">{{ $labels[$type] ?? $labels['generic'] }}</span>
 </div>

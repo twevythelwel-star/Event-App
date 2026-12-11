@@ -55,7 +55,7 @@
                                             <x-icon :name="$compFallback['icon']" size="sm" />
                                         </span>
                                     @endif
-                                    <span class="eb-text-supporting" style="font-size: 0.78rem; font-weight: 600;">Base item or upgrade</span>
+                                    <span class="eb-text-supporting iu-font-size-0-78rem iu-font-weight-600">Base item or upgrade</span>
                                 </div>
                                 <label class="sr-only" for="pkg-{{ $index }}-sub-{{ $c }}">Swap {{ $name($component['menu_item_id']) }}</label>
                                 <select id="pkg-{{ $index }}-sub-{{ $c }}" name="packages[{{ $index }}][substitutions][{{ $c }}]" class="eb-select eb-input" data-priced @disabled($soldOut)>
@@ -251,21 +251,22 @@
 
     @if($item->pricing_type === 'custom_amount')
         <div class="eb-customization-block">
-            <label class="eb-text-label" style="width: 100%;">
+            <label class="eb-text-label iu-width-100">
                 Your amount ({{ $currency }})
-                <input type="number" name="items[{{ $item->id }}][amount]" min="0" step="0.01" inputmode="decimal" class="eb-input" data-custom-amount
-                       value="{{ old("items.{$item->id}.amount", $saved['amount'] ?? '') }}" style="width: 100%; margin-top: 4px;" @disabled($soldOut)>
+                <input type="number" name="items[{{ $item->id }}][amount]" min="0" step="0.01" inputmode="decimal" class="eb-input iu-width-100 iu-margin-top-4px"
+                       data-custom-amount
+                       value="{{ old("items.{$item->id}.amount", $saved['amount'] ?? '') }}" @disabled($soldOut)>
             </label>
         </div>
     @endif
 
     @if($item->allow_special_instructions)
         <div class="eb-customization-block eb-instructions-block">
-            <label class="eb-text-label" style="width: 100%;">
+            <label class="eb-text-label iu-width-100">
                 <span>Special instructions <span class="eb-help-text">(optional — e.g. sauce on the side, allergy note)</span></span>
-                <input type="text" name="items[{{ $item->id }}][instructions]" maxlength="300" class="eb-input"
+                <input type="text" name="items[{{ $item->id }}][instructions]" maxlength="300" class="eb-input iu-width-100 iu-margin-top-4px"
                        placeholder="Add preparation or dietary notes for the kitchen…"
-                       value="{{ old("items.{$item->id}.instructions", $saved['instructions'] ?? '') }}" style="width: 100%; margin-top: 4px;" @disabled($soldOut)>
+                       value="{{ old("items.{$item->id}.instructions", $saved['instructions'] ?? '') }}" @disabled($soldOut)>
             </label>
         </div>
     @endif

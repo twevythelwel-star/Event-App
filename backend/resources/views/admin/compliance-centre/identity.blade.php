@@ -11,7 +11,7 @@
     @if($errors->any())<div class="ac-alert error" role="alert"><div>{{ $errors->first() }}</div></div>@endif
     @if(session('status'))<div class="ac-alert success" role="status"><div>{{ session('status') }}</div></div>@endif
 
-    <form method="GET" class="ac-filters" style="margin-bottom:12px">
+    <form method="GET" class="ac-filters iu-margin-bottom-12px">
         <div class="ac-field"><label for="id-status">Show</label>
             <select id="id-status" class="ac-select" name="status" data-csp-change="form.submit">
                 <option value="open" @selected($status === 'open')>Waiting for a decision</option>
@@ -24,9 +24,9 @@
 
     @forelse($items as $verification)
         @php $tone = ['approved' => 'success', 'rejected' => 'danger', 'suspended' => 'danger', 'expired' => 'danger', 'additional_information_required' => 'warning'][$verification->status] ?? 'info'; @endphp
-        <article class="ac-card" style="margin-top:10px">
+        <article class="ac-card iu-margin-top-10px">
             <div class="ac-card-head">
-                <h2 style="font-size:15px">{{ $verification->user?->name ?? 'Former user' }} <span class="ac-hint">{{ $verification->user?->email }}</span></h2>
+                <h2 class="iu-font-size-15px">{{ $verification->user?->name ?? 'Former user' }} <span class="ac-hint">{{ $verification->user?->email }}</span></h2>
                 <span class="ac-badge {{ $tone }}">{{ $verification->statusLabel() }}</span>
             </div>
             <div class="ac-card-body">
@@ -37,7 +37,7 @@
                     <dt>Submitted</dt><dd>{{ $verification->submitted_at_utc?->format('j M Y H:i') ?? '—' }} UTC · malware scan: {{ $verification->malware_scan_status }}</dd>
                     @if($verification->reviewed_at_utc)<dt>Last decision</dt><dd>{{ $verification->reviewed_at_utc->format('j M Y') }} by {{ $verification->reviewer?->name ?? '—' }}@if($verification->rejection_or_info_reason): “{{ $verification->rejection_or_info_reason }}”@endif</dd>@endif
                 </dl>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:12px">
+                <div class="iu-display-flex iu-gap-8px iu-flex-wrap-wrap iu-align-items-flex-end iu-margin-top-12px">
                     @can('viewDocument', $verification)
                         @if($verification->hasStoredDocument())
                             <form method="POST" action="{{ route('admin.console.compliance-centre.identity.document', $verification) }}" target="_blank">@csrf
@@ -47,7 +47,7 @@
                         @endif
                     @endcan
                     @can('review', $verification)
-                        <form method="POST" action="{{ route('admin.host-verification.status', $verification->id) }}" style="display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap">@csrf
+                        <form class="iu-display-flex iu-gap-6px iu-align-items-flex-end iu-flex-wrap-wrap" method="POST" action="{{ route('admin.host-verification.status', $verification->id) }}">@csrf
                             <div class="ac-field"><label for="decision-{{ $verification->id }}">Decision</label>
                                 <select id="decision-{{ $verification->id }}" class="ac-select" name="status" required>
                                     @foreach(['under_review' => 'Start review', 'approved' => 'Approve', 'additional_information_required' => 'Request additional documents', 'rejected' => 'Reject', 'reverification_required' => 'Require re-verification', 'suspended' => 'Suspend'] as $value => $label)

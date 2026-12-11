@@ -148,8 +148,8 @@
                     type="file"
                     name="{{ $name }}"
                     id="{{ $fieldId }}"
-                    class="eb-input"
-                    style="max-width: 280px;"
+                    class="eb-input iu-max-width-280px"
+                   
                     @if($accept) accept="{{ $accept }}" @endif
                     @if($required) required aria-required="true" @endif
                     @if($disabled) disabled @endif

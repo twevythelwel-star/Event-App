@@ -19,7 +19,7 @@
                             <span class="eb-sponsor-name">{{ $sponsor->name }}</span>
                         @endif
                         @if($site)<span class="sr-only"> (opens the sponsor's website in a new tab)</span></a>@endif
-                        @if($sponsor->description)<p class="eb-help-text" style="margin: 4px 0 0;">{{ \Illuminate\Support\Str::limit($sponsor->description, 140) }}</p>@endif
+                        @if($sponsor->description)<p class="eb-help-text iu-margin-4px-0-0">{{ \Illuminate\Support\Str::limit($sponsor->description, 140) }}</p>@endif
                     </li>
                 @endforeach
             </ul>

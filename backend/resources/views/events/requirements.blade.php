@@ -4,11 +4,11 @@
 @section('page-title', 'Event requirements')
 
 @section('content')
-<div class="eb-stack" style="gap: var(--layout-section-gap);">
+<div class="eb-stack iu-gap-var-layout-section-gap">
     <header class="eb-page-header">
         <div>
             <h1 class="eb-text-page-title eb-m-0">Requirements for {{ $event->title }}</h1>
-            <p class="eb-text-supporting" style="margin: var(--space-1) 0 0;">
+            <p class="eb-text-supporting iu-margin-var-space-1-0-0">
                 Worked out from where the event happens, where food is prepared and alcohol served, and how they are provided.
                 <a href="{{ route('events.edit', $event->id) }}#studio-event-compliance">Change these details</a>
             </p>

@@ -26,9 +26,9 @@
                     @foreach(['success', 'denied', 'failed'] as $outcome)<option value="{{ $outcome }}" @selected(($filters['outcome'] ?? '') === $outcome)>{{ ucfirst($outcome) }}</option>@endforeach
                 </select>
             </div>
-            <div class="ac-field" style="min-width:140px"><label for="from">From</label><input class="ac-input" id="from" type="date" name="from" value="{{ $filters['from'] ?? '' }}"></div>
-            <div class="ac-field" style="min-width:140px"><label for="to">To</label><input class="ac-input" id="to" type="date" name="to" value="{{ $filters['to'] ?? '' }}"></div>
-            <label class="ac-check" style="align-self:center"><input type="checkbox" name="pii" value="1" @checked(!empty($filters['pii']))> Personal data views only</label>
+            <div class="ac-field iu-min-width-140px"><label for="from">From</label><input class="ac-input" id="from" type="date" name="from" value="{{ $filters['from'] ?? '' }}"></div>
+            <div class="ac-field iu-min-width-140px"><label for="to">To</label><input class="ac-input" id="to" type="date" name="to" value="{{ $filters['to'] ?? '' }}"></div>
+            <label class="ac-check iu-align-self-center"><input type="checkbox" name="pii" value="1" @checked(!empty($filters['pii']))> Personal data views only</label>
             <button class="ac-btn ac-btn-dark" type="submit" data-loading-text="Loading…">Apply</button>
             @if(array_filter($filters))<a class="ac-btn" href="{{ route('admin.console.audit.index') }}">Clear</a>@endif
         </form>
@@ -47,22 +47,22 @@
                 <tbody>
                 @foreach($logs as $log)
                     <tr>
-                        <td style="white-space:nowrap"><time datetime="{{ $log->created_at?->toIso8601String() }}">{{ $log->created_at?->format('M j, Y g:i:s A') }}</time></td>
+                        <td class="iu-white-space-nowrap"><time datetime="{{ $log->created_at?->toIso8601String() }}">{{ $log->created_at?->format('M j, Y g:i:s A') }}</time></td>
                         <td>{{ $log->user?->name ?? 'System' }}<span class="ac-cell-sub">{{ \App\Enums\AccountType::tryFrom((string) $log->actor_role)?->label() ?? $log->actor_role }}</span></td>
                         <td>{{ str_replace('_', ' ', $log->action) }}@if($log->is_pii_access)<span class="ac-cell-sub"><span class="ac-badge warning">Personal data</span></span>@endif</td>
                         <td>{{ $log->target_entity }}<span class="ac-cell-sub">{{ $log->target_id ? \Illuminate\Support\Str::limit($log->target_id, 13) : '' }}</span></td>
-                        <td style="min-width:160px">
+                        <td class="iu-min-width-160px">
                             @if($log->event_id)
                                 {{ $eventTitles[$log->event_id] ?? 'Deleted event' }}
                                 <span class="ac-cell-sub">{{ $organizerNames[$log->organizer_id] ?? '' }}</span>
                             @elseif($log->organizer_id)
                                 {{ $organizerNames[$log->organizer_id] ?? 'Unknown organizer' }}
                             @else
-                                <span class="ac-cell-sub" style="display:inline">Platform</span>
+                                <span class="ac-cell-sub iu-display-inline">Platform</span>
                             @endif
                         </td>
                         <td><span class="ac-badge {{ ($log->outcome ?? 'success') === 'success' ? 'success' : 'danger' }}">{{ ucfirst($log->outcome ?? 'success') }}</span></td>
-                        <td style="min-width:260px">{{ \Illuminate\Support\Str::limit($redact($log->details), 220) }}</td>
+                        <td class="iu-min-width-260px">{{ \Illuminate\Support\Str::limit($redact($log->details), 220) }}</td>
                     </tr>
                 @endforeach
                 </tbody>

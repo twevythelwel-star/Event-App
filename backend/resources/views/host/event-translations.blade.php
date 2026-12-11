@@ -7,14 +7,14 @@
 @php
     $declared = $declared ?? [];
 @endphp
-<div class="eb-stack" style="gap: var(--space-5);">
+<div class="eb-stack iu-gap-var-space-5">
     <x-page-header title="Translations" :badge="$event->title"
                    description="Translate the event's public content for the languages declared on this event. Leave a field empty to keep the original.">
         <x-button variant="secondary" size="sm" :href="route('events.edit', $event->id)">Edit event</x-button>
     </x-page-header>
 
     @if(session('status'))<x-alert type="success">{{ session('status') }}</x-alert>@endif
-    @if($errors->any())<x-alert type="error" title="Not saved"><ul style="margin:4px 0 0;padding-left:1.1rem;">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></x-alert>@endif
+    @if($errors->any())<x-alert type="error" title="Not saved"><ul class="iu-margin-4px-0-0 iu-padding-left-1-1rem">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></x-alert>@endif
 
     @if(empty($declared))
         <x-empty-state icon="globe" title="No languages declared"
@@ -26,7 +26,7 @@
             Visit the public event page with <code>?lang={{ $declared[0] }}</code> to preview.
         </p>
 
-        <form method="POST" action="{{ route('host.events.translations.save', $event->id) }}" class="eb-stack" style="gap: var(--space-5);">
+        <form method="POST" action="{{ route('host.events.translations.save', $event->id) }}" class="eb-stack iu-gap-var-space-5">
             @csrf
             @foreach($declared as $i => $locale)
                 @php $t = $translations->get($locale); @endphp
@@ -39,7 +39,7 @@
                         </p>
                     </div></div>
                     <input type="hidden" name="translations[{{ $i }}][locale]" value="{{ $locale }}">
-                    <div class="eb-stack" style="gap: var(--space-3);">
+                    <div class="eb-stack iu-gap-var-space-3">
                         <x-form-field :name="\"translations[$i][title]\"" :id="\"tr-$i-title\"" label="Title" :value="old(\"translations.$i.title\", $t?->title)" maxlength="160" />
                         <x-form-field :name="\"translations[$i][summary]\"" :id="\"tr-$i-summary\"" label="Summary" type="textarea" :value="old(\"translations.$i.summary\", $t?->summary)" />
                         <x-form-field :name="\"translations[$i][description]\"" :id="\"tr-$i-description\"" label="Description" type="textarea" :value="old(\"translations.$i.description\", $t?->description)" />

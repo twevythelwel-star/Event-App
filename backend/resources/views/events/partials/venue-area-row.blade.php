@@ -39,7 +39,7 @@
                 <input class="eb-input" type="number" min="0" step="10" id="{{ $id($key) }}" name="{{ $name($key) }}" value="{{ $v($key, in_array($key, ['width', 'height'], true) ? 120 : 20) }}" required data-field="{{ $key }}"></div>
         @endforeach
     </fieldset>
-    <div class="eb-cluster" style="justify-content: space-between;">
+    <div class="eb-cluster iu-justify-content-space-between">
         <label class="eb-choice-label"><input type="checkbox" class="eb-checkbox" name="{{ $name('is_accessible') }}" value="1" @checked($v('is_accessible', false))><span>Accessible (step-free)</span></label>
         @if($counts)<span class="eb-help-text">{{ $counts['total'] }} seats · {{ $sold }} sold</span>@endif
         <button type="button" class="eb-btn eb-btn-ghost eb-btn-sm" data-remove-area data-sold="{{ $sold }}">Remove area</button>

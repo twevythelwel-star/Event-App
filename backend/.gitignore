@@ -25,3 +25,6 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Generated CSS bundles (npm run minify:css)
+public/css/*.min.css

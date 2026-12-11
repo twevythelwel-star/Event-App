@@ -16,13 +16,13 @@
     <link rel="stylesheet" href="@vasset('css/brand.min.css')">
 </head>
 <body class="ac-body">
-    <main class="ac-content" style="max-width:560px;margin:12vh auto 0;text-align:center">
+    <main class="ac-content iu-max-width-560px iu-margin-12vh-auto-0 iu-text-align-center">
         <div class="ac-card">
-            <div class="ac-card-body" style="padding:36px 28px">
-                <x-brand-logo variant="icon" style="margin:0 auto 18px" />
+            <div class="ac-card-body iu-padding-36px-28px">
+                <x-brand-logo class="iu-margin-0-auto-18px" variant="icon" />
                 <span class="ac-badge">Maintenance</span>
-                <h1 style="margin:12px 0 6px;font-size:22px">We'll be right back</h1>
-                <p style="margin:0 0 20px;color:var(--ac-text-2)">
+                <h1 class="iu-margin-12px-0-6px iu-font-size-22px">We'll be right back</h1>
+                <p class="iu-margin-0-0-20px iu-color-var-ac-text-2">
                     EventBite is briefly offline while we make improvements.
                     Please check back in a few minutes — your tickets and orders are safe.
                 </p>

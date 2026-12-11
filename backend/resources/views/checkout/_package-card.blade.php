@@ -21,7 +21,7 @@
 <div data-package-card data-index="{{ $index }}" data-name="{{ $package->name }}" data-base-minor="{{ $package->priceMinorIn($currency) }}"
      data-thumb-url="{{ $pkgThumbUrl }}" data-thumb-pos="{{ $pkgImg?->objectPosition() ?? '50% 50%' }}" data-fallback-icon="{{ $pkgFallbackIcon }}">
     <x-food-card :item="$package" :currency="$currency" layout="row" :class="$initQty > 0 ? 'is-selected' : ''">
-        <div class="eb-stack" style="gap: var(--space-3); width: 100%;">
+        <div class="eb-stack iu-gap-var-space-3 iu-width-100">
             <input type="hidden" name="{{ $field('menu_item_id') }}" value="{{ $package->id }}">
 
             <x-food-item-options
@@ -43,14 +43,14 @@
 
             @if($package->allow_special_instructions)
                 <div class="eb-customization-block">
-                    <label class="eb-text-label" style="width: 100%; display: block;">
-                        <span class="eb-customization-title" style="margin-bottom: 4px; display: inline-flex;">
+                    <label class="eb-text-label iu-width-100 iu-display-block">
+                        <span class="eb-customization-title iu-margin-bottom-4px iu-display-inline-flex">
                             <x-icon name="edit" :size="14" />
                             Special instructions <span class="eb-help-text">(optional)</span>
                         </span>
-                        <input type="text" class="eb-input" maxlength="300" name="{{ $field('instructions') }}"
+                        <input type="text" class="eb-input iu-width-100 iu-margin-top-2px" maxlength="300" name="{{ $field('instructions') }}"
                                value="{{ $entry['instructions'] ?? '' }}" placeholder="e.g. Sauce on the side, extra napkins"
-                               style="width: 100%; margin-top: 2px;" @disabled($soldOut)>
+                               @disabled($soldOut)>
                     </label>
                 </div>
             @endif

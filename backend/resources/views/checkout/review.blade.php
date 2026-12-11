@@ -45,15 +45,15 @@
 
     @if($quote['problems'] !== [])
         <x-alert type="warning" title="Please update your order">
-            <ul style="margin: 4px 0 0; padding-left: 18px;">
+            <ul class="iu-margin-4px-0-0 iu-padding-left-18px">
                 @foreach($quote['problems'] as $problem)<li>{{ $problem }}</li>@endforeach
             </ul>
-            <a href="{{ route($backRoute, $event) }}" style="color: inherit; font-weight: 700;">Change your order</a>
+            <a class="iu-color-inherit iu-font-weight-700" href="{{ route($backRoute, $event) }}">Change your order</a>
         </x-alert>
     @endif
 
     <section class="eb-card eb-checkout-body" aria-labelledby="summary-heading">
-        <h2 id="summary-heading" class="eb-text-section-title" style="margin: 0 0 var(--space-3);">Your order</h2>
+        <h2 id="summary-heading" class="eb-text-section-title iu-margin-0-0-var-space-3">Your order</h2>
         @if($quote['empty'])
             <x-empty-state icon="tickets" illustration="orders" title="Nothing in your order" description="Choose tickets or food to continue."
                 :action-href="route($backRoute, $event)" action-label="Choose items" />
@@ -61,7 +61,7 @@
             <x-price-summary :lines="$lines" :charges="$totals->charges" :subtotal-minor="$totals->subtotalMinor"
                 :total-minor="$totals->totalMinor()" :currency="$currency" :show-graphic="true"
                 note="This is the full price you will pay. Prices come from the organizer and are checked again when you place the order." />
-            <a href="{{ route($backRoute, $event) }}" class="eb-text-label" style="display: inline-block; margin-top: var(--space-3);">Change order</a>
+            <a href="{{ route($backRoute, $event) }}" class="eb-text-label iu-display-inline-block iu-margin-top-var-space-3">Change order</a>
 
             {{-- Discount code: checked when applied, and again when the order is placed. --}}
             <div class="eb-discount-code">
@@ -72,9 +72,9 @@
                         <button type="submit" class="eb-btn eb-btn-ghost eb-btn-sm">Remove</button>
                     </form>
                 @else
-                    <form method="POST" action="{{ route('checkout.code.apply', $event) }}" class="eb-cluster" style="align-items: flex-end;">
+                    <form method="POST" action="{{ route('checkout.code.apply', $event) }}" class="eb-cluster iu-align-items-flex-end">
                         @csrf
-                        <div class="eb-form-group" style="flex: 1 1 200px; margin: 0;">
+                        <div class="eb-form-group iu-flex-1-1-200px iu-margin-0">
                             <label class="eb-label" for="discount-code">Discount code</label>
                             <input class="eb-input" id="discount-code" name="discount_code" maxlength="40" autocomplete="off" value="{{ old('discount_code') }}"
                                    @error('discount_code') aria-invalid="true" aria-describedby="discount-code-error" @enderror>
@@ -85,7 +85,7 @@
                 @endif
             </div>
             @if(!empty($holds))
-                <p class="eb-help-text" style="margin: var(--space-2) 0 0;">Your tickets are held until {{ collect($holds)->min('expires_at')?->copy()->setTimezone($event->timezone ?: config('app.timezone'))->format('g:i A') }}.</p>
+                <p class="eb-help-text iu-margin-var-space-2-0-0">Your tickets are held until {{ collect($holds)->min('expires_at')?->copy()->setTimezone($event->timezone ?: config('app.timezone'))->format('g:i A') }}.</p>
             @endif
         @endif
     </section>
@@ -95,11 +95,11 @@
             @csrf
             <input type="hidden" name="quoted_total_minor" value="{{ $totals->totalMinor() }}">
 
-            <h2 class="eb-text-section-title" style="margin: 0 0 var(--space-3);">Your details</h2>
+            <h2 class="eb-text-section-title iu-margin-0-0-var-space-3">Your details</h2>
             <x-form-field name="customer_name" label="Name for the order"
                 :value="old('customer_name', auth()->user()->name)" :required="true" autocomplete="name"
                 help="Shown to staff when you collect food or check in." :error="$errors->first('customer_name')" />
-            <p class="eb-help-text" style="margin: 0 0 var(--space-3);">Order updates and your receipt are emailed to {{ auth()->user()->email }}, the email on your account.</p>
+            <p class="eb-help-text iu-margin-0-0-var-space-3">Order updates and your receipt are emailed to {{ auth()->user()->email }}, the email on your account.</p>
             <x-form-field name="customer_phone" type="tel" label="Phone or WhatsApp"
                 :value="old('customer_phone', auth()->user()->phone)" :required="true" placeholder="+1 305 555 0142"
                 help="We text order and payment updates here." :error="$errors->first('customer_phone')" />
@@ -115,12 +115,12 @@
                     </x-alert>
                 </div>
             @else
-                <fieldset style="border: 0; padding: 0; margin: var(--space-5) 0 0;" aria-describedby="method-help">
+                <fieldset class="iu-border-0 iu-padding-0 iu-margin-var-space-5-0-0" aria-describedby="method-help">
                     <legend class="eb-text-section-title eb-mb-3">Payment method</legend>
                     @if($methods === [])
                         <x-alert type="error">The organizer hasn't set up a way to pay yet, so orders can't be placed. Please check back later.</x-alert>
                     @else
-                        <div class="eb-stack" style="gap: var(--space-2);">
+                        <div class="eb-stack iu-gap-var-space-2">
                             @foreach($methods as $method)
                                 <x-payment-method :value="$method['value']" :label="$method['label']" :description="$method['description']"
                                     :icon="$method['icon']" :checked="$selectedMethod === $method['value']" required />
@@ -130,11 +130,11 @@
                         @foreach($methods as $method)
                             @if(!empty($method['handle']) || !empty($method['instructions']))
                                 <div class="eb-mt-3" data-pay-instructions="{{ $method['value'] }}" @if($selectedMethod !== $method['value']) hidden @endif>
-                                    <p class="eb-text-label" style="margin: 0 0 4px;">{{ $method['label'] }} — how to pay</p>
-                                    <div class="eb-checkout-instructions eb-stack" style="gap: var(--space-2);">
+                                    <p class="eb-text-label iu-margin-0-0-4px">{{ $method['label'] }} — how to pay</p>
+                                    <div class="eb-checkout-instructions eb-stack iu-gap-var-space-2">
                                         <div>Amount to send: <strong>{{ \App\Support\Money::formatMinor($totals->totalMinor(), $currency) }}</strong></div>
                                         @if(!empty($method['handle']))
-                                            <div class="eb-cluster" style="justify-content: space-between; gap: var(--space-2); flex-wrap: wrap;">
+                                            <div class="eb-cluster iu-justify-content-space-between iu-gap-var-space-2 iu-flex-wrap-wrap">
                                                 <span>Send to {{ $method['value'] === 'cashapp' ? 'Cash App $Cashtag' : 'Zelle' }}: <strong class="eb-text-ticket-code">{{ $method['handle'] }}</strong></span>
                                                 <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-csp-click="copy" data-csp-copy="{{ $method['handle'] }}" data-csp-copied="Copied ✓">Copy</button>
                                             </div>
@@ -146,7 +146,7 @@
                                 </div>
                             @endif
                         @endforeach
-                        <p id="method-help" class="eb-help-text" style="margin: var(--space-2) 0 0;">Your order shows Pending until the organizer verifies your payment.</p>
+                        <p id="method-help" class="eb-help-text iu-margin-var-space-2-0-0">Your order shows Pending until the organizer verifies your payment.</p>
                         @error('method')<p class="eb-field-error" role="alert">{{ $message }}</p>@enderror
                     @endif
                 </fieldset>
@@ -155,14 +155,14 @@
                     <fieldset class="eb-fieldset eb-mt-4" data-pay-reference="{{ $manualValues->implode(',') }}"
                               @if(!$manualSelected) hidden @endif>
                         <legend class="eb-text-label">Payment verification</legend>
-                        <p class="eb-help-text" style="margin-top: 0;">
+                        <p class="eb-help-text iu-margin-top-0">
                             @if($requiresRef || $requiresSender)
                                 Send {{ \App\Support\Money::formatMinor($totals->totalMinor(), $currency) }} using the organizer's {{ $manualSummaryNames }} details above, then enter your confirmation details below to place your order.
                             @else
                                 Already sent your {{ $manualSummaryNames }} payment? Add your confirmation details below now, or leave blank and submit them from your order page after placing the order.
                             @endif
                         </p>
-                        <div class="eb-stack" style="gap: var(--space-3);">
+                        <div class="eb-stack iu-gap-var-space-3">
                             <x-form-field name="payment_reference"
                                 :label="$requiresRef ? $refBaseLabel : ($refBaseLabel . ' (optional)')"
                                 :value="old('payment_reference')"
@@ -182,7 +182,7 @@
             @endif
 
             <div class="eb-checkout-bar">
-                <span><span class="eb-text-label" style="display: block;">Total</span><span class="eb-text-price">{{ \App\Support\Money::formatMinor($totals->totalMinor(), $currency) }}</span></span>
+                <span><span class="eb-text-label iu-display-block">Total</span><span class="eb-text-price">{{ \App\Support\Money::formatMinor($totals->totalMinor(), $currency) }}</span></span>
                 <button type="submit" class="eb-btn eb-btn-primary" data-prevent-double-submit="true"
                         data-track="checkout_step" data-step="place"
                         @disabled((!$isFreeOrder && $methods === []) || $quote['problems'] !== [])>{{ $isFreeOrder ? 'Complete registration' : 'Place order' }}</button>

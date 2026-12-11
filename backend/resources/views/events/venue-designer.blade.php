@@ -9,7 +9,7 @@
     $kinds = \App\Models\VenueArea::KINDS;
     $tierOptions = ['' => 'No ticket type'] + $tiers->pluck('name', 'id')->all();
 @endphp
-<div class="eb-stack" style="gap: var(--space-5);">
+<div class="eb-stack iu-gap-var-space-5">
     <div>
         <p class="eb-text-supporting eb-m-0"><a href="{{ route('events.edit', $event->id) }}">← {{ $event->title }}</a></p>
         <h1 class="eb-text-page-title eb-m-0">Venue designer</h1>
@@ -17,17 +17,17 @@
     </div>
     @if($errors->any())
         <x-alert type="error" title="Not saved" id="venue-errors" tabindex="-1">
-            <ul style="margin: 4px 0 0; padding-left: 1.1rem;">@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul>
+            <ul class="iu-margin-4px-0-0 iu-padding-left-1-1rem">@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul>
         </x-alert>
     @endif
     @if($tiers->isEmpty())
         <x-alert type="warning" title="No ticket types yet">Add ticket types to the event first; seated areas sell a ticket type.</x-alert>
     @endif
 
-    <form method="POST" action="{{ route('events.venue-designer.save', $event->id) }}" class="eb-stack" style="gap: var(--space-4);" data-venue-form>
+    <form method="POST" action="{{ route('events.venue-designer.save', $event->id) }}" class="eb-stack iu-gap-var-space-4" data-venue-form>
         @csrf
         <div class="eb-panel eb-m-0">
-            <div class="eb-cluster" style="justify-content: space-between; margin-bottom: var(--space-3);">
+            <div class="eb-cluster iu-justify-content-space-between iu-margin-bottom-var-space-3">
                 <div class="eb-cluster" role="group" aria-label="Add an area">
                     @foreach($kinds as $key => $label)
                         <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-add-area="{{ $key }}">＋ {{ $label }}</button>
@@ -44,14 +44,14 @@
             </div>
         </div>
 
-        <ol class="eb-stack eb-venue-areas" style="gap: var(--space-3); list-style: none; margin: 0; padding: 0;" data-venue-rows>
+        <ol class="eb-stack eb-venue-areas iu-gap-var-space-3 iu-list-style-none iu-margin-0 iu-padding-0" data-venue-rows>
             @foreach($rows as $i => $row)
                 @include('events.partials.venue-area-row', ['i' => $i, 'row' => $row, 'counts' => $seatCounts[$row['id'] ?? ''] ?? null])
             @endforeach
         </ol>
         <template data-venue-template>@include('events.partials.venue-area-row', ['i' => '__I__', 'row' => [], 'counts' => null])</template>
 
-        <div class="eb-panel eb-stack" style="gap: var(--space-3); margin: 0;">
+        <div class="eb-panel eb-stack iu-gap-var-space-3 iu-margin-0">
             <label class="eb-choice-label"><input type="checkbox" class="eb-checkbox" name="seat_selection_enabled" value="1" @checked(old('seat_selection_enabled', $layout['seat_selection_enabled']))>
                 <span><strong>Let buyers choose their seats.</strong> Buyers of ticket types linked to tables or seat rows pick a seat for each ticket at checkout.</span></label>
             <x-form-field name="capacity" id="venue-capacity" type="number" label="Venue capacity (optional)" :value="old('capacity', $layout['capacity'])" min="1" max="65000" help="Maximum attendees the venue can safely hold. Used for occupancy monitoring on the event day." />

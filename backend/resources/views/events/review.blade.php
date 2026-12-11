@@ -16,7 +16,7 @@
     $ready = $blocking === [];
     $tz = $event->timezone ?: config('events.market.default_timezone', 'America/New_York');
 @endphp
-<div class="eb-stack" style="gap: var(--layout-section-gap);">
+<div class="eb-stack iu-gap-var-layout-section-gap">
     <x-page-header :title="'Review: ' . $event->title" :badge="ucfirst($event->status)"
                    description="Everything is checked before the event goes public. Fix anything marked as needed; recommendations can wait."
                    :breadcrumbs="['Host dashboard' => route('host.dashboard'), $event->title => route('events.edit', $event->id), 'Review' => null]" />
@@ -29,7 +29,7 @@
                 @else {{ count($blocking) }} {{ \Illuminate\Support\Str::plural('thing', count($blocking)) }} to finish before publishing.
                 @endif
             </h2>
-            <p class="eb-text-supporting" style="margin: 4px 0 0;">
+            <p class="eb-text-supporting iu-margin-4px-0-0">
                 @if($event->status === 'published') Guests can find it and buy tickets.
                 @else Until it is published, the event page is visible only to you and nothing can be bought, even with its link.
                 @endif
@@ -42,18 +42,18 @@
             </form>
         @endif
     </section>
-    @unless($ready)<p id="publish-blocked" class="eb-help-text" style="margin-top: calc(-1 * var(--space-4));">Publishing is available once the items marked as needed are done.</p>@endunless
+    @unless($ready)<p id="publish-blocked" class="eb-help-text iu-margin-top-calc-1-var-space-4">Publishing is available once the items marked as needed are done.</p>@endunless
 
     <div class="eb-review-grid">
         <section class="eb-panel eb-m-0" aria-labelledby="checks-heading">
-            <h2 id="checks-heading" class="eb-text-card-title" style="margin: 0 0 var(--space-3);">Checklist</h2>
+            <h2 id="checks-heading" class="eb-text-card-title iu-margin-0-0-var-space-3">Checklist</h2>
             <ul class="eb-review-checks">
                 @foreach($sections as $key => $label)
                     @php $found = $bySection->get($key, collect()); $needed = $found->where('critical', true); @endphp
                     <li class="eb-review-check {{ $needed->isNotEmpty() ? 'is-needed' : ($found->isNotEmpty() ? 'is-suggested' : 'is-done') }}">
                         <span class="eb-review-mark" aria-hidden="true">{{ $needed->isNotEmpty() ? '!' : ($found->isNotEmpty() ? '•' : '✓') }}</span>
-                        <div style="flex: 1; min-width: 0;">
-                            <div style="display: flex; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap;">
+                        <div class="iu-flex-1 iu-min-width-0">
+                            <div class="iu-display-flex iu-justify-content-space-between iu-gap-var-space-2 iu-flex-wrap-wrap">
                                 <strong>{{ $label }}</strong>
                                 <span class="eb-help-text">{{ $needed->isNotEmpty() ? 'Needed' : ($found->isNotEmpty() ? 'Recommended' : 'Done') }}</span>
                             </div>
@@ -70,7 +70,7 @@
         </section>
 
         <section class="eb-panel eb-m-0" aria-labelledby="summary-heading">
-            <h2 id="summary-heading" class="eb-text-card-title" style="margin: 0 0 var(--space-3);">What guests will see</h2>
+            <h2 id="summary-heading" class="eb-text-card-title iu-margin-0-0-var-space-3">What guests will see</h2>
             <x-responsive-image :image="$event->coverImage()" alt="" class="eb-review-cover" sizes="(min-width: 1024px) 420px, 100vw" />
             <dl class="eb-review-facts">
                 <div><dt>When</dt><dd>{{ $event->starts_at ? $event->starts_at->copy()->setTimezone($tz)->format('l, F j, Y · g:i A T') : ($event->date_str ?: 'Not set') }}</dd></div>
@@ -86,7 +86,7 @@
                     · Alcohol service: {{ $event->serves_alcohol ? ('Yes (' . ($event->alcohol_age_verification_required ? 'ID age verification required' : 'Age check needed') . ')') : 'No alcohol served' }}
                 </dd></div>
             </dl>
-            <div class="eb-cluster" style="gap: var(--space-2); flex-wrap: wrap;">
+            <div class="eb-cluster iu-gap-var-space-2 iu-flex-wrap-wrap">
                 <a class="eb-btn eb-btn-secondary eb-btn-sm" href="{{ route('events.edit', $event->id) }}">Back to editing</a>
                 @if(\Illuminate\Support\Facades\Route::has('events.preview'))<a class="eb-btn eb-btn-ghost eb-btn-sm" href="{{ route('events.preview', $event->id) }}">Preview the event page</a>@endif
             </div>

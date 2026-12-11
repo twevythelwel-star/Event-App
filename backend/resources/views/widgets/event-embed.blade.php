@@ -49,7 +49,7 @@
 @elseif($type === 'banner')
     <a class="ebw ebw--banner" href="{{ $eventUrl }}" target="_blank" rel="noopener" data-ebw-cta>
         <span class="ebw__badge">EventBite</span>
-        <span class="ebw__title" style="flex:1">{{ $event->title }}</span>
+        <span class="ebw__title iu-flex-1">{{ $event->title }}</span>
         @if($when !== '')<span class="ebw__meta">{{ $when }}</span>@endif
         <span class="ebw__cta" style="--ebw-accent: {{ e($accent) }}">Tickets</span>
     </a>
@@ -63,8 +63,8 @@
             <div class="ebw__title">{{ $event->title }}</div>
             @if($when !== '')<div class="ebw__meta">{{ $when }}</div>@endif
             @if($where !== '')<div class="ebw__meta">{{ $where }}</div>@endif
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                @if(($config['show_price'] ?? true) && $price)<span style="font-weight:800;font-size:14px;">{{ $price }}</span>@endif
+            <div class="iu-display-flex iu-justify-content-space-between iu-align-items-center iu-gap-8px">
+                @if(($config['show_price'] ?? true) && $price)<span class="iu-font-weight-800 iu-font-size-14px">{{ $price }}</span>@endif
                 <span class="ebw__cta">View event</span>
             </div>
         </div>

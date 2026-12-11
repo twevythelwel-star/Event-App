@@ -5,7 +5,7 @@
     $links = old('links', $p?->links ?? []);
     $links = array_pad(array_values((array) $links), 3, ['label' => '', 'url' => '']);
 @endphp
-<form method="POST" action="{{ $p ? route('events.schedule-studio.performers.update', [$event->id, $p->id]) : route('events.schedule-studio.performers.store', $event->id) }}" enctype="multipart/form-data" class="eb-stack" style="gap: var(--space-3);">
+<form method="POST" action="{{ $p ? route('events.schedule-studio.performers.update', [$event->id, $p->id]) : route('events.schedule-studio.performers.store', $event->id) }}" enctype="multipart/form-data" class="eb-stack iu-gap-var-space-3">
     @csrf
     @if($p) @method('PUT') @endif
     <div class="eb-grid-2">
@@ -23,8 +23,8 @@
             </div>
         @endforeach
     </fieldset>
-    <div class="eb-grid-2" style="align-items: start;">
-        <div class="eb-stack" style="gap: var(--space-2);">
+    <div class="eb-grid-2 iu-align-items-start">
+        <div class="eb-stack iu-gap-var-space-2">
             <label class="eb-label" for="pf-photo-{{ $key }}">{{ $p?->photo_path ? 'Replace their photo' : 'Their photo (optional)' }}</label>
             <input type="file" id="pf-photo-{{ $key }}" name="photo" accept="image/jpeg,image/png,image/webp" class="eb-input">
             <p class="eb-help-text eb-m-0">Use a photo of this person that you have permission to use. Without one, their initials are shown.</p>
@@ -34,7 +34,7 @@
             @endif
         </div>
         @if($p && ($photo = $p->photo()))
-            <x-responsive-image :image="$photo" :alt="$p->photo_alt_text ?: 'Photo of ' . $p->name" sizes="120px" class="eb-lineup-photo" width="120" height="120" style="width: 120px; height: 120px;" />
+            <x-responsive-image :image="$photo" :alt="$p->photo_alt_text ?: 'Photo of ' . $p->name" sizes="120px" class="eb-lineup-photo iu-width-120px iu-height-120px" width="120" height="120" />
         @endif
     </div>
     <div><button type="submit" class="eb-btn eb-btn-primary" data-prevent-double-submit="true">{{ $p ? 'Save profile' : 'Add to line-up' }}</button></div>

@@ -18,9 +18,9 @@
         line, with the full total, before they confirm.
     </div>
 
-    <section class="ac-card" style="margin:18px 0;padding:18px" aria-labelledby="add-rule">
+    <section class="ac-card iu-margin-18px-0 iu-padding-18px" aria-labelledby="add-rule">
         <h2 id="add-rule">Add a rule</h2>
-        <form method="POST" action="{{ route('admin.console.charges.store') }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end">
+        <form class="iu-display-grid iu-grid-template-columns-repeat-auto-fit-minmax-190px-1fr iu-gap-10px iu-align-items-end" method="POST" action="{{ route('admin.console.charges.store') }}">
             @csrf
             <label>Type
                 <select name="kind" class="ac-input" required>
@@ -57,17 +57,17 @@
                     @foreach($states as $state)<option value="{{ $state->code }}" @selected(old('state_code') === $state->code)>{{ $state->name }} ({{ $state->code }})</option>@endforeach
                 </select>
             </label>
-            <label style="grid-column:1/-1">Notes (source of the rate, who confirmed it, when) <input name="notes" maxlength="1000" class="ac-input" value="{{ old('notes') }}"></label>
+            <label class="iu-grid-column-1-1">Notes (source of the rate, who confirmed it, when) <input name="notes" maxlength="1000" class="ac-input" value="{{ old('notes') }}"></label>
             <button class="ac-btn ac-btn-primary" type="submit">Add rule</button>
         </form>
     </section>
 
-    <section class="ac-card" style="margin:18px 0;padding:18px" aria-labelledby="rules-heading">
+    <section class="ac-card iu-margin-18px-0 iu-padding-18px" aria-labelledby="rules-heading">
         <h2 id="rules-heading">Rules</h2>
         @if($rules->isEmpty())
-            <p style="margin:0;color:var(--ac-text-2)">No fees, taxes or discounts are configured. Orders are charged item prices plus each event's own packaging fee.</p>
+            <p class="iu-margin-0 iu-color-var-ac-text-2">No fees, taxes or discounts are configured. Orders are charged item prices plus each event's own packaging fee.</p>
         @else
-            <div style="overflow:auto">
+            <div class="iu-overflow-auto">
                 <table class="ac-table">
                     <thead><tr><th>Status</th><th>Type</th><th>Label</th><th>Charge</th><th>Applies to</th><th>Scope</th><th>Notes</th><th></th></tr></thead>
                     <tbody>

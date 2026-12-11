@@ -34,10 +34,10 @@
 @endphp
 
 <article {{ $attributes->merge(['class' => 'eb-event-card']) }}>
-    <a href="{{ $link }}" class="eb-card-link" style="display: flex; flex-direction: column; height: 100%;" aria-label="{{ $event->title }}: view event details">
+    <a href="{{ $link }}" class="eb-card-link iu-display-flex iu-flex-direction-column iu-height-100" aria-label="{{ $event->title }}: view event details">
         <div class="eb-event-card-media">
             @php $cardCover = $event->coverImage(); @endphp
-            <x-responsive-image :image="$cardCover" alt="" :style="'object-position:' . e($event->flyer_position ?: '50% 50%')" sizes="(min-width: 1280px) 400px, (min-width: 768px) 45vw, 100vw" />
+            <x-responsive-image :image="$cardCover" alt="" sizes="(min-width: 1280px) 400px, (min-width: 768px) 45vw, 100vw" />
             <div class="eb-event-card-scrim"></div>
             <x-image-label :image="$cardCover" />
             @if($event->category)

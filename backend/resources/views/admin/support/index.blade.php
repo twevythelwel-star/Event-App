@@ -41,12 +41,12 @@
                                 <td><a class="ac-btn ac-btn-sm" href="#req-{{ $req->id }}">Open</a></td>
                             </tr>
                             <tr id="req-{{ $req->id }}">
-                                <td colspan="6" style="background:var(--ac-surface-2, #f8fafc);">
-                                    <p style="white-space:pre-wrap;">{{ $req->message }}</p>
+                                <td class="iu-background-var-ac-surface-2-f8fafc" colspan="6">
+                                    <p class="iu-white-space-pre-wrap">{{ $req->message }}</p>
                                     @if($req->admin_response)
                                         <p><strong>Response</strong> ({{ $req->responder?->name }}, {{ $req->responded_at?->format('M j, Y g:i A') }}):<br>{{ $req->admin_response }}</p>
                                     @endif
-                                    <form method="POST" action="{{ route('admin.console.support.update', $req) }}" class="ac-form-actions" style="margin-top:10px;">
+                                    <form method="POST" action="{{ route('admin.console.support.update', $req) }}" class="ac-form-actions iu-margin-top-10px">
                                         @csrf
                                         <select name="status" class="ac-select">
                                             @foreach($statuses as $status)<option value="{{ $status }}" @selected($req->status === $status)>{{ ucfirst(str_replace('_', ' ', $status)) }}</option>@endforeach

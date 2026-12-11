@@ -8,9 +8,9 @@
 @section('content')
     <div class="ac-alert" role="note">Recommended markets are discovery priorities only. They do not indicate confirmed venues, events, hosts, or local partnerships.</div>
 
-    <section class="ac-card" style="margin:18px 0;padding:18px">
+    <section class="ac-card iu-margin-18px-0 iu-padding-18px">
         <h2>Add state or territory</h2>
-        <form method="POST" action="{{ route('admin.console.locations.states.store') }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">
+        <form class="iu-display-grid iu-grid-template-columns-repeat-auto-fit-minmax-170px-1fr iu-gap-10px" method="POST" action="{{ route('admin.console.locations.states.store') }}">
             @csrf
             <label>Code <input name="code" maxlength="2" required pattern="[A-Z]{2}" placeholder="XX" class="ac-input"></label>
             <label>Name <input name="name" maxlength="80" required class="ac-input"></label>
@@ -20,9 +20,9 @@
         </form>
     </section>
 
-    <section class="ac-card" style="margin:18px 0;padding:18px">
+    <section class="ac-card iu-margin-18px-0 iu-padding-18px">
         <h2>Add target market</h2>
-        <form method="POST" action="{{ route('admin.console.locations.markets.store') }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">
+        <form class="iu-display-grid iu-grid-template-columns-repeat-auto-fit-minmax-170px-1fr iu-gap-10px" method="POST" action="{{ route('admin.console.locations.markets.store') }}">
             @csrf
             <label>City or town <input name="city" maxlength="120" required class="ac-input"></label>
             <label>State/territory <select name="state_code" required class="ac-input">@foreach($states->where('is_enabled', true) as $state)<option value="{{ $state->code }}">{{ $state->name }} ({{ $state->code }})</option>@endforeach</select></label>
@@ -34,9 +34,9 @@
         </form>
     </section>
 
-    <section class="ac-card" style="margin:18px 0;padding:18px">
+    <section class="ac-card iu-margin-18px-0 iu-padding-18px">
         <h2>States and territories</h2>
-        <div style="overflow:auto">
+        <div class="iu-overflow-auto">
             <table class="ac-table">
                 <thead><tr><th>Jurisdiction</th><th>Code</th><th>Default timezone</th><th>Enabled</th><th>Update</th></tr></thead>
                 <tbody>
@@ -53,9 +53,9 @@
         </div>
     </section>
 
-    <section class="ac-card" style="margin:18px 0;padding:18px">
+    <section class="ac-card iu-margin-18px-0 iu-padding-18px">
         <h2>Target markets</h2>
-        <div style="overflow:auto">
+        <div class="iu-overflow-auto">
             <table class="ac-table">
                 <thead><tr><th>City</th><th>State</th><th>ZIP codes</th><th>Time zone</th><th>Priority</th><th>Featured / Enabled</th><th>Published events</th><th>Hosts on published events</th><th>Update</th></tr></thead>
                 <tbody>

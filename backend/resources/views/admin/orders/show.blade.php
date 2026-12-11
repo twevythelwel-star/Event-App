@@ -40,24 +40,24 @@
                         <dt>Email</dt><dd>{{ $order->email ?: '—' }}</dd>
                         <dt>Paid by</dt><dd>{{ $order->sender_name ?: '—' }}</dd>
                     </dl>
-                    <p class="ac-hint" style="margin:10px 0 0">This view was recorded in the audit log.</p>
+                    <p class="ac-hint iu-margin-10px-0-0">This view was recorded in the audit log.</p>
                 @else
                     <dl class="ac-dl">
                         <dt>Name</dt><dd>{{ \Illuminate\Support\Str::of($order->customer_name)->explode(' ')->map(fn ($part, $i) => $i === 0 ? $part : mb_substr($part, 0, 1) . '.')->implode(' ') }}</dd>
                         <dt>Phone</dt><dd>••• {{ substr(preg_replace('/\D/', '', (string) $order->customer_phone), -3) }}</dd>
                     </dl>
                     @if($canSeeCustomer)
-                        <a class="ac-btn" style="margin-top:12px" href="{{ route('admin.console.orders.show', [$order->id, 'reveal' => 1]) }}">Show full contact details</a>
+                        <a class="ac-btn iu-margin-top-12px" href="{{ route('admin.console.orders.show', [$order->id, 'reveal' => 1]) }}">Show full contact details</a>
                         <p class="ac-hint">Opening them is recorded in the audit log.</p>
                     @else
-                        <p class="ac-hint" style="margin:10px 0 0">Full contact details are limited to System Administrators.</p>
+                        <p class="ac-hint iu-margin-10px-0-0">Full contact details are limited to System Administrators.</p>
                     @endif
                 @endif
             </div>
         </section>
     </div>
 
-    <section class="ac-card ac-section" aria-labelledby="items-heading" style="margin-top:16px">
+    <section class="ac-card ac-section iu-margin-top-16px" aria-labelledby="items-heading">
         <div class="ac-card-head"><h2 id="items-heading">Items</h2></div>
         <div class="ac-table-wrap"><table class="ac-table">
             <thead><tr><th scope="col">Item</th><th scope="col" class="num">Qty</th><th scope="col" class="num">Collected</th><th scope="col" class="num">Line total</th></tr></thead>
@@ -74,11 +74,11 @@
         </table></div>
     </section>
 
-    <section class="ac-card ac-section" aria-labelledby="review-heading" style="margin-top:16px">
+    <section class="ac-card ac-section iu-margin-top-16px" aria-labelledby="review-heading">
         <div class="ac-card-head"><h2 id="review-heading">Payment review</h2></div>
         <div class="ac-card-body">
             @if(!$canReview)
-                <p style="margin:0;color:var(--ac-text-2)">
+                <p class="iu-margin-0 iu-color-var-ac-text-2">
                     @if($order->status === 'refunded')
                         Refunded orders cannot change payment status.
                     @else
@@ -105,16 +105,16 @@
                             @error('amount_paid')<span class="ac-error">{{ $message }}</span>@enderror
                         </div>
                     </div>
-                    <div class="ac-field" style="margin-top:12px">
+                    <div class="ac-field iu-margin-top-12px">
                         <label for="rejection-reason">Rejection reason (sent to the customer)</label>
                         <textarea class="ac-textarea" id="rejection-reason" name="rejection_reason" maxlength="500" @error('rejection_reason') aria-invalid="true" @enderror>{{ old('rejection_reason') }}</textarea>
                         @error('rejection_reason')<span class="ac-error">{{ $message }}</span>@enderror
                     </div>
-                    <div class="ac-field" style="margin-top:12px">
+                    <div class="ac-field iu-margin-top-12px">
                         <label for="notes">Internal note</label>
                         <textarea class="ac-textarea" id="notes" name="notes" maxlength="500">{{ old('notes') }}</textarea>
                     </div>
-                    <label class="ac-check" style="margin-top:12px"><input type="checkbox" name="confirm" value="1" required> I checked the bank statement or cash record for this payment</label>
+                    <label class="ac-check iu-margin-top-12px"><input type="checkbox" name="confirm" value="1" required> I checked the bank statement or cash record for this payment</label>
                     <div class="ac-form-actions"><button class="ac-btn ac-btn-primary" type="submit" data-loading-text="Saving…">Save decision</button></div>
                 </form>
             @endif

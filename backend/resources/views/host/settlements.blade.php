@@ -17,7 +17,7 @@
 @endphp
 
 @section('content')
-<div class="eb-dashboard-shell eb-stack" style="gap: var(--layout-section-gap);">
+<div class="eb-dashboard-shell eb-stack iu-gap-var-layout-section-gap">
     <x-page-header
         title="Settlements & payouts"
         badge="Payments"
@@ -32,8 +32,8 @@
     @endif
 
     {{-- Payout schedule --}}
-    <section class="eb-card" aria-label="Payout schedule" style="padding: 1rem 1.25rem;">
-        <div class="eb-cluster" style="justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;">
+    <section class="eb-card iu-padding-1rem-1-25rem" aria-label="Payout schedule">
+        <div class="eb-cluster iu-justify-content-space-between iu-flex-wrap-wrap iu-gap-0-75rem">
             <div>
                 <strong>Payout schedule:</strong>
                 every <strong>{{ ucfirst($payout_schedule['frequency']) }}</strong>
@@ -50,9 +50,9 @@
     {{-- Per-currency summary --}}
     <section class="eb-grid-3" aria-label="Settlement summary">
         @forelse($summary as $row)
-            <div class="eb-card" style="padding: 1rem 1.25rem;">
+            <div class="eb-card iu-padding-1rem-1-25rem">
                 <div class="eb-help-text">{{ $row['currency'] }} totals</div>
-                <div style="display:grid; gap:0.35rem; margin-top:0.5rem;">
+                <div class="iu-display-grid iu-gap-0-35rem iu-margin-top-0-5rem">
                     <div><span class="eb-badge eb-badge-warning">Pending</span> {{ $fmt($row['pending_minor'], $row['currency']) }}</div>
                     <div><span class="eb-badge eb-badge-info">Processing</span> {{ $fmt($row['processing_minor'], $row['currency']) }}</div>
                     <div><span class="eb-badge eb-badge-success">Paid out</span> {{ $fmt($row['completed_minor'], $row['currency']) }}</div>
@@ -62,7 +62,7 @@
                 </div>
             </div>
         @empty
-            <div class="eb-card" style="padding: 1rem 1.25rem;">
+            <div class="eb-card iu-padding-1rem-1-25rem">
                 <p class="eb-text-supporting eb-m-0">No settlements yet. When a card or processor payment succeeds, it will appear here with its fee breakdown.</p>
             </div>
         @endforelse
@@ -80,7 +80,7 @@
                       :empty="$settlements->isEmpty()" empty-title="No settlements yet" empty-text="Settlements appear here after processor payments succeed.">
             @foreach($settlements as $settlement)
                 <tr>
-                    <td style="font-family: var(--font-mono);">{{ $settlement->order?->order_number ?? '—' }}</td>
+                    <td class="iu-font-family-var-font-mono">{{ $settlement->order?->order_number ?? '—' }}</td>
                     <td>{{ $settlement->event?->title ?? '—' }}</td>
                     <td class="eb-table-num">{{ $fmt($settlement->gross_amount_minor, $settlement->currency) }}</td>
                     <td class="eb-table-num">{{ $fmt($settlement->fees_minor, $settlement->currency) }}</td>
@@ -98,8 +98,8 @@
                     <td>
                         @if($settlement->feeBreakdowns->isNotEmpty())
                             <details>
-                                <summary class="eb-help-text" style="cursor:pointer;">{{ $settlement->feeBreakdowns->count() }} fee{{ $settlement->feeBreakdowns->count() === 1 ? '' : 's' }}</summary>
-                                <ul style="margin:0.35rem 0 0; padding-left:1.1rem;">
+                                <summary class="eb-help-text iu-cursor-pointer">{{ $settlement->feeBreakdowns->count() }} fee{{ $settlement->feeBreakdowns->count() === 1 ? '' : 's' }}</summary>
+                                <ul class="iu-margin-0-35rem-0-0 iu-padding-left-1-1rem">
                                     @foreach($settlement->feeBreakdowns as $fee)
                                         <li>{{ $fee->label }}: {{ $fmt($fee->amount_minor, $fee->currency) }}@if($fee->rate_bp) ({{ rtrim(rtrim(number_format($fee->rate_bp / 100, 2), '0'), '.') }}%)@endif</li>
                                     @endforeach

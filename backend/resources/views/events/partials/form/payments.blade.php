@@ -16,10 +16,10 @@
                   subtitle="Choose how guests can pay for food orders and tickets, add your Zelle and Cash App info, and set payment verification rules.">
     <input type="hidden" name="payment_policy_submitted" value="1">
 
-    <fieldset class="eb-fieldset" style="margin-bottom: var(--space-3);">
+    <fieldset class="eb-fieldset iu-margin-bottom-var-space-3">
         <legend class="eb-text-label">Zelle (USD food &amp; ticket orders)</legend>
         <input type="hidden" name="enable_zelle" value="0">
-        <label class="eb-choice-label" style="margin-bottom: var(--space-3);">
+        <label class="eb-choice-label iu-margin-bottom-var-space-3">
             <input type="checkbox" class="eb-checkbox" name="enable_zelle" value="1" data-payment-toggle="zelle" @checked($enableZelleVal)>
             <span>Accept Zelle payments for food pre-orders and tickets</span>
         </label>
@@ -36,10 +36,10 @@
         </div>
     </fieldset>
 
-    <fieldset class="eb-fieldset" style="margin-bottom: var(--space-3);">
+    <fieldset class="eb-fieldset iu-margin-bottom-var-space-3">
         <legend class="eb-text-label">Cash App (USD food &amp; ticket orders)</legend>
         <input type="hidden" name="enable_cashapp" value="0">
-        <label class="eb-choice-label" style="margin-bottom: var(--space-3);">
+        <label class="eb-choice-label iu-margin-bottom-var-space-3">
             <input type="checkbox" class="eb-checkbox" name="enable_cashapp" value="1" data-payment-toggle="cashapp" @checked($enableCashAppVal)>
             <span>Accept Cash App transfers for food pre-orders and tickets</span>
         </label>
@@ -56,9 +56,9 @@
         </div>
     </fieldset>
 
-    <fieldset class="eb-fieldset" style="margin-bottom: var(--space-3);">
+    <fieldset class="eb-fieldset iu-margin-bottom-var-space-3">
         <legend class="eb-text-label">Cash at pickup &amp; bank transfer</legend>
-        <div class="eb-stack" style="gap: var(--space-2); margin-bottom: var(--space-3);">
+        <div class="eb-stack iu-gap-var-space-2 iu-margin-bottom-var-space-3">
             <input type="hidden" name="enable_cash" value="0">
             <label class="eb-choice-label">
                 <input type="checkbox" class="eb-checkbox" name="enable_cash" value="1" @checked($enableCashVal)>
@@ -78,8 +78,8 @@
 
     <fieldset class="eb-fieldset">
         <legend class="eb-text-label">Payment verification for Zelle, Cash App &amp; transfers</legend>
-        <p class="eb-help-text" style="margin-top: 0;">Guests send their Zelle or Cash App transfer directly to your handle and provide verification details so you can confirm the payment from your dashboard.</p>
-        <div class="eb-stack" style="gap: var(--space-2);">
+        <p class="eb-help-text iu-margin-top-0">Guests send their Zelle or Cash App transfer directly to your handle and provide verification details so you can confirm the payment from your dashboard.</p>
+        <div class="eb-stack iu-gap-var-space-2">
             <input type="hidden" name="require_transfer_reference" value="0">
             <label class="eb-choice-label">
                 <input type="checkbox" class="eb-checkbox" name="require_transfer_reference" value="1" @checked($requireRefVal)>

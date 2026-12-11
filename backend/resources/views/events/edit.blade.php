@@ -8,7 +8,7 @@
 @endphp
 
 @section('content')
-<div class="eb-stack" style="gap: var(--layout-section-gap);">
+<div class="eb-stack iu-gap-var-layout-section-gap">
     <x-page-header :title="$event->title"
                    :badge="ucfirst($event->status)"
                    description="Change details, tickets and the flyer. Publishing makes the event visible and lets people buy tickets."
@@ -18,11 +18,11 @@
             <x-button variant="ghost" size="sm" :href="route('events.show', $event->id)">View public page</x-button>
             <x-button variant="secondary" size="sm" icon="staff" :href="route('host.events.staff', $event->id)">Staff</x-button>
             @if($event->status === 'published')
-                <form action="{{ route('events.toggle-ordering', $event->id) }}" method="POST" style="display: inline;">
+                <form class="iu-display-inline" action="{{ route('events.toggle-ordering', $event->id) }}" method="POST">
                     @csrf
                     <button type="submit" class="eb-btn eb-btn-secondary eb-btn-sm">{{ $event->is_ordering_open ? 'Close ordering' : 'Open ordering' }}</button>
                 </form>
-                <form action="{{ route('events.unpublish', $event->id) }}" method="POST" style="display: inline;"
+                <form class="iu-display-inline" action="{{ route('events.unpublish', $event->id) }}" method="POST"
                       data-confirm="Unpublish this event? It disappears from discovery and nobody can buy tickets until you publish it again.">
                     @csrf
                     <button type="submit" class="eb-btn eb-btn-destructive eb-btn-sm">Unpublish</button>
@@ -41,16 +41,16 @@
         @endphp
         <x-alert :type="$missing ? 'warning' : 'success'" :title="$missing ? 'Draft: ' . count($missing) . ' ' . \Illuminate\Support\Str::plural('thing', count($missing)) . ' to finish before publishing' : 'Ready to publish'">
             @if($missing)
-                <ul style="margin: 4px 0 0; padding-left: 1.1rem;">
+                <ul class="iu-margin-4px-0-0 iu-padding-left-1-1rem">
                     @foreach(array_slice($missing, 0, 5) as $issue)
                         <li>{{ $issue['message'] }} <a href="{{ match ($issue['section']) { 'menu' => route('events.menu-studio', $event->id), 'requirements' => route('events.requirements', $event->id), 'identity' => route('host.compliance') . '#identity', default => '#studio-' . $issue['section'] } }}">Go there</a></li>
                     @endforeach
                 </ul>
-                @if(count($missing) > 5)<p style="margin: 4px 0 0;">And {{ count($missing) - 5 }} more on the <a href="{{ route('events.review', $event->id) }}">review screen</a>.</p>@endif
+                @if(count($missing) > 5)<p class="iu-margin-4px-0-0">And {{ count($missing) - 5 }} more on the <a href="{{ route('events.review', $event->id) }}">review screen</a>.</p>@endif
             @else
                 Everything needed is in place. <a href="{{ route('events.review', $event->id) }}">Review and publish</a>.
             @endif
-            <span style="display: block; margin-top: 4px;">This draft is visible only to you; nothing can be bought until it is published.</span>
+            <span class="iu-display-block iu-margin-top-4px">This draft is visible only to you; nothing can be bought until it is published.</span>
         </x-alert>
     @endif
 
@@ -58,12 +58,12 @@
         <x-alert type="error" title="Please check the highlighted fields">{{ $errors->count() === 1 ? $errors->first() : $errors->count() . ' fields need attention.' }}</x-alert>
     @endif
 
-    <form action="{{ route('events.update', $event->id) }}" method="POST" enctype="multipart/form-data" class="eb-stack" style="gap: var(--layout-section-gap);">
+    <form action="{{ route('events.update', $event->id) }}" method="POST" enctype="multipart/form-data" class="eb-stack iu-gap-var-layout-section-gap">
         @csrf
         @method('PUT')
         @include('events.partials.form', ['event' => $event, 'paymentPolicy' => $paymentPolicy ?? null])
 
-        <div class="eb-cluster" style="justify-content: space-between;">
+        <div class="eb-cluster iu-justify-content-space-between">
             <div>
                 @if($event->flyer_path)
                     <button type="submit" form="delete-flyer-form" class="eb-btn eb-btn-ghost eb-btn-sm">Remove flyer</button>
@@ -126,7 +126,7 @@
                       :empty="$menu->isEmpty()" empty-title="No menu items" empty-text="This event does not sell food yet.">
             @foreach($menu as $item)
                 <tr>
-                    <td><div class="eb-cluster" style="flex-wrap: nowrap; align-items: flex-start;">
+                    <td><div class="eb-cluster iu-flex-wrap-nowrap iu-align-items-flex-start">
                         @if($photo = $item->responsiveImage())<x-responsive-image :image="$photo" alt="" sizes="40px" class="eb-option-thumb" width="40" height="40" />@endif
                         <div><div class="eb-fw-6">{{ $item->name }}</div>@if($item->description)<div class="eb-help-text">{{ \Illuminate\Support\Str::limit($item->description, 90) }}</div>@endif</div>
                     </div></td>
@@ -143,7 +143,7 @@
     @endif
 
     @if($event->status !== 'cancelled')
-        <section class="eb-card card" aria-labelledby="cancel-event-heading" style="border-color: var(--color-danger, var(--color-error));">
+        <section class="eb-card card iu-border-color-var-color-danger-var-color-error" aria-labelledby="cancel-event-heading">
             <div class="eb-card-header card-header"><div>
                 <h2 id="cancel-event-heading" class="eb-card-title card-title">Cancel this event</h2>
                 <p class="eb-card-subtitle card-subtitle">Cancelling takes the event out of discovery and stops all ticket and food sales. It cannot be undone: to run it again, create a new event. Existing orders and tickets are kept so you can refund them.</p>
@@ -154,7 +154,7 @@
                 <div class="eb-form-group">
                     <label class="eb-label" for="cancel-reason">Reason (kept in the audit log)</label>
                     <textarea id="cancel-reason" name="reason" class="eb-input" rows="2" minlength="5" maxlength="500" required>{{ old('reason') }}</textarea>
-                    @error('reason')<p class="eb-help-text" style="color: var(--color-danger, var(--color-error));">{{ $message }}</p>@enderror
+                    @error('reason')<p class="eb-help-text iu-color-var-color-danger-var-color-error">{{ $message }}</p>@enderror
                 </div>
                 <button type="submit" class="eb-btn eb-btn-destructive eb-btn-sm">Cancel event</button>
             </form>

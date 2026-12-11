@@ -1,7 +1,7 @@
 <x-studio-section section="compliance" title="Food safety, alcohol service and legal compliance"
                   subtitle="Confirm safe food handling, allergen disclosures, alcohol licensing, and municipal permit compliance for this event.">
 
-    <fieldset class="eb-fieldset" style="margin-bottom: var(--space-4);">
+    <fieldset class="eb-fieldset iu-margin-bottom-var-space-4">
         <legend class="eb-text-label">Food Safety, Allergen &amp; Permit Disclosures</legend>
         <div class="eb-grid-2">
             <x-form-field name="food_permit_status" type="select" label="Food-service permit &amp; inspection status"
@@ -11,7 +11,7 @@
                           :value="old('food_permit_number', $e?->food_permit_number)"
                           placeholder="e.g. FL-DBPR-2026-8841" />
         </div>
-        <div class="eb-stack" style="gap: var(--space-2); margin-top: var(--space-3);">
+        <div class="eb-stack iu-gap-var-space-2 iu-margin-top-var-space-3">
             <input type="hidden" name="temperature_and_sanitation_confirmed" value="0">
             <label class="eb-choice-label">
                 <input type="checkbox" class="eb-checkbox" name="temperature_and_sanitation_confirmed" value="1"
@@ -29,7 +29,7 @@
 
     <fieldset class="eb-fieldset">
         <legend class="eb-text-label">Alcohol Service, Age Verification &amp; Licensing</legend>
-        <div class="eb-stack" style="gap: var(--space-2); margin-bottom: var(--space-3);">
+        <div class="eb-stack iu-gap-var-space-2 iu-margin-bottom-var-space-3">
             <input type="hidden" name="serves_alcohol" value="0">
             <label class="eb-choice-label">
                 <input type="checkbox" class="eb-checkbox" name="serves_alcohol" value="1"

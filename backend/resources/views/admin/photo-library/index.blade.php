@@ -20,7 +20,7 @@
             <thead><tr><th>Kind of event</th><th>Approved</th><th>Awaiting review</th><th>Events of this kind</th><th>Brief for producing photos</th></tr></thead>
             <tbody>
             @foreach($groups as $groupKey => $groupLabel)
-                <tr><th colspan="5" style="text-align:left">{{ $groupLabel }}</th></tr>
+                <tr><th class="iu-text-align-left" colspan="5">{{ $groupLabel }}</th></tr>
                 @foreach($subjects as $key => $s)
                     @continue($s['group'] !== $groupKey)
                     @php $c = $coverage->get($key, collect()); $approved = (int) ($c['approved'] ?? 0); @endphp
@@ -29,7 +29,7 @@
                         <td><span class="ac-badge {{ $approved >= 3 ? 'success' : ($approved > 0 ? 'warning' : 'danger') }}">{{ $approved }}</span></td>
                         <td>{{ (int) ($c['pending_review'] ?? 0) }}</td>
                         <td>{{ (int) ($eventsBySubject[$key] ?? 0) }}</td>
-                        <td><details><summary>Show brief</summary><p style="white-space:pre-line;max-width:60ch">{{ $s['brief'] }}</p></details></td>
+                        <td><details><summary>Show brief</summary><p class="iu-white-space-pre-line iu-max-width-60ch">{{ $s['brief'] }}</p></details></td>
                     </tr>
                 @endforeach
             @endforeach
@@ -37,21 +37,21 @@
         </table></div>
     </section>
 
-    <section class="ac-card" style="margin-top:16px">
+    <section class="ac-card iu-margin-top-16px">
         <div class="ac-card-head"><h2>Photography standards</h2></div>
-        <div class="ac-card-body"><ul style="margin:0;padding-left:18px">@foreach($standards as $text)<li>{{ $text }}</li>@endforeach</ul>
-            <p class="ac-hint" style="margin-top:8px">The reviewer confirms each one before approving a photo.</p></div>
+        <div class="ac-card-body"><ul class="iu-margin-0 iu-padding-left-18px">@foreach($standards as $text)<li>{{ $text }}</li>@endforeach</ul>
+            <p class="ac-hint iu-margin-top-8px">The reviewer confirms each one before approving a photo.</p></div>
     </section>
 
     @if($pending->isNotEmpty())
-        <section class="ac-card" style="margin-top:16px">
+        <section class="ac-card iu-margin-top-16px">
             <div class="ac-card-head"><h2>Awaiting review ({{ $pending->count() }})</h2></div>
             @foreach($pending as $photo)
-                <article class="ac-card-body" style="border-top:1px solid var(--ac-border,var(--color-surface-elevated));display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:16px">
-                    <img src="{{ $photo->url(['variant' => 'medium', 'format' => 'webp']) }}" alt="{{ $photo->alt_text }}" width="{{ $photo->width ?: 480 }}" height="{{ $photo->height ?: 320 }}" loading="lazy" decoding="async" style="width:100%;height:auto;border-radius:8px;object-fit:cover;object-position:{{ $photo->focal_x }}% {{ $photo->focal_y }}%">
+                <article class="ac-card-body iu-border-top-1px-solid-var-ac-border-var-color-surface-elevated iu-display-grid iu-grid-template-columns-minmax-0-320px-minmax-0-1fr iu-gap-16px">
+                    <img class="iu-width-100 iu-height-auto iu-border-radius-8px iu-object-fit-cover" src="{{ $photo->url(['variant' => 'medium', 'format' => 'webp']) }}" alt="{{ $photo->alt_text }}" width="{{ $photo->width ?: 480 }}" height="{{ $photo->height ?: 320 }}" loading="lazy" decoding="async" style="object-position:{{ $photo->focal_x }}% {{ $photo->focal_y }}%">
                     <div>
                         <strong>{{ $photo->title }}</strong> <span class="ac-badge warning">{{ $photo->subjectLabel() }}</span>
-                        <dl class="ac-dl" style="margin-top:8px">
+                        <dl class="ac-dl iu-margin-top-8px">
                             <dt>Alt text</dt><dd>{{ $photo->alt_text }}</dd>
                             <dt>Source</dt><dd>{{ \App\Models\LibraryPhoto::SOURCES[$photo->source] ?? $photo->source }}: {{ $photo->source_detail }}@if($photo->source_url) · <a class="ac-link" href="{{ $photo->source_url }}" target="_blank" rel="noopener noreferrer">source</a>@endif</dd>
                             <dt>Licence</dt><dd>{{ $photo->licence }}@if($photo->licence_url) · <a class="ac-link" href="{{ $photo->licence_url }}" target="_blank" rel="noopener noreferrer">terms</a>@endif</dd>
@@ -59,12 +59,12 @@
                             <dt>Size</dt><dd>{{ $photo->width }}×{{ $photo->height }}px · uploaded by {{ $photo->uploader?->name ?? '—' }}</dd>
                         </dl>
                         @can(\App\Support\AdminAuthorization::PHOTO_LIBRARY_APPROVE, $photo)
-                            <form method="POST" action="{{ route('admin.console.photo-library.review', $photo) }}" style="display:grid;gap:6px;margin-top:10px">@csrf
+                            <form class="iu-display-grid iu-gap-6px iu-margin-top-10px" method="POST" action="{{ route('admin.console.photo-library.review', $photo) }}">@csrf
                                 @foreach($standards as $key => $text)
-                                    <label style="display:flex;gap:6px"><input type="checkbox" name="standards[{{ $key }}]" value="1"> <span>{{ $text }}</span></label>
+                                    <label class="iu-display-flex iu-gap-6px"><input type="checkbox" name="standards[{{ $key }}]" value="1"> <span>{{ $text }}</span></label>
                                 @endforeach
                                 <div class="ac-field"><label for="notes-{{ $photo->id }}">Notes (needed to reject)</label><input id="notes-{{ $photo->id }}" class="ac-input" name="notes" maxlength="1000"></div>
-                                <div style="display:flex;gap:8px">
+                                <div class="iu-display-flex iu-gap-8px">
                                     <button class="ac-btn ac-btn-primary ac-btn-sm" name="decision" value="approve" type="submit">Approve</button>
                                     <button class="ac-btn ac-btn-danger ac-btn-sm" name="decision" value="reject" type="submit">Reject</button>
                                 </div>
@@ -78,14 +78,14 @@
         </section>
     @endif
 
-    <section class="ac-card" style="margin-top:16px">
+    <section class="ac-card iu-margin-top-16px">
         <div class="ac-card-head"><h2>Add a photo</h2></div>
-        <form method="POST" action="{{ route('admin.console.photo-library.store') }}" enctype="multipart/form-data" class="ac-card-body" style="display:grid;gap:10px">@csrf
+        <form method="POST" action="{{ route('admin.console.photo-library.store') }}" enctype="multipart/form-data" class="ac-card-body iu-display-grid iu-gap-10px">@csrf
             <div class="ac-field"><label for="lp-photo">Photo (JPEG, PNG or WebP; at least {{ config('photo_library.min_width') }}×{{ config('photo_library.min_height') }}px; up to 5 MB)</label>
                 <input id="lp-photo" class="ac-input" type="file" name="photo" accept=".jpg,.jpeg,.png,.webp" required></div>
-            <div id="lp-preview-wrap" hidden style="position:relative;max-width:480px">
-                <img id="lp-preview" alt="Preview of the photo to upload. Click it to set the focal point." style="width:100%;border-radius:8px;cursor:crosshair">
-                <span id="lp-focus" aria-hidden="true" style="position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border:2px solid var(--color-accent);border-radius:50%;left:50%;top:50%"></span>
+            <div class="iu-position-relative iu-max-width-480px" id="lp-preview-wrap" hidden>
+                <img class="iu-width-100 iu-border-radius-8px iu-cursor-crosshair" id="lp-preview" alt="Preview of the photo to upload. Click it to set the focal point.">
+                <span class="iu-position-absolute iu-width-18px iu-height-18px iu-margin-9px-0-0-9px iu-border-2px-solid-var-color-accent iu-border-radius-50 iu-left-50 iu-top-50" id="lp-focus" aria-hidden="true"></span>
                 <p class="ac-hint">Click the photo where its subject is: cropped versions keep that point in view.</p>
             </div>
             <div class="ac-field"><label for="lp-subject">Kind of event it shows</label>
@@ -112,26 +112,26 @@
         </form>
     </section>
 
-    <section class="ac-card" style="margin-top:16px">
+    <section class="ac-card iu-margin-top-16px">
         <div class="ac-card-head"><h2>All photos</h2></div>
         @if($photos->isEmpty())
             <div class="ac-card-body ac-empty">No photos yet. Until photos are approved, events without a flyer show artwork made from their own details.</div>
         @else
-            <div class="ac-card-body" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px">
+            <div class="ac-card-body iu-display-grid iu-grid-template-columns-repeat-auto-fill-minmax-220px-1fr iu-gap-12px">
                 @foreach($photos as $photo)
                     <figure class="eb-m-0" id="photo-{{ $photo->id }}">
-                        <img src="{{ $photo->url(['variant' => 'small', 'format' => 'webp']) }}" alt="{{ $photo->alt_text }}" width="360" height="240" loading="lazy" decoding="async" style="width:100%;aspect-ratio:3/2;object-fit:cover;object-position:{{ $photo->focal_x }}% {{ $photo->focal_y }}%;border-radius:8px">
-                        <figcaption style="font-size:12px;margin-top:4px">
+                        <img class="iu-width-100 iu-aspect-ratio-3-2 iu-object-fit-cover iu-border-radius-8px" src="{{ $photo->url(['variant' => 'small', 'format' => 'webp']) }}" alt="{{ $photo->alt_text }}" width="360" height="240" loading="lazy" decoding="async" style="object-position:{{ $photo->focal_x }}% {{ $photo->focal_y }}%">
+                        <figcaption class="iu-font-size-12px iu-margin-top-4px">
                             <strong>{{ $photo->title }}</strong><br>{{ $photo->subjectLabel() }} ·
                             <span class="ac-badge {{ ['approved' => 'success', 'rejected' => 'danger', 'pending_review' => 'warning'][$photo->status] ?? '' }}">{{ \App\Models\LibraryPhoto::STATUSES[$photo->status] }}</span>
                             @if($photo->status === 'approved')
-                                <details style="margin-top:4px"><summary>Edit or retire</summary>
-                                    <form method="POST" action="{{ route('admin.console.photo-library.update', $photo) }}" style="display:grid;gap:4px">@csrf @method('PATCH')
+                                <details class="iu-margin-top-4px"><summary>Edit or retire</summary>
+                                    <form class="iu-display-grid iu-gap-4px" method="POST" action="{{ route('admin.console.photo-library.update', $photo) }}">@csrf @method('PATCH')
                                         <label for="alt-{{ $photo->id }}">Alt text</label><input id="alt-{{ $photo->id }}" class="ac-input" name="alt_text" value="{{ $photo->alt_text }}" required minlength="15">
                                         <label for="fx-{{ $photo->id }}">Focal point across (%)</label><input id="fx-{{ $photo->id }}" class="ac-input" type="number" min="0" max="100" name="focal_x" value="{{ $photo->focal_x }}">
                                         <label for="fy-{{ $photo->id }}">Focal point down (%)</label><input id="fy-{{ $photo->id }}" class="ac-input" type="number" min="0" max="100" name="focal_y" value="{{ $photo->focal_y }}">
                                         <button class="ac-btn ac-btn-sm" type="submit">Save</button></form>
-                                    <form method="POST" action="{{ route('admin.console.photo-library.retire', $photo) }}" style="display:grid;gap:4px;margin-top:6px">@csrf
+                                    <form class="iu-display-grid iu-gap-4px iu-margin-top-6px" method="POST" action="{{ route('admin.console.photo-library.retire', $photo) }}">@csrf
                                         <label for="why-{{ $photo->id }}">Why retire it</label><input id="why-{{ $photo->id }}" class="ac-input" name="reason" required minlength="5">
                                         <button class="ac-btn ac-btn-danger ac-btn-sm" type="submit">Retire</button></form>
                                 </details>

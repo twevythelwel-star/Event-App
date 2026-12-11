@@ -60,7 +60,7 @@
                 alt=""
                 sizes="(min-width: 768px) 420px, 100vw"
                 :fit="$isPhotoCover ? 'cover' : 'contain'"
-                :style="$isPhotoCover ? ('object-position:' . e($event->flyer_position ?: '50% 35%')) : 'object-fit: contain;'" />
+                :style="$isPhotoCover ? '' : 'object-fit: contain;'" />
             <div class="eb-event-card-scrim"></div>
             <x-image-label :image="$ticketCover" corner="top-right" />
             <div class="eb-card-chip">@include('components.status-indicator', ['status' => $order->status])</div>
@@ -80,7 +80,7 @@
                 </span>
             </div>
 
-            <h3 class="eb-text-card-title eb-ticket-pass-title" style="margin: 4px 0 0;">{{ $event?->title ?? 'Event' }}</h3>
+            <h3 class="eb-text-card-title eb-ticket-pass-title iu-margin-4px-0-0">{{ $event?->title ?? 'Event' }}</h3>
 
             @if($event)
                 <div class="eb-ticket-meta-grid eb-mt-2">
@@ -94,7 +94,7 @@
                     </div>
                 </div>
             @else
-                <div style="margin-top: var(--space-1);">@include('components.status-indicator', ['status' => $order->status])</div>
+                <div class="iu-margin-top-var-space-1">@include('components.status-indicator', ['status' => $order->status])</div>
             @endif
         </div>
 
@@ -110,17 +110,17 @@
             </div>
             <div>
                 <dt class="eb-text-label">Total</dt>
-                <dd class="eb-text-price" style="margin: 0; font-size: 1rem;">{{ \App\Support\Money::format($order->total_amount, $order->currency) }}</dd>
+                <dd class="eb-text-price iu-margin-0 iu-font-size-1rem">{{ \App\Support\Money::format($order->total_amount, $order->currency) }}</dd>
             </div>
             @if($itemCount !== null)
                 <div>
                     <dt class="eb-text-label">Items</dt>
-                    <dd style="margin: 0; font-weight: 700; color: var(--color-text-primary);">{{ $itemCount }}</dd>
+                    <dd class="iu-margin-0 iu-font-weight-700 iu-color-var-color-text-primary">{{ $itemCount }}</dd>
                 </div>
             @endif
             <div>
                 <dt class="eb-text-label">Payment</dt>
-                <dd style="margin: 0; font-size: 0.82rem; font-weight: 600; color: var(--color-text-secondary);">{{ \App\Support\PaymentStatusPresenter::methodLabel($order->method) }}</dd>
+                <dd class="iu-margin-0 iu-font-size-0-82rem iu-font-weight-600 iu-color-var-color-text-secondary">{{ \App\Support\PaymentStatusPresenter::methodLabel($order->method) }}</dd>
             </div>
         </dl>
 

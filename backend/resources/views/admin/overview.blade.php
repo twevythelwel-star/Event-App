@@ -91,7 +91,7 @@
                             @foreach($recentUsers as $u)
                                 <tr>
                                     <td>
-                                        <div style="font-weight: 700; color: var(--color-text-primary);">{{ $u->name }}</div>
+                                        <div class="iu-font-weight-700 iu-color-var-color-text-primary">{{ $u->name }}</div>
                                         <div class="eb-help-text">{{ $u->email }}</div>
                                     </td>
                                     <td><x-status-indicator :status="$u->status ?? 'active'" /></td>
@@ -124,7 +124,7 @@
                             @foreach($recentEvents as $ev)
                                 <tr>
                                     <td>
-                                        <div style="font-weight: 700; color: var(--color-text-primary);">{{ $ev->title }}</div>
+                                        <div class="iu-font-weight-700 iu-color-var-color-text-primary">{{ $ev->title }}</div>
                                         <div class="eb-help-text">{{ $ev->venue_name ?: 'Venue TBA' }}{{ $ev->city ? ', ' . $ev->city : '' }}</div>
                                     </td>
                                     <td><x-status-indicator :status="$ev->status ?? 'draft'" /></td>
@@ -156,12 +156,12 @@
                         <a class="eb-btn eb-btn-secondary eb-btn-sm" href="{{ route('admin.console.orders.index') }}">Orders &amp; Payments</a>
                     </div>
 
-                    <div class="eb-stack" style="gap: 0.85rem;">
-                        <div class="eb-cluster" style="gap: 0.75rem;">
+                    <div class="eb-stack iu-gap-0-85rem">
+                        <div class="eb-cluster iu-gap-0-75rem">
                             @forelse($revenue as $currency => $amount)
-                                <div class="eb-card" style="padding: 0.85rem 1.1rem; flex: 1 1 160px;">
+                                <div class="eb-card iu-padding-0-85rem-1-1rem iu-flex-1-1-160px">
                                     <span class="eb-text-label">{{ $currency }} Verified Volume</span>
-                                    <div class="eb-text-price" style="font-size: 1.35rem; margin-top: 0.2rem;">
+                                    <div class="eb-text-price iu-font-size-1-35rem iu-margin-top-0-2rem">
                                         {{ \App\Support\Money::formatMinor((int) $amount, $currency) }} <span class="eb-help-text">{{ $currency }}</span>
                                     </div>
                                 </div>
@@ -172,14 +172,14 @@
 
                         @if(collect($pendingOrders ?? [])->isNotEmpty())
                             <div>
-                                <span class="eb-text-label" style="display: block; margin-bottom: 0.45rem;">Transfers awaiting verification</span>
+                                <span class="eb-text-label iu-display-block iu-margin-bottom-0-45rem">Transfers awaiting verification</span>
                                 <x-data-table
                                     caption="Orders awaiting verification"
                                     :columns="['Order', 'Customer', 'Method', ['label' => 'Total', 'numeric' => true], ['label' => 'Action', 'numeric' => true]]"
                                     :empty="false">
                                     @foreach($pendingOrders as $pOrder)
                                         <tr>
-                                            <td style="font-family: var(--font-mono); font-weight: 700;">{{ $pOrder->order_number }}</td>
+                                            <td class="iu-font-family-var-font-mono iu-font-weight-700">{{ $pOrder->order_number }}</td>
                                             <td>{{ $pOrder->customer_name }}</td>
                                             <td>{{ \App\Support\PaymentStatusPresenter::methodLabel($pOrder->method) }}</td>
                                             <td class="eb-table-num">{{ \App\Support\Money::formatMinor((int) $pOrder->total_minor, $pOrder->currency ?: 'USD') }}</td>
@@ -216,8 +216,8 @@
                                 <td class="eb-help-text"><time datetime="{{ $log->created_at?->toIso8601String() }}">{{ $log->created_at?->diffForHumans() }}</time></td>
                                 <td class="eb-fw-6">{{ $log->user?->name ?? 'System' }}</td>
                                 <td>
-                                    <span style="font-weight: 600; color: var(--color-text-primary);">{{ str_replace('_', ' ', $log->action) }}</span>
-                                    <span class="eb-help-text" style="display: block;">{{ $log->target_entity }}</span>
+                                    <span class="iu-font-weight-600 iu-color-var-color-text-primary">{{ str_replace('_', ' ', $log->action) }}</span>
+                                    <span class="eb-help-text iu-display-block">{{ $log->target_entity }}</span>
                                 </td>
                             </tr>
                         @endforeach
@@ -234,7 +234,7 @@
                         <h2 id="reporting-heading" class="eb-card-title card-title">Reporting &amp; platform governance</h2>
                         <p class="eb-card-subtitle card-subtitle">Export financial, order, and compliance reports or manage platform-wide configuration.</p>
                     </div>
-                    <div class="eb-cluster" style="gap: 0.5rem;">
+                    <div class="eb-cluster iu-gap-0-5rem">
                         @if($canSeeReports ?? false)
                             <a href="{{ route('admin.console.reports.index') }}" class="eb-btn eb-btn-primary eb-btn-sm">
                                 <x-icon name="reports" size="sm" />

@@ -1,6 +1,6 @@
 {{-- One ticket type in the event form. $i is the row index (or __INDEX__ in the template). --}}
 @php $field = fn ($key) => "ticket_tiers[{$i}][{$key}]"; $id = fn ($key) => "tier-{$i}-{$key}"; $err = fn ($key) => $errors->first("ticket_tiers.{$i}.{$key}"); @endphp
-<fieldset data-tier-row class="eb-panel" style="margin: 0; border: 1px solid var(--color-border); padding: var(--space-4);">
+<fieldset data-tier-row class="eb-panel iu-margin-0 iu-border-1px-solid-var-color-border iu-padding-var-space-4">
     <legend class="sr-only">Ticket type</legend>
     <input type="hidden" name="{{ $field('id') }}" value="{{ $row['id'] }}">
     <div class="eb-grid-4">
@@ -128,7 +128,7 @@
                 @endforeach
             </select>
         </div>
-        <div class="eb-form-group" style="display: flex; flex-direction: column; justify-content: center; gap: .5rem;">
+        <div class="eb-form-group iu-display-flex iu-flex-direction-column iu-justify-content-center iu-gap-5rem">
             <input type="hidden" name="{{ $field('refund_eligible') }}" value="0">
             <label class="eb-choice-label"><input class="eb-checkbox" type="checkbox" name="{{ $field('refund_eligible') }}" value="1" @checked($row['refund_eligible'] ?? true)> Refund eligible</label>
             <input type="hidden" name="{{ $field('is_active') }}" value="0">
@@ -144,10 +144,10 @@
                 <button type="button" data-ticket-mode="phone" aria-pressed="true">Phone</button>
                 <button type="button" data-ticket-mode="print" aria-pressed="false">Printed</button>
             </div>
-            <p class="eb-help-text" style="margin: 0; max-width: 18rem;">Changes to the name, price, design, colour and background show here as you make them.</p>
+            <p class="eb-help-text iu-margin-0 iu-max-width-18rem">Changes to the name, price, design, colour and background show here as you make them.</p>
         </div>
     </div>
-    <div style="text-align: right;">
+    <div class="iu-text-align-right">
         <button type="button" class="eb-btn eb-btn-ghost eb-btn-sm" data-remove-tier data-confirm="Remove this ticket type? Tickets already sold are not affected, but no more will be sold.">Remove ticket type</button>
     </div>
 </fieldset>

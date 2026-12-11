@@ -7,7 +7,7 @@
     $intakeWaiver = trim((string) ($event->waiver_text ?? ''));
 @endphp
 @if($intakeQuestions->isNotEmpty() || $intakeWaiver !== '')
-    <h2 class="eb-text-section-title" style="margin: var(--space-5) 0 var(--space-3);">A few questions for the host</h2>
+    <h2 class="eb-text-section-title iu-margin-var-space-5-0-var-space-3">A few questions for the host</h2>
     @foreach($intakeQuestions as $question)
         @php
             $qid = 'answers[' . $question['id'] . ']';
@@ -37,12 +37,12 @@
         @endif
     @endforeach
     @if($intakeWaiver !== '')
-        <div class="eb-form-group" style="margin-top: var(--space-3);">
-            <label class="eb-label" for="waiver_accepted" style="display: flex; gap: var(--space-2); align-items: flex-start;">
-                <input type="checkbox" id="waiver_accepted" name="waiver_accepted" value="1" @checked(old('waiver_accepted')) style="margin-top: 3px;">
+        <div class="eb-form-group iu-margin-top-var-space-3">
+            <label class="eb-label iu-display-flex iu-gap-var-space-2 iu-align-items-flex-start" for="waiver_accepted">
+                <input class="iu-margin-top-3px" type="checkbox" id="waiver_accepted" name="waiver_accepted" value="1" @checked(old('waiver_accepted'))>
                 <span>I have read and accept the waiver below</span>
             </label>
-            <div class="eb-checkout-instructions" style="margin-top: var(--space-2); white-space: pre-line; max-height: 220px; overflow-y: auto;">{{ $intakeWaiver }}</div>
+            <div class="eb-checkout-instructions iu-margin-top-var-space-2 iu-white-space-pre-line iu-max-height-220px iu-overflow-y-auto">{{ $intakeWaiver }}</div>
             @error('waiver_accepted')<div class="eb-field-error" role="alert"><span>{{ $message }}</span></div>@enderror
         </div>
     @endif

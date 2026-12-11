@@ -38,7 +38,7 @@
     <div class="eb-collectible-art" style="view-transition-name: ticket-art-{{ $order->id }};">
         @if($cover)
             <x-responsive-image :image="$cover" alt="" sizes="(min-width: 1024px) 300px, (min-width: 640px) 45vw, 92vw"
-                fit="cover" :style="'object-position:' . e($event->flyer_position ?: '50% 35%')" />
+                fit="cover" />
             <x-image-label :image="$cover" corner="top-right" />
         @endif
         <span class="eb-collectible-stamp">{{ $stamp }}</span>

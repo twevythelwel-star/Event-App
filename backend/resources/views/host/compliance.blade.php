@@ -32,7 +32,7 @@
 @endpush
 
 @section('content')
-<div class="eb-stack eb-compliance" style="gap: var(--layout-section-gap);">
+<div class="eb-stack eb-compliance iu-gap-var-layout-section-gap">
     <x-page-header
         title="Compliance and verification"
         badge="Event host"
@@ -46,29 +46,29 @@
     @if(session('status'))<x-alert type="success">{{ session('status') }}</x-alert>@endif
     @if($errors->any())
         <x-alert type="error" title="Please check the form">
-            <ul style="margin: 0; padding-left: 1.1rem;">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+            <ul class="iu-margin-0 iu-padding-left-1-1rem">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
         </x-alert>
     @endif
 
     {{-- Overall standing --}}
-    <section id="account" aria-labelledby="account-title" class="eb-card" style="padding: 1.25rem; border-left: 4px solid var(--color-{{ ['success' => 'success', 'error' => 'error', 'warning' => 'warning'][$account['tone']] ?? 'info' }}, currentColor);">
-        <div class="eb-cluster" style="justify-content: space-between; align-items: flex-start; gap: 1rem;">
+    <section id="account" aria-labelledby="account-title" class="eb-card iu-padding-1-25rem" style="border-left: 4px solid var(--color-{{ ['success' => 'success', 'error' => 'error', 'warning' => 'warning'][$account['tone']] ?? 'info' }}, currentColor)">
+        <div class="eb-cluster iu-justify-content-space-between iu-align-items-flex-start iu-gap-1rem">
             <div>
                 <p class="eb-help-text eb-m-0">Host account compliance</p>
-                <h2 id="account-title" class="eb-text-section-title" style="margin: 0.15rem 0 0.35rem;">
+                <h2 id="account-title" class="eb-text-section-title iu-margin-0-15rem-0-0-35rem">
                     <span class="eb-badge {{ $badge($account['tone']) }}" data-compliance-account="{{ $account['state'] }}"><span aria-hidden="true">{{ $icon($account['tone']) }}</span> {{ $account['label'] }}</span>
                 </h2>
                 <p class="eb-text-supporting eb-m-0">{{ $account['summary'] }}</p>
             </div>
-            <div class="eb-cluster" style="gap: 0.5rem;">
+            <div class="eb-cluster iu-gap-0-5rem">
                 <span class="eb-badge {{ $badge($identity['tone']) }}">ID: {{ $identity['label'] }}</span>
                 <span class="eb-badge {{ $policyGaps->isEmpty() ? 'eb-badge-success' : 'eb-badge-warning' }}">Policies: {{ $policyGaps->isEmpty() ? 'All accepted' : $policyGaps->count() . ' to accept' }}</span>
                 <span class="eb-badge {{ count($events_needing_information) ? 'eb-badge-warning' : 'eb-badge-success' }}">Events needing information: {{ count($events_needing_information) }}</span>
             </div>
         </div>
         @if($account['todo'])
-            <h3 style="font-size: 0.95rem; margin: 1rem 0 0.4rem;">What you need to do</h3>
-            <ol style="margin: 0; padding-left: 1.25rem;" class="eb-stack" data-compliance-todo>
+            <h3 class="iu-font-size-0-95rem iu-margin-1rem-0-0-4rem">What you need to do</h3>
+            <ol class="eb-stack iu-margin-0 iu-padding-left-1-25rem" data-compliance-todo>
                 @foreach($account['todo'] as $todo)
                     <li class="eb-m-0">{{ $todo['text'] }} <a href="{{ $todo['url'] }}">Go there</a></li>
                 @endforeach
@@ -76,7 +76,7 @@
         @endif
     </section>
 
-    <nav aria-label="Compliance sections" class="eb-cluster eb-compliance-nav" style="gap: 0.4rem; flex-wrap: wrap;">
+    <nav aria-label="Compliance sections" class="eb-cluster eb-compliance-nav iu-gap-0-4rem iu-flex-wrap-wrap">
         @foreach($sections as $id => $label)
             <a class="eb-badge" href="#{{ $id }}">{{ $label }}</a>
         @endforeach
@@ -88,8 +88,8 @@
             <h2 id="identity-title" class="eb-text-section-title eb-m-0">Identity verification</h2>
             <p class="eb-text-supporting eb-m-0">EventBite checks a government-issued photo ID for every host before their events can be published.</p>
         </div></div>
-        <div class="eb-card eb-stack" style="padding: 1.25rem;">
-            <div class="eb-cluster" style="gap: 0.75rem; align-items: center;">
+        <div class="eb-card eb-stack iu-padding-1-25rem">
+            <div class="eb-cluster iu-gap-0-75rem iu-align-items-center">
                 <span class="eb-badge {{ $badge($identity['tone']) }}" data-identity-status="{{ $identity['state'] }}"><span aria-hidden="true">{{ $icon($identity['tone']) }}</span> {{ $identity['label'] }}</span>
                 <span>{{ $identity['explain'] }}</span>
             </div>
@@ -104,9 +104,9 @@
                 <x-alert :type="$alertType($identity['tone'])" title="What to do">{{ $identity['action'] }}</x-alert>
             @endif
             @if($identity['can_upload'])
-                <form action="{{ route('host.verification.store') }}" method="POST" enctype="multipart/form-data" class="eb-stack" style="gap: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--color-border);">
+                <form action="{{ route('host.verification.store') }}" method="POST" enctype="multipart/form-data" class="eb-stack iu-gap-0-75rem iu-padding-top-0-75rem iu-border-top-1px-solid-var-color-border">
                     @csrf
-                    <h3 style="font-size: 0.95rem; margin: 0;">Upload your government ID</h3>
+                    <h3 class="iu-font-size-0-95rem iu-margin-0">Upload your government ID</h3>
                     <div class="eb-grid-3">
                         <x-form-field name="legal_full_name" label="Legal full name, as on the ID" :required="true" :value="old('legal_full_name', $identity['record']?->legal_full_name ?? auth()->user()->name)" />
                         <div class="eb-field">
@@ -123,7 +123,7 @@
                         <label class="eb-label" for="compliance_id_file">ID document (JPEG, PNG, WebP or PDF, up to 5 MB) <span aria-hidden="true">*</span></label>
                         <input id="compliance_id_file" type="file" name="identity_document" class="eb-input" accept=".jpg,.jpeg,.png,.webp,.pdf" required>
                     </div>
-                    <label style="display: flex; gap: 0.6rem; align-items: flex-start; font-size: 0.9rem;">
+                    <label class="iu-display-flex iu-gap-0-6rem iu-align-items-flex-start iu-font-size-0-9rem">
                         <input type="checkbox" name="consent_id_verification" value="1" required>
                         <span>I consent to EventBite encrypting and reviewing my government ID to verify my identity as a host, under the retention and privacy policy.</span>
                     </label>
@@ -161,15 +161,15 @@
         @if($policyGaps->isEmpty())
             <x-alert type="success">You have accepted the current version of every policy.</x-alert>
         @else
-            <form method="POST" action="{{ route('host.compliance.policies') }}" class="eb-card eb-stack" style="padding: 1.25rem;">
+            <form method="POST" action="{{ route('host.compliance.policies') }}" class="eb-card eb-stack iu-padding-1-25rem">
                 @csrf
                 @foreach($policyGaps as $policy)
-                    <div style="padding-bottom: 0.75rem; border-bottom: 1px solid var(--color-border);">
-                        <div class="eb-cluster" style="gap: 0.5rem; align-items: center;">
+                    <div class="iu-padding-bottom-0-75rem iu-border-bottom-1px-solid-var-color-border">
+                        <div class="eb-cluster iu-gap-0-5rem iu-align-items-center">
                             <span class="eb-badge {{ $badge($policy['tone']) }}"><span aria-hidden="true">{{ $icon($policy['tone']) }}</span> {{ $policy['label'] }}</span>
                             <span class="eb-help-text">{{ $policy['group'] }} · version {{ $policy['version'] }}@if($policy['previous_version']) (you accepted {{ $policy['previous_version'] }})@endif</span>
                         </div>
-                        <label style="display: flex; gap: 0.6rem; align-items: flex-start; margin-top: 0.5rem;">
+                        <label class="iu-display-flex iu-gap-0-6rem iu-align-items-flex-start iu-margin-top-0-5rem">
                             <input type="checkbox" name="policies[]" value="{{ $policy['policy_name'] }}">
                             <span><strong>{{ $policy['title'] }}</strong> — {{ $policy['description'] }}</span>
                         </label>
@@ -201,12 +201,12 @@
             <p class="eb-text-supporting eb-m-0">These events cannot be published until you give what is listed.</p>
         </div></div>
         @forelse($events_needing_information as $row)
-            <div class="eb-card eb-stack" style="padding: 1rem 1.25rem; gap: 0.5rem;">
-                <div class="eb-cluster" style="justify-content: space-between;">
-                    <a href="{{ route('events.edit', $row['event']->id) }}" style="font-weight: 700; color: var(--color-text-primary);">{{ $row['event']->title }}</a>
+            <div class="eb-card eb-stack iu-padding-1rem-1-25rem iu-gap-0-5rem">
+                <div class="eb-cluster iu-justify-content-space-between">
+                    <a class="iu-font-weight-700 iu-color-var-color-text-primary" href="{{ route('events.edit', $row['event']->id) }}">{{ $row['event']->title }}</a>
                     <span class="eb-badge {{ $badge($row['tone']) }}"><span aria-hidden="true">{{ $icon($row['tone']) }}</span> {{ $row['label'] }}</span>
                 </div>
-                <ul style="margin: 0; padding-left: 1.1rem;">
+                <ul class="iu-margin-0 iu-padding-left-1-1rem">
                     @foreach($row['issues'] as $issue)
                         @unless($issue['waiting'])
                             <li>{{ $issue['message'] }} <a href="{{ $issue['url'] }}">{{ $issue['link'] }}</a></li>
@@ -232,7 +232,7 @@
                     <td class="eb-fw-6">{{ $row['event']->title }}<div class="eb-help-text">{{ $row['event']->date_str }}</div></td>
                     <td><x-status-indicator :status="$row['event']->status ?? 'draft'" /></td>
                     <td><span class="eb-badge {{ $badge($row['tone']) }}"><span aria-hidden="true">{{ $icon($row['tone']) }}</span> {{ $row['label'] }}</span></td>
-                    <td style="font-size: 0.85rem;">
+                    <td class="iu-font-size-0-85rem">
                         @if($row['state'] === 'ready')
                             Nothing outstanding.
                         @elseif($row['state'] === 'account')
@@ -245,7 +245,7 @@
                             <div class="eb-help-text">Temporarily waived until {{ $o['until']->format('j M Y') }}: {{ $o['message'] }}</div>
                         @endforeach
                     </td>
-                    <td class="eb-table-num" style="white-space: nowrap;">
+                    <td class="eb-table-num iu-white-space-nowrap">
                         <x-button variant="secondary" size="sm" :href="route('events.requirements', $row['event']->id)">Requirements</x-button>
                         <x-button variant="ghost" size="sm" :href="route('events.edit', $row['event']->id) . '#studio-event-compliance'">Declarations</x-button>
                     </td>
@@ -306,12 +306,12 @@
             <p class="eb-text-supporting eb-m-0">Decisions and notes from EventBite's compliance reviewers, newest first.</p>
         </div></div>
         @forelse($messages as $message)
-            <article class="eb-card" style="padding: 0.9rem 1.1rem;">
-                <div class="eb-cluster" style="justify-content: space-between; gap: 0.5rem;">
+            <article class="eb-card iu-padding-0-9rem-1-1rem">
+                <div class="eb-cluster iu-justify-content-space-between iu-gap-0-5rem">
                     <strong>{{ $message['subject'] }}</strong>
                     <span class="eb-help-text">{{ $message['from'] }} · {{ $message['at']?->format('j M Y') }}</span>
                 </div>
-                <p style="margin: 0.35rem 0 0; white-space: pre-line;"><span class="eb-badge {{ $badge($message['tone']) }}" style="margin-right: 0.4rem;"><span aria-hidden="true">{{ $icon($message['tone']) }}</span><span class="sr-only">{{ ucfirst($message['tone']) }}</span></span>{{ $message['body'] }}</p>
+                <p class="iu-margin-0-35rem-0-0 iu-white-space-pre-line"><span class="eb-badge {{ $badge($message['tone']) }} iu-margin-right-0-4rem"><span aria-hidden="true">{{ $icon($message['tone']) }}</span><span class="sr-only">{{ ucfirst($message['tone']) }}</span></span>{{ $message['body'] }}</p>
             </article>
         @empty
             <x-alert type="info">No review messages yet. When EventBite reviews your ID or a permit, its decision appears here.</x-alert>

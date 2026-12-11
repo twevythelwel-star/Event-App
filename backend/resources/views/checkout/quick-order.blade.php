@@ -10,7 +10,7 @@
 @endunless
 
 @section('content')
-<div class="eb-stack" style="gap: var(--space-4); max-width: 36rem; margin: 0 auto;">
+<div class="eb-stack iu-gap-var-space-4 iu-max-width-36rem iu-margin-0-auto">
     <x-page-header :title="'Order food' . ($table ? ' · Table ' . $table : '')" :badge="$event->title"
                    description="Pick your dishes and pay with Apple Pay, Google Pay or a card. We'll text you when it's ready." />
 
@@ -19,29 +19,29 @@
     @elseif($menu->isEmpty())
         <x-empty-state title="Nothing on the menu right now" description="Check back soon or visit a food stand." />
     @else
-        <form id="quick-order" class="eb-panel card eb-stack" style="padding: var(--space-4); gap: var(--space-3);"
+        <form id="quick-order" class="eb-panel card eb-stack iu-padding-var-space-4 iu-gap-var-space-3"
               data-quote-url="{{ route('events.quick-order.quote', $event->id) }}"
               data-place-url="{{ route('events.quick-order.place', $event->id) }}"
               data-publishable-key="{{ $publishableKey }}"
               data-currency="{{ strtolower($event->currency ?: 'USD') }}"
               data-idempotency-key="{{ $idempotencyKey }}"
               data-table="{{ $table }}">
-            <ul class="eb-stack" style="list-style: none; padding: 0; margin: 0; gap: var(--space-2);">
+            <ul class="eb-stack iu-list-style-none iu-padding-0 iu-margin-0 iu-gap-var-space-2">
                 @foreach($menu as $dish)
-                    <li class="eb-cluster" style="justify-content: space-between;">
-                        <label for="dish-{{ $dish['id'] }}" style="flex: 1;">
+                    <li class="eb-cluster iu-justify-content-space-between">
+                        <label class="iu-flex-1" for="dish-{{ $dish['id'] }}">
                             <strong>{{ $dish['name'] }}</strong>
                             <span class="eb-help-text">{{ \App\Support\Money::formatMinor($dish['price_minor'], $event->currency ?: 'USD') }}</span>
                         </label>
-                        <input class="eb-input" style="width: 4.5rem;" type="number" min="0" max="20" value="0"
+                        <input class="eb-input iu-width-4-5rem" type="number" min="0" max="20" value="0"
                                id="dish-{{ $dish['id'] }}" name="items[{{ $dish['id'] }}]" data-dish inputmode="numeric">
                     </li>
                 @endforeach
             </ul>
-            <p class="eb-cluster" style="justify-content: space-between; margin: 0;" aria-live="polite">
+            <p class="eb-cluster iu-justify-content-space-between iu-margin-0" aria-live="polite">
                 <strong>Total</strong><strong id="quick-total">—</strong>
             </p>
-            <p id="quick-problems" class="eb-field-error" role="alert" style="display: none;"></p>
+            <p id="quick-problems" class="eb-field-error iu-display-none" role="alert"></p>
             <div id="express-checkout" aria-label="Apple Pay or Google Pay"></div>
             <button type="button" id="pay-card" class="eb-btn eb-btn-secondary" disabled>Pay with card instead</button>
             <p class="eb-help-text eb-m-0">Your order is only confirmed once the payment goes through.</p>

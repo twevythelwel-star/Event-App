@@ -17,7 +17,7 @@
     @if($art)
         <img src="{{ $art }}" alt="" class="eb-empty-state-art" width="200" height="138" loading="lazy" decoding="async">
     @else
-        <div style="width: 48px; height: 48px; border-radius: var(--radius-md); background: var(--color-surface); border: 1px solid var(--color-border); display: inline-flex; align-items: center; justify-content: center; color: var(--color-accent); margin-bottom: var(--space-2);">
+        <div class="iu-width-48px iu-height-48px iu-border-radius-var-radius-md iu-background-var-color-surface iu-border-1px-solid-var-color-border iu-display-inline-flex iu-align-items-center iu-justify-content-center iu-color-var-color-accent iu-margin-bottom-var-space-2">
             <x-icon :name="$icon" size="lg" />
         </div>
     @endif

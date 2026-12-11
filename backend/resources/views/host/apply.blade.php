@@ -4,7 +4,7 @@
 @section('page-title', 'Become a host')
 
 @section('content')
-<div class="eb-stack" style="gap: var(--layout-section-gap); max-width: 860px;">
+<div class="eb-stack iu-gap-var-layout-section-gap iu-max-width-860px">
     <x-page-header title="Become an event host"
                    description="Hosts publish events, sell tickets and take food orders. An administrator reviews every application; you keep your attendee account while you wait."
                    :breadcrumbs="['My tickets & orders' => route('attendee.dashboard'), 'Become a host' => null]" />
@@ -27,13 +27,13 @@
 
     <x-card title="Government-Issued Identity Verification Status"
             :subtitle="'Current status: ' . $idStatusEnum->label()">
-        <div class="eb-stack" style="gap: 0.75rem;">
+        <div class="eb-stack iu-gap-0-75rem">
             <p class="eb-help-text eb-m-0">
                 Every Event Host must submit an acceptable government-issued identity document before receiving permission to publish an event. Uploaded documents are encrypted at rest in private storage, restricted strictly to compliance administrators, and retained only according to EventBite's legal retention schedule. Uploading a document never automatically verifies identity—an authorized compliance administrator reviews each submission.
             </p>
             @if($identityVerification)
                 <dl class="eb-grid-3 eb-m-0">
-                    <div><dt class="eb-text-label">Status</dt><dd style="margin: 0; font-weight: 700;">{{ $idStatusEnum->label() }}</dd></div>
+                    <div><dt class="eb-text-label">Status</dt><dd class="iu-margin-0 iu-font-weight-700">{{ $idStatusEnum->label() }}</dd></div>
                     <div><dt class="eb-text-label">Document type</dt><dd class="eb-m-0">{{ $identityVerification->documentTypeLabel() }}</dd></div>
                     <div><dt class="eb-text-label">Document reference</dt><dd class="eb-m-0">{{ $identityVerification->document_last4 ? 'Ending in ' . $identityVerification->document_last4 : '—' }}{{ $identityVerification->document_expires_at ? ' · Exp ' . $identityVerification->document_expires_at->format('Y-m-d') : '' }}</dd></div>
                 </dl>
@@ -45,7 +45,7 @@
             @endif
 
             @if($existingApplication && $existingApplication->isPending() && $idStatusEnum !== \App\Enums\HostVerificationStatus::APPROVED)
-                <form action="{{ route('host.verification.store') }}" method="POST" enctype="multipart/form-data" class="eb-stack" style="gap: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border-default, #cbd5e1);">
+                <form action="{{ route('host.verification.store') }}" method="POST" enctype="multipart/form-data" class="eb-stack iu-gap-0-75rem iu-padding-top-0-75rem iu-border-top-1px-solid-var-border-default-cbd5e1">
                     @csrf
                     <div class="eb-grid-3">
                         <x-form-field name="legal_full_name" label="Legal full name" :required="true"
@@ -69,11 +69,11 @@
                             <input id="replace_identity_document" type="file" name="identity_document" class="eb-input" accept=".jpg,.jpeg,.png,.webp,.pdf" required>
                         </div>
                     </div>
-                    <label style="display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.85rem;">
+                    <label class="iu-display-flex iu-align-items-flex-start iu-gap-0-6rem iu-font-size-0-85rem">
                         <input type="checkbox" name="consent_id_verification" value="1" required>
                         <span>I consent to EventBite securely encrypting and reviewing my government-issued ID for host identity verification in accordance with the retention and privacy policy.</span>
                     </label>
-                    <div class="eb-cluster" style="justify-content: flex-end;">
+                    <div class="eb-cluster iu-justify-content-flex-end">
                         <x-button type="submit" variant="primary">Upload / Replace Government ID</x-button>
                     </div>
                 </form>
@@ -83,7 +83,7 @@
 
     @if(!$existingApplication || !$existingApplication->isPending())
         <x-card title="Application" subtitle="Tell us who you are and what you plan to host.">
-            <form action="{{ route('host.apply.submit') }}" method="POST" enctype="multipart/form-data" class="eb-stack" style="gap: var(--layout-form-gap);">
+            <form action="{{ route('host.apply.submit') }}" method="POST" enctype="multipart/form-data" class="eb-stack iu-gap-var-layout-form-gap">
                 @csrf
                 <input type="hidden" name="country" value="US">
                 <x-form-field name="organization_name" label="Organization or promoter name" :required="true"
@@ -99,9 +99,9 @@
                               :value="$existingApplication?->description"
                               help="The kind of events, how often, and roughly how many guests." />
 
-                <div class="eb-card" style="padding: 1.25rem; background: var(--surface-subtle, #f8fafc); border: 1px solid var(--border-default, #cbd5e1); border-radius: 12px;">
-                    <h3 style="margin: 0 0 0.5rem; font-size: 1rem; font-weight: 800;">Host Identity Verification &amp; Permit Disclosures</h3>
-                    <p class="eb-help-text" style="margin: 0 0 1rem;">Verify your legal identity, upload your government-issued ID for encrypted compliance review, and list any applicable food-handler or alcohol permits for your events.</p>
+                <div class="eb-card iu-padding-1-25rem iu-background-var-surface-subtle-f8fafc iu-border-1px-solid-var-border-default-cbd5e1 iu-border-radius-12px">
+                    <h3 class="iu-margin-0-0-0-5rem iu-font-size-1rem iu-font-weight-800">Host Identity Verification &amp; Permit Disclosures</h3>
+                    <p class="eb-help-text iu-margin-0-0-1rem">Verify your legal identity, upload your government-issued ID for encrypted compliance review, and list any applicable food-handler or alcohol permits for your events.</p>
                     <div class="eb-grid-2">
                         <x-form-field name="legal_full_name" label="Legal full name of accountable representative" :required="true"
                                       :value="$existingApplication?->legal_full_name ?? Auth::user()->name" placeholder="Full legal name on government ID" />
@@ -125,7 +125,7 @@
                     <div class="eb-field eb-mt-3">
                         <label class="eb-label" for="identity_document">Government-issued ID document (JPEG, PNG, WebP, or PDF — max 5 MB, encrypted in private storage)</label>
                         <input id="identity_document" type="file" name="identity_document" class="eb-input" accept=".jpg,.jpeg,.png,.webp,.pdf">
-                        <p class="eb-help-text" style="margin: 0.25rem 0 0;">Supported documents: Driver's licence, State-issued identification card, Passport, or other compliance-approved government ID. Never publicly accessible.</p>
+                        <p class="eb-help-text iu-margin-0-25rem-0-0">Supported documents: Driver's licence, State-issued identification card, Passport, or other compliance-approved government ID. Never publicly accessible.</p>
                     </div>
                     <div class="eb-grid-2 eb-mt-3">
                         <x-form-field name="food_handler_permit_number" label="Food-service / health permit # (if applicable)"
@@ -135,36 +135,36 @@
                     </div>
                 </div>
 
-                <div class="eb-card" id="host-responsibility-acknowledgements" style="padding: 1.25rem; background: var(--surface-subtle, #f8fafc); border: 1px solid var(--border-default, #cbd5e1); border-radius: 12px;">
+                <div class="eb-card iu-padding-1-25rem iu-background-var-surface-subtle-f8fafc iu-border-1px-solid-var-border-default-cbd5e1 iu-border-radius-12px" id="host-responsibility-acknowledgements">
                     <input type="hidden" name="enforce_host_compliance" value="1">
-                    <h3 style="margin: 0 0 0.35rem; font-size: 1rem; font-weight: 800;">Mandatory Host Responsibility Acknowledgements (Section D)</h3>
-                    <p class="eb-help-text" style="margin: 0 0 0.85rem;">Each responsibility below must be individually acknowledged before submitting your Event Host application. Read the full <a href="{{ route('legal.show', 'host-agreement') }}" target="_blank" rel="noopener">Event Host Agreement</a> and the <a href="{{ route('legal.show', 'host-identity-privacy') }}" target="_blank" rel="noopener">Host Identity Verification and Privacy Notice</a>.</p>
+                    <h3 class="iu-margin-0-0-0-35rem iu-font-size-1rem iu-font-weight-800">Mandatory Host Responsibility Acknowledgements (Section D)</h3>
+                    <p class="eb-help-text iu-margin-0-0-0-85rem">Each responsibility below must be individually acknowledged before submitting your Event Host application. Read the full <a href="{{ route('legal.show', 'host-agreement') }}" target="_blank" rel="noopener">Event Host Agreement</a> and the <a href="{{ route('legal.show', 'host-identity-privacy') }}" target="_blank" rel="noopener">Host Identity Verification and Privacy Notice</a>.</p>
                     @unless(\App\Support\LegalPages::counselReviewed())
-                        <p class="eb-help-text" style="margin: 0 0 0.85rem; color: #92400e;">These acknowledgements reflect draft policy wording pending review by qualified US legal counsel; they are not yet legally approved.</p>
+                        <p class="eb-help-text iu-margin-0-0-0-85rem iu-color-92400e">These acknowledgements reflect draft policy wording pending review by qualified US legal counsel; they are not yet legally approved.</p>
                     @endunless
 
-                    <div class="eb-stack" style="gap: 0.65rem;">
-                        <label style="display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.88rem;">
+                    <div class="eb-stack iu-gap-0-65rem">
+                        <label class="iu-display-flex iu-align-items-flex-start iu-gap-0-6rem iu-font-size-0-88rem">
                             <input type="checkbox" name="ack_independent_compliance" value="1" required>
                             <span><strong>1. Independent Legal &amp; Municipal Compliance *</strong> — I understand that as an Event Host I am independently responsible for the legality and safety of my events and compliance with state, county, and municipal laws.</span>
                         </label>
-                        <label style="display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.88rem;">
+                        <label class="iu-display-flex iu-align-items-flex-start iu-gap-0-6rem iu-font-size-0-88rem">
                             <input type="checkbox" name="ack_food_safety_temperatures" value="1" required>
                             <span><strong>2. Safe Food Preparation, Temperatures, Storage &amp; Sanitation *</strong> — I commit to safe food preparation, proper cooking and holding temperatures, refrigeration, handwashing, sanitation, safe food transportation, foodborne illness prevention, and safe disposal of food and waste.</span>
                         </label>
-                        <label style="display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.88rem;">
+                        <label class="iu-display-flex iu-align-items-flex-start iu-gap-0-6rem iu-font-size-0-88rem">
                             <input type="checkbox" name="ack_allergen_disclosure" value="1" required>
                             <span><strong>3. Allergen Identification, Dietary Disclosures &amp; Cross-Contamination *</strong> — I will accurately identify and disclose major food allergens and dietary classifications and enforce cross-contamination prevention across all food stations.</span>
                         </label>
-                        <label style="display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.88rem;">
+                        <label class="iu-display-flex iu-align-items-flex-start iu-gap-0-6rem iu-font-size-0-88rem">
                             <input type="checkbox" name="ack_permits_and_inspections" value="1" required>
                             <span><strong>4. Food-Service Permits, Licences &amp; Inspections *</strong> — I will obtain and maintain all required food-service permits, health certificates, and municipal inspections prior to serving food.</span>
                         </label>
-                        <label style="display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.88rem;">
+                        <label class="iu-display-flex iu-align-items-flex-start iu-gap-0-6rem iu-font-size-0-88rem">
                             <input type="checkbox" name="ack_alcohol_compliance" value="1" required>
                             <span><strong>5. Alcohol Policy, Age Verification &amp; Licensing *</strong> — I understand that EventBite does not grant an alcohol licence; alcohol may only be sold or served when legally authorized with valid permits, strict government ID age verification, responsible service, and required alcohol liability coverage.</span>
                         </label>
-                        <label style="display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.88rem;">
+                        <label class="iu-display-flex iu-align-items-flex-start iu-gap-0-6rem iu-font-size-0-88rem">
                             <input type="checkbox" name="ack_identity_accountability" value="1" required>
                             <span><strong>6. Host Identity Verification &amp; Accountability *</strong> — I certify that my identity and organization details are accurate and accept full accountability for assigned event workers, food vendors, and on-site compliance.</span>
                         </label>
@@ -172,7 +172,7 @@
                 </div>
 
                 <p class="eb-help-text eb-m-0">EventBite currently supports events in the United States, priced in US dollars.</p>
-                <div class="eb-cluster" style="justify-content: flex-end;">
+                <div class="eb-cluster iu-justify-content-flex-end">
                     <x-button variant="ghost" :href="route('attendee.dashboard')">Cancel</x-button>
                     <x-button type="submit" variant="primary">Submit application</x-button>
                 </div>

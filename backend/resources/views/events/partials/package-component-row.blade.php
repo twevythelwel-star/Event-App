@@ -1,6 +1,6 @@
 {{-- One included item in a package, with the swaps guests may make. $n is its index (or __N__). --}}
 @php $swaps = collect($component['substitutes'] ?? [])->keyBy('menu_item_id'); @endphp
-<div class="eb-panel" data-repeat-row data-component-row style="margin: 0; padding: var(--space-3);">
+<div class="eb-panel iu-margin-0 iu-padding-var-space-3" data-repeat-row data-component-row>
     <div class="eb-grid-3">
         <div class="eb-form-group">
             <label class="eb-label" for="pc-{{ $formId }}-{{ $n }}-item">Item</label>
@@ -15,11 +15,11 @@
             <label class="eb-label" for="pc-{{ $formId }}-{{ $n }}-qty">Quantity</label>
             <input class="eb-input" type="number" min="1" max="20" id="pc-{{ $formId }}-{{ $n }}-qty" name="components[{{ $n }}][quantity]" value="{{ (int) ($component['quantity'] ?? 1) }}" data-component-qty>
         </div>
-        <div class="eb-form-group" style="align-self: end;"><button type="button" class="eb-btn eb-btn-ghost eb-btn-sm" data-repeat-remove>Remove</button></div>
+        <div class="eb-form-group iu-align-self-end"><button type="button" class="eb-btn eb-btn-ghost eb-btn-sm" data-repeat-remove>Remove</button></div>
     </div>
     <details @if($swaps->isNotEmpty()) open @endif>
         <summary class="eb-help-text">Allow swaps for this item{{ $swaps->isNotEmpty() ? ' (' . $swaps->count() . ')' : '' }}</summary>
-        <div class="eb-stack" style="gap: var(--space-1); margin-top: var(--space-2);">
+        <div class="eb-stack iu-gap-var-space-1 iu-margin-top-var-space-2">
             @foreach($items as $menuItem)
                 @php $swap = $swaps->get($menuItem->id); @endphp
                 <div class="eb-package-option">

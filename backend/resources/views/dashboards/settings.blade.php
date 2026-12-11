@@ -31,11 +31,11 @@
 @endphp
 
 @section('content')
-<div class="eb-stack" style="gap: var(--layout-section-gap);">
+<div class="eb-stack iu-gap-var-layout-section-gap">
     <x-page-header title="Settings" :badge="$user->getActiveRole()->label()"
                    description="Your profile and password{{ $hostOrganizer ? ', and the defaults, payment instructions and refund policy for ' . $hostOrganizer->name : '' }}." />
 
-    <nav aria-label="Settings sections" class="eb-cluster" style="gap: var(--space-2);">
+    <nav aria-label="Settings sections" class="eb-cluster iu-gap-var-space-2">
         @foreach($sections as $id => $label)
             <a href="#{{ $id }}" class="eb-btn eb-btn-secondary eb-btn-sm">{{ $label }}</a>
         @endforeach
@@ -43,11 +43,11 @@
 
     <section id="profile">
         <x-settings-form title="Profile" description="Your name, photo, sign-in email and mobile number." :action="route('settings.profile')">
-            <div class="eb-cluster" style="gap: var(--space-4); margin-bottom: var(--space-4);">
-                <span id="profile-avatar-preview" class="eb-avatar" style="width:64px;height:64px;font-size:1.25rem;">
-                    @if($user->avatar_url)<img id="profile-avatar-img" src="{{ $user->avatar_url }}" alt="" width="64" height="64" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;">@else<span id="profile-avatar-initial">{{ strtoupper(mb_substr($user->name, 0, 1)) }}</span>@endif
+            <div class="eb-cluster iu-gap-var-space-4 iu-margin-bottom-var-space-4">
+                <span id="profile-avatar-preview" class="eb-avatar iu-width-64px iu-height-64px iu-font-size-1-25rem">
+                    @if($user->avatar_url)<img class="iu-width-100 iu-height-100 iu-object-fit-cover iu-border-radius-inherit iu-display-block" id="profile-avatar-img" src="{{ $user->avatar_url }}" alt="" width="64" height="64" loading="lazy" decoding="async">@else<span id="profile-avatar-initial">{{ strtoupper(mb_substr($user->name, 0, 1)) }}</span>@endif
                 </span>
-                <div class="eb-stack" style="gap:2px;">
+                <div class="eb-stack iu-gap-2px">
                     <strong>Your photo</strong>
                     <span class="eb-help-text eb-m-0">Shown next to your name on orders and reviews.</span>
                 </div>
@@ -67,16 +67,16 @@
             </div>
         </x-settings-form>
 
-        <div class="eb-panel card settings-card" style="margin-bottom: var(--space-6);">
+        <div class="eb-panel card settings-card iu-margin-bottom-var-space-6">
             <div class="eb-card-header card-header">
                 <div>
                     <h2 class="eb-card-title card-title">Upload a photo</h2>
                     <p class="eb-card-subtitle card-subtitle">JPEG, PNG or WebP up to 2 MB. Images are resized automatically. This replaces the photo URL above.</p>
                 </div>
             </div>
-            <form action="{{ route('settings.avatar.upload') }}" method="POST" enctype="multipart/form-data" class="eb-cluster" style="gap:var(--space-3);flex-wrap:wrap;align-items:flex-end;">
+            <form action="{{ route('settings.avatar.upload') }}" method="POST" enctype="multipart/form-data" class="eb-cluster iu-gap-var-space-3 iu-flex-wrap-wrap iu-align-items-flex-end">
                 @csrf
-                <label class="eb-form-field" style="flex:1;min-width:220px;">Photo file
+                <label class="eb-form-field iu-flex-1 iu-min-width-220px">Photo file
                     <input type="file" name="avatar" class="eb-input" accept="image/jpeg,image/png,image/webp" required>
                 </label>
                 <button type="submit" class="eb-btn eb-btn-primary" data-prevent-double-submit="true">Upload photo</button>
@@ -93,13 +93,13 @@
     </section>
 
     <section id="tickets" aria-labelledby="profile-tickets-heading">
-        <div class="eb-panel card settings-card" style="margin-bottom: var(--space-6);">
+        <div class="eb-panel card settings-card iu-margin-bottom-var-space-6">
             <div class="eb-card-header card-header">
                 <div>
                     <h2 id="profile-tickets-heading" class="eb-card-title card-title">My Tickets &amp; Digital Passes</h2>
                     <p class="eb-card-subtitle card-subtitle">Passes you have bought under your profile. Tap any stacked pass to unfold its event artwork, purchased items, and ticket link.</p>
                 </div>
-                <div class="eb-cluster" style="gap: var(--space-2);">
+                <div class="eb-cluster iu-gap-var-space-2">
                     <x-button variant="secondary" size="sm" icon="tickets" :href="route('tickets.collection')">Full collection</x-button>
                     <x-button variant="ghost" size="sm" icon="wallet" :href="route('wallet.index')">Wallet</x-button>
                 </div>
@@ -115,7 +115,7 @@
     </section>
 
     <section id="appearance">
-        <div class="eb-panel card settings-card" style="margin-bottom: var(--space-6);">
+        <div class="eb-panel card settings-card iu-margin-bottom-var-space-6">
             <div class="eb-card-header card-header">
                 <div>
                     <h2 class="eb-card-title card-title">Appearance</h2>
@@ -123,7 +123,7 @@
                 </div>
             </div>
             <x-theme-toggle variant="segmented" label="Color theme" />
-            <p class="eb-help-text" style="margin-top: var(--space-3); margin-bottom: 0;">Your choice is saved in this browser only and applies instantly — no reload needed.</p>
+            <p class="eb-help-text iu-margin-top-var-space-3 iu-margin-bottom-0">Your choice is saved in this browser only and applies instantly — no reload needed.</p>
         </div>
     </section>
 
@@ -136,7 +136,7 @@
             </div>
         </x-settings-form>
 
-        <div class="eb-panel card settings-card" style="margin-bottom: var(--space-6);">
+        <div class="eb-panel card settings-card iu-margin-bottom-var-space-6">
             <div class="eb-card-header card-header">
                 <div>
                     <h2 class="eb-card-title card-title">Signed-in devices</h2>
@@ -149,7 +149,7 @@
             </form>
         </div>
 
-        <div class="eb-panel card settings-card" style="margin-bottom: var(--space-6);" id="sign-in-methods">
+        <div class="eb-panel card settings-card iu-margin-bottom-var-space-6" id="sign-in-methods">
             <div class="eb-card-header card-header">
                 <div>
                     <h2 class="eb-card-title card-title">Sign-in methods</h2>
@@ -157,10 +157,10 @@
                 </div>
             </div>
             @error('unlink_password')<p class="eb-field-error">{{ $message }}</p>@enderror
-            <ul class="eb-stack" style="list-style: none; padding: 0; margin: 0; gap: var(--space-3);">
+            <ul class="eb-stack iu-list-style-none iu-padding-0 iu-margin-0 iu-gap-var-space-3">
                 @foreach(array_unique(array_merge($linkableProviders, $linkedProviders->keys()->all())) as $provider)
                     @php $providerLabel = \App\Services\SocialAuthService::label($provider); @endphp
-                    <li class="eb-cluster" style="justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; align-items: center;" data-provider="{{ $provider }}">
+                    <li class="eb-cluster iu-justify-content-space-between iu-gap-var-space-3 iu-flex-wrap-wrap iu-align-items-center" data-provider="{{ $provider }}">
                         <div>
                             <strong>{{ $providerLabel }}</strong>
                             @if($linkedProviders->has($provider))
@@ -171,10 +171,10 @@
                             @endif
                         </div>
                         @if($linkedProviders->has($provider))
-                            <form method="POST" action="{{ route('settings.social.unlink', $provider) }}" class="eb-cluster" style="gap: var(--space-2); align-items: center;">
+                            <form method="POST" action="{{ route('settings.social.unlink', $provider) }}" class="eb-cluster iu-gap-var-space-2 iu-align-items-center">
                                 @csrf @method('DELETE')
                                 <label class="sr-only" for="unlink-{{ $provider }}">Password to remove {{ $providerLabel }}</label>
-                                <input id="unlink-{{ $provider }}" type="password" name="current_password" required autocomplete="current-password" class="eb-input" placeholder="Your password" style="max-width: 200px;">
+                                <input id="unlink-{{ $provider }}" type="password" name="current_password" required autocomplete="current-password" class="eb-input iu-max-width-200px" placeholder="Your password">
                                 <button type="submit" class="eb-btn eb-btn-secondary eb-btn-sm">Remove</button>
                             </form>
                         @else
@@ -189,7 +189,7 @@
         </div>
 
         @php $tfaEnrolled = $user->two_factor_secret !== null && $user->two_factor_confirmed_at !== null; @endphp
-        <div class="eb-panel card settings-card" style="margin-bottom: var(--space-6);">
+        <div class="eb-panel card settings-card iu-margin-bottom-var-space-6">
             <div class="eb-card-header card-header">
                 <div>
                     <h2 class="eb-card-title card-title">Two-factor sign-in</h2>
@@ -223,7 +223,7 @@
         </x-settings-form>
 
         @if(\App\Services\Notifications\WebPush\WebPushSender::configured())
-            <div class="eb-panel card settings-card" style="margin-top: var(--space-4);"
+            <div class="eb-panel card settings-card iu-margin-top-var-space-4"
                  data-webpush
                  data-public-key="{{ config('services.webpush.public_key') }}"
                  data-subscribe-url="{{ route('push.subscribe') }}">
@@ -233,7 +233,7 @@
                         <p class="eb-card-subtitle card-subtitle">Get a notification on this phone or computer, even with EventBite closed, when your food is ready, when your ticket is scanned at the gate, and when a ticket changes. Turn it on separately on each device.</p>
                     </div>
                 </div>
-                <div class="eb-cluster" style="gap: var(--space-3); align-items: center;">
+                <div class="eb-cluster iu-gap-var-space-3 iu-align-items-center">
                     <button type="button" class="eb-btn eb-btn-secondary" data-webpush-toggle disabled>Checking this device…</button>
                     <p class="eb-help-text eb-m-0" role="status" aria-live="polite" data-webpush-status></p>
                 </div>
@@ -246,7 +246,7 @@
 
     @if(!$hostOrganizer)
         <section id="payments">
-            <div class="eb-panel card settings-card" style="margin-bottom: var(--space-6);">
+            <div class="eb-panel card settings-card iu-margin-bottom-var-space-6">
                 <div class="eb-card-header card-header">
                     <div>
                         <h2 class="eb-card-title card-title">Payment methods</h2>
@@ -256,19 +256,19 @@
                 @if($paymentMethodsUsed->isEmpty())
                     <p class="eb-help-text eb-m-0">No payments yet. Your payment details are never stored — you choose a method each time you check out.</p>
                 @else
-                    <ul class="eb-cluster" style="list-style:none;padding:0;margin:0;gap:var(--space-2);">
+                    <ul class="eb-cluster iu-list-style-none iu-padding-0 iu-margin-0 iu-gap-var-space-2">
                         @foreach($paymentMethodsUsed as $method)
                             <li class="eb-badge eb-badge-secondary">{{ \Illuminate\Support\Str::headline(str_replace('_', ' ', $method)) }}</li>
                         @endforeach
                     </ul>
-                    <p class="eb-help-text" style="margin-top:var(--space-3);margin-bottom:0;">EventBite does not store card or wallet details — payment credentials stay with the payment provider.</p>
+                    <p class="eb-help-text iu-margin-top-var-space-3 iu-margin-bottom-0">EventBite does not store card or wallet details — payment credentials stay with the payment provider.</p>
                 @endif
             </div>
         </section>
     @endif
 
     <section id="activity">
-        <div class="eb-panel card settings-card" style="margin-bottom: var(--space-6);">
+        <div class="eb-panel card settings-card iu-margin-bottom-var-space-6">
             <div class="eb-card-header card-header">
                 <div>
                     <h2 class="eb-card-title card-title">Activity history</h2>
@@ -278,9 +278,9 @@
             @if($activity->isEmpty())
                 <p class="eb-help-text eb-m-0">No recorded activity yet.</p>
             @else
-                <ul style="list-style:none;padding:0;margin:0;">
+                <ul class="iu-list-style-none iu-padding-0 iu-margin-0">
                     @foreach($activity as $entry)
-                        <li class="eb-cluster" style="justify-content:space-between;padding:var(--space-2) 0;border-bottom:1px solid var(--border-color, rgba(128,128,128,.15));">
+                        <li class="eb-cluster iu-justify-content-space-between iu-padding-var-space-2-0 iu-border-bottom-1px-solid-var-border-color-rgba-128-128-128-15">
                             <span>{{ \Illuminate\Support\Str::headline(str_replace('_', ' ', $entry->action)) }}</span>
                             <span class="eb-help-text eb-m-0">{{ $entry->created_at?->diffForHumans() }}</span>
                         </li>
@@ -291,7 +291,7 @@
     </section>
 
     <section id="privacy">
-        <div class="eb-panel card settings-card" style="margin-bottom: var(--space-6);">
+        <div class="eb-panel card settings-card iu-margin-bottom-var-space-6">
             <div class="eb-card-header card-header">
                 <div>
                     <h2 class="eb-card-title card-title">Privacy &amp; support</h2>
@@ -299,7 +299,7 @@
                 </div>
             </div>
             <div class="eb-stack">
-                <div class="eb-cluster" style="gap:var(--space-4);flex-wrap:wrap;">
+                <div class="eb-cluster iu-gap-var-space-4 iu-flex-wrap-wrap">
                     <a class="eb-btn eb-btn-secondary eb-btn-sm" href="{{ route('legal.show', 'privacy') }}">Privacy policy</a>
                     <a class="eb-btn eb-btn-secondary eb-btn-sm" href="{{ route('legal.show', 'terms') }}">Terms of service</a>
                     <a class="eb-btn eb-btn-secondary eb-btn-sm" href="{{ route('legal.show', 'cancellations-refunds') }}">Cancellations &amp; refunds</a>
@@ -309,14 +309,14 @@
             </div>
         </div>
 
-        <div class="eb-panel card settings-card" style="margin-bottom: var(--space-6);">
+        <div class="eb-panel card settings-card iu-margin-bottom-var-space-6">
             <div class="eb-card-header card-header">
                 <div>
                     <h2 class="eb-card-title card-title">Contact support</h2>
                     <p class="eb-card-subtitle card-subtitle">Questions about your account, billing or the platform. Order-specific issues (refunds, wrong tickets) go through the event's order page or its organizer.</p>
                 </div>
             </div>
-            <form action="{{ route('settings.support') }}" method="POST" class="eb-stack" style="gap:var(--space-3);">
+            <form action="{{ route('settings.support') }}" method="POST" class="eb-stack iu-gap-var-space-3">
                 @csrf
                 <div class="eb-grid-2">
                     <label class="eb-form-field">Category
@@ -334,18 +334,18 @@
             </form>
 
             @if($supportRequests->isNotEmpty())
-                <div style="margin-top:var(--space-5);">
-                    <h3 class="eb-card-title card-title" style="font-size:1rem;">Your requests</h3>
-                    <ul style="list-style:none;padding:0;margin:var(--space-3) 0 0;">
+                <div class="iu-margin-top-var-space-5">
+                    <h3 class="eb-card-title card-title iu-font-size-1rem">Your requests</h3>
+                    <ul class="iu-list-style-none iu-padding-0 iu-margin-var-space-3-0-0">
                         @foreach($supportRequests as $req)
-                            <li style="padding:var(--space-3) 0;border-top:1px solid var(--border-color, rgba(128,128,128,.15));">
-                                <div class="eb-cluster" style="justify-content:space-between;flex-wrap:wrap;">
+                            <li class="iu-padding-var-space-3-0 iu-border-top-1px-solid-var-border-color-rgba-128-128-128-15">
+                                <div class="eb-cluster iu-justify-content-space-between iu-flex-wrap-wrap">
                                     <strong>{{ $req->subject }}</strong>
                                     <span class="eb-badge eb-badge-secondary">{{ ucfirst(str_replace('_', ' ', $req->status)) }}</span>
                                 </div>
-                                <p class="eb-help-text" style="margin:2px 0 0;">{{ ucfirst($req->category) }} · {{ $req->created_at?->diffForHumans() }}</p>
+                                <p class="eb-help-text iu-margin-2px-0-0">{{ ucfirst($req->category) }} · {{ $req->created_at?->diffForHumans() }}</p>
                                 @if($req->admin_response)
-                                    <p style="margin:var(--space-2) 0 0;"><strong>Reply:</strong> {{ $req->admin_response }}</p>
+                                    <p class="iu-margin-var-space-2-0-0"><strong>Reply:</strong> {{ $req->admin_response }}</p>
                                 @endif
                             </li>
                         @endforeach
@@ -355,14 +355,14 @@
         </div>
 
         @if(!$isAdmin && !$isSystemAdmin)
-            <div class="eb-panel card settings-card" style="margin-bottom: var(--space-6);border-color:var(--danger, #b91c1c);">
+            <div class="eb-panel card settings-card iu-margin-bottom-var-space-6 iu-border-color-var-danger-b91c1c">
                 <div class="eb-card-header card-header">
                     <div>
                         <h2 class="eb-card-title card-title">Close account</h2>
                         <p class="eb-card-subtitle card-subtitle">Permanently sign out and deactivate this account. Your order and ticket records are kept for the event's records, but you can no longer sign in.</p>
                     </div>
                 </div>
-                <form action="{{ route('settings.deactivate') }}" method="POST" class="eb-stack" style="gap:var(--space-3);" data-confirm="Close your account? You will be signed out immediately and cannot undo this yourself." data-confirm-title="Close account" data-confirm-text="Close my account" data-confirm-destructive>
+                <form action="{{ route('settings.deactivate') }}" method="POST" class="eb-stack iu-gap-var-space-3" data-confirm="Close your account? You will be signed out immediately and cannot undo this yourself." data-confirm-title="Close account" data-confirm-text="Close my account" data-confirm-destructive>
                     @csrf
                     <x-form-field name="confirm" label="Type DELETE to confirm" placeholder="DELETE" :required="true" />
                     <div><button type="submit" class="eb-btn eb-btn-destructive">Close my account</button></div>
@@ -372,7 +372,7 @@
     </section>
 
     @if($hostOrganizer)
-        <form action="{{ route('settings.host') }}" method="POST" class="eb-stack" style="gap: var(--layout-section-gap);">
+        <form action="{{ route('settings.host') }}" method="POST" class="eb-stack iu-gap-var-layout-section-gap">
             @csrf
             <section id="host" class="eb-panel card eb-m-0">
                 <div class="eb-card-header card-header">
@@ -419,11 +419,11 @@
                     </div>
                 </div>
                 @php $hostBranding = $hostOrganizer->publicBranding(); @endphp
-                <div class="eb-cluster" style="gap: var(--space-3); flex-wrap: wrap; align-items: flex-end;">
+                <div class="eb-cluster iu-gap-var-space-3 iu-flex-wrap-wrap iu-align-items-flex-end">
                     @if($hostBranding['logo_url'])
-                        <img src="{{ $hostBranding['logo_url'] }}" alt="Current logo" width="56" height="56" style="width:56px;height:56px;border-radius:14px;object-fit:cover;">
+                        <img class="iu-width-56px iu-height-56px iu-border-radius-14px iu-object-fit-cover" src="{{ $hostBranding['logo_url'] }}" alt="Current logo" width="56" height="56">
                     @endif
-                    <label class="eb-form-field" style="flex:1;min-width:220px;">Logo (JPEG, PNG or WebP, up to 2 MB)
+                    <label class="eb-form-field iu-flex-1 iu-min-width-220px">Logo (JPEG, PNG or WebP, up to 2 MB)
                         <input type="file" name="logo" form="organizer-logo-form" class="eb-input" accept="image/jpeg,image/png,image/webp">
                     </label>
                     <button type="submit" form="organizer-logo-form" class="eb-btn eb-btn-secondary">Upload logo</button>
@@ -477,14 +477,14 @@
                             default => ['class' => 'eb-badge-secondary', 'label' => ($stripeConfigured ?? false) ? 'Not connected' : 'Platform Stripe keys not set'],
                         };
                     @endphp
-                    <div class="eb-panel eb-m-0" style="padding: var(--space-3); border: 1px solid var(--color-border);">
-                        <div class="eb-cluster" style="justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; align-items: center;">
+                    <div class="eb-panel eb-m-0 iu-padding-var-space-3 iu-border-1px-solid-var-color-border">
+                        <div class="eb-cluster iu-justify-content-space-between iu-gap-var-space-3 iu-flex-wrap-wrap iu-align-items-center">
                             <div>
-                                <div class="eb-cluster" style="gap: var(--space-2); align-items: center;">
+                                <div class="eb-cluster iu-gap-var-space-2 iu-align-items-center">
                                     <strong>Stripe Connect (Cards, Apple Pay &amp; Google Pay)</strong>
                                     <span class="eb-badge {{ $stripeBadge['class'] }}">{{ $stripeBadge['label'] }}</span>
                                 </div>
-                                <p class="eb-help-text" style="margin: 4px 0 0;">
+                                <p class="eb-help-text iu-margin-4px-0-0">
                                     @if($hostOrganizer->stripe_account_id)
                                         Connected account <code>{{ $hostOrganizer->stripe_account_id }}</code> — destination charges settle straight to your bank on your payout schedule.
                                     @else
@@ -492,7 +492,7 @@
                                     @endif
                                 </p>
                             </div>
-                            <div class="eb-cluster" style="gap: var(--space-2);">
+                            <div class="eb-cluster iu-gap-var-space-2">
                                 @if($stripeConfigured ?? false)
                                     <button type="submit" form="stripe-connect-form" class="eb-btn eb-btn-secondary eb-btn-sm">
                                         {{ $hostOrganizer->stripe_account_id ? 'Manage / refresh Stripe' : 'Connect Stripe Express' }}
@@ -503,8 +503,8 @@
                                 @endif
                             </div>
                         </div>
-                        @error('stripe')<p class="eb-field-error" style="margin: var(--space-2) 0 0;">{{ $message }}</p>@enderror
-                        <div style="margin-top: var(--space-3);">
+                        @error('stripe')<p class="eb-field-error iu-margin-var-space-2-0-0">{{ $message }}</p>@enderror
+                        <div class="iu-margin-top-var-space-3">
                             {!! $toggle('enable_card', 'Accept debit/credit cards, Apple Pay & Google Pay (Stripe)', (bool) old('enable_card', $hostPolicy->enable_card ?? false), 'Offered automatically on events once Stripe is configured and enabled.') !!}
                         </div>
                     </div>
@@ -574,7 +574,7 @@
                         </label>
                     </div>
                 </div>
-                <div class="eb-cluster" style="justify-content: flex-end; margin-top: var(--space-6);">
+                <div class="eb-cluster iu-justify-content-flex-end iu-margin-top-var-space-6">
                     <button type="submit" class="eb-btn eb-btn-primary" data-prevent-double-submit="true">Save event and payment settings</button>
                 </div>
             </section>
@@ -597,9 +597,9 @@
                     <p class="eb-card-subtitle card-subtitle">Grant persistent organizer workspace access to co-hosts, supervisors, finance verifiers or kitchen leads. For single-shift temporary workers, use Staff Claim Codes inside each event.</p>
                 </div>
             </div>
-            @error('team_email')<p class="eb-field-error" style="margin-bottom: var(--space-3);">{{ $message }}</p>@enderror
+            @error('team_email')<p class="eb-field-error iu-margin-bottom-var-space-3">{{ $message }}</p>@enderror
 
-            <form action="{{ route('settings.host.team.store') }}" method="POST" class="eb-stack" style="gap: var(--space-3); margin-bottom: var(--space-5);">
+            <form action="{{ route('settings.host.team.store') }}" method="POST" class="eb-stack iu-gap-var-space-3 iu-margin-bottom-var-space-5">
                 @csrf
                 <div class="eb-grid-3">
                     <x-form-field name="email" type="email" label="Teammate's EventBite email" :required="true" placeholder="cohost@example.com" />
@@ -625,9 +625,9 @@
                             <div class="eb-help-text">{{ $member->user?->email ?? '—' }}</div>
                         </td>
                         <td>
-                            <form action="{{ route('settings.host.team.update', $member->id) }}" method="POST" class="eb-cluster" style="gap: var(--space-2); align-items: center; margin: 0;">
+                            <form action="{{ route('settings.host.team.update', $member->id) }}" method="POST" class="eb-cluster iu-gap-var-space-2 iu-align-items-center iu-margin-0">
                                 @csrf @method('PATCH')
-                                <select name="role" class="eb-input" style="min-width: 190px; padding: 4px 8px; font-size: 0.85rem;" aria-label="Role for {{ $member->user?->name }}">
+                                <select name="role" class="eb-input iu-min-width-190px iu-padding-4px-8px iu-font-size-0-85rem" aria-label="Role for {{ $member->user?->name }}">
                                     @foreach(\App\Http\Controllers\OrganizerTeamController::assignableRoles() as $roleValue => $roleLabel)
                                         <option value="{{ $roleValue }}" @selected($member->role?->value === $roleValue)>{{ $roleLabel }}</option>
                                     @endforeach
@@ -643,15 +643,15 @@
                                 {{ $member->is_active ? 'Active' : 'Paused' }}
                             </span>
                         </td>
-                        <td class="eb-cluster" style="gap: var(--space-2); flex-wrap: nowrap;">
-                            <form action="{{ route('settings.host.team.update', $member->id) }}" method="POST" style="margin: 0;">
+                        <td class="eb-cluster iu-gap-var-space-2 iu-flex-wrap-nowrap">
+                            <form class="iu-margin-0" action="{{ route('settings.host.team.update', $member->id) }}" method="POST">
                                 @csrf @method('PATCH')
                                 <input type="hidden" name="role" value="{{ $member->role?->value }}">
                                 <input type="hidden" name="station_assignment" value="{{ $member->station_assignment }}">
                                 <input type="hidden" name="is_active" value="{{ $member->is_active ? '0' : '1' }}">
                                 <button type="submit" class="eb-btn eb-btn-ghost eb-btn-sm">{{ $member->is_active ? 'Pause' : 'Resume' }}</button>
                             </form>
-                            <form action="{{ route('settings.host.team.destroy', $member->id) }}" method="POST" style="margin: 0;" data-confirm="Remove {{ $member->user?->email ?? 'this member' }} from {{ $hostOrganizer->name }}?" data-confirm-destructive>
+                            <form class="iu-margin-0" action="{{ route('settings.host.team.destroy', $member->id) }}" method="POST" data-confirm="Remove {{ $member->user?->email ?? 'this member' }} from {{ $hostOrganizer->name }}?" data-confirm-destructive>
                                 @csrf @method('DELETE')
                                 <button type="submit" class="eb-btn eb-btn-ghost eb-btn-sm">Remove</button>
                             </form>
@@ -673,7 +673,7 @@
                 </div>
             </div>
 
-            <h3 class="eb-text-section-title" style="margin: 0 0 var(--space-2);">REST API keys</h3>
+            <h3 class="eb-text-section-title iu-margin-0-0-var-space-2">REST API keys</h3>
             @if(session('api_key_token'))
                 <x-alert type="success" title="Your new API key (shown once)">
                     <input class="eb-input" readonly value="{{ session('api_key_token') }}" data-csp-click="select" aria-label="New API key">
@@ -701,7 +701,7 @@
                     <tr><td colspan="4" class="eb-help-text">No API keys yet.</td></tr>
                 @endforelse
             </x-data-table>
-            <form method="POST" action="{{ route('settings.host.api-keys.store') }}" class="eb-cluster" style="margin: var(--space-3) 0 var(--space-5); align-items: flex-end;">
+            <form method="POST" action="{{ route('settings.host.api-keys.store') }}" class="eb-cluster iu-margin-var-space-3-0-var-space-5 iu-align-items-flex-end">
                 @csrf
                 <div class="eb-form-group eb-m-0">
                     <label class="eb-label" for="api-key-name">Key name</label>
@@ -710,7 +710,7 @@
                 <button type="submit" class="eb-btn eb-btn-secondary">Create API key</button>
             </form>
 
-            <h3 class="eb-text-section-title" style="margin: 0 0 var(--space-2);">Webhooks</h3>
+            <h3 class="eb-text-section-title iu-margin-0-0-var-space-2">Webhooks</h3>
             @if(session('webhook_secret'))
                 <x-alert type="success" title="Signing secret (shown once)">
                     <input class="eb-input" readonly value="{{ session('webhook_secret') }}" data-csp-click="select" aria-label="Webhook signing secret">
@@ -719,10 +719,10 @@
             @endif
             @php $webhookEvents = \App\Services\Integrations\OrganizerWebhookService::EVENTS; @endphp
             @foreach($webhooks as $webhook)
-                <div class="eb-card" style="padding: var(--space-3); margin-bottom: var(--space-3);">
-                    <div class="eb-cluster" style="justify-content: space-between;">
+                <div class="eb-card iu-padding-var-space-3 iu-margin-bottom-var-space-3">
+                    <div class="eb-cluster iu-justify-content-space-between">
                         <div>
-                            <strong style="word-break: break-all;">{{ $webhook->url }}</strong>
+                            <strong class="iu-word-break-break-all">{{ $webhook->url }}</strong>
                             <p class="eb-help-text eb-m-0">{{ implode(', ', $webhook->events) }} · {{ $webhook->is_active ? 'On' : 'Switched off after repeated failures' }}</p>
                         </div>
                         <div class="eb-cluster">
@@ -737,7 +737,7 @@
                         </div>
                     </div>
                     @if($webhook->deliveries->isNotEmpty())
-                        <ul class="eb-help-text" style="margin: var(--space-2) 0 0; padding-left: 1.2em;">
+                        <ul class="eb-help-text iu-margin-var-space-2-0-0 iu-padding-left-1-2em">
                             @foreach($webhook->deliveries as $delivery)
                                 <li>{{ $delivery->created_at->diffForHumans() }} · {{ $delivery->event_type }} · {{ ucfirst($delivery->status) }}@if($delivery->response_status) (HTTP {{ $delivery->response_status }})@endif @if($delivery->error && $delivery->status !== 'delivered')— {{ $delivery->error }}@endif</li>
                             @endforeach
@@ -745,7 +745,7 @@
                     @endif
                 </div>
             @endforeach
-            <form method="POST" action="{{ route('settings.host.webhooks.store') }}" class="eb-stack" style="gap: var(--space-2);">
+            <form method="POST" action="{{ route('settings.host.webhooks.store') }}" class="eb-stack iu-gap-var-space-2">
                 @csrf
                 <div class="eb-form-group eb-m-0">
                     <label class="eb-label" for="webhook-url">Endpoint URL (https)</label>
@@ -753,10 +753,10 @@
                     @error('webhook_url')<p class="eb-field-error">{{ $message }}</p>@enderror
                     @error('url')<p class="eb-field-error">{{ $message }}</p>@enderror
                 </div>
-                <fieldset class="eb-m-0" style="border: 0; padding: 0;">
+                <fieldset class="eb-m-0 iu-border-0 iu-padding-0">
                     <legend class="eb-label">Send these events</legend>
                     @foreach($webhookEvents as $type => $label)
-                        <label class="eb-cluster" style="gap: var(--space-2);"><input type="checkbox" name="events[]" value="{{ $type }}" @checked(in_array($type, old('events', array_keys($webhookEvents)), true))> <span><code>{{ $type }}</code> — {{ $label }}</span></label>
+                        <label class="eb-cluster iu-gap-var-space-2"><input type="checkbox" name="events[]" value="{{ $type }}" @checked(in_array($type, old('events', array_keys($webhookEvents)), true))> <span><code>{{ $type }}</code> — {{ $label }}</span></label>
                     @endforeach
                     @error('events')<p class="eb-field-error">{{ $message }}</p>@enderror
                 </fieldset>
@@ -776,7 +776,7 @@
                 </div>
             </div>
             @if(!$isSystemAdmin && isset($settings['admin_scope']))
-                <ul class="eb-grid-2" style="list-style: none; padding: 0; margin: 0 0 var(--space-4);">
+                <ul class="eb-grid-2 iu-list-style-none iu-padding-0 iu-margin-0-0-var-space-4">
                     @foreach(['can_manage_events' => 'Manage events', 'can_moderate_content' => 'Moderate content', 'can_support_orders' => 'Support orders', 'can_view_payments' => 'View payments', 'can_view_reports' => 'View reports', 'can_access_audit_logs' => 'View audit logs'] as $key => $label)
                         <li class="eb-cluster"><span class="eb-badge {{ $settings['admin_scope'][$key] ? 'eb-badge-success' : '' }}">{{ $settings['admin_scope'][$key] ? 'Allowed' : 'Not allowed' }}</span> {{ $label }}</li>
                     @endforeach

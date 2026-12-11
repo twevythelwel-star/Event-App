@@ -46,16 +46,16 @@
                         <dt>Permits disclosed</dt><dd>Food: {{ $app->food_handler_permit_number ?: 'None listed' }} · Alcohol: {{ $app->alcohol_license_number ?: 'None listed' }}</dd>
                         @if($site !== '')
                             <dt>Website or social</dt>
-                            <dd style="overflow-wrap:anywhere">
+                            <dd class="iu-overflow-wrap-anywhere">
                                 @if($siteIsLink)<a class="ac-link" href="{{ $site }}" target="_blank" rel="noopener noreferrer nofollow">{{ $site }}</a>@else{{ $site }}@endif
                             </dd>
                         @endif
                         <dt>Submitted</dt><dd>{{ $app->created_at->format('F j, Y g:i A T') }} · {{ $app->country === 'US' ? 'United States' : $app->country }}</dd>
                     </dl>
                     @if($app->description)
-                        <p style="margin:0 0 12px">{{ $app->description }}</p>
+                        <p class="iu-margin-0-0-12px">{{ $app->description }}</p>
                     @endif
-                    <div class="ac-form-actions" style="justify-content:flex-end">
+                    <div class="ac-form-actions iu-justify-content-flex-end">
                         <form action="{{ route('admin.host-applications.reject', $app->id) }}" method="POST" class="ac-form-actions" data-reject-form>
                             @csrf
                             <label class="ac-label" for="reason-{{ $app->id }}">Reason for rejecting</label>
@@ -79,9 +79,9 @@
                     <h2 id="id-verification-heading">Host Government-Issued ID Verification Desk</h2>
                 </div>
                 <div class="ac-card-body">
-                    <p class="ac-hint" style="margin-top:0">Private encrypted identity submissions. Every document view or status transition is recorded in the PII security audit log.</p>
+                    <p class="ac-hint iu-margin-top-0">Private encrypted identity submissions. Every document view or status transition is recorded in the PII security audit log.</p>
                     @foreach($identityVerifications as $verification)
-                        <div style="padding:12px 0;border-top:1px solid var(--ac-line)">
+                        <div class="iu-padding-12px-0 iu-border-top-1px-solid-var-ac-line">
                             <dl class="ac-dl">
                                 <dt>Host / Applicant</dt><dd>{{ $verification->legal_full_name }} ({{ $verification->user?->email ?? '—' }})</dd>
                                 <dt>Status</dt><dd><span class="ac-badge {{ $verification->status === \App\Enums\HostVerificationStatus::APPROVED->value ? 'success' : 'warning' }}">{{ $verification->statusEnum()->label() }}</span></dd>
@@ -91,7 +91,7 @@
                                 <dt>Retention until (UTC)</dt><dd>{{ $verification->retention_expires_at_utc?->format('Y-m-d') ?? '—' }}</dd>
                             </dl>
 
-                            <div class="ac-form-actions" style="justify-content:space-between;align-items:center;flex-wrap:wrap">
+                            <div class="ac-form-actions iu-justify-content-space-between iu-align-items-center iu-flex-wrap-wrap">
                                 @if($verification->hasStoredDocument())
                                     @php
                                         $signedDocUrl = \Illuminate\Support\Facades\URL::temporarySignedRoute(

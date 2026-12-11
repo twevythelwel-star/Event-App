@@ -8,9 +8,9 @@
     $errorKey = "record-{$type}-{$record->id}";
     $official = fn ($url) => \App\Services\Compliance\ComplianceReviewWorkflow::isOfficialUrl($url);
 @endphp
-<article class="ac-card" id="{{ $type }}-{{ $record->id }}" style="margin-top:12px">
+<article class="ac-card iu-margin-top-12px" id="{{ $type }}-{{ $record->id }}">
     <div class="ac-card-head">
-        <h2 style="font-size:15px">{{ $title }}</h2>
+        <h2 class="iu-font-size-15px">{{ $title }}</h2>
         @include('admin.compliance._status', ['status' => $record->status])
     </div>
     <div class="ac-card-body">
@@ -40,7 +40,7 @@
         </dl>
 
         @if($canEdit || $canApprove)
-            <div class="ac-form-actions" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+            <div class="ac-form-actions iu-margin-top-12px iu-display-flex iu-gap-8px iu-flex-wrap-wrap iu-align-items-flex-end">
                 @if($canEdit && in_array($record->status, ['draft', 'changes_requested', 'review_due'], true))
                     <form method="POST" action="{{ route('admin.console.compliance.records.transition', [$type, $record->id, 'submit']) }}">@csrf
                         <button class="ac-btn ac-btn-primary ac-btn-sm" type="submit">Submit for review</button></form>
@@ -48,13 +48,13 @@
                 @if($canApprove && $record->status === 'pending_review')
                     <form method="POST" action="{{ route('admin.console.compliance.records.transition', [$type, $record->id, 'approve']) }}">@csrf
                         <button class="ac-btn ac-btn-primary ac-btn-sm" type="submit">Approve as verified</button></form>
-                    <form method="POST" action="{{ route('admin.console.compliance.records.transition', [$type, $record->id, 'request-changes']) }}" style="display:flex;gap:6px;align-items:flex-end">@csrf
+                    <form class="iu-display-flex iu-gap-6px iu-align-items-flex-end" method="POST" action="{{ route('admin.console.compliance.records.transition', [$type, $record->id, 'request-changes']) }}">@csrf
                         <div class="ac-field"><label for="changes-{{ $type }}-{{ $record->id }}">What needs to change</label>
                             <input id="changes-{{ $type }}-{{ $record->id }}" class="ac-input" name="comment" required maxlength="2000"></div>
                         <button class="ac-btn ac-btn-sm" type="submit">Send back</button></form>
                 @endif
                 @if($canEdit && in_array($record->status, ['verified', 'pending_review', 'review_due'], true))
-                    <form method="POST" action="{{ route('admin.console.compliance.records.transition', [$type, $record->id, 'reset']) }}" style="display:flex;gap:6px;align-items:flex-end">@csrf
+                    <form class="iu-display-flex iu-gap-6px iu-align-items-flex-end" method="POST" action="{{ route('admin.console.compliance.records.transition', [$type, $record->id, 'reset']) }}">@csrf
                         <div class="ac-field"><label for="reset-{{ $type }}-{{ $record->id }}">Reason</label>
                             <input id="reset-{{ $type }}-{{ $record->id }}" class="ac-input" name="comment" required maxlength="2000"></div>
                         <button class="ac-btn ac-btn-danger ac-btn-sm" type="submit">Mark Verification Required</button></form>
@@ -63,9 +63,9 @@
         @endif
 
         @if($canEdit)
-            <details style="margin-top:12px">
+            <details class="iu-margin-top-12px">
                 <summary class="ac-link">Edit this record</summary>
-                <form method="POST" action="{{ route('admin.console.compliance.records.update', [$type, $record->id]) }}" style="margin-top:10px">
+                <form class="iu-margin-top-10px" method="POST" action="{{ route('admin.console.compliance.records.update', [$type, $record->id]) }}">
                     @csrf @method('PATCH')
                     @include('admin.compliance._fields', ['record' => $record, 'type' => $type, 'prefix' => "{$type}-{$record->id}", 'citableAuthorities' => $citableAuthorities])
                     <p class="ac-hint">Changing what the record says, or its source or effective date, returns it to draft: it must be submitted and approved again.</p>

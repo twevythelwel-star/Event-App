@@ -7,9 +7,8 @@
 --}}
 @props(['image', 'corner' => 'bottom-left'])
 @if($image->label)
-    <span class="eb-image-label" title="{{ $image->alt }}"
-          style="position: absolute; {{ $corner === 'top-right' ? 'right: 10px' : 'left: 10px' }}; {{ $corner === 'bottom-left' ? 'bottom: 10px' : 'top: 10px' }}; z-index: 3; padding: 3px 9px; border-radius: 999px;
-                 background: rgba(7, 17, 31, .8); color: var(--color-text-primary); font-size: 11px; font-weight: 600; letter-spacing: .01em; pointer-events: none;">
+    <span class="eb-image-label iu-position-absolute iu-z-index-3 iu-padding-3px-9px iu-border-radius-999px iu-background-rgba-7-17-31-8 iu-color-var-color-text-primary iu-font-size-11px iu-font-weight-600 iu-letter-spacing-01em iu-pointer-events-none" title="{{ $image->alt }}"
+          style="{{ $corner === 'top-right' ? 'right: 10px' : 'left: 10px' }}; {{ $corner === 'bottom-left' ? 'bottom: 10px' : 'top: 10px' }}">
         {{ $image->label }}
     </span>
 @endif

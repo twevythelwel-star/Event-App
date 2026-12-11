@@ -5,7 +5,7 @@
 
 @section('content')
 @php $fmt = fn (int $minor) => \App\Support\Money::formatMinor($minor, $currency); @endphp
-<div class="eb-stack" style="gap: var(--space-5); max-width: 760px;">
+<div class="eb-stack iu-gap-var-space-5 iu-max-width-760px">
     <div>
         <p class="eb-text-supporting eb-m-0"><a href="{{ route('events.show', $event->id) }}">← {{ $event->title }}</a></p>
         <h1 class="eb-text-page-title eb-m-0">Take part as a vendor, exhibitor or sponsor</h1>
@@ -19,8 +19,8 @@
     @else
         @if($offers->isNotEmpty())
             <section class="eb-panel eb-m-0" aria-labelledby="booths-heading">
-                <h2 id="booths-heading" class="eb-text-card-title" style="margin: 0 0 var(--space-2);">Booths</h2>
-                <ul class="eb-stack" style="gap: var(--space-2); margin: 0; padding-left: 1.1rem;">
+                <h2 id="booths-heading" class="eb-text-card-title iu-margin-0-0-var-space-2">Booths</h2>
+                <ul class="eb-stack iu-gap-var-space-2 iu-margin-0 iu-padding-left-1-1rem">
                     @foreach($offers as $offer)
                         <li><strong>{{ $offer->name }}</strong> · {{ $offer->price_minor > 0 ? $fmt($offer->price_minor) : 'No fee' }}
                             @if($offer->category) · for {{ strtolower(\App\Models\VendorApplication::CATEGORIES[$offer->category]) }}s @endif
@@ -28,11 +28,11 @@
                             @if($offer->description)<br><span class="eb-help-text">{{ $offer->description }}</span>@endif</li>
                     @endforeach
                 </ul>
-                <p class="eb-help-text" style="margin: var(--space-2) 0 0;">Fees are agreed with the host when they approve you and paid to them directly.</p>
+                <p class="eb-help-text iu-margin-var-space-2-0-0">Fees are agreed with the host when they approve you and paid to them directly.</p>
             </section>
         @endif
 
-        <form method="POST" action="{{ route('vendors.apply.store', $event->id) }}" class="eb-panel eb-stack" style="gap: var(--space-3); margin: 0;">
+        <form method="POST" action="{{ route('vendors.apply.store', $event->id) }}" class="eb-panel eb-stack iu-gap-var-space-3 iu-margin-0">
             @csrf
             @error('application')<x-alert type="error">{{ $message }}</x-alert>@enderror
             <div class="eb-grid-2">
@@ -50,7 +50,7 @@
             <x-form-field name="needs" id="v-needs" type="textarea" label="What you need (optional)" :value="old('needs')" placeholder="e.g. power, water, a table, space for a grill" />
             <label class="eb-choice-label"><input type="checkbox" class="eb-checkbox" name="show_publicly" value="1" @checked(old('show_publicly', true))><span>If approved, list my business on the event page</span></label>
             @if($event->vendor_terms)
-                <details class="eb-panel eb-m-0"><summary class="eb-text-label">Vendor terms</summary><p style="white-space: pre-line; margin: var(--space-2) 0 0;">{{ $event->vendor_terms }}</p></details>
+                <details class="eb-panel eb-m-0"><summary class="eb-text-label">Vendor terms</summary><p class="iu-white-space-pre-line iu-margin-var-space-2-0-0">{{ $event->vendor_terms }}</p></details>
                 <label class="eb-choice-label"><input type="checkbox" class="eb-checkbox" name="agree" value="1" required><span>I agree to the vendor terms</span></label>
                 @error('agree')<div class="eb-field-error" role="alert"><span>{{ $message }}</span></div>@enderror
             @endif

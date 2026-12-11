@@ -10,7 +10,7 @@
     };
     $fmtSpend = fn (array $spend) => collect($spend)->map(fn ($minor, $cur) => \App\Support\Money::formatMinor($minor, $cur))->implode(' · ');
 @endphp
-<div class="eb-stack" style="gap: var(--layout-section-gap);">
+<div class="eb-stack iu-gap-var-layout-section-gap">
     <x-page-header title="Audience intelligence"
                    description="Who your customers are, which events bring them back, and what sells — computed from real orders across your events. Guest checkouts count toward event, tier and food figures but not per-person rows.">
         <x-button variant="secondary" size="sm" :href="route('host.dashboard')">Back to dashboard</x-button>
@@ -27,7 +27,7 @@
         <div class="eb-card-header card-header">
             <div><h2 id="segments-heading" class="eb-card-title card-title">Customer segments</h2>
             <p class="eb-card-subtitle card-subtitle">Derived from order count, event spread and recency — {{ $kpis['avg_orders'] }} avg orders per customer.</p></div>
-            <div class="eb-cluster" style="gap: var(--space-2);">
+            <div class="eb-cluster iu-gap-var-space-2">
                 @foreach(['VIP' => 'VIP', 'Regular' => 'Regular', 'New' => 'New', 'Lapsed' => 'Lapsed'] as $seg => $lbl)
                     <span class="eb-badge {{ $segmentBadge($seg) }}">{{ $lbl }}: {{ $segmentCounts[$seg] ?? 0 }}</span>
                 @endforeach

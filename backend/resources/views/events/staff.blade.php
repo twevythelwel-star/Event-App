@@ -20,7 +20,7 @@
 @endphp
 
 @section('content')
-<div class="eb-stack" style="gap: var(--layout-section-gap);">
+<div class="eb-stack iu-gap-var-layout-section-gap">
     <x-page-header
         title="Manage event staff"
         description="Add registered people to this event with a single-use claim code from their account, set their position and shift, and revoke access at any time."
@@ -33,16 +33,16 @@
     </x-page-header>
 
     <x-card title="Assign a staff member" subtitle="Ask the person to generate a staff claim code from their account. Codes expire after 10 minutes and are used once.">
-        <form action="{{ route('host.events.staff.assign', $event->id) }}" method="POST" class="eb-stack" style="gap: var(--layout-form-gap);">
+        <form action="{{ route('host.events.staff.assign', $event->id) }}" method="POST" class="eb-stack iu-gap-var-layout-form-gap">
             @csrf
 
             <div class="eb-grid-2">
                 <div class="eb-form-group">
                     <label for="claim_code_input" class="eb-label">Staff claim code <span class="eb-label-required" aria-hidden="true">*</span></label>
-                    <div class="eb-cluster" style="flex-wrap: nowrap;">
+                    <div class="eb-cluster iu-flex-wrap-nowrap">
                         <input type="text" id="claim_code_input" name="claim_code" value="{{ old('claim_code') }}" required
                                autocomplete="off" spellcheck="false" placeholder="e.g. STF-K7X9-M2W4"
-                               class="eb-input @error('claim_code') eb-input-error @enderror" style="text-transform: uppercase; font-family: var(--font-mono); flex: 1;">
+                               class="eb-input @error('claim_code') eb-input-error @enderror iu-text-transform-uppercase iu-font-family-var-font-mono iu-flex-1">
                         <button type="button" id="btn_verify_code" class="eb-btn eb-btn-secondary">Verify code</button>
                     </div>
                     @error('claim_code')<p class="eb-field-error">{{ $message }}</p>@enderror
@@ -51,7 +51,7 @@
 
                 <div class="eb-panel eb-m-0" id="recipient_preview_box" aria-live="polite">
                     <span class="eb-text-label">Account holder</span>
-                    <div id="preview_name" class="eb-text-card-title" style="margin-top: var(--space-1);">Enter a code and choose Verify</div>
+                    <div id="preview_name" class="eb-text-card-title iu-margin-top-var-space-1">Enter a code and choose Verify</div>
                     <div id="preview_sub" class="eb-help-text">Their name is shown masked to protect their privacy.</div>
                 </div>
             </div>
@@ -90,7 +90,7 @@
                 </div>
             </div>
 
-            <div class="eb-form-group" style="max-width: 22rem;">
+            <div class="eb-form-group iu-max-width-22rem">
                 <label for="timezone" class="eb-label">Time zone of the shift times <span class="eb-label-required" aria-hidden="true">*</span></label>
                 <select id="timezone" name="timezone" class="eb-select">
                     @foreach($timezones as $tz => $label)
@@ -100,8 +100,8 @@
                 <p class="eb-help-text">Access starts and stops at these times, even for someone already signed in.</p>
             </div>
 
-            <fieldset id="custom_permissions_box" hidden style="border: 0; padding: 0; margin: 0;">
-                <legend class="eb-label" style="margin-bottom: var(--space-2);">What this custom worker may do</legend>
+            <fieldset class="iu-border-0 iu-padding-0 iu-margin-0" id="custom_permissions_box" hidden>
+                <legend class="eb-label iu-margin-bottom-var-space-2">What this custom worker may do</legend>
                 <div class="eb-grid-3">
                     @foreach($customPermissions as $value => $label)
                         <label class="eb-choice-label">
@@ -112,7 +112,7 @@
                 </div>
             </fieldset>
 
-            <div class="eb-cluster" style="justify-content: flex-end;">
+            <div class="eb-cluster iu-justify-content-flex-end">
                 <x-button type="submit" variant="primary">Send assignment offer</x-button>
             </div>
         </form>
@@ -151,8 +151,8 @@
                     <td><span class="eb-badge {{ $statusClass }}">{{ $statusLabel }}</span></td>
                     <td class="eb-table-num">
                         @if(!$assignment->isRevoked() && !$assignment->isExpired() && in_array($assignment->status, ['active', 'scheduled', 'pending_acceptance'], true))
-                            <form action="{{ route('host.events.staff.revoke', [$event->id, $assignment->id]) }}" method="POST"
-                                  data-confirm="Revoke this person's access now? They lose access immediately." data-confirm-destructive style="display: inline;">
+                            <form class="iu-display-inline" action="{{ route('host.events.staff.revoke', [$event->id, $assignment->id]) }}" method="POST"
+                                  data-confirm="Revoke this person's access now? They lose access immediately." data-confirm-destructive>
                                 @csrf
                                 <button type="submit" class="eb-btn eb-btn-destructive eb-btn-sm">Revoke</button>
                             </form>

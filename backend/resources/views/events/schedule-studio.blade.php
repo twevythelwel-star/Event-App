@@ -8,7 +8,7 @@
     $tabs = ['programme' => 'Programme', 'people' => 'Line-up', 'stages' => 'Stages & places', 'preview' => 'Attendee preview'];
     $byDay = $activities->groupBy(fn ($a) => $a->starts_at->copy()->setTimezone($tz)->format('Y-m-d'));
 @endphp
-<div class="eb-stack" style="gap: var(--space-5);">
+<div class="eb-stack iu-gap-var-space-5">
     <div>
         <p class="eb-text-supporting eb-m-0"><a href="{{ route('events.edit', $event->id) }}">← {{ $event->title }}</a></p>
         <h1 class="eb-text-page-title eb-m-0">Schedule studio</h1>
@@ -18,7 +18,7 @@
 
     @if($errors->any())
         <x-alert type="error" title="Not saved" id="schedule-errors" tabindex="-1">
-            <ul style="margin: 4px 0 0; padding-left: 1.1rem;">@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul>
+            <ul class="iu-margin-4px-0-0 iu-padding-left-1-1rem">@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul>
         </x-alert>
         <script nonce="{{ $cspNonce ?? '' }}">document.addEventListener('DOMContentLoaded', () => document.getElementById('schedule-errors')?.focus());</script>
     @endif
@@ -31,14 +31,14 @@
     </nav>
 
     {{-- Programme --}}
-    <section role="tabpanel" id="panel-programme" aria-labelledby="tab-programme" class="eb-stack" style="gap: var(--space-4);" @if($tab !== 'programme') hidden @endif>
+    <section role="tabpanel" id="panel-programme" aria-labelledby="tab-programme" class="eb-stack iu-gap-var-space-4" @if($tab !== 'programme') hidden @endif>
         <details class="eb-panel eb-m-0" @if($activities->isEmpty()) open @endif>
             <summary class="eb-text-card-title">＋ Add an activity</summary>
             @include('events.partials.activity-form', ['activity' => null])
         </details>
         @forelse($byDay as $date => $list)
             <h2 class="eb-text-section-title eb-m-0">{{ \Illuminate\Support\Carbon::parse($date)->format('l, F j') }}</h2>
-            <ul class="eb-stack" style="gap: var(--space-3); list-style: none; margin: 0; padding: 0;">
+            <ul class="eb-stack iu-gap-var-space-3 iu-list-style-none iu-margin-0 iu-padding-0">
                 @foreach($list as $activity)
                     <li class="eb-panel eb-m-0">
                         <details>
@@ -64,7 +64,7 @@
     </section>
 
     {{-- Line-up --}}
-    <section role="tabpanel" id="panel-people" aria-labelledby="tab-people" class="eb-stack" style="gap: var(--space-4);" @if($tab !== 'people') hidden @endif>
+    <section role="tabpanel" id="panel-people" aria-labelledby="tab-people" class="eb-stack iu-gap-var-space-4" @if($tab !== 'people') hidden @endif>
         <details class="eb-panel eb-m-0" @if($performers->isEmpty()) open @endif>
             <summary class="eb-text-card-title">＋ Add a DJ, performer or speaker</summary>
             @include('events.partials.performer-form', ['performer' => null])
@@ -83,8 +83,8 @@
     </section>
 
     {{-- Stages --}}
-    <section role="tabpanel" id="panel-stages" aria-labelledby="tab-stages" class="eb-stack" style="gap: var(--space-4);" @if($tab !== 'stages') hidden @endif>
-        <form method="POST" action="{{ route('events.schedule-studio.stages.store', $event->id) }}" class="eb-panel eb-stack" style="gap: var(--space-3); margin: 0;">
+    <section role="tabpanel" id="panel-stages" aria-labelledby="tab-stages" class="eb-stack iu-gap-var-space-4" @if($tab !== 'stages') hidden @endif>
+        <form method="POST" action="{{ route('events.schedule-studio.stages.store', $event->id) }}" class="eb-panel eb-stack iu-gap-var-space-3 iu-margin-0">
             @csrf
             <h2 class="eb-text-card-title eb-m-0">Add a stage or place</h2>
             <div class="eb-grid-2">
@@ -95,7 +95,7 @@
         </form>
         @foreach($stages as $stage)
             <div class="eb-panel eb-m-0">
-                <form method="POST" action="{{ route('events.schedule-studio.stages.update', [$event->id, $stage->id]) }}" class="eb-grid-2" style="align-items: end;">
+                <form method="POST" action="{{ route('events.schedule-studio.stages.update', [$event->id, $stage->id]) }}" class="eb-grid-2 iu-align-items-end">
                     @csrf @method('PUT')
                     <x-form-field name="name" :id="'stage-name-' . $stage->id" label="Name" :value="$stage->name" :required="true" />
                     <x-form-field name="description" :id="'stage-desc-' . $stage->id" label="Where to find it" :value="$stage->description" />

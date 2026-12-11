@@ -4,7 +4,7 @@
 @section('page-title', 'Embeddable widget')
 
 @section('content')
-<div class="eb-page-container eb-stack" style="max-width: 960px; gap: var(--layout-section-gap);">
+<div class="eb-page-container eb-stack iu-max-width-960px iu-gap-var-layout-section-gap">
     <x-page-header
         title="Embeddable widget"
         badge="Event host"
@@ -25,7 +25,7 @@
 
     <form method="POST" action="{{ route('host.events.widget.save', $event->id) }}" class="eb-card eb-stack">
         @csrf
-        <div class="eb-card-header" style="margin-bottom: 0;">
+        <div class="eb-card-header iu-margin-bottom-0">
             <div>
                 <h2 class="eb-card-title">Widget configuration</h2>
                 <p class="eb-card-subtitle">Customize layout, size, theme, and visible event details.</p>
@@ -33,7 +33,7 @@
         </div>
 
         <div class="eb-grid-2">
-            <div class="eb-form-group" style="margin-bottom: 0;">
+            <div class="eb-form-group iu-margin-bottom-0">
                 <label for="widget-type" class="eb-label">Widget type</label>
                 <select id="widget-type" name="type" class="eb-select">
                     @foreach($types as $t)
@@ -42,7 +42,7 @@
                 </select>
             </div>
 
-            <div class="eb-form-group" style="margin-bottom: 0;">
+            <div class="eb-form-group iu-margin-bottom-0">
                 <label for="widget-size" class="eb-label">Size</label>
                 <select id="widget-size" name="size" class="eb-select">
                     @foreach(['small', 'medium', 'large'] as $s)
@@ -51,7 +51,7 @@
                 </select>
             </div>
 
-            <div class="eb-form-group" style="margin-bottom: 0;">
+            <div class="eb-form-group iu-margin-bottom-0">
                 <label for="widget-theme" class="eb-label">Theme</label>
                 <select id="widget-theme" name="theme" class="eb-select">
                     @foreach(['dark', 'light', 'brand'] as $t)
@@ -60,13 +60,13 @@
                 </select>
             </div>
 
-            <div class="eb-form-group" style="margin-bottom: 0;">
+            <div class="eb-form-group iu-margin-bottom-0">
                 <label for="widget-accent" class="eb-label">Accent colour</label>
-                <input id="widget-accent" type="color" name="accent" value="{{ old('accent', $widget?->config['accent'] ?? '#7c3aed') }}" class="eb-input" style="width: 88px; height: 44px; padding: 4px; cursor: pointer;">
+                <input id="widget-accent" type="color" name="accent" value="{{ old('accent', $widget?->config['accent'] ?? '#7c3aed') }}" class="eb-input iu-width-88px iu-height-44px iu-padding-4px iu-cursor-pointer">
             </div>
         </div>
 
-        <div class="eb-cluster" style="gap: var(--space-4);">
+        <div class="eb-cluster iu-gap-var-space-4">
             @foreach(['show_price' => 'Show price', 'show_date' => 'Show date & time', 'show_venue' => 'Show venue'] as $key => $label)
                 <label class="eb-choice-label">
                     <input type="hidden" name="{{ $key }}" value="0">
@@ -87,7 +87,7 @@
     </form>
 
     <section class="eb-card eb-stack" aria-labelledby="widget-snippet-heading">
-        <div class="eb-card-header" style="margin-bottom: 0;">
+        <div class="eb-card-header iu-margin-bottom-0">
             <div>
                 <h2 id="widget-snippet-heading" class="eb-card-title">Embed snippet</h2>
                 <p class="eb-card-subtitle">Paste this where you want the widget to appear. It loads asynchronously and never slows your site down.</p>
@@ -95,16 +95,16 @@
         </div>
 
         <label for="widget-snippet-code" class="sr-only">Embed snippet HTML</label>
-        <textarea id="widget-snippet-code" readonly rows="6" class="eb-textarea" style="font-family: var(--font-mono); font-size: 0.8125rem;">{{ $snippet }}</textarea>
+        <textarea id="widget-snippet-code" readonly rows="6" class="eb-textarea iu-font-family-var-font-mono iu-font-size-0-8125rem">{{ $snippet }}</textarea>
 
         <div class="eb-cluster">
             <a href="{{ $embedUrl }}" target="_blank" rel="noopener" class="eb-btn eb-btn-secondary eb-btn-sm">Preview widget</a>
-            <span class="eb-text-supporting">Embed URL: <code class="eb-text-ticket-code" style="font-size: 0.8125rem;">{{ $embedUrl }}</code></span>
+            <span class="eb-text-supporting">Embed URL: <code class="eb-text-ticket-code iu-font-size-0-8125rem">{{ $embedUrl }}</code></span>
         </div>
     </section>
 
     <section class="eb-card eb-stack" aria-labelledby="widget-analytics-heading">
-        <div class="eb-card-header" style="margin-bottom: 0;">
+        <div class="eb-card-header iu-margin-bottom-0">
             <div>
                 <h2 id="widget-analytics-heading" class="eb-card-title">Widget analytics</h2>
                 <p class="eb-card-subtitle">Last {{ $analytics['days'] }} days</p>
@@ -150,13 +150,13 @@
                 </table>
             </div>
         @else
-            <p class="eb-text-supporting" style="margin: 0;">No widget activity yet.</p>
+            <p class="eb-text-supporting iu-margin-0">No widget activity yet.</p>
         @endif
     </section>
 
     <section class="eb-card eb-stack" aria-labelledby="widget-how-it-works-heading">
         <h2 id="widget-how-it-works-heading" class="eb-card-title">How it works</h2>
-        <ul class="eb-text-body" style="margin: 0; padding-left: 1.25rem; display: grid; gap: var(--space-2);">
+        <ul class="eb-text-body iu-margin-0 iu-padding-left-1-25rem iu-display-grid iu-gap-var-space-2">
             <li><strong>Event card</strong> — a compact card with artwork, date, venue and a "View event" button.</li>
             <li><strong>Ticket button</strong> — a single call-to-action button linking to your event page.</li>
             <li><strong>Banner</strong> — a slim one-line strip for sidebars and footers.</li>

@@ -29,7 +29,7 @@
         </x-alert>
     @endif
 
-    <fieldset class="eb-fieldset" style="margin-bottom: var(--space-4);">
+    <fieldset class="eb-fieldset iu-margin-bottom-var-space-4">
         <legend class="eb-text-label">Applicable jurisdiction <span class="eb-label-required" aria-hidden="true">*</span></legend>
         <p class="eb-help-text" id="compliance-jurisdiction-help">Where the event's laws, permits and inspections come from. Give the county, the city or municipality, or both.</p>
         <p class="eb-help-text">Country: <strong>United States</strong> · State: <strong data-compliance-state>{{ $complianceStateName ?? 'choose it under When and where' }}</strong></p>
@@ -45,7 +45,7 @@
         $stateOptions = collect($states ?? [])->mapWithKeys(fn ($s) => [$s->code => $s->name])->all();
         $flagValue = fn (string $name) => old($name, $e?->{$name}) ? '1' : '0';
     @endphp
-    <fieldset class="eb-fieldset" style="margin-bottom: var(--space-4);" data-arrangements>
+    <fieldset class="eb-fieldset iu-margin-bottom-var-space-4" data-arrangements>
         <legend class="eb-text-label">How food and alcohol are provided</legend>
         <p class="eb-help-text">These decide which requirements apply to this event, and where.</p>
         <div class="eb-grid-2">
@@ -54,7 +54,7 @@
             <x-form-field name="alcohol_service_mode" type="select" label="Alcohol at this event" :value="old('alcohol_service_mode', $e?->alcohol_service_mode)"
                           :options="\App\Models\Compliance\ComplianceEventRule::ALCOHOL_MODES" placeholder="Choose one" />
         </div>
-        <div class="eb-stack" style="gap: var(--space-2); margin-top: var(--space-2);">
+        <div class="eb-stack iu-gap-var-space-2 iu-margin-top-var-space-2">
             @foreach(['uses_licensed_caterer' => 'A licensed caterer prepares or serves the food.', 'uses_licensed_alcohol_vendor' => 'A licensed alcohol vendor sells or serves the alcohol.',
                       'food_prepared_elsewhere' => 'Food is prepared somewhere other than the event location.', 'alcohol_served_elsewhere' => 'Alcohol is served somewhere other than the event address (for example a separate licensed area).'] as $flag => $text)
                 <input type="hidden" name="{{ $flag }}" value="0">
@@ -74,7 +74,7 @@
     @foreach(\App\Services\Compliance\EventComplianceService::declarations() as $group)
         <fieldset class="eb-fieldset eb-mb-3">
             <legend class="eb-text-label">{{ $group['title'] }}</legend>
-            <div class="eb-stack" style="gap: var(--space-2);">
+            <div class="eb-stack iu-gap-var-space-2">
                 @foreach($group['items'] as $field => $statement)
                     <label class="eb-choice-label">
                         <input type="checkbox" class="eb-checkbox" name="{{ $field }}" value="1" data-compliance-declaration @checked(old($field))>

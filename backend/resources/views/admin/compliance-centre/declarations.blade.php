@@ -8,7 +8,7 @@
 @section('content')
     @include('admin.compliance-centre._tabs', ['current' => 'declarations'])
 
-    <form method="GET" class="ac-filters" style="margin-bottom:12px">
+    <form method="GET" class="ac-filters iu-margin-bottom-12px">
         <div class="ac-field"><label for="d-show">Show</label>
             <select id="d-show" class="ac-select" name="show" data-csp-change="form.submit">
                 @foreach(['attention' => 'Missing or out of date', 'suspended' => 'Suspended events', 'all' => 'All current events'] as $value => $label)<option value="{{ $value }}" @selected($show === $value)>{{ $label }}</option>@endforeach

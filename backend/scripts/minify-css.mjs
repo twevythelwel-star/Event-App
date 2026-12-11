@@ -25,11 +25,11 @@ const bundles = {
         '05-navigation-motion.css', '06-components.css', '06-progressive-disclosure.css',
         '07-page-specific.css', '08-button-variants.css', '09-icon-system.css',
         '10-responsive.css', '11-mobile-enhancements.css', '13-public-discovery.css', 'theme-toggle.css',
-        'brand.css', 'animations.css',
+        'brand.css', 'animations.css', '14-inline-utilities.css',
     ],
     'bundle-admin.min.css': [
         '01-tokens.css', '01-tokens-light.css', '02-typography-layout.css', '03-buttons-forms.css', '04-surfaces-cards.css',
-        '05-navigation-motion.css', '06-components.css', '07-page-specific.css', '08-button-variants.css', '09-icon-system.css', '10-responsive.css', '11-mobile-enhancements.css', 'admin-console.css', 'theme-toggle.css', 'brand.css', 'animations.css',
+        '05-navigation-motion.css', '06-components.css', '07-page-specific.css', '08-button-variants.css', '09-icon-system.css', '10-responsive.css', '11-mobile-enhancements.css', 'admin-console.css', 'theme-toggle.css', 'brand.css', 'animations.css', '14-inline-utilities.css',
     ],
 };
 

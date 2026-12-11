@@ -30,7 +30,7 @@
         @endforeach
     </div>
 
-    <div class="ac-grid ac-grid-2" style="margin-top:16px">
+    <div class="ac-grid ac-grid-2 iu-margin-top-16px">
         <section class="ac-card">
             <div class="ac-card-head"><h2>Expiring soonest</h2><a class="ac-link" href="{{ route('admin.console.compliance-centre.expiring', ['state' => $stateFilter]) }}">All</a></div>
             @include('admin.compliance-centre._expiring-table', ['rows' => $expiring])
@@ -53,9 +53,9 @@
         </section>
     </div>
 
-    <section class="ac-card" style="margin-top:16px">
+    <section class="ac-card iu-margin-top-16px">
         <div class="ac-card-head"><h2>Jurisdiction data and reports</h2></div>
-        <div class="ac-card-body" style="display:flex;gap:8px;flex-wrap:wrap">
+        <div class="ac-card-body iu-display-flex iu-gap-8px iu-flex-wrap-wrap">
             <a class="ac-btn ac-btn-sm" href="{{ route('admin.console.compliance.index') }}">Maintain jurisdiction requirements</a>
             @foreach(\App\Http\Controllers\Admin\ComplianceExportController::REPORTS as $key => $label)
                 @if(($key !== 'identity' || $canIdentity) && (!in_array($key, ['consent', 'audit'], true) || $canRecords))

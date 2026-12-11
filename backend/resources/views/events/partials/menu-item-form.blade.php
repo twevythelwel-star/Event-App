@@ -18,7 +18,7 @@
     })->values()->all();
     $categories = collect(\App\Models\MenuItem::CATEGORIES)->merge($item ? [$item->category] : [])->unique()->values();
 @endphp
-<form method="POST" enctype="multipart/form-data" class="eb-stack" style="gap: var(--space-3); margin-top: var(--space-3);"
+<form method="POST" enctype="multipart/form-data" class="eb-stack iu-gap-var-space-3 iu-margin-top-var-space-3"
       action="{{ $item ? route('events.menu-studio.update', [$event->id, $item->id]) : route('events.menu-studio.items.store', $event->id) }}">
     @csrf
     @if($item) @method('PUT') @endif
@@ -50,7 +50,7 @@
 
     <fieldset class="eb-fieldset">
         <legend class="eb-text-label">Dietary classification</legend>
-        <div class="eb-grid-4" style="gap: var(--space-1);">
+        <div class="eb-grid-4 iu-gap-var-space-1">
             @foreach(\App\Models\MenuItem::DIETARY_TAGS as $key => $label)
                 <label class="eb-choice-label"><input type="checkbox" class="eb-checkbox" name="dietary_tags[]" value="{{ $key }}" @checked(in_array($key, (array) ($item?->dietary_tags ?? []), true))> <span>{{ $label }}</span></label>
             @endforeach
@@ -58,7 +58,7 @@
     </fieldset>
     <fieldset class="eb-fieldset">
         <legend class="eb-text-label">Contains these allergens</legend>
-        <div class="eb-grid-4" style="gap: var(--space-1);">
+        <div class="eb-grid-4 iu-gap-var-space-1">
             @foreach(\App\Models\MenuItem::ALLERGENS as $key => $label)
                 <label class="eb-choice-label"><input type="checkbox" class="eb-checkbox" name="allergens[]" value="{{ $key }}" @checked(in_array($key, (array) ($item?->allergens ?? []), true))> <span>{{ $label }}</span></label>
             @endforeach
@@ -67,21 +67,21 @@
 
     <fieldset class="eb-fieldset" data-repeat>
         <legend class="eb-text-label">Selections and extras</legend>
-        <p class="eb-help-text" style="margin-top: 0;">For example "Choose your side" (required) or "Extras" (optional, several). One choice per line; add an upgrade price after a comma, like <code>Extra plantain, 2.50</code>.</p>
-        <div class="eb-stack" data-repeat-rows style="gap: var(--space-3);">
+        <p class="eb-help-text iu-margin-top-0">For example "Choose your side" (required) or "Extras" (optional, several). One choice per line; add an upgrade price after a comma, like <code>Extra plantain, 2.50</code>.</p>
+        <div class="eb-stack iu-gap-var-space-3" data-repeat-rows>
             @foreach($groups as $i => $g)
                 @include('events.partials.option-group-row', ['n' => $i, 'g' => $g])
             @endforeach
         </div>
         <template>@include('events.partials.option-group-row', ['n' => '__N__', 'g' => ['title' => '', 'mode' => 'required', 'max' => 1, 'choices' => '']])</template>
-        <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-repeat-add style="align-self: flex-start;">＋ Add a selection</button>
+        <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm iu-align-self-flex-start" data-repeat-add>＋ Add a selection</button>
     </fieldset>
 
     <div class="eb-grid-2">
         <x-form-field name="guest_instructions" :id="$id('guest-notes')" label="Note for guests (optional)" :value="$item?->guest_instructions" placeholder="e.g. Served with bones; ask for boneless" />
         <x-form-field name="spice_level" :id="$id('spice')" type="select" label="Spice level" :value="$item?->spice_level" placeholder="Not spicy / not stated" :options="['mild' => 'Mild', 'medium' => 'Medium', 'hot' => 'Hot', 'extra_hot' => 'Extra hot']" />
     </div>
-    <div class="eb-cluster" style="gap: var(--space-4); flex-wrap: wrap;">
+    <div class="eb-cluster iu-gap-var-space-4 iu-flex-wrap-wrap">
         <label class="eb-choice-label"><input type="checkbox" class="eb-checkbox" name="allow_special_instructions" value="1" @checked($item?->allow_special_instructions)> <span>Guests may add special instructions</span></label>
         <label class="eb-choice-label"><input type="checkbox" class="eb-checkbox" name="is_featured" value="1" @checked($item?->is_featured)> <span>Feature at the top of the menu</span></label>
         <input type="hidden" name="is_active" value="0">

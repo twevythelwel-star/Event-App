@@ -25,7 +25,7 @@
                     <optgroup label="{{ $group }}">@foreach($options as $value => $label)<option value="{{ $value }}" @selected($photoSubject === $value)>{{ $label }}</option>@endforeach</optgroup>
                 @endforeach
             </select>
-            <p id="eb-photo-subject-help" class="eb-help-text" style="margin:4px 0 0">Until you upload a flyer, guests may see an illustrative photo of this kind of event, labelled "Illustrative photo". Your own flyer always replaces it.</p>
+            <p id="eb-photo-subject-help" class="eb-help-text iu-margin-4px-0-0">Until you upload a flyer, guests may see an illustrative photo of this kind of event, labelled "Illustrative photo". Your own flyer always replaces it.</p>
         </div>
         <div class="studio-inline-note"><span>✦</span><p>A clear title and inviting description help guests understand what makes this gathering special.</p></div>
     </div>

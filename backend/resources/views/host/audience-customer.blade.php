@@ -9,26 +9,26 @@
         'VIP' => 'eb-badge-success', 'Regular' => 'eb-badge-info', 'Lapsed' => 'eb-badge-warning', default => 'eb-badge-neutral',
     };
 @endphp
-<div class="eb-stack" style="gap: var(--layout-section-gap);">
+<div class="eb-stack iu-gap-var-layout-section-gap">
     <x-page-header :title="$customer->name" :badge="$customer->email"
                    :description="'Segment: ' . $segment . ' · ' . $history->count() . ' orders · ' . $eventsAttended->count() . ' events attended'">
         <x-button variant="secondary" size="sm" :href="route('host.audience')">All customers</x-button>
     </x-page-header>
 
     <div class="eb-grid-3">
-        <div class="eb-panel card" style="padding: var(--space-4); text-align:center;">
+        <div class="eb-panel card iu-padding-var-space-4 iu-text-align-center">
             <div class="eb-text-label">Lifetime points</div>
-            <div class="eb-text-price" style="font-size:1.5rem;">{{ $points?->lifetime_points ?? 0 }}</div>
+            <div class="eb-text-price iu-font-size-1-5rem">{{ $points?->lifetime_points ?? 0 }}</div>
             <div class="eb-help-text eb-m-0">{{ $points?->points_balance ?? 0 }} spendable</div>
         </div>
-        <div class="eb-panel card" style="padding: var(--space-4); text-align:center;">
+        <div class="eb-panel card iu-padding-var-space-4 iu-text-align-center">
             <div class="eb-text-label">Events attended</div>
-            <div class="eb-text-price" style="font-size:1.5rem;">{{ $eventsAttended->count() }}</div>
+            <div class="eb-text-price iu-font-size-1-5rem">{{ $eventsAttended->count() }}</div>
             <div class="eb-help-text eb-m-0">Checked in at the gate</div>
         </div>
-        <div class="eb-panel card" style="padding: var(--space-4); text-align:center;">
+        <div class="eb-panel card iu-padding-var-space-4 iu-text-align-center">
             <div class="eb-text-label">Reviews</div>
-            <div class="eb-text-price" style="font-size:1.5rem;">{{ $reviews->count() }}</div>
+            <div class="eb-text-price iu-font-size-1-5rem">{{ $reviews->count() }}</div>
             <div class="eb-help-text eb-m-0">{{ $reviews->avg('rating') ? round($reviews->avg('rating'), 1) . ' avg rating' : 'None yet' }}</div>
         </div>
     </div>
@@ -36,7 +36,7 @@
     @if($eventsAttended->isNotEmpty())
         <section class="eb-panel card">
             <h2 class="eb-card-title card-title">Events attended</h2>
-            <ul class="eb-stack" style="gap: var(--space-1); margin: var(--space-3) 0 0; padding-left: var(--space-5);">
+            <ul class="eb-stack iu-gap-var-space-1 iu-margin-var-space-3-0-0 iu-padding-left-var-space-5">
                 @foreach($eventsAttended as $title)<li>{{ $title }}</li>@endforeach
             </ul>
         </section>
@@ -64,12 +64,12 @@
             <div class="eb-card-header card-header"><div><h2 id="reviews-heading" class="eb-card-title card-title">Feedback</h2>
             <p class="eb-card-subtitle card-subtitle">Reviews this customer left on your events.</p></div></div>
             @foreach($reviews as $r)
-                <div style="padding: var(--space-3) 0; border-bottom: 1px solid var(--color-border);">
-                    <div class="eb-cluster" style="gap: var(--space-2);">
+                <div class="iu-padding-var-space-3-0 iu-border-bottom-1px-solid-var-color-border">
+                    <div class="eb-cluster iu-gap-var-space-2">
                         <strong>{{ str_repeat('★', $r->rating) }}{{ str_repeat('☆', 5 - $r->rating) }}</strong>
                         <span class="eb-help-text">{{ $r->created_at->diffForHumans() }}{{ $r->is_visible ? '' : ' · hidden by moderation' }}</span>
                     </div>
-                    @if($r->body)<p style="margin: var(--space-2) 0 0;">{{ $r->body }}</p>@endif
+                    @if($r->body)<p class="iu-margin-var-space-2-0-0">{{ $r->body }}</p>@endif
                 </div>
             @endforeach
         </section>

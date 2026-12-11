@@ -10,11 +10,11 @@
 
     <form method="POST" action="{{ route('checkout.tickets.save', $event) }}" class="eb-checkout-body">
         @csrf
-        <section aria-labelledby="tickets-heading" class="eb-stack" style="gap: var(--space-3);">
+        <section aria-labelledby="tickets-heading" class="eb-stack iu-gap-var-space-3">
             <div class="eb-food-section-header">
                 <div>
                     <span class="eb-food-section-kicker"><x-icon name="ticket" :size="13" /> Digital Event Passes</span>
-                    <h2 id="tickets-heading" class="eb-text-section-title" style="margin: 2px 0 0;">Tickets</h2>
+                    <h2 id="tickets-heading" class="eb-text-section-title iu-margin-2px-0-0">Tickets</h2>
                 </div>
                 <span class="eb-badge eb-badge-neutral">{{ count($tiers) }} {{ \Illuminate\Support\Str::plural('tier', count($tiers)) }}</span>
             </div>
@@ -40,8 +40,8 @@
                             <x-icon name="ticket" :size="18" />
                         </span>
                     @endif
-                    <div class="eb-tier-pass-info" style="min-width: 0; flex: 1;">
-                        <div class="eb-cluster" style="gap: var(--space-2); align-items: center;">
+                    <div class="eb-tier-pass-info iu-min-width-0 iu-flex-1">
+                        <div class="eb-cluster iu-gap-var-space-2 iu-align-items-center">
                             <h3 class="eb-text-card-title eb-m-0">{{ $tier['name'] }}</h3>
                             @if($tierCategory)
                                 <span class="eb-badge eb-badge-purple">{{ $tierCategory }}</span>
@@ -52,13 +52,13 @@
                         </div>
 
                         @if($tier['description'])
-                            <p class="eb-text-supporting eb-clamp-2" style="margin: 4px 0 0;">{{ $tier['description'] }}</p>
+                            <p class="eb-text-supporting eb-clamp-2 iu-margin-4px-0-0">{{ $tier['description'] }}</p>
                         @endif
                         @if(!empty($tier['entry_window']))
-                            <p class="eb-help-text" style="margin: 4px 0 0;"><x-icon name="clock" size="sm" /> Entry slot: {{ $tier['entry_window'] }}</p>
+                            <p class="eb-help-text iu-margin-4px-0-0"><x-icon name="clock" size="sm" /> Entry slot: {{ $tier['entry_window'] }}</p>
                         @endif
 
-                        <div class="eb-tier-price-row" style="margin: 8px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+                        <div class="eb-tier-price-row iu-margin-8px-0-0 iu-display-flex iu-flex-wrap-wrap iu-align-items-center iu-gap-8px">
                             <span class="eb-food-price-pill">
                                 <span class="eb-text-price">{{ \App\Support\Money::formatMinor($tier['price_minor'], $tier['currency']) }}</span>
                             </span>
@@ -67,29 +67,29 @@
 
                         {{-- Smarter ticketing, said plainly: price steps, group prices, bundles, releases, holds. --}}
                         @if(!empty($tier['price_step']) && !$tier['price_step']['is_last'])
-                            <p class="eb-help-text" style="margin: 4px 0 0;">{{ $tier['price_step']['left_at_price'] }} left at this price; the price goes up after that.</p>
+                            <p class="eb-help-text iu-margin-4px-0-0">{{ $tier['price_step']['left_at_price'] }} left at this price; the price goes up after that.</p>
                         @endif
                         @foreach($tier['group_discounts'] ?? [] as $rule)
-                            <p class="eb-help-text" style="margin: 4px 0 0;">Buy {{ $rule['min_quantity'] }} or more: {{ $rule['percent'] }}% off each.</p>
+                            <p class="eb-help-text iu-margin-4px-0-0">Buy {{ $rule['min_quantity'] }} or more: {{ $rule['percent'] }}% off each.</p>
                         @endforeach
                         @if(!empty($tier['bundle_items']))
-                            <p class="eb-help-text" style="margin: 4px 0 0;">Includes food, collected with your ticket's QR code.</p>
+                            <p class="eb-help-text iu-margin-4px-0-0">Includes food, collected with your ticket's QR code.</p>
                         @endif
                         @if(!empty($tier['next_release']) && $tier['next_release']['opens'])
-                            <p class="eb-help-text" style="margin: 4px 0 0;">{{ $tier['next_release']['quantity'] }} more released {{ \Illuminate\Support\Carbon::createFromTimestamp($tier['next_release']['opens'])->setTimezone($event->timezone ?: config('app.timezone'))->format('M j, g:i A T') }}.</p>
+                            <p class="eb-help-text iu-margin-4px-0-0">{{ $tier['next_release']['quantity'] }} more released {{ \Illuminate\Support\Carbon::createFromTimestamp($tier['next_release']['opens'])->setTimezone($event->timezone ?: config('app.timezone'))->format('M j, g:i A T') }}.</p>
                         @endif
                         @if(isset($holds[$tier['id']]))
-                            <p class="eb-help-text" style="margin: 4px 0 0; color: var(--color-accent);">
+                            <p class="eb-help-text iu-margin-4px-0-0 iu-color-var-color-accent">
                                 {{ $holds[$tier['id']]['quantity'] }} held for you until {{ $holds[$tier['id']]['expires_at']->copy()->setTimezone($event->timezone ?: config('app.timezone'))->format('g:i A') }}{{ $holds[$tier['id']]['source'] === 'waitlist' ? ' (from the waitlist)' : '' }}.</p>
                         @endif
                         @if(($tier['sold_out'] ?? false) && $event->waitlist_enabled && $tier['sale_window'] === 'open' && !isset($holds[$tier['id']]))
                             @if($entry = ($waitlist[$tier['id']] ?? null))
-                                <p class="eb-help-text" style="margin: 4px 0 0;">You're on the waitlist for {{ $entry->quantity }}.
+                                <p class="eb-help-text iu-margin-4px-0-0">You're on the waitlist for {{ $entry->quantity }}.
                                     <button type="submit" form="leave-wl-{{ $entry->id }}" class="eb-btn eb-btn-ghost eb-btn-sm">Leave</button></p>
                             @else
-                                <div class="eb-cluster" style="margin-top: 6px;">
+                                <div class="eb-cluster iu-margin-top-6px">
                                     <label class="sr-only" for="wl-qty-{{ $tier['id'] }}">Tickets wanted</label>
-                                    <input type="number" min="1" max="{{ $tier['max_per_order'] ?: 10 }}" value="1" id="wl-qty-{{ $tier['id'] }}" form="join-wl-{{ $tier['id'] }}" name="quantity" class="eb-input" style="width: 5rem;">
+                                    <input type="number" min="1" max="{{ $tier['max_per_order'] ?: 10 }}" value="1" id="wl-qty-{{ $tier['id'] }}" form="join-wl-{{ $tier['id'] }}" name="quantity" class="eb-input iu-width-5rem">
                                     <button type="submit" form="join-wl-{{ $tier['id'] }}" class="eb-btn eb-btn-secondary eb-btn-sm">Join the waitlist</button>
                                 </div>
                             @endif
@@ -103,7 +103,7 @@
                         :label="'Number of ' . $tier['name'] . ' tickets'" />
                 </div>
                 @if($errors->has('tiers.' . $tier['id']))
-                    <p class="eb-field-error" role="alert" style="margin: 6px 0 0;"><span>{{ $errors->first('tiers.' . $tier['id']) }}</span></p>
+                    <p class="eb-field-error iu-margin-6px-0-0" role="alert"><span>{{ $errors->first('tiers.' . $tier['id']) }}</span></p>
                 @endif
             @endforeach
             @php $shownTierErrors = collect($tiers)->map(fn ($t) => 'tiers.' . $t['id'])->all(); @endphp
@@ -119,14 +119,14 @@
         @endif
 
         <div class="eb-checkout-selected-strip" data-selected-tickets-strip aria-live="polite" hidden>
-            <span class="eb-text-label" style="display: block; margin-bottom: var(--space-2);">Selected tickets</span>
+            <span class="eb-text-label iu-display-block iu-margin-bottom-var-space-2">Selected tickets</span>
             <ul class="eb-checkout-selected-list" data-selected-tickets-list></ul>
             <template data-ticket-icon-template><span class="eb-option-thumb-icon eb-checkout-item-icon eb-checkout-item-icon--sm" aria-hidden="true"><x-icon name="ticket" :size="15" /></span></template>
         </div>
 
         <div class="eb-checkout-bar">
             <p class="eb-text-supporting eb-m-0">Prices are checked again before you pay.</p>
-            <div class="eb-cluster" style="gap: var(--space-2);">
+            <div class="eb-cluster iu-gap-var-space-2">
                 @if(collect($steps ?? [])->contains(fn ($s) => ($s['label'] ?? '') === 'Food'))
                     <a href="{{ route('checkout.food', $event) }}" class="eb-btn eb-btn-ghost">Order food only →</a>
                 @endif
@@ -141,7 +141,7 @@
     @foreach(($waitlist ?? collect()) as $entry)
         <form id="leave-wl-{{ $entry->id }}" method="POST" action="{{ route('checkout.waitlist.leave', [$event, $entry->id]) }}" hidden>@csrf @method('DELETE')</form>
     @endforeach
-    <p class="eb-help-text" style="text-align: center;">Tickets you choose are held for you for {{ $holdMinutes ?? 10 }} minutes while you finish your order.</p>
+    <p class="eb-help-text iu-text-align-center">Tickets you choose are held for you for {{ $holdMinutes ?? 10 }} minutes while you finish your order.</p>
 </div>
 @once
 <script nonce="{{ $cspNonce ?? '' }}">

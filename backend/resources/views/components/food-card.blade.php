@@ -99,7 +99,7 @@
 
     <div class="eb-food-card-body">
         <div class="eb-food-card-header">
-            <div style="min-width: 0; flex: 1;">
+            <div class="iu-min-width-0 iu-flex-1">
                 <h3 class="eb-text-card-title eb-food-card-title eb-m-0">{{ $item->name }}</h3>
                 @if(!$image && $item->category)
                     <span class="eb-food-card-category-inline">{{ $item->category }}{{ $item->cuisine ? ' · ' . $item->cuisine : '' }}</span>
@@ -150,7 +150,7 @@
         </div>
 
         @if($item->description)
-            <p class="eb-text-supporting eb-clamp-2" style="margin: 0; line-height: 1.5;">{{ $item->description }}</p>
+            <p class="eb-text-supporting eb-clamp-2 iu-margin-0 iu-line-height-1-5">{{ $item->description }}</p>
         @endif
 
         @if($portions !== [])

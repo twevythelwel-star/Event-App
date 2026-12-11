@@ -8,7 +8,7 @@
 @section('content')
     @include('admin.compliance-centre._tabs', ['current' => 'records'])
 
-    <form method="GET" class="ac-filters" style="margin-bottom:12px">
+    <form method="GET" class="ac-filters iu-margin-bottom-12px">
         <div class="ac-field"><label for="r-q">Person (name or email)</label><input id="r-q" class="ac-input" name="q" value="{{ $search }}"></div>
         <div class="ac-field"><label for="r-policy">Policy</label>
             <select id="r-policy" class="ac-select" name="policy"><option value="">All policies</option>@foreach($policies as $name => $spec)<option value="{{ $name }}" @selected($policy === $name)>{{ $spec['title'] }}</option>@endforeach</select></div>
@@ -34,7 +34,7 @@
         @endif
     </section>
 
-    <section class="ac-card" style="margin-top:16px">
+    <section class="ac-card iu-margin-top-16px">
         <div class="ac-card-head"><h2>Compliance audit trail</h2></div>
         @if($audit->isEmpty())
             <div class="ac-card-body ac-empty">None.</div>

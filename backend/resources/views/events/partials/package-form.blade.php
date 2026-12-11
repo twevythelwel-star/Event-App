@@ -13,7 +13,7 @@
     $groups = $config['choice_groups'] ?? [];
     $addOns = collect($config['add_ons'] ?? [])->keyBy('menu_item_id');
 @endphp
-<form method="POST" enctype="multipart/form-data" class="eb-stack" style="gap: var(--space-3); margin-top: var(--space-3);" data-package-form data-currency="{{ $currency }}"
+<form method="POST" enctype="multipart/form-data" class="eb-stack iu-gap-var-space-3 iu-margin-top-var-space-3" data-package-form data-currency="{{ $currency }}"
       action="{{ $package ? route('events.menu-studio.update', [$event->id, $package->id]) : route('events.menu-studio.packages.store', $event->id) }}">
     @csrf
     @if($package) @method('PUT') @endif
@@ -35,31 +35,31 @@
 
     <fieldset class="eb-fieldset" data-repeat>
         <legend class="eb-text-label">Included items</legend>
-        <div class="eb-stack" data-repeat-rows style="gap: var(--space-2);">
+        <div class="eb-stack iu-gap-var-space-2" data-repeat-rows>
             @foreach($components as $c => $component)
                 @include('events.partials.package-component-row', ['n' => $c, 'component' => $component])
             @endforeach
         </div>
         <template>@include('events.partials.package-component-row', ['n' => '__N__', 'component' => ['menu_item_id' => '', 'quantity' => 1, 'substitutes' => []]])</template>
-        <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-repeat-add style="align-self: flex-start;">＋ Include an item</button>
+        <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm iu-align-self-flex-start" data-repeat-add>＋ Include an item</button>
     </fieldset>
 
     <fieldset class="eb-fieldset" data-repeat>
         <legend class="eb-text-label">Choices guests make</legend>
-        <p class="eb-help-text" style="margin-top: 0;">For example "Choice of two main dishes": tick the items guests choose from and set how many they pick.</p>
-        <div class="eb-stack" data-repeat-rows style="gap: var(--space-2);">
+        <p class="eb-help-text iu-margin-top-0">For example "Choice of two main dishes": tick the items guests choose from and set how many they pick.</p>
+        <div class="eb-stack iu-gap-var-space-2" data-repeat-rows>
             @foreach($groups as $g => $group)
                 @include('events.partials.package-choice-row', ['n' => $g, 'group' => $group])
             @endforeach
         </div>
         <template>@include('events.partials.package-choice-row', ['n' => '__N__', 'group' => ['title' => '', 'min' => 1, 'max' => 1, 'options' => []]])</template>
-        <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-repeat-add style="align-self: flex-start;">＋ Add a choice</button>
+        <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm iu-align-self-flex-start" data-repeat-add>＋ Add a choice</button>
     </fieldset>
 
     <fieldset class="eb-fieldset">
         <legend class="eb-text-label">Optional extras</legend>
-        <p class="eb-help-text" style="margin-top: 0;">Paid additions, like extra plantain. Each extra is charged per portion on top of the package price.</p>
-        <div class="eb-stack" style="gap: var(--space-1);">
+        <p class="eb-help-text iu-margin-top-0">Paid additions, like extra plantain. Each extra is charged per portion on top of the package price.</p>
+        <div class="eb-stack iu-gap-var-space-1">
             @foreach($items as $menuItem)
                 @php $addOn = $addOns->get($menuItem->id); @endphp
                 <div class="eb-package-option">
@@ -77,7 +77,7 @@
         <x-form-field name="available_from" :id="$id('from')" type="datetime-local" label="Available from" :value="$local($package?->available_from)" />
         <x-form-field name="available_until" :id="$id('until')" type="datetime-local" label="Available until" :value="$local($package?->available_until)" />
     </div>
-    <div class="eb-cluster" style="gap: var(--space-4); flex-wrap: wrap;">
+    <div class="eb-cluster iu-gap-var-space-4 iu-flex-wrap-wrap">
         <label class="eb-choice-label"><input type="checkbox" class="eb-checkbox" name="allow_special_instructions" value="1" @checked($package?->allow_special_instructions)> <span>Guests may add special instructions</span></label>
         <label class="eb-choice-label"><input type="checkbox" class="eb-checkbox" name="is_featured" value="1" @checked($package?->is_featured)> <span>Feature at the top of the menu</span></label>
         <input type="hidden" name="is_active" value="0">

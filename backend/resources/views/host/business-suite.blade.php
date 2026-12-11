@@ -4,7 +4,7 @@
 @section('page-title', 'Business Suite')
 
 @section('content')
-<div class="eb-stack" style="gap: var(--layout-section-gap);">
+<div class="eb-stack iu-gap-var-layout-section-gap">
     <x-page-header title="Business Suite" badge="For professional organizers"
                    description="Portfolio-level business management across all your events — analytics, CRM, vendors, inventory, marketing and AI.">
         <x-button variant="secondary" size="sm" :href="route('host.dashboard')">Dashboard</x-button>
@@ -14,13 +14,13 @@
     @if(session('status'))<x-alert type="success">{{ session('status') }}</x-alert>@endif
 
     @if(!$enabled)
-        {{-- Upgrade / enable panel --}}
+        {{-- Subscription entitlement panel --}}
         <section class="eb-panel card">
             <div class="eb-card-header card-header"><div>
                 <h2 class="eb-card-title card-title">Unlock Business Suite</h2>
                 <p class="eb-card-subtitle card-subtitle">One workspace for the business of events — not just tickets.</p>
             </div></div>
-            <div class="eb-grid-3" style="gap: var(--space-4); margin-bottom: var(--space-4);">
+            <div class="eb-grid-3 iu-gap-var-space-4 iu-margin-bottom-var-space-4">
                 @foreach([
                     ['chart', 'Business Analytics', 'Revenue, expenses and profitability across every event.'],
                     ['users', 'Customer CRM', 'Attendees, loyalty and relationships that compound.'],
@@ -29,27 +29,14 @@
                     ['message', 'Marketing', 'Campaigns, referrals and promotions.'],
                     ['sparkles', 'AI Assistant', 'Planning and business intelligence, explained.'],
                 ] as [$icon, $title, $desc])
-                    <div class="eb-panel" style="padding: var(--space-4);">
+                    <div class="eb-panel iu-padding-var-space-4">
                         <x-icon :name="$icon" size="lg" />
-                        <h3 class="eb-text-section-title" style="margin: var(--space-2) 0 var(--space-1);">{{ $title }}</h3>
+                        <h3 class="eb-text-section-title iu-margin-var-space-2-0-var-space-1">{{ $title }}</h3>
                         <p class="eb-text-supporting eb-m-0">{{ $desc }}</p>
                     </div>
                 @endforeach
             </div>
-            @if($availableOrganizers->isNotEmpty())
-                <form method="POST" action="{{ route('host.business.enable') }}" class="eb-cluster" style="gap: var(--space-2);">
-                    @csrf
-                    <select name="organizer_id" class="eb-select" required aria-label="Organization">
-                        @foreach($availableOrganizers as $org)
-                            <option value="{{ $org->id }}">{{ $org->name }}</option>
-                        @endforeach
-                    </select>
-                    <button class="eb-btn eb-btn-primary" type="submit">Enable Business Suite</button>
-                </form>
-                <p class="eb-help-text eb-mt-2">Self-serve for now — subscription billing will attach to this entitlement.</p>
-            @else
-                <x-empty-state icon="key" title="No organization to upgrade" description="Create or join an organization first, then enable Business Suite." />
-            @endif
+            <p class="eb-help-text" role="status">Business Suite access requires an active subscription. Subscription checkout is not available yet; contact EventBite support to ask about access.</p>
         </section>
     @else
         {{-- Portfolio stats --}}
@@ -109,7 +96,7 @@
         {{-- Module cards --}}
         <section aria-labelledby="modules-heading">
             <h2 id="modules-heading" class="eb-text-section-title eb-mb-3">Your toolkit</h2>
-            <div class="eb-grid-3" style="gap: var(--space-4);">
+            <div class="eb-grid-3 iu-gap-var-space-4">
                 @foreach([
                     ['chart', 'Business Analytics', 'Per-event finances, P&L, insights and reports.', null, null],
                     ['users', 'Customer CRM', 'Audience intelligence, segments and customer drilldowns.', 'host.audience', 'Open audience'],
@@ -118,10 +105,10 @@
                     ['message', 'Marketing', 'Live feed, announcements, referrals and rewards.', null, null],
                     ['sparkles', 'AI Assistant', 'Co-pilot, forecasts and operational analysis.', 'host.ai-copilot', 'Open assistant'],
                 ] as [$icon, $title, $desc, $routeName, $cta])
-                    <div class="eb-panel card" style="padding: var(--space-4);">
+                    <div class="eb-panel card iu-padding-var-space-4">
                         <x-icon :name="$icon" size="lg" />
-                        <h3 class="eb-text-section-title" style="margin: var(--space-2) 0 var(--space-1);">{{ $title }}</h3>
-                        <p class="eb-text-supporting" style="margin: 0 0 var(--space-3);">{{ $desc }}</p>
+                        <h3 class="eb-text-section-title iu-margin-var-space-2-0-var-space-1">{{ $title }}</h3>
+                        <p class="eb-text-supporting iu-margin-0-0-var-space-3">{{ $desc }}</p>
                         @if($routeName)
                             <x-button variant="secondary" size="sm" :href="route($routeName)">{{ $cta }}</x-button>
                         @else

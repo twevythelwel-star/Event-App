@@ -23,10 +23,10 @@
     @if($errors->any())<x-alert type="error">{{ $errors->first() }}</x-alert>@endif
 
     <section class="eb-card eb-checkout-body" aria-labelledby="track-heading">
-        <h2 id="track-heading" class="eb-text-section-title" style="margin: 0 0 var(--space-1);">
+        <h2 id="track-heading" class="eb-text-section-title iu-margin-0-0-var-space-1">
             {{ $event?->title ?? 'Your order' }}
         </h2>
-        <p class="eb-help-text" style="margin: 0 0 var(--space-4);">
+        <p class="eb-help-text iu-margin-0-0-var-space-4">
             Order <strong>{{ $order->order_number }}</strong> · Ticket code <strong>{{ $order->ticket_code }}</strong>
             @if($order->created_at) · Placed {{ $order->created_at->copy()->setTimezone($event?->timezone ?: config('app.timezone'))->format('M j, Y g:i A') }} @endif
         </p>
@@ -35,15 +35,15 @@
             $trackFlyerThumb = ($event && $event->hasFlyer()) ? $event->coverImage() : null;
             $trackLines = $items->reject(fn ($item) => $item->line_type === \App\Models\OrderItem::COMPONENT);
         @endphp
-        <ul class="eb-stack" style="gap: var(--space-2); margin: 0 0 var(--space-4); padding: 0; list-style: none;">
+        <ul class="eb-stack iu-gap-var-space-2 iu-margin-0-0-var-space-4 iu-padding-0 iu-list-style-none">
             @foreach($trackLines as $item)
                 @php
                     $isTrackTicket = $item->line_type === \App\Models\OrderItem::TICKET || $item->category === 'Tickets' || (!$item->menu_item_id && $item->ticket_tier_id);
                     $trackImg = $isTrackTicket ? $trackFlyerThumb : $item->menuItem?->responsiveImage();
                     $trackIcon = $isTrackTicket ? 'ticket' : ($item->menuItem ? \App\Support\ImageSubjects::menuFallback($item->menuItem)['icon'] : 'utensils');
                 @endphp
-                <li class="eb-cluster" style="justify-content: space-between; align-items: center; gap: var(--space-3);">
-                    <span class="eb-cluster" style="gap: 10px; align-items: center; min-width: 0;">
+                <li class="eb-cluster iu-justify-content-space-between iu-align-items-center iu-gap-var-space-3">
+                    <span class="eb-cluster iu-gap-10px iu-align-items-center iu-min-width-0">
                         @if($trackImg)
                             <span class="eb-checkout-item-media eb-checkout-item-media--sm" aria-hidden="true">
                                 <x-responsive-image :image="$trackImg" sizes="36px" alt="" class="eb-checkout-item-thumb" />
@@ -55,17 +55,17 @@
                         @endif
                         <span>{{ $item->quantity }} × {{ $item->name }}</span>
                     </span>
-                    <span class="eb-text-price" style="font-size: 0.95rem;">{{ \App\Support\Money::formatMinor((int) $item->unit_price_minor * (int) $item->quantity, $item->currency ?: $currency) }}</span>
+                    <span class="eb-text-price iu-font-size-0-95rem">{{ \App\Support\Money::formatMinor((int) $item->unit_price_minor * (int) $item->quantity, $item->currency ?: $currency) }}</span>
                 </li>
             @endforeach
         </ul>
 
-        <div class="eb-cluster" style="justify-content: space-between;">
+        <div class="eb-cluster iu-justify-content-space-between">
             <strong>Total</strong>
             <span class="eb-text-price">{{ \App\Support\Money::formatMinor((int) $order->total_minor, $currency) }}</span>
         </div>
         @if((int) $order->amount_paid_minor > 0)
-            <div class="eb-cluster" style="justify-content: space-between;">
+            <div class="eb-cluster iu-justify-content-space-between">
                 <span class="eb-help-text">Paid so far</span>
                 <span>{{ \App\Support\Money::formatMinor((int) $order->amount_paid_minor, $currency) }}</span>
             </div>
@@ -74,7 +74,7 @@
         @if($awaitingDetails && (($paymentHandle ?? null) || $instructions))
             <x-alert type="info" :title="'How to pay (' . \App\Support\PaymentStatusPresenter::methodLabel($order->method) . ')'">
                 @if($paymentHandle ?? null)
-                    <div class="eb-cluster" style="justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-2);">
+                    <div class="eb-cluster iu-justify-content-space-between iu-gap-var-space-2 iu-flex-wrap-wrap iu-margin-bottom-var-space-2">
                         <span>Send to: <strong class="eb-text-ticket-code">{{ $paymentHandle }}</strong> (Memo: <strong>{{ $order->ticket_code }}</strong>)</span>
                         <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" data-csp-click="copy" data-csp-copy="{{ $paymentHandle }}" data-csp-copied="Copied ✓">Copy</button>
                     </div>
@@ -101,7 +101,7 @@
                     ? 'Sender name or $Cashtag on the payment (optional)'
                     : 'Name on the paying account (optional)';
             @endphp
-            <form method="POST" action="{{ route('guest.orders.payment-reference', ['order' => $order->id, 'token' => request()->route('token')]) }}" class="eb-stack" style="gap: var(--space-3); margin-top: var(--space-4);">
+            <form method="POST" action="{{ route('guest.orders.payment-reference', ['order' => $order->id, 'token' => request()->route('token')]) }}" class="eb-stack iu-gap-var-space-3 iu-margin-top-var-space-4">
                 @csrf
                 <x-form-field name="payment_reference" :label="$guestTrackRefLabel" :value="old('payment_reference', $order->payment_reference)"
                     :placeholder="$guestTrackRefPlaceholder" :required="true" :error="$errors->first('payment_reference')" />
@@ -112,21 +112,21 @@
         @endif
 
         @if(!$void && $settled && $event && in_array($event->event_format, ['virtual', 'hybrid'], true) && filled($event->virtual_url))
-            <div class="eb-card eb-mt-4" style="padding: var(--space-3); border: 1px solid var(--color-accent-border);" data-online-access>
-                <div class="eb-cluster" style="justify-content: space-between; gap: var(--space-3); flex-wrap: wrap;">
+            <div class="eb-card eb-mt-4 iu-padding-var-space-3 iu-border-1px-solid-var-color-accent-border" data-online-access>
+                <div class="eb-cluster iu-justify-content-space-between iu-gap-var-space-3 iu-flex-wrap-wrap">
                     <div>
-                        <strong class="eb-text-label" style="display: block;">{{ $event->event_format === 'hybrid' ? 'Hybrid Livestream Access' : 'Online Event Access' }}</strong>
+                        <strong class="eb-text-label iu-display-block">{{ $event->event_format === 'hybrid' ? 'Hybrid Livestream Access' : 'Online Event Access' }}</strong>
                         <span class="eb-help-text">Unlocked for your confirmed ticket.</span>
                     </div>
                     <a href="{{ $joinUrl }}" target="_blank" rel="noopener noreferrer" class="eb-btn eb-btn-primary eb-btn-sm">Join online event</a>
                 </div>
                 @if(filled($event->virtual_access_instructions))
-                    <p class="eb-help-text" style="margin: var(--space-2) 0 0; white-space: pre-line;">{{ $event->virtual_access_instructions }}</p>
+                    <p class="eb-help-text iu-margin-var-space-2-0-0 iu-white-space-pre-line">{{ $event->virtual_access_instructions }}</p>
                 @endif
             </div>
         @endif
 
-        <div class="eb-cluster" style="gap: var(--space-3); margin-top: var(--space-5); flex-wrap: wrap;">
+        <div class="eb-cluster iu-gap-var-space-3 iu-margin-top-var-space-5 iu-flex-wrap-wrap">
             <a href="{{ route('guest.orders.ticket', ['order' => $order->id, 'token' => request()->route('token')]) }}" class="eb-btn eb-btn-primary">
                 {{ $settled && !$checkedIn ? 'View your ticket' : 'Order & ticket details' }}
             </a>

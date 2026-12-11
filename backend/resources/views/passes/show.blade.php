@@ -4,22 +4,22 @@
 @section('page-title', $product->name)
 
 @section('content')
-<div class="eb-stack" style="gap: var(--space-4); max-width: 720px; margin: 0 auto;">
-    <a href="{{ route('wallet.index') }}" class="eb-help-text" style="text-decoration: none;">← My wallet</a>
+<div class="eb-stack iu-gap-var-space-4 iu-max-width-720px iu-margin-0-auto">
+    <a href="{{ route('wallet.index') }}" class="eb-help-text iu-text-decoration-none">← My wallet</a>
 
-    <section class="eb-panel" style="padding: clamp(20px, 5vw, 44px); text-align: center;">
-        <p class="eb-text-label" style="letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-text-secondary); margin: 0 0 var(--space-2);">{{ $product->organizer?->name }}</p>
-        <h1 style="font-size: clamp(20px, 3.5vw, 28px); margin: 0 0 var(--space-1);">{{ $product->name }}</h1>
-        <p style="color: var(--color-text-secondary); margin: 0 0 var(--space-4);">
+    <section class="eb-panel iu-padding-clamp-20px-5vw-44px iu-text-align-center">
+        <p class="eb-text-label iu-letter-spacing-0-16em iu-text-transform-uppercase iu-color-var-color-text-secondary iu-margin-0-0-var-space-2">{{ $product->organizer?->name }}</p>
+        <h1 class="iu-font-size-clamp-20px-3-5vw-28px iu-margin-0-0-var-space-1">{{ $product->name }}</h1>
+        <p class="iu-color-var-color-text-secondary iu-margin-0-0-var-space-4">
             {{ $product->valid_from->format('M j, Y') }} – {{ $product->valid_until->format('M j, Y') }}
             · admits you once per covered event
         </p>
 
         @if($pass->isActive())
-            <div class="eb-ticket-qr-frame" style="display:inline-block; padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md, 12px); background: #fff;">
+            <div class="eb-ticket-qr-frame iu-display-inline-block iu-padding-var-space-3 iu-border-1px-solid-var-color-border iu-border-radius-var-radius-md-12px iu-background-fff">
                 {!! \App\Support\QrCode::svg($pass->token, 220, 'QR code for ' . $product->name) !!}
             </div>
-            <p class="eb-help-text" style="margin: var(--space-3) 0 0;">Show this code at the gate. It works once per covered event.</p>
+            <p class="eb-help-text iu-margin-var-space-3-0-0">Show this code at the gate. It works once per covered event.</p>
         @else
             <x-alert type="error" title="Pass revoked">This pass is no longer valid for admission. Contact the organizer.</x-alert>
         @endif

@@ -13,7 +13,7 @@
         <section class="ac-card" aria-labelledby="flags-heading">
             <div class="ac-card-head"><h2 id="flags-heading">Features</h2></div>
             <div class="ac-card-body">
-                <fieldset style="border:0;padding:0;margin:0">
+                <fieldset class="iu-border-0 iu-padding-0 iu-margin-0">
                     <legend class="ac-label">Switched on</legend>
                     @foreach($availableFlags as $flag => $label)
                         <label class="ac-check"><input type="checkbox" name="feature_flags[]" value="{{ $flag }}" @checked(in_array($flag, $enabled, true))> {{ $label }}</label>

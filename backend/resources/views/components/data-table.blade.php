@@ -18,7 +18,7 @@
 @else
     <div {{ $attributes->merge(['class' => 'eb-table-wrap']) }}>
         <table class="eb-table">
-            <caption class="{{ $showCaption ? 'eb-text-section-title' : 'sr-only' }}" style="text-align: left;">{{ $caption }}</caption>
+            <caption class="{{ $showCaption ? 'eb-text-section-title' : 'sr-only' }} iu-text-align-left">{{ $caption }}</caption>
             <thead>
                 <tr>
                     @foreach($columns as $column)

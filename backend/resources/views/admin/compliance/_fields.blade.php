@@ -9,7 +9,7 @@
         <div class="ac-field grow"><label for="{{ $id('legislation_url') }}">Official legislation or regulation link</label><input id="{{ $id('legislation_url') }}" class="ac-input" type="url" name="legislation_url" maxlength="500" value="{{ $record?->legislation_url }}" placeholder="https://"></div>
         <div class="ac-field grow"><label for="{{ $id('legislation_title') }}">Legislation or regulation title</label><input id="{{ $id('legislation_title') }}" class="ac-input" name="legislation_title" maxlength="255" value="{{ $record?->legislation_title }}"></div>
     @else
-        <div class="ac-field grow" style="grid-column:1/-1"><label for="{{ $id('summary') }}">What the requirement is</label><textarea id="{{ $id('summary') }}" class="ac-textarea" name="summary" rows="3" maxlength="5000">{{ $record?->summary }}</textarea>
+        <div class="ac-field grow iu-grid-column-1-1"><label for="{{ $id('summary') }}">What the requirement is</label><textarea id="{{ $id('summary') }}" class="ac-textarea" name="summary" rows="3" maxlength="5000">{{ $record?->summary }}</textarea>
             <span class="ac-hint">State only what the official source says, for this jurisdiction. Leave it empty while it is unverified.</span></div>
         <div class="ac-field"><label for="{{ $id('value') }}">Short value (e.g. minimum age)</label><input id="{{ $id('value') }}" class="ac-input" name="value" maxlength="120" value="{{ $record?->value }}"></div>
         <div class="ac-field"><label for="{{ $id('authority_id') }}">Authority</label><select id="{{ $id('authority_id') }}" class="ac-select" name="authority_id"><option value="">—</option>@foreach($citableAuthorities as $authority)<option value="{{ $authority->id }}" @selected($record?->authority_id === $authority->id)>{{ $authority->name }}</option>@endforeach</select></div>
@@ -22,7 +22,7 @@
     <div class="ac-field"><label for="{{ $id('effective_date') }}">Effective date</label><input id="{{ $id('effective_date') }}" class="ac-input" type="date" name="effective_date" value="{{ $date($record?->effective_date) }}"></div>
     <div class="ac-field"><label for="{{ $id('last_verified_date') }}">Source checked on</label><input id="{{ $id('last_verified_date') }}" class="ac-input" type="date" name="last_verified_date" max="{{ now()->toDateString() }}" value="{{ $date($record?->last_verified_date) }}"></div>
     <div class="ac-field"><label for="{{ $id('next_review_date') }}">Next review</label><input id="{{ $id('next_review_date') }}" class="ac-input" type="date" name="next_review_date" min="{{ now()->addDay()->toDateString() }}" value="{{ $date($record?->next_review_date) }}"></div>
-    <div class="ac-field grow" style="grid-column:1/-1">
+    <div class="ac-field grow iu-grid-column-1-1">
         <input type="hidden" name="source_confirmed_official_submitted" value="1">
         <label class="ac-check"><input type="checkbox" name="source_confirmed_official" value="1" @checked($record?->source_confirmed_official)>
             The links above are the agency's own official government sites (needed only for links that are not on a .gov, .mil or .us https site).</label>
