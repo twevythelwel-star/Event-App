@@ -475,6 +475,12 @@ class Order extends Model
         ];
     }
 
+    /*
+     * The ticket credential operations below (deliver, reissue, revoke) stay on the model on purpose: they lock the
+     * row and keep the raw admission token in the protected $rawTicketToken, which never leaves this class. Moving
+     * them into a service would need a public way to write that secret.
+     */
+
     /**
      * Controlled replacement/reissue of the attendee ticket QR token.
      * Immediately invalidates the old token/hash so any copied screenshot ceases to work.

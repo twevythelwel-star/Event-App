@@ -115,15 +115,14 @@ final class EventPageData
             $reviewData['can_review'] = Order::allTenants()->where('event_id', $event->id)
                 ->where('user_id', $user->id)
                 ->whereIn('status', self::SETTLED)->exists();
-            $reviewData['existing'] = EventReview::where('event_id', $event->id)
-                ->where('user_id', $user->id)->first();
+            $reviewData['existing'] = $event->reviews()->where('user_id', $user->id)->first();
             $followingOrganizer = OrganizerFollow::where('user_id', $user->id)
                 ->where('organizer_id', $event->organizer_id)->exists();
         }
 
         return [
             'ratingSummary' => $event->ratingSummary(),
-            'visibleReviews' => EventReview::where('event_id', $event->id)->where('is_visible', true)
+            'visibleReviews' => $event->reviews()->where('is_visible', true)
                 ->with('user:id,name')->latest('created_at')->limit(6)->get(),
             'reviewData' => $reviewData,
             'followingOrganizer' => $followingOrganizer,
