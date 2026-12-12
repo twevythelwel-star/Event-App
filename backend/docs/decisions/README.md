@@ -15,3 +15,4 @@ after the fact. A later decision that changes an earlier one gets a new record t
 | [0008](0008-staff-and-menu-access-defer-to-event-policy.md) | Staff and menu access for non-members defer to EventPolicy | Accepted |
 | [0009](0009-static-analysis-only-tightens.md) | Static analysis only tightens: the level never drops and the baseline never grows | Accepted |
 | [0010](0010-order-abilities-defer-to-order-operations.md) | Order abilities defer to the order operations capabilities | Accepted |
+| [0011](0011-floor-staff-see-orders-without-money.md) | Staff who only scan or collect see orders without money | Accepted |

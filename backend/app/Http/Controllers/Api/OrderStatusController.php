@@ -38,6 +38,10 @@ class OrderStatusController extends Controller
         'collected' => 'Picked up',
     ];
 
+    private const FULL_VIEW = 'full';
+
+    private const STAFF_VIEW = 'staff';
+
     public function __construct(
         private readonly OrderPlacementService $orders,
         private readonly OrderOperationsService $operations,
@@ -47,21 +51,23 @@ class OrderStatusController extends Controller
     public function show(Request $request, string $order): JsonResponse
     {
         $orderModel = $this->findOrder($order);
-        if (! $orderModel || ! $this->canView($request, $orderModel)) {
+        $view = $orderModel ? $this->viewFor($request, $orderModel) : null;
+        if (! $orderModel || $view === null) {
             return response()->json(['error' => 'Order not found.'], 404);
         }
 
-        return response()->json(['data' => $this->present($orderModel->loadMissing(['items', 'statusHistory', 'pickupWindow', 'event']))]);
+        return response()->json(['data' => $this->presentFor($orderModel, $view)]);
     }
 
     public function stream(Request $request, string $order): StreamedResponse|JsonResponse
     {
         $orderModel = $this->findOrder($order);
-        if (! $orderModel || ! $this->canView($request, $orderModel)) {
+        $view = $orderModel ? $this->viewFor($request, $orderModel) : null;
+        if (! $orderModel || $view === null) {
             return response()->json(['error' => 'Order not found.'], 404);
         }
 
-        $payload = json_encode($this->present($orderModel->loadMissing(['items', 'statusHistory', 'pickupWindow', 'event'])), JSON_UNESCAPED_SLASHES);
+        $payload = json_encode($this->presentFor($orderModel, $view), JSON_UNESCAPED_SLASHES);
 
         return response()->stream(function () use ($payload): void {
             echo "retry: 5000\n";
@@ -105,15 +111,47 @@ class OrderStatusController extends Controller
             ->first();
     }
 
-    private function canView(Request $request, Order $order): bool
+    /**
+     * Which payload this viewer gets: the full one for the buyer and for staff who verify payments or take cash; the
+     * staff one, without money or payment state, for those who only scan tickets or collect food; none otherwise.
+     */
+    private function viewFor(Request $request, Order $order): ?string
     {
         $user = $request->user();
         if ($this->orders->isUserAuthorizedForOrder($order, $user)) {
-            return true;
+            return self::FULL_VIEW;
         }
         $caps = $this->operations->capabilities($user, $order);
+        if ($caps['verify'] || $caps['cash']) {
+            return self::FULL_VIEW;
+        }
 
-        return $caps['verify'] || $caps['collect'] || $caps['scan'];
+        return $caps['collect'] || $caps['scan'] ? self::STAFF_VIEW : null;
+    }
+
+    /**
+     * The payload for staff who only scan or collect: the order without prices, totals, payment state, the history
+     * notes and modification reasons that name it, and with the handover yes/no the worker terminal shows instead.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    private function withoutPaymentDetails(array $payload, Order $order): array
+    {
+        unset($payload['status'], $payload['status_label'], $payload['totals'], $payload['modification']);
+        $payload['cleared_for_handover'] = $order->isEligibleForHandover();
+        $payload['items'] = $payload['items']->map(fn (array $item) => array_diff_key($item, array_flip(['unit_minor', 'line_total_minor', 'currency'])));
+        $payload['history'] = $payload['history']->map(fn (array $entry) => array_diff_key($entry, array_flip(['status', 'note'])));
+
+        return $payload;
+    }
+
+    /** @return array<string, mixed> */
+    private function presentFor(Order $order, string $view): array
+    {
+        $payload = $this->present($order->loadMissing(['items', 'statusHistory', 'pickupWindow', 'event']));
+
+        return $view === self::STAFF_VIEW ? $this->withoutPaymentDetails($payload, $order) : $payload;
     }
 
     /** The polling payload: current state, fulfillment detail, pickup info and history. */

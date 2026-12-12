@@ -237,7 +237,8 @@ the operations desk, cash ledger and refund services enforce (see `backend/docs/
 - Refunds belong to organizer owners, platform-admin members and system administrators only
 - Workers and delegated administrators cannot issue refunds
 - Staff act only through a live assignment to the order's own event, within their permissions
-- Ticket checkers and food station workers can view the order, including line prices and payment status
+- Ticket checkers and food station workers can view the order but not its prices, totals or payment status; they
+  see only whether it is cleared for handover (decision 0011)
 - No one but the buyer can change an order's items
 
 ### EventPolicy
