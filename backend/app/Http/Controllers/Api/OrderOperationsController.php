@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\AccountType;
 use App\Exceptions\SecurityException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CloseOrderRequest;
@@ -27,11 +26,9 @@ use App\Models\User;
 use App\Services\CancellationService;
 use App\Services\CashLedgerService;
 use App\Services\OrderOperationsService;
-use App\Support\AdminAuthorization;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * Host order verification, cash ledger, refunds and event-day staff scanner endpoints for the single-page app.
@@ -255,10 +252,7 @@ class OrderOperationsController extends Controller
                 $key = $row->order->organizer_id.'|'.$row->order->event_id;
                 $caps = $capabilityCache[$key] ??= $this->operations->capabilities($user, $row->order);
 
-                return $caps['refund']
-                    || ($user->hasRole(AccountType::ADMINISTRATOR)
-                        && AdminAuthorization::organizerInScope($user, $row->order->organizer_id)
-                        && Gate::forUser($user)->allows(AdminAuthorization::PAYMENTS_VIEW));
+                return $caps['refund'];
             })
             ->values();
 

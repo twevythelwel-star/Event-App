@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Enums\AccountType;
 use App\Models\CancellationRequest;
 use App\Models\Event;
 use App\Models\HostPaymentPolicy;
@@ -13,10 +12,8 @@ use App\Models\Payment;
 use App\Models\SecurityAuditLog;
 use App\Models\User;
 use App\Services\Checkout\StockReturnService;
-use App\Support\AdminAuthorization;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
 class CancellationService
@@ -148,11 +145,9 @@ class CancellationService
         }
         $order = Order::withoutGlobalScopes()->findOrFail($cancellation->order_id);
         $operations = app(OrderOperationsService::class);
-        $canReview = $operations->capabilities($actor, $order)['refund']
-            || ($actor->hasRole(AccountType::ADMINISTRATOR)
-                && AdminAuthorization::organizerInScope($actor, $order->organizer_id)
-                && Gate::forUser($actor)->allows(AdminAuthorization::PAYMENTS_VIEW));
-        abort_unless($canReview, 403);
+        // Only the refund capability decides. A delegated administrator never may: refund authority does not follow
+        // from payment visibility, and there is no delegated refund permission.
+        abort_unless($operations->capabilities($actor, $order)['refund'], 403);
 
         return DB::transaction(function () use ($actor, $cancellation, $decision, $reason, $order) {
             $lockedOrder = Order::withoutGlobalScopes()->lockForUpdate()->findOrFail($order->id);
