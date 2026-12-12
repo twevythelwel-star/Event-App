@@ -273,7 +273,6 @@ class WorkerTerminalController extends Controller
     public function recordCash(RecordCashPaymentRequest $request, Event $event, CashLedgerService $ledger): JsonResponse
     {
         $user = $request->user();
-        $assignment = $request->attributes->get('worker_assignment');
 
         $order = Order::withoutGlobalScopes()
             ->where('event_id', $event->id)
@@ -286,8 +285,7 @@ class WorkerTerminalController extends Controller
             return response()->json(['success' => false, 'error' => 'No order with that number for this event.'], 404);
         }
 
-        // Policy check
-        if (! $user->can('recordCashPayment', [$order, $assignment])) {
+        if (! $user->can('recordCashPayment', $order)) {
             return response()->json(['success' => false, 'error' => 'Permission denied.'], 403);
         }
 

@@ -224,20 +224,21 @@ Route::middleware(['auth', 'worker.active'])
 
 ### OrderPolicy
 
-Controls access to order operations:
+Controls access to order operations. Every ability defers to `OrderOperationsService::capabilities()`, the rules
+the operations desk, cash ledger and refund services enforce (see `backend/docs/decisions/0010-order-abilities-defer-to-order-operations.md`):
 
-- `view(User, Order, Assignment)` - View order details
-- `recordCashPayment(User, Order, Assignment)` - Record cash payments
-- `verifyPayment(User, Order, Assignment)` - Verify manual transfers
-- `issueRefund(User, Order, Assignment)` - Issue refunds
-- `modifyItems(User, Order, Assignment)` - Modify order items
+- `view(User, Order)` - the buyer, anyone who verifies, collects or scans for the order, or a delegated admin with
+  payments visibility and the organizer in scope
+- `recordCashPayment(User, Order)` - the `cash` capability
+- `verifyPayment(User, Order)` - the `verify` capability
+- `issueRefund(User, Order)` - the `refund` capability
 
 **Key Security Rules:**
-- Ticket checkers cannot view order financial details
-- Food station workers cannot view payment information
-- Payment clerks can view payment status but not unrelated organizer config
-- Workers cannot issue refunds (prohibited)
-- Workers cannot modify order items (prohibited)
+- Refunds belong to organizer owners, platform-admin members and system administrators only
+- Workers and delegated administrators cannot issue refunds
+- Staff act only through a live assignment to the order's own event, within their permissions
+- Ticket checkers and food station workers can view the order, including line prices and payment status
+- No one but the buyer can change an order's items
 
 ### EventPolicy
 
@@ -356,12 +357,6 @@ public function rules(): array
     ];
 }
 ```
-
-### VerifyPaymentRequest
-
-- Authorizes through `OrderPolicy::verifyPayment`
-- Validates payment reference and verification notes
-- Validates amount verified in minor units
 
 ### RecordCashPaymentRequest
 

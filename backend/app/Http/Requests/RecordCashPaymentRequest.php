@@ -31,7 +31,7 @@ class RecordCashPaymentRequest extends FormRequest
             return true;
         }
 
-        return $user->can('recordCashPayment', [$order, $this->attributes->get('worker_assignment')]);
+        return $user->can('recordCashPayment', $order);
     }
 
     public function rules(): array

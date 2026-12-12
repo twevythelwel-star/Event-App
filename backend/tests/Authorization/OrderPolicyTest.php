@@ -19,16 +19,20 @@ use Tests\TestCase;
 /**
  * The full OrderPolicy matrix: every ability for every kind of account that can reach an order.
  *
- * Who runs the order's event (a system administrator, or an active owner, platform admin or supervisor membership
- * of its organizer) handles its money without a staff assignment. Event staff act only through a live assignment to
- * the order's own event, within their role. Delegated administrators may only look, within scope and with the
- * payments flag. Refunds and item changes are never delegated to staff or administrators.
+ * Every operational ability follows OrderOperationsService::capabilities() (decision 0010). An active membership of
+ * the order's organizer acts by its role: owners and platform admins do everything, payment verifiers and supervisors
+ * take and verify payments, food collectors only see the order. Without a membership, event staff act only through a
+ * live assignment to the order's own event, within their permissions. Anyone who works the order may view it, and so
+ * may its buyer. Delegated administrators may only look, within scope and with the payments flag. Refunds belong to
+ * owners, platform admins and system administrators alone.
  */
 class OrderPolicyTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const ABILITIES = ['view', 'recordCashPayment', 'verifyPayment', 'issueRefund', 'modifyItems'];
+    private const ABILITIES = ['view', 'recordCashPayment', 'verifyPayment', 'issueRefund'];
+
+    private const TAKES_PAYMENTS = ['view', 'recordCashPayment', 'verifyPayment'];
 
     private Organizer $organizer;
 
@@ -111,17 +115,18 @@ class OrderPolicyTest extends TestCase
     }
 
     /** @param list<string> $allowed the abilities this account must have; every other ability must be refused */
-    private function assertAbilities(User $user, array $allowed, string $who, ?EventWorkerAssignment $assignment = null): void
+    private function assertAbilities(User $user, array $allowed, string $who): void
     {
         $gate = Gate::forUser($user);
         foreach (self::ABILITIES as $ability) {
-            $this->assertSame(in_array($ability, $allowed, true), $gate->allows($ability, [$this->order, $assignment]), "{$who}: {$ability}");
+            $this->assertSame(in_array($ability, $allowed, true), $gate->allows($ability, $this->order), "{$who}: {$ability}");
         }
     }
 
+    /** @param list<string> $allowed */
     private function assertStaffAbilities(EventWorkerAssignment $assignment, array $allowed, string $who): void
     {
-        $this->assertAbilities($assignment->user, $allowed, $who, $assignment);
+        $this->assertAbilities($assignment->user, $allowed, $who);
     }
 
     public function test_system_administrator_may_do_everything(): void
@@ -134,9 +139,24 @@ class OrderPolicyTest extends TestCase
         $this->assertAbilities($this->member($this->organizer, 'event_owner'), self::ABILITIES, 'event owner');
     }
 
-    public function test_supervisor_member_of_the_organizer_may_do_everything(): void
+    public function test_platform_admin_member_of_the_organizer_may_do_everything(): void
     {
-        $this->assertAbilities($this->member($this->organizer, 'event_supervisor'), self::ABILITIES, 'supervisor member');
+        $this->assertAbilities($this->member($this->organizer, 'platform_admin'), self::ABILITIES, 'platform admin member');
+    }
+
+    public function test_supervisor_member_takes_and_verifies_payments_but_cannot_refund(): void
+    {
+        $this->assertAbilities($this->member($this->organizer, 'event_supervisor'), self::TAKES_PAYMENTS, 'supervisor member');
+    }
+
+    public function test_payment_verifier_member_takes_and_verifies_payments_without_an_assignment(): void
+    {
+        $this->assertAbilities($this->member($this->organizer, 'payment_verifier'), self::TAKES_PAYMENTS, 'payment verifier member');
+    }
+
+    public function test_food_collector_member_may_only_view(): void
+    {
+        $this->assertAbilities($this->member($this->organizer, 'food_collector'), ['view'], 'food collector member');
     }
 
     public function test_host_of_another_organizer_is_refused_everything(): void
@@ -146,16 +166,19 @@ class OrderPolicyTest extends TestCase
         $this->assertAbilities($this->member($other, 'event_owner'), [], 'other host');
     }
 
-    public function test_payment_verifier_member_without_an_assignment_is_refused_everything(): void
-    {
-        $this->assertAbilities($this->member($this->organizer, 'payment_verifier'), [], 'payment verifier member');
-    }
-
-    public function test_organizer_owner_without_a_host_account_handles_money_but_cannot_refund_or_edit(): void
+    public function test_organizer_owner_acts_by_membership_whatever_their_account_role(): void
     {
         $owner = $this->member($this->organizer, 'event_owner', accountRole: null);
 
-        $this->assertAbilities($owner, ['recordCashPayment', 'verifyPayment'], 'owner without host role');
+        $this->assertAbilities($owner, self::ABILITIES, 'owner without host account');
+    }
+
+    public function test_inactive_membership_is_refused_everything(): void
+    {
+        $owner = $this->member($this->organizer, 'event_owner');
+        OrganizerUser::where('user_id', $owner->id)->update(['is_active' => false]);
+
+        $this->assertAbilities($owner, [], 'inactive owner');
     }
 
     public function test_buyer_may_only_view_their_own_order(): void
@@ -187,7 +210,7 @@ class OrderPolicyTest extends TestCase
 
     public function test_payment_clerk_on_the_event_may_view_and_take_payments_only(): void
     {
-        $this->assertStaffAbilities($this->staff('payment_clerk'), ['view', 'recordCashPayment', 'verifyPayment'], 'payment clerk');
+        $this->assertStaffAbilities($this->staff('payment_clerk'), self::TAKES_PAYMENTS, 'payment clerk');
     }
 
     public function test_event_supervisor_assignment_may_view_and_verify_but_not_take_cash(): void
@@ -195,10 +218,10 @@ class OrderPolicyTest extends TestCase
         $this->assertStaffAbilities($this->staff('event_supervisor'), ['view', 'verifyPayment'], 'supervisor assignment');
     }
 
-    public function test_ticket_checker_and_food_worker_are_refused_everything(): void
+    public function test_ticket_checker_and_food_worker_may_only_view(): void
     {
-        $this->assertStaffAbilities($this->staff('ticket_checker'), [], 'ticket checker');
-        $this->assertStaffAbilities($this->staff('food_station_worker'), [], 'food station worker');
+        $this->assertStaffAbilities($this->staff('ticket_checker'), ['view'], 'ticket checker');
+        $this->assertStaffAbilities($this->staff('food_station_worker'), ['view'], 'food station worker');
     }
 
     public function test_custom_worker_has_only_the_permissions_granted(): void
