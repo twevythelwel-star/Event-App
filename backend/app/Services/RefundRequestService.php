@@ -13,10 +13,8 @@ use App\Models\User;
 use App\Services\Checkout\StockReturnService;
 use App\Services\Notifications\NotificationService;
 use App\Services\Payments\StripeConnectService;
-use App\Support\AdminAuthorization;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * Customer refund requests: the attendee asks for money back on a paid order, the
@@ -140,6 +138,10 @@ final class RefundRequestService
     /**
      * Organizer decision. 'approved' executes the refund (provider or manual ledger);
      * 'denied' records the reason. Returns the updated request.
+     *
+     * Only the refund capability may decide (a system administrator, or an owner or platform-admin member of the
+     * order's organizer). A delegated administrator never may: refund authority does not follow from payment
+     * visibility, and there is no delegated refund permission.
      */
     public function review(User $actor, RefundRequest $request, string $decision, string $reason, ?int $amountMinor = null): RefundRequest
     {
@@ -152,11 +154,7 @@ final class RefundRequestService
         }
 
         $order = Order::withoutGlobalScopes()->findOrFail($request->order_id);
-        $canReview = $this->operations->capabilities($actor, $order)['refund']
-            || ($actor->hasRole(AccountType::ADMINISTRATOR)
-                && AdminAuthorization::organizerInScope($actor, $order->organizer_id)
-                && Gate::forUser($actor)->allows(AdminAuthorization::PAYMENTS_VIEW));
-        abort_unless($canReview, 403);
+        abort_unless($this->operations->capabilities($actor, $order)['refund'], 403);
 
         if ($request->status !== RefundRequest::PENDING) {
             throw new OrderPlacementException('This refund request has already been reviewed.');
