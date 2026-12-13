@@ -18,3 +18,4 @@ after the fact. A later decision that changes an earlier one gets a new record t
 | [0011](0011-floor-staff-see-orders-without-money.md) | Staff who only scan or collect see orders without money | Accepted |
 | [0012](0012-event-completion-is-a-stamp-not-a-status.md) | Event completion is a stamp, not a status: the scheduler and authorized people set `completed_at` | Accepted |
 | [0013](0013-past-events-stay-discoverable.md) | Past events stay discoverable, judged by one rule (`EventLifecycle::hasEnded`) | Accepted |
+| [0014](0014-closed-events-take-no-money.md) | Closed events take no money, refused on the server at every door (`EventPurchaseEligibility`) | Accepted |
