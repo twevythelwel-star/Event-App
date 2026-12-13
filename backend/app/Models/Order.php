@@ -28,6 +28,7 @@ class Order extends Model
     protected $fillable = [
         'organizer_id',
         'event_id',
+        'restaurant_profile_id',
         'user_id',
         'is_guest_order',
         'guest_email',
@@ -87,6 +88,7 @@ class Order extends Model
         'pickup_window',
         'pickup_window_id',
         'delivery_location',
+        'preorder_for',
         'dietary_requirements',
         'registration_answers',
         'waiver_accepted_at',
@@ -145,6 +147,7 @@ class Order extends Model
         'registration_answers' => 'array',
         'waiver_accepted_at' => 'datetime',
         'hold_reminder_sent_at' => 'datetime',
+        'preorder_for' => 'datetime',
         'token_version' => 'integer',
         'token_reissued_at' => 'datetime',
         'token_revoked_at' => 'datetime',
@@ -607,6 +610,30 @@ class Order extends Model
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class, 'event_id');
+    }
+
+    /**
+     * The restaurant this order was placed against, when it is a restaurant order
+     * (event_id is null and restaurant_profile_id is set).
+     *
+     * @return BelongsTo<RestaurantProfile, $this>
+     */
+    public function restaurantProfile(): BelongsTo
+    {
+        return $this->belongsTo(RestaurantProfile::class, 'restaurant_profile_id');
+    }
+
+    public function isRestaurantOrder(): bool
+    {
+        return $this->restaurant_profile_id !== null;
+    }
+
+    /** A short display name for notifications/receipts: event title or restaurant name. */
+    public function contextName(): string
+    {
+        return $this->event?->title
+            ?? $this->restaurantProfile?->organizer?->name
+            ?? 'your order';
     }
 
     /**

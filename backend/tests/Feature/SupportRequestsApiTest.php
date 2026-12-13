@@ -46,7 +46,7 @@ class SupportRequestsApiTest extends TestCase
     public function test_attendee_submits_one_pending_host_application_at_a_time(): void
     {
         $attendee = $this->user('attendee');
-        $payload = ['organization_name' => 'Hope Road Fish Fry', 'country' => 'JM', 'contact_phone' => '+1 876 555 0199'];
+        $payload = ['organization_name' => 'Hope Road Fish Fry', 'country' => 'JM', 'contact_phone' => '+1 876 555 0199', 'business_type' => 'pop_up_vendor'];
 
         $this->actingAs($attendee)->postJson('/api/v1/host-applications', $payload)
             ->assertCreated()
@@ -74,6 +74,7 @@ class SupportRequestsApiTest extends TestCase
 
         $this->actingAs($attendee)->postJson(route('host.apply.submit'), [
             'organization_name' => 'Hope Road Fish Fry', 'country' => 'US', 'contact_phone' => '+1 305 555 0199',
+            'business_type' => 'home_based_food',
         ])->assertCreated()->assertJsonPath('application.status', 'pending');
     }
 

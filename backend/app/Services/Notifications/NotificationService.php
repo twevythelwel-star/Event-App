@@ -8,13 +8,16 @@ use App\Jobs\SendNotificationJob;
 use App\Models\Event;
 use App\Models\NotificationLog;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\PushSubscription;
 use App\Services\AccountSettingsService;
 use App\Services\Notifications\WebPush\WebPushSender;
 use App\Services\ReceiptService;
 use App\Support\Money;
 use App\Support\PaymentStatusPresenter;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Turns order lifecycle moments into customer messages (SMS to the order's phone, email when the
@@ -27,6 +30,7 @@ class NotificationService
 {
     public const TRIGGERS = [
         'order_received',
+        'restaurant_order_received', // Food order placed against a restaurant profile (no event)
         'guest_order_confirmation', // Guest checkout: order received + private tracking link
         'payment_awaiting_verification',
         'payment_verified',      // "Payment confirmed"
@@ -43,6 +47,7 @@ class NotificationService
         'ticket_revoked',        // "Your ticket QR was deactivated"
         'order_status_update',   // "Your order is confirmed / being prepared / picked up"
         'host_announcement',     // Host-published event update (feed post) pushed to buyers
+        'host_appreciation',     // Host thank-you message to attendees (personal or public)
         'checkout_reminder',     // "Your tickets are waiting — complete payment"
         'gate_admitted',         // "Your ticket was just scanned at the gate" (lock-screen only)
         'resale_listed',         // "Your ticket is listed for face-value resale"
@@ -54,14 +59,14 @@ class NotificationService
     /** Moments also sent as a lock-screen Web Push to the buyer's subscribed browsers. */
     public const PUSH_TRIGGERS = [
         'pickup_instructions', 'order_status_update', 'ticket_issued', 'ticket_reissued', 'ticket_revoked',
-        'host_announcement', 'gate_admitted', 'resale_sold',
+        'host_announcement', 'host_appreciation', 'gate_admitted', 'resale_sold',
     ];
 
     /** Moments that are only worth a lock-screen alert, never an SMS or email. */
     public const PUSH_ONLY_TRIGGERS = ['gate_admitted'];
 
     /** Messages that promote an organizer or another event and require explicit marketing consent. */
-    public const MARKETING_TRIGGERS = ['host_announcement', 'reengagement_offer'];
+    public const MARKETING_TRIGGERS = ['host_announcement', 'host_appreciation', 'reengagement_offer'];
 
     /** Lock-screen alerts the buyer should see right away (push "Urgency: high"). */
     public const URGENT_PUSH_TRIGGERS = ['pickup_instructions', 'gate_admitted', 'ticket_revoked'];
@@ -82,7 +87,10 @@ class NotificationService
     public static function paymentSettled(Order $order): void
     {
         self::notifyOrder($order, 'payment_verified');
-        self::notifyOrder($order, 'ticket_issued');
+        // Only orders with ticket lines issue tickets; restaurant orders have none.
+        if ($order->items()->where('line_type', OrderItem::TICKET)->exists()) {
+            self::notifyOrder($order, 'ticket_issued');
+        }
     }
 
     /** Event fields whose change ticket holders need to hear about: when and where. */
@@ -288,7 +296,7 @@ class NotificationService
     private function compose(Order $order, string $trigger, array $context): array
     {
         $eventModel = $order->event;
-        $event = $eventModel->title ?? 'your event';
+        $event = $eventModel?->title ?? $order->contextName();
         $money = fn (int $minor) => Money::formatMinor($minor, $order->currency);
         $total = $money((int) $order->total_minor);
         $code = $order->ticket_code;
@@ -297,10 +305,28 @@ class NotificationService
         $when = trim(implode(', ', array_filter([ReceiptService::eventDate($eventModel), ReceiptService::eventTime($eventModel)])));
         $where = ReceiptService::venue($eventModel);
         $method = PaymentStatusPresenter::methodLabel($order->method);
+        // "{name}" in a host thank-you becomes the customer's first name.
+        if ($trigger === 'host_appreciation' && filled($context['body'] ?? null)) {
+            $firstName = trim((string) Str::before((string) $order->customer_name, ' '));
+            if ($firstName !== '') {
+                $context['body'] = str_replace(['{name}', '{first_name}', '{customer}'], $firstName, (string) $context['body']);
+            }
+        }
         // A $0 registration has nothing to pay, so it is described as a confirmed registration, not a payment.
         $isFreeRegistration = $order->method === 'free';
 
         return match ($trigger) {
+            'restaurant_order_received' => [
+                'Order received',
+                "EventBite: we received your order {$number} from {$event} ({$total}). "
+                    .(in_array($order->status, ['paid', 'partially_refunded'], true)
+                        ? 'Payment is confirmed; the restaurant will start preparing it.'
+                        : "Payment by {$method} is not confirmed yet; the order starts once it is.")
+                    .($order->food_fulfillment_method === 'preorder' && $order->preorder_for
+                        ? ' Ready by '.Carbon::parse($order->preorder_for)->format('D M j, g:i A').'.'
+                        : ($order->food_fulfillment_method === 'delivery' ? ' It will be delivered to you.' : ' It will be ready for pickup.'))
+                    .($context['tracking_url'] ?? null ? ' Track it here: '.$context['tracking_url'] : ''),
+            ],
             'order_received' => $isFreeRegistration ? [
                 'Registration confirmed',
                 "EventBite: you're registered for {$event} (order {$number}). No payment needed; your ticket {$code} is ready in My tickets.",
@@ -371,8 +397,9 @@ class NotificationService
             ],
             'pickup_instructions' => [
                 'Food ready for pickup',
-                "EventBite: your food for order {$number} is ready! Show ticket {$code} at {$event}."
-                    .($eventModel?->pickup_instructions ? ' '.$eventModel->pickup_instructions : ''),
+                "EventBite: your food for order {$number} is ready! Show order code {$code} at {$event}."
+                    .(($eventModel?->pickup_instructions ?? $order->restaurantProfile?->pickup_instructions)
+                        ? ' '.($eventModel?->pickup_instructions ?? $order->restaurantProfile?->pickup_instructions) : ''),
             ],
             'order_collection_completed' => [
                 'Order collected',
@@ -403,6 +430,12 @@ class NotificationService
                 'Update from the organizer',
                 "EventBite: {$event} — ".($context['title'] ?? 'Update from the organizer')
                     .(filled($context['body'] ?? null) ? ' — '.mb_strimwidth((string) $context['body'], 0, 300, '…') : '')
+                    .'.',
+            ],
+            'host_appreciation' => [
+                'A thank-you from the host',
+                "EventBite: {$event} — ".($context['sender'] ?? 'The host').' says thank you'
+                    .(filled($context['body'] ?? null) ? ': '.mb_strimwidth((string) $context['body'], 0, 300, '…') : '')
                     .'.',
             ],
             'checkout_reminder' => [

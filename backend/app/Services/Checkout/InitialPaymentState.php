@@ -24,6 +24,18 @@ final class InitialPaymentState
      */
     public function decide(Event $event, string $method, int $totalMinor, string $currency, string $paymentReference, string $senderName): array
     {
+        return $this->decideForOrganizer((string) $event->organizer_id, $method, $totalMinor, $currency, $paymentReference, $senderName);
+    }
+
+    /**
+     * The same decision for an organizer-scoped order that is not an event (restaurant ordering).
+     *
+     * @return array{method: string, is_free: bool, status: string, authorized_unpaid: bool}
+     *
+     * @throws OrderPlacementException when a paid order asks to be free, or lacks the transfer proof the host requires
+     */
+    public function decideForOrganizer(string $organizerId, string $method, int $totalMinor, string $currency, string $paymentReference, string $senderName): array
+    {
         // Zero-dollar checkout (free ticket types, 100% discounts): nothing is owed, so the order is confirmed
         // immediately with method 'free', the same settled state comp orders reach, minus the comp flag.
         $isFree = $totalMinor <= 0;
@@ -39,7 +51,7 @@ final class InitialPaymentState
         // When the organizer requires a transfer reference (and/or sender name) for manual methods, the order
         // cannot be placed without it, whichever checkout it came from.
         if (PaymentMethods::kind($method) === PaymentMethods::MANUAL) {
-            $policy = HostPaymentPolicy::where('organizer_id', $event->organizer_id)->first();
+            $policy = HostPaymentPolicy::where('organizer_id', $organizerId)->first();
             if ($policy?->require_transfer_reference && mb_strlen($paymentReference) < 3) {
                 throw new OrderPlacementException('This organizer requires the transfer reference from your bank or app before the order can be placed.');
             }

@@ -14,6 +14,7 @@ use App\Models\Organizer;
 use App\Models\OrganizerApiKey;
 use App\Models\OrganizerUser;
 use App\Models\OrganizerWebhook;
+use App\Models\PasskeyCredential;
 use App\Models\SecurityAuditLog;
 use App\Models\SupportRequest;
 use App\Models\User;
@@ -85,6 +86,7 @@ class AccountSettingsController extends Controller
             // Sign-in methods: linked providers, plus the ones that can be linked right now.
             'linkedProviders' => UserIdentity::where('user_id', $user->id)->pluck('created_at', 'provider'),
             'linkableProviders' => array_values(array_filter(SocialAuthService::PROVIDERS, fn (string $provider) => SocialAuthService::providerEnabled($provider))),
+            'passkeys' => PasskeyCredential::where('user_id', $user->id)->latest()->get(),
             'walletOrders' => $walletOrders,
             'hostOrganizer' => $organizerId ? Organizer::find($organizerId) : null,
             'hostDefaults' => $organizerId ? HostEventSetting::firstOrNew(['organizer_id' => $organizerId]) : null,

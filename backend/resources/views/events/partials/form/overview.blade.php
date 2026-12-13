@@ -15,7 +15,7 @@
     <x-form-field name="description" type="textarea" label="Description" :value="$e?->description" :rows="5"
                   help="Programme, parking, entry rules and anything guests should know." />
     <div class="eb-grid-2">
-        <x-form-field name="category" id="eb-field-category" label="Event category" :value="$e?->category" type="select" :options="['Community'=>'Community','Food'=>'Food & drink','Music'=>'Music','Culture'=>'Arts & culture','Sports'=>'Sports','Fundraiser'=>'Fundraiser','Market'=>'Market','Workshop'=>'Workshop','Other'=>'Other']" placeholder="Choose a category" />
+        <x-form-field name="category" id="eb-field-category" label="Event category" :value="$e?->category" type="select" :options="\App\Enums\EventCategory::options()" placeholder="Choose a category" />
         @php $photoSubject = old('photo_subject', $e?->photo_subject); @endphp
         <div class="eb-field">
             <label class="eb-label" for="eb-field-photo-subject">What kind of event is this? <span class="eb-help-text">(optional)</span><x-tooltip text="Picks an illustrative photo for guests until you upload your own flyer. It also helps guests find events like yours." /></label>

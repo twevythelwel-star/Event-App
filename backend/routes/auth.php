@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\MagicLinkController;
+use App\Http\Controllers\Auth\PasskeyLoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\Auth\SmsOtpController;
 use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\TwoFactorController;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -25,6 +27,15 @@ Route::middleware(['guest'])->group(function () {
     // The emailed link opens a confirm page (scanner-safe); only the POST spends the token.
     Route::get('/login/magic-link/verify', [MagicLinkController::class, 'confirm'])->name('magic-login.verify')->middleware('throttle:20,1');
     Route::post('/login/magic-link/verify', [MagicLinkController::class, 'verify'])->name('magic-login.consume')->middleware('throttle:10,1');
+
+    // Passwordless SMS 6-digit OTP sign-in.
+    Route::post('/login/sms-otp/send', [SmsOtpController::class, 'send'])->name('sms-otp.send')->middleware('throttle:5,1');
+    Route::get('/login/sms-otp/verify', [SmsOtpController::class, 'showVerifyForm'])->name('sms-otp.verify.form')->middleware('throttle:20,1');
+    Route::post('/login/sms-otp/verify', [SmsOtpController::class, 'verify'])->name('sms-otp.verify')->middleware('throttle:10,1');
+
+    // WebAuthn Passkey (Face ID / Touch ID / Security Key) sign-in.
+    Route::post('/login/passkey/options', [PasskeyLoginController::class, 'options'])->name('passkey.login.options')->middleware('throttle:20,1');
+    Route::post('/login/passkey/verify', [PasskeyLoginController::class, 'verify'])->name('passkey.login.verify')->middleware('throttle:15,1');
 
     // Social sign-in (Google/Apple) — enabled per-provider via services.* config.
     Route::get('/login/{provider}', [SocialAuthController::class, 'redirect'])->name('social.redirect')->whereIn('provider', ['google', 'apple'])->middleware('throttle:20,1');

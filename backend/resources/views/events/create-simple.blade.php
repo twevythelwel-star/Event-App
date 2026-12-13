@@ -126,7 +126,7 @@
             </div>
             <div class="eb-grid-2">
                 <x-form-field name="category" label="Event category" :value="$val('category', $e?->category)" type="select" :required="true"
-                              :options="['Community'=>'Community','Food'=>'Food & drink','Music'=>'Music','Culture'=>'Arts & culture','Sports'=>'Sports','Fundraiser'=>'Fundraiser','Market'=>'Market','Workshop'=>'Workshop','Other'=>'Other']" placeholder="Choose a category" />
+                              :options="\App\Enums\EventCategory::options()" placeholder="Choose a category" />
                 @php $photoSubject = old('photo_subject', $e?->photo_subject); @endphp
                 <div class="eb-field">
                     <label class="eb-label" for="eb-field-photo-subject">What kind of event is this? <span class="eb-help-text">(optional)</span><x-tooltip text="Picks an illustrative photo for guests until you upload your own flyer." /></label>

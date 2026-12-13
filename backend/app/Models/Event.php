@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Concerns\SyncsMinorUnits;
+use App\Services\Checkout\TicketTierCatalog;
 use App\Services\MediaStorageService;
 use App\Support\Currency;
 use App\Support\ResponsiveImage;
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
@@ -43,6 +45,20 @@ use Illuminate\Support\Str;
 class Event extends Model
 {
     use BelongsToTenant, HasUuids, SoftDeletes, SyncsMinorUnits;
+
+    /** Why an administrator removed an event; 'other' demands an additional written justification. */
+    public const REMOVAL_CATEGORIES = [
+        'inaccurate_information' => 'Inaccurate event information',
+        'event_cancellation' => 'Event cancellation',
+        'fraudulent_listing' => 'Fraudulent or misleading listing',
+        'unauthorized_listing' => 'Unauthorized listing',
+        'copyright_complaint' => 'Copyright complaint',
+        'duplicate_event' => 'Duplicate event',
+        'organizer_request' => 'Organizer request',
+        'safety_legal_concern' => 'Safety or legal concern',
+        'policy_violation' => 'Policy violation',
+        'other' => 'Other',
+    ];
 
     /** @use HasFactory<EventFactory> */
     use HasFactory;
@@ -90,6 +106,7 @@ class Event extends Model
         'show_attendee_count',
         'has_free_tier',
         'min_ticket_price_minor',
+        'max_ticket_price_minor',
         'registration_questions',
         'waiver_text',
         'visibility',
@@ -143,6 +160,11 @@ class Event extends Model
         'flyer_width',
         'flyer_height',
         'is_flyer_public',
+        'flyer_provenance',
+        'flyer_provenance_detail',
+        'flyer_source_url',
+        'flyer_licence',
+        'flyer_generation_meta',
         'refund_policy_deadline_hours',
         'refund_policy_notes',
         'refund_policy_mode',
@@ -249,12 +271,15 @@ class Event extends Model
         'faqs' => 'array',
         'show_attendee_count' => 'boolean',
         'has_free_tier' => 'boolean',
+        'min_ticket_price_minor' => 'integer',
+        'max_ticket_price_minor' => 'integer',
         'registration_questions' => 'array',
         'is_featured' => 'boolean',
         'expected_attendance' => 'integer',
         'payment_methods' => 'array',
         'flyer_size_bytes' => 'integer',
         'flyer_variants' => 'array',
+        'flyer_generation_meta' => 'array',
         'vendor_applications_open' => 'boolean',
         'allow_ticket_transfers' => 'boolean',
         'waitlist_enabled' => 'boolean',
@@ -270,6 +295,7 @@ class Event extends Model
         'starts_at' => 'datetime',
         'ends_at' => 'datetime',
         'completed_at' => 'datetime',
+        'removed_at' => 'datetime',
         'ticket_sales_start_at' => 'datetime',
         'ticket_sales_end_at' => 'datetime',
         'early_bird_starts_at' => 'datetime',
@@ -457,7 +483,7 @@ class Event extends Model
     public function getDisplayImageUrlAttribute(): string
     {
         $path = (string) ($this->flyer_path ?? '');
-        if (MediaStorageService::isStoredPath($path) && ! $this->flyerIsHidden()) {
+        if (MediaStorageService::isStoredPath($path) && $this->flyerIsPublic()) {
             // Versioned by the stored file, so a replaced flyer is fetched afresh.
             return route('api.media.flyer', ['eventId' => $this->id, 'v' => substr(sha1($path), 0, 10)]);
         }
@@ -472,7 +498,7 @@ class Event extends Model
 
     public function getDisplayThumbnailUrlAttribute(): string
     {
-        if (MediaStorageService::isStoredPath($this->flyer_thumbnail_path)) {
+        if (MediaStorageService::isStoredPath($this->flyer_thumbnail_path) && $this->flyerIsPublic()) {
             return "/api/v1/media/events/{$this->id}/flyer?variant=thumbnail";
         }
 
@@ -484,7 +510,7 @@ class Event extends Model
     {
         $path = (string) ($this->flyer_path ?? '');
         if (MediaStorageService::isStoredPath($path)) {
-            return ! $this->flyerIsHidden();
+            return $this->flyerIsPublic();
         }
 
         // Only the host's own artwork counts as a flyer; a bundled photo of some other event never does.
@@ -495,6 +521,18 @@ class Event extends Model
     public function flyerIsHidden(): bool
     {
         return ($this->flyer_moderation_status ?? 'approved') === 'hidden';
+    }
+
+    /** Whether the flyer was attached for the event and still waits for its host to approve it. */
+    public function flyerIsPending(): bool
+    {
+        return ($this->flyer_moderation_status ?? 'approved') === 'pending';
+    }
+
+    /** Whether the uploaded flyer may be shown publicly: approved, neither hidden nor awaiting the host's review. */
+    public function flyerIsPublic(): bool
+    {
+        return ($this->flyer_moderation_status ?? 'approved') === 'approved';
     }
 
     /** The event's cover (its flyer, or the generated artwork) as a responsive image. */
@@ -512,7 +550,7 @@ class Event extends Model
     {
         $media = $this->relationLoaded('mediaItems') ? $this->mediaItems : $this->mediaItems()->get();
 
-        return $media->where('media_type', 'gallery')->where('moderation_status', '!=', 'hidden')->values();
+        return $media->where('media_type', 'gallery')->filter->publiclyVisible()->values();
     }
 
     /**
@@ -524,7 +562,7 @@ class Event extends Model
     {
         $media = $this->relationLoaded('mediaItems') ? $this->mediaItems : $this->mediaItems()->get();
 
-        return $media->where('media_type', $kind)->where('moderation_status', '!=', 'hidden')->sortBy('sort_order')->values();
+        return $media->where('media_type', $kind)->filter->publiclyVisible()->sortBy('sort_order')->values();
     }
 
     /**
@@ -563,6 +601,42 @@ class Event extends Model
     public function mediaItems(): HasMany
     {
         return $this->hasMany(EventMedia::class)->orderBy('sort_order')->orderBy('created_at');
+    }
+
+    /**
+     * Social posts prepared for this event's promotional content.
+     *
+     * @return HasMany<SocialPost, $this>
+     */
+    public function socialPosts(): HasMany
+    {
+        return $this->hasMany(SocialPost::class);
+    }
+
+    /**
+     * Historical source references for the event's flyer (the flyer is columns on this model, so
+     * references attach to the event with image_role 'flyer').
+     *
+     * @return MorphMany<ImageSourceReference, $this>
+     */
+    public function flyerSourceReferences(): MorphMany
+    {
+        return $this->morphMany(ImageSourceReference::class, 'imageable');
+    }
+
+    /**
+     * Social-post image attachments that use this event's flyer.
+     *
+     * @return MorphMany<SocialPostImage, $this>
+     */
+    public function flyerSocialPostImages(): MorphMany
+    {
+        return $this->morphMany(SocialPostImage::class, 'imageable');
+    }
+
+    public function flyerProvenanceLabel(): string
+    {
+        return EventMedia::PROVENANCE[$this->flyer_provenance ?? 'unknown'] ?? EventMedia::PROVENANCE['unknown'];
     }
 
     /**
@@ -683,6 +757,67 @@ class Event extends Model
     protected function minorUnitCurrency(): string
     {
         return (string) ($this->currency ?: Currency::defaultCode());
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (self $event): void {
+            if (! $event->exists || $event->isDirty('ticket_tiers') || $event->isDirty('currency')) {
+                $event->syncTicketPriceSummary();
+            }
+        });
+    }
+
+    /**
+     * Compute indexed min/max minor-unit ticket prices and free-tier availability from a raw ticket_tiers payload.
+     *
+     * @return array{min_minor: ?int, max_minor: ?int, has_free_tier: bool}
+     */
+    public static function summarizeTicketPrices(mixed $rawTiers, string $currency): array
+    {
+        $tiers = is_string($rawTiers) ? json_decode($rawTiers, true) : $rawTiers;
+        if (! is_array($tiers)) {
+            return ['min_minor' => null, 'max_minor' => null, 'has_free_tier' => false];
+        }
+
+        $normalizedCurrency = strtoupper($currency !== '' ? $currency : Currency::defaultCode());
+        $prices = [];
+        $hasFree = false;
+
+        foreach ($tiers as $tier) {
+            if (! is_array($tier)) {
+                continue;
+            }
+            if (($tier['isActive'] ?? $tier['is_active'] ?? true) === false) {
+                continue;
+            }
+            if (($tier['visibility'] ?? 'public') !== 'public') {
+                continue;
+            }
+            $minor = TicketTierCatalog::priceMinorFor($tier, $normalizedCurrency);
+            if ($minor === null) {
+                continue;
+            }
+            if ($minor === 0) {
+                $hasFree = true;
+            }
+            $prices[] = $minor;
+        }
+
+        return [
+            'min_minor' => $prices === [] ? null : min($prices),
+            'max_minor' => $prices === [] ? null : max($prices),
+            'has_free_tier' => $hasFree,
+        ];
+    }
+
+    /** Synchronize denormalized SQL price columns on the model before save. */
+    public function syncTicketPriceSummary(): void
+    {
+        $summary = self::summarizeTicketPrices($this->ticket_tiers, $this->minorUnitCurrency());
+        $this->setAttribute('min_ticket_price_minor', $summary['min_minor']);
+        $this->setAttribute('max_ticket_price_minor', $summary['max_minor']);
+        $this->setAttribute('has_free_tier', $summary['has_free_tier']);
     }
 
     /**

@@ -11,6 +11,7 @@ use App\Http\Controllers\HostSettingsController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OrganizerIntegrationsController;
 use App\Http\Controllers\OrganizerTeamController;
+use App\Http\Controllers\PasskeySettingsController;
 use App\Http\Controllers\PolicyAcknowledgementController;
 use App\Http\Controllers\ProfilePhotoController;
 use App\Http\Controllers\RoleSwitchController;
@@ -78,3 +79,7 @@ Route::post('/settings/two-factor/recovery-codes', [TwoFactorController::class, 
 // Linked sign-in methods (Settings -> Security).
 Route::get('/settings/sign-in-methods/{provider}/link', [SocialAuthController::class, 'link'])->name('settings.social.link')->whereIn('provider', ['google', 'apple'])->middleware('throttle:10,1');
 Route::delete('/settings/sign-in-methods/{provider}', [SocialAuthController::class, 'unlink'])->name('settings.social.unlink')->whereIn('provider', ['google', 'apple'])->middleware('throttle:10,1');
+// WebAuthn Passkeys (Settings -> Security).
+Route::post('/settings/passkeys/options', [PasskeySettingsController::class, 'options'])->name('settings.passkeys.options')->middleware('throttle:20,1');
+Route::post('/settings/passkeys', [PasskeySettingsController::class, 'store'])->name('settings.passkeys.store')->middleware('throttle:10,1');
+Route::delete('/settings/passkeys/{passkey}', [PasskeySettingsController::class, 'destroy'])->name('settings.passkeys.destroy')->middleware('throttle:10,1');

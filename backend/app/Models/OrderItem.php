@@ -17,6 +17,7 @@ class OrderItem extends Model
     protected $fillable = [
         'order_id',
         'menu_item_id',
+        'restaurant_menu_item_id',
         'ticket_tier_id',
         'name',
         'category',
@@ -98,6 +99,14 @@ class OrderItem extends Model
     }
 
     /**
+     * @return BelongsTo<RestaurantMenuItem, $this>
+     */
+    public function restaurantMenuItem(): BelongsTo
+    {
+        return $this->belongsTo(RestaurantMenuItem::class, 'restaurant_menu_item_id');
+    }
+
+    /**
      * @return BelongsTo<OrderItem, $this>
      */
     public function packageLine(): BelongsTo
@@ -111,7 +120,8 @@ class OrderItem extends Model
      */
     public function isHandoverItem(): bool
     {
-        return $this->menu_item_id !== null && $this->line_type !== self::PACKAGE;
+        return ($this->menu_item_id !== null || $this->restaurant_menu_item_id !== null)
+            && $this->line_type !== self::PACKAGE;
     }
 
     /**

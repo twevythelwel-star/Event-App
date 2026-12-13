@@ -11,6 +11,7 @@ use App\Models\Order;
 use App\Services\AuditLogService;
 use App\Services\EventManagementService;
 use App\Services\Surveys\PostEventSurveyService;
+use App\Support\DirectoryListing;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -29,6 +30,11 @@ class EventReviewController extends Controller
     {
         $eventModel = Event::allTenants()->where('status', 'published')->findOrFail($event);
         $user = $request->user();
+        // A directory listing is not run on EventBite, so nobody here attended it through us (decision 0015).
+        if (DirectoryListing::is($eventModel)) {
+            return redirect()->route('events.show', $eventModel->id)
+                ->withErrors(['review' => 'Reviews open once the organizer runs this event on EventBite.']);
+        }
 
         $data = $request->validate([
             'rating' => ['required', 'integer', 'min:1', 'max:5'],

@@ -12,6 +12,7 @@ use App\Services\Events\MapLocationService;
 use App\Services\PhotoLibrary;
 use App\Support\EventListing;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -26,7 +27,7 @@ final class EventSearchService
 {
     /** Query-string keys this service owns (everything else on the URL is ignored). */
     public const FILTER_KEYS = [
-        'q', 'kind', 'category', 'city', 'state', 'zip', 'from', 'to', 'date', 'bucket', 'tradition',
+        'q', 'kind', 'category', 'city', 'state', 'zip', 'from', 'to', 'date', 'bucket', 'tradition', 'when',
         'price_min', 'price_max', 'available', 'free', 'near', 'sort', 'per_page',
     ];
 
@@ -34,7 +35,8 @@ final class EventSearchService
     public function search(Request $request): array
     {
         $filters = $this->filtersFrom($request);
-        $base = $this->baseQuery();
+        $includePast = in_array($filters['when'], ['all', '2027'], true);
+        $base = $this->baseQuery($includePast);
 
         $this->applyFilters($base, $filters);
 
@@ -42,12 +44,10 @@ final class EventSearchService
         // narrow it), so each facet shows what choosing it would still leave.
         $facets = $this->facets($base);
 
-        // Facet filters that need per-event pricing (price range, "free", price sort) can't be
-        // expressed portably in SQL — ticket tier prices live in JSON with several key spellings.
-        // They run in PHP over a lightweight column set, then the page slice is hydrated normally.
-        $needsPhp = $filters['price_min'] !== null || $filters['price_max'] !== null
-            || $filters['free'] || $filters['tradition'] !== ''
-            || in_array($filters['sort'], ['price_asc', 'price_desc'], true);
+        // Price range, "free" and price/relevance sorts now run natively in SQL against the
+        // indexed min_ticket_price_minor / max_ticket_price_minor / has_free_tier columns.
+        // Only the heuristic tradition/cuisine matcher (which also inspects menu item text) needs PHP.
+        $needsPhp = $filters['tradition'] !== '';
 
         if ($needsPhp) {
             [$paginator, $mapPins] = $this->phpFilteredPaginate(clone $base, $filters, $request);
@@ -56,13 +56,15 @@ final class EventSearchService
             $this->applyFacets($query, $filters);
             $this->applySort($query, $filters);
 
-            $mapPins = $this->collectMapPins(clone $query);
+            $mapPins = $this->collectMapPins(clone $query, $includePast);
 
             $perPage = min(48, max(12, (int) $request->query('per_page', 24)));
             $paginator = $query->paginate($perPage)->withQueryString();
-            // Keep only events that haven't ended (same rule the listing always used).
-            $paginator->setCollection($paginator->getCollection()
-                ->reject(fn (Event $event) => EventListing::hasEnded($event))->values());
+            if (! $includePast) {
+                // Keep only events that haven't ended (same rule the listing always used).
+                $paginator->setCollection($paginator->getCollection()
+                    ->reject(fn (Event $event) => EventListing::hasEnded($event))->values());
+            }
         }
 
         $this->log($request, $filters, $paginator->total());
@@ -88,15 +90,20 @@ final class EventSearchService
      *
      * @return Builder<Event>
      */
-    private function baseQuery(): Builder
+    private function baseQuery(bool $includePast = false): Builder
     {
-        return Event::allTenants()->with(['menuItems' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order'),
+        $query = Event::allTenants()->with(['menuItems' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order'),
             // Cards resolve covers through visiblePhotos(); without this every flyer-less event lazy-loads its media.
             'mediaItems'])
             ->where('status', 'published')
-            ->where('visibility', 'public')
-            ->where(fn ($q) => $q->whereNull('event_date_iso')->orWhereDate('event_date_iso', '>=', now()->subDay()->toDateString())
+            ->where('visibility', 'public');
+
+        if (! $includePast) {
+            $query->where(fn ($q) => $q->whereNull('event_date_iso')->orWhereDate('event_date_iso', '>=', now()->subDay()->toDateString())
                 ->orWhere('ends_at', '>', now()));
+        }
+
+        return $query;
     }
 
     /** @return array<string, mixed> normalized filter values */
@@ -149,7 +156,8 @@ final class EventSearchService
             'available' => $request->boolean('available'),
             'free' => $request->boolean('free'),
             'near' => $this->near($str('near')),
-            'sort' => in_array($str('sort'), ['date', 'price_asc', 'price_desc', 'distance'], true) ? $str('sort') : 'date',
+            'sort' => in_array($str('sort'), ['date', 'relevance', 'price_asc', 'price_desc', 'distance'], true) ? $str('sort') : 'date',
+            'when' => in_array($str('when'), ['past', 'all', '2027'], true) ? $str('when') : 'upcoming',
         ];
     }
 
@@ -186,15 +194,30 @@ final class EventSearchService
     public function applyFilters(Builder $query, array $filters): void
     {
         if ($filters['q'] !== '') {
-            $term = '%'.mb_strtolower($filters['q']).'%';
-            $query->where(fn ($q) => $q
-                ->whereRaw('LOWER(title) LIKE ?', [$term])
-                ->orWhereRaw('LOWER(COALESCE(tagline, \'\')) LIKE ?', [$term])
-                ->orWhereRaw('LOWER(COALESCE(description, \'\')) LIKE ?', [$term])
-                ->orWhereRaw('LOWER(COALESCE(category, \'\')) LIKE ?', [$term])
-                ->orWhereRaw('LOWER(COALESCE(city, \'\')) LIKE ?', [$term])
-                ->orWhereRaw('LOWER(COALESCE(venue_name, \'\')) LIKE ?', [$term])
-                ->orWhereRaw('LOWER(COALESCE(organizer_name, \'\')) LIKE ?', [$term]));
+            $rawQuery = trim((string) $filters['q']);
+            $term = '%'.mb_strtolower($rawQuery).'%';
+            $connection = $query->getConnection();
+            $driver = $connection instanceof Connection ? $connection->getDriverName() : 'sqlite';
+
+            $query->where(function ($q) use ($rawQuery, $term, $driver): void {
+                if ($driver === 'mysql' && mb_strlen($rawQuery) >= 3) {
+                    $q->whereRaw('MATCH(title, tagline, description) AGAINST (? IN NATURAL LANGUAGE MODE)', [$rawQuery]);
+                } elseif ($driver === 'pgsql' && mb_strlen($rawQuery) >= 2) {
+                    $q->whereRaw(
+                        "to_tsvector('english', COALESCE(title, '') || ' ' || COALESCE(tagline, '') || ' ' || COALESCE(description, '')) @@ plainto_tsquery('english', ?)",
+                        [$rawQuery]
+                    );
+                }
+
+                $q->orWhereRaw('LOWER(title) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(COALESCE(tagline, \'\')) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(COALESCE(description, \'\')) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(COALESCE(category, \'\')) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(COALESCE(city, \'\')) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(COALESCE(venue_name, \'\')) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(COALESCE(organizer_name, \'\')) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(COALESCE(source_organizer_name, \'\')) LIKE ?', [$term]);
+            });
         }
 
         // "Explore by Category" shortcuts: broad buckets matched against the category text,
@@ -247,17 +270,44 @@ final class EventSearchService
     }
 
     /**
-     * Facet filters expressible in SQL (category, ordering availability).
+     * Facet filters expressible in SQL (category, ordering availability, free tier, and indexed minor-unit price bounds).
      *
      * @param  Builder<Event>  $query
      */
-    private function applyFacets(Builder $query, array $filters): void
+    private function applyFacets(Builder $query, array $filters, bool $includePriceFilters = true): void
     {
         if ($filters['category'] !== '') {
             $query->whereRaw('LOWER(category) = ?', [mb_strtolower($filters['category'])]);
         }
         if ($filters['available']) {
             $query->where('is_ordering_open', true);
+        }
+        if (! $includePriceFilters) {
+            return;
+        }
+        if ($filters['free']) {
+            $query->whereNotNull('min_ticket_price_minor')->where('min_ticket_price_minor', 0);
+        }
+        if ($filters['price_min'] !== null || $filters['price_max'] !== null) {
+            $minMinor = $filters['price_min'] !== null ? (int) round($filters['price_min'] * 100) : null;
+            $maxMinor = $filters['price_max'] !== null ? (int) round($filters['price_max'] * 100) : null;
+            $nullAllowed = ($minMinor === null || $minMinor <= 0) && ($maxMinor === null || $maxMinor >= 0);
+
+            $query->where(function (Builder $q) use ($minMinor, $maxMinor, $nullAllowed): void {
+                $q->where(function (Builder $priced) use ($minMinor, $maxMinor): void {
+                    $priced->whereNotNull('min_ticket_price_minor');
+                    if ($minMinor !== null) {
+                        $priced->where('min_ticket_price_minor', '>=', $minMinor);
+                    }
+                    if ($maxMinor !== null) {
+                        $priced->where('min_ticket_price_minor', '<=', $maxMinor);
+                    }
+                });
+
+                if ($nullAllowed) {
+                    $q->orWhereNull('min_ticket_price_minor');
+                }
+            });
         }
     }
 
@@ -271,7 +321,7 @@ final class EventSearchService
      */
     private function phpFilteredPaginate(Builder $base, array $filters, Request $request): array
     {
-        $this->applyFacets($base, $filters);
+        $this->applyFacets($base, $filters, includePriceFilters: false);
         $rows = (clone $base)
             ->with(['menuItems' => fn ($q) => $q->where('is_active', true)->select('id', 'event_id', 'name', 'description', 'is_active')])
             ->select(['id', 'ticket_tiers', 'currency', 'is_ordering_open', 'event_date_iso', 'start_time', 'completed_at', 'created_at',
@@ -313,7 +363,15 @@ final class EventSearchService
         }
 
         $sort = $filters['sort'];
+        $needle = mb_strtolower(trim((string) $filters['q']));
         $sorted = match ($sort) {
+            'relevance' => $needle !== ''
+                ? $priced->sortByDesc(fn (Event $e) => $this->phpRelevanceScore($e, $needle))->values()
+                : $priced->sortBy(fn (Event $e) => sprintf('%s|%s|%s',
+                    $e->event_date_iso ? '0'.$e->event_date_iso : '1',
+                    $e->start_time ?: '99:99',
+                    $e->created_at->timestamp ?? 0
+                ))->values(),
             'price_asc' => $priced->sortBy(fn (Event $e) => $e->getAttribute('_from_price_minor') ?? PHP_INT_MAX)->values(),
             'price_desc' => $priced->sortByDesc(fn (Event $e) => $e->getAttribute('_from_price_minor') ?? -1)->values(),
             default => $priced->sortBy(fn (Event $e) => sprintf('%s|%s|%s',
@@ -333,11 +391,15 @@ final class EventSearchService
             ->whereIn('id', $slice->pluck('id'))
             ->get()
             ->keyBy('id');
-        $ordered = $slice->map(fn (Event $stub) => $models->get($stub->id))->filter()
-            ->reject(fn (Event $event) => EventListing::hasEnded($event))->values();
+        $ordered = $slice->map(fn (Event $stub) => $models->get($stub->id))->filter();
+        if (! in_array($filters['when'], ['all', '2027'], true)) {
+            $ordered = $ordered->reject(fn (Event $event) => EventListing::hasEnded($event));
+        }
+        $ordered = $ordered->values();
 
         $mapPins = $sorted
-            ->filter(fn (Event $e) => $e->latitude !== null && $e->longitude !== null && ! EventListing::hasEnded($e))
+            ->filter(fn (Event $e) => $e->latitude !== null && $e->longitude !== null
+                && (in_array($filters['when'], ['all', '2027'], true) || ! EventListing::hasEnded($e)))
             ->take(500)
             ->map(fn (Event $e) => $this->formatMapPin($e))
             ->values()
@@ -357,7 +419,7 @@ final class EventSearchService
      * @param  Builder<Event>  $query
      * @return list<array<string, mixed>>
      */
-    private function collectMapPins(Builder $query): array
+    private function collectMapPins(Builder $query, bool $includePast = false): array
     {
         return $query->withoutEagerLoads()
             ->whereNotNull('latitude')
@@ -365,7 +427,7 @@ final class EventSearchService
             ->select(['id', 'title', 'city', 'state_code', 'venue_name', 'date_str', 'event_date_iso', 'start_time', 'ends_at', 'completed_at', 'timezone', 'latitude', 'longitude', 'is_featured'])
             ->limit(500)
             ->get()
-            ->reject(fn (Event $e) => EventListing::hasEnded($e))
+            ->when(! $includePast, fn ($events) => $events->reject(fn (Event $e) => EventListing::hasEnded($e)))
             ->map(fn (Event $e) => $this->formatMapPin($e))
             ->values()
             ->all();
@@ -415,7 +477,15 @@ final class EventSearchService
     private function applySort(Builder $query, array $filters): void
     {
         match ($filters['sort']) {
-            // price_asc / price_desc are handled by phpFilteredPaginate (see search()).
+            'price_asc' => $query->orderByRaw('min_ticket_price_minor IS NULL ASC')
+                ->orderBy('min_ticket_price_minor', 'asc')
+                ->orderByRaw('event_date_iso IS NULL')
+                ->orderBy('event_date_iso'),
+            'price_desc' => $query->orderByRaw('min_ticket_price_minor IS NULL ASC')
+                ->orderBy('min_ticket_price_minor', 'desc')
+                ->orderByRaw('event_date_iso IS NULL')
+                ->orderBy('event_date_iso'),
+            'relevance' => $this->applyRelevanceSort($query, (string) $filters['q']),
             'distance' => $filters['near'] !== null
                 ? $query->orderByRaw(
                     '(3959 * ACOS(LEAST(1.0, COS(RADIANS(?)) * COS(RADIANS(latitude)) * COS(RADIANS(longitude) - RADIANS(?)) + SIN(RADIANS(?)) * SIN(RADIANS(latitude))))) ASC',
@@ -425,6 +495,79 @@ final class EventSearchService
             default => $query->orderByRaw('event_date_iso IS NULL')->orderBy('event_date_iso')->orderBy('start_time'),
         };
         $query->orderBy('created_at', 'desc');
+    }
+
+    /**
+     * Weighted SQL relevance ordering across SQLite, MySQL and PostgreSQL.
+     *
+     * @param  Builder<Event>  $query
+     */
+    private function applyRelevanceSort(Builder $query, string $rawQuery): void
+    {
+        $needle = mb_strtolower(trim($rawQuery));
+        if ($needle === '') {
+            $query->orderByRaw('event_date_iso IS NULL')->orderBy('event_date_iso')->orderBy('start_time');
+
+            return;
+        }
+
+        $exact = $needle;
+        $prefix = $needle.'%';
+        $substr = '%'.$needle.'%';
+        $connection = $query->getConnection();
+        $driver = $connection instanceof Connection ? $connection->getDriverName() : 'sqlite';
+
+        if ($driver === 'mysql' && mb_strlen($rawQuery) >= 3) {
+            $query->orderByRaw(
+                '(CASE WHEN LOWER(title) = ? THEN 120 WHEN LOWER(title) LIKE ? THEN 90 WHEN LOWER(title) LIKE ? THEN 60 ELSE 0 END'
+                .' + CASE WHEN LOWER(COALESCE(tagline, \'\')) LIKE ? OR LOWER(COALESCE(category, \'\')) LIKE ? THEN 30 ELSE 0 END'
+                .' + CASE WHEN LOWER(COALESCE(city, \'\')) LIKE ? OR LOWER(COALESCE(venue_name, \'\')) LIKE ? THEN 25 ELSE 0 END'
+                .' + (MATCH(title, tagline, description) AGAINST (? IN NATURAL LANGUAGE MODE) * 20)) DESC',
+                [$exact, $prefix, $substr, $substr, $substr, $substr, $substr, $rawQuery]
+            );
+        } elseif ($driver === 'pgsql' && mb_strlen($rawQuery) >= 2) {
+            $query->orderByRaw(
+                '(CASE WHEN LOWER(title) = ? THEN 120 WHEN LOWER(title) LIKE ? THEN 90 WHEN LOWER(title) LIKE ? THEN 60 ELSE 0 END'
+                .' + CASE WHEN LOWER(COALESCE(tagline, \'\')) LIKE ? OR LOWER(COALESCE(category, \'\')) LIKE ? THEN 30 ELSE 0 END'
+                .' + (ts_rank(to_tsvector(\'english\', COALESCE(title, \'\') || \' \' || COALESCE(tagline, \'\') || \' \' || COALESCE(description, \'\')), plainto_tsquery(\'english\', ?)) * 40)) DESC',
+                [$exact, $prefix, $substr, $substr, $substr, $rawQuery]
+            );
+        } else {
+            $query->orderByRaw(
+                '(CASE WHEN LOWER(title) = ? THEN 120 WHEN LOWER(title) LIKE ? THEN 90 WHEN LOWER(title) LIKE ? THEN 60 ELSE 0 END'
+                .' + CASE WHEN LOWER(COALESCE(tagline, \'\')) LIKE ? OR LOWER(COALESCE(category, \'\')) LIKE ? THEN 30 ELSE 0 END'
+                .' + CASE WHEN LOWER(COALESCE(city, \'\')) LIKE ? OR LOWER(COALESCE(venue_name, \'\')) LIKE ? OR LOWER(COALESCE(organizer_name, \'\')) LIKE ? THEN 25 ELSE 0 END'
+                .' + CASE WHEN LOWER(COALESCE(description, \'\')) LIKE ? THEN 10 ELSE 0 END'
+                .' + CASE WHEN is_featured = 1 THEN 5 ELSE 0 END) DESC',
+                [$exact, $prefix, $substr, $substr, $substr, $substr, $substr, $substr, $substr]
+            );
+        }
+
+        $query->orderByRaw('event_date_iso IS NULL')->orderBy('event_date_iso')->orderBy('start_time');
+    }
+
+    private function phpRelevanceScore(Event $event, string $needle): int
+    {
+        $title = mb_strtolower((string) $event->title);
+        $score = 0;
+        if ($title === $needle) {
+            $score += 120;
+        } elseif (str_starts_with($title, $needle)) {
+            $score += 90;
+        } elseif (str_contains($title, $needle)) {
+            $score += 60;
+        }
+        if (str_contains(mb_strtolower((string) $event->tagline), $needle) || str_contains(mb_strtolower((string) $event->category), $needle)) {
+            $score += 30;
+        }
+        if (str_contains(mb_strtolower((string) $event->city), $needle) || str_contains(mb_strtolower((string) $event->venue_name), $needle)) {
+            $score += 25;
+        }
+        if (str_contains(mb_strtolower((string) $event->description), $needle)) {
+            $score += 10;
+        }
+
+        return $score + ($event->is_featured ? 5 : 0);
     }
 
     /**

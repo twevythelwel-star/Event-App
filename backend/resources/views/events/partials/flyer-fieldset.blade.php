@@ -11,9 +11,15 @@
                 @error('flyer')<div class="eb-field-error" role="alert"><span>{{ $message }}</span></div>@enderror
                 <p id="flyer-check" class="eb-help-text" role="status" aria-live="polite"></p>
             </div>
-            @php $emptyPixel = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; @endphp
+            @php
+        $emptyPixel = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+        // A flyer awaiting the host's approval is previewed through the access-checked media route.
+        $flyerPreviewUrl = ! $e?->flyer_path ? $emptyPixel
+            : ($e->flyerIsPending() ? route('api.media.flyer', ['eventId' => $e->id]) : $e->display_image_url);
+    @endphp
             <div>
-                <img class="iu-width-100 iu-max-height-260px iu-object-fit-contain iu-border-radius-var-radius-md iu-border-1px-solid-var-color-border iu-background-var-color-background-secondary" id="flyer-preview" alt="Flyer preview" src="{{ $e?->flyer_path ? $e->display_image_url : $emptyPixel }}"
+                <img class="iu-width-100 iu-max-height-260px iu-object-fit-contain iu-border-radius-var-radius-md iu-border-1px-solid-var-color-border iu-background-var-color-background-secondary" id="flyer-preview" alt="Flyer preview"
+                     src="{{ $flyerPreviewUrl }}"
                      @unless($e?->flyer_path) hidden @endunless>
             </div>
         </div>
@@ -32,9 +38,9 @@
         <div class="eb-focal-tools" data-focal-tools @unless($e?->flyer_path) hidden @endunless>
             <p class="eb-help-text eb-m-0">Click the flyer above to choose its focal point (or use the sliders). Every place the flyer is cropped keeps that point in view:</p>
             <div class="eb-focal-previews">
-                <figure><div class="eb-focal-frame iu-aspect-ratio-4-3"><img data-focal-preview alt="" src="{{ $e?->flyer_path ? $e->display_image_url : $emptyPixel }}"></div><figcaption>Event card</figcaption></figure>
-                <figure><div class="eb-focal-frame iu-aspect-ratio-16-9"><img data-focal-preview alt="" src="{{ $e?->flyer_path ? $e->display_image_url : $emptyPixel }}"></div><figcaption>Event page banner</figcaption></figure>
-                <figure><div class="eb-focal-frame iu-aspect-ratio-1-1"><img data-focal-preview alt="" src="{{ $e?->flyer_path ? $e->display_image_url : $emptyPixel }}"></div><figcaption>Ticket and lists</figcaption></figure>
+                <figure><div class="eb-focal-frame iu-aspect-ratio-4-3"><img data-focal-preview alt="" src="{{ $flyerPreviewUrl }}"></div><figcaption>Event card</figcaption></figure>
+                <figure><div class="eb-focal-frame iu-aspect-ratio-16-9"><img data-focal-preview alt="" src="{{ $flyerPreviewUrl }}"></div><figcaption>Event page banner</figcaption></figure>
+                <figure><div class="eb-focal-frame iu-aspect-ratio-1-1"><img data-focal-preview alt="" src="{{ $flyerPreviewUrl }}"></div><figcaption>Ticket and lists</figcaption></figure>
             </div>
             <div class="eb-form-group iu-max-width-360px">
                 <label for="flyer-crop" class="eb-label">Crop a new upload (optional)</label>
@@ -49,4 +55,22 @@
                 <p class="eb-help-text">Choose a new flyer first. The crop is centred on the focal point and shapes only the sizes shown on the site; your original file is kept unchanged.</p>
             </div>
         </div>
+        @if($e?->flyerIsPending())
+            <div class="eb-stack iu-gap-var-space-2" role="status">
+                <p class="eb-help-text eb-m-0"><strong>A flyer was added for this event.</strong> Guests cannot see it until you approve it. Rejecting removes it and every resized copy.</p>
+                <div class="eb-cluster">
+                    <form method="POST" action="{{ route('events.flyer.review', $e->id) }}">
+                        @csrf
+                        <input type="hidden" name="decision" value="approve">
+                        <button type="submit" class="eb-btn eb-btn-primary eb-btn-sm">Approve flyer</button>
+                    </form>
+                    <form method="POST" action="{{ route('events.flyer.review', $e->id) }}"
+                          data-confirm="Reject this flyer? It and every resized copy are deleted.">
+                        @csrf
+                        <input type="hidden" name="decision" value="reject">
+                        <button type="submit" class="eb-btn eb-btn-ghost eb-btn-sm">Reject flyer</button>
+                    </form>
+                </div>
+            </div>
+        @endif
     </fieldset>

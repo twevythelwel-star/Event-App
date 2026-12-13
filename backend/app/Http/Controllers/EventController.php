@@ -6,13 +6,19 @@ namespace App\Http\Controllers;
 
 use App\Models\Affiliate;
 use App\Models\Event;
+use App\Models\EventClaim;
+use App\Models\Order;
 use App\Models\SavedEvent;
 use App\Models\TargetMarket;
 use App\Models\UsState;
 use App\Services\Checkout\DiscountService;
+use App\Services\Checkout\ListingStock;
 use App\Services\Discovery\EventSearchService;
+use App\Services\Discovery\HomeSections;
 use App\Services\Discovery\PastEventSearch;
 use App\Services\Events\EventPageData;
+use App\Services\Events\EventPurchaseEligibility;
+use App\Support\DirectoryListing;
 use App\Support\GeneratedFlyer;
 use App\Traits\FindsManagedEvents;
 use Illuminate\Http\JsonResponse;
@@ -70,6 +76,20 @@ class EventController extends Controller
                 ->whereIn('event_id', $events->getCollection()->pluck('id'))
                 ->pluck('event_id')
             : collect();
+        $popularEvents = $isPast ? collect() : HomeSections::build()['trending'];
+        if (($result['filters']['when'] ?? '') === '2027') {
+            $popularEvents = $popularEvents->filter(fn (Event $event) => str_starts_with((string) $event->event_date_iso, '2027-'));
+        }
+        if ($popularEvents->isNotEmpty()) {
+            $popularOrderCounts = Order::withoutGlobalScopes()
+                ->whereIn('event_id', $popularEvents->pluck('id'))
+                ->whereIn('status', ['paid', 'confirmed', 'partially_refunded'])
+                ->selectRaw('event_id, COUNT(*) as orders_count')
+                ->groupBy('event_id')
+                ->pluck('orders_count', 'event_id');
+            $popularEvents = $popularEvents->filter(fn (Event $event) => isset($popularOrderCounts[$event->id]));
+        }
+        $popularEvents = $popularEvents->take(4)->values();
 
         return view('events.index', [
             'events' => $events,
@@ -80,7 +100,9 @@ class EventController extends Controller
             'savedEventIds' => $savedEventIds,
             'stock' => $result['stock'],
             'mapPins' => $result['map_pins'],
-            'when' => $isPast ? 'past' : 'upcoming',
+            'when' => $isPast ? 'past' : $result['filters']['when'],
+            'popularEvents' => $popularEvents,
+            'popularStock' => ListingStock::forEvents($popularEvents, $request->user()?->id),
         ]);
     }
 
@@ -158,7 +180,8 @@ class EventController extends Controller
                 'success' => true,
                 'data' => [
                     'event' => $managing ? $event->makeVisible(['virtual_url', 'virtual_access_instructions']) : $event,
-                    'is_ordering_allowed' => $event->isOrderingAllowed(),
+                    'is_ordering_allowed' => $event->isOrderingAllowed() && ! EventPurchaseEligibility::isClosed($event),
+                    'listing_source' => DirectoryListing::is($event) ? DirectoryListing::DIRECTORY : DirectoryListing::HOSTED,
                 ],
             ]);
         }
@@ -169,6 +192,18 @@ class EventController extends Controller
             ->reject(fn ($id) => (string) $id === (string) $event->id)
             ->prepend((string) $event->id)->take(12)->values()->all();
         $request->session()->put('recently_viewed', $recentIds);
+
+        // A directory listing gets its own page: attribution, source and the organizer's ticket link, and none of
+        // the hosted page's tickets, menu, cart or reviews (decision 0015).
+        if (DirectoryListing::is($event)) {
+            return view('events.directory-show', [
+                'event' => $event,
+                'relatedEvents' => $this->pageData->relatedEvents($event),
+                'pendingClaim' => $request->user()
+                    ? EventClaim::where('event_id', $event->id)->where('user_id', $request->user()->id)->where('status', EventClaim::PENDING)->exists()
+                    : false,
+            ]);
+        }
 
         return view('events.show', ['event' => $event]
             + $this->pageData->purchaseOptions($event)

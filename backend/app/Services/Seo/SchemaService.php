@@ -6,12 +6,21 @@ namespace App\Services\Seo;
 
 use App\Models\Event;
 use App\Services\Checkout\TicketTierCatalog;
+use App\Support\DirectoryListing;
 use Illuminate\Support\Str;
 
 class SchemaService
 {
-    public static function event(Event $event): string
+    /**
+     * The schema.org Event markup for an event page, or null when the page must carry none: a directory listing whose
+     * date is tentative or not yet announced (decision 0015).
+     */
+    public static function event(Event $event): ?string
     {
+        if (! DirectoryListing::allowsEventSchema($event)) {
+            return null;
+        }
+
         $data = [
             '@context' => 'https://schema.org',
             '@type' => 'Event',
@@ -42,11 +51,33 @@ class SchemaService
             ],
         ];
 
+        // A directory listing names its real organizer and the organizer's own ticket page; EventBite is neither the
+        // organizer nor a seller of it, so it never appears as one (decision 0015).
+        if (DirectoryListing::is($event)) {
+            $data['organizer'] = array_filter([
+                '@type' => 'Organization',
+                'name' => (string) $event->source_organizer_name,
+                'url' => $event->source_organizer_url ?: null,
+            ]);
+            if ($event->starts_at !== null) {
+                $data['startDate'] = $event->starts_at->toIso8601String();
+            }
+            if ($ticketLink = DirectoryListing::ticketLink($event)) {
+                $price = $event->source_price_url ? $event->source_price_min_minor : null;
+                $data['offers'] = [array_filter([
+                    '@type' => 'Offer',
+                    'url' => $ticketLink['url'],
+                    'price' => $price !== null ? number_format(((int) $price) / 100, 2, '.', '') : null,
+                    'priceCurrency' => $price !== null ? ($event->source_price_currency ?: 'USD') : null,
+                ], fn ($value) => $value !== null)];
+            }
+        }
+
         // Remove null values
         $data = array_filter($data, fn ($value) => $value !== null);
 
         // Add offers for the tiers currently on sale (current price incl. any early-bird step).
-        $sellableTiers = TicketTierCatalog::sellable($event);
+        $sellableTiers = DirectoryListing::is($event) ? [] : TicketTierCatalog::sellable($event);
         if (count($sellableTiers) > 0) {
             $data['offers'] = collect($sellableTiers)->map(function ($tier) use ($event) {
                 return [

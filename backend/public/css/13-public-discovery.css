@@ -176,6 +176,53 @@
 /* --------------------------------------------------------------------------
    Discovery view toggle (grid / list / map)
    -------------------------------------------------------------------------- */
+.eb-discovery-browse {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    margin: 0 0 var(--space-6);
+}
+.eb-discovery-browse-group {
+    min-width: 0;
+    padding: var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+}
+.eb-discovery-browse-group h2 {
+    margin: 0 0 var(--space-3);
+    color: var(--color-text-primary);
+    font-size: var(--text-supporting-size);
+}
+.eb-discovery-browse-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+.eb-discovery-browse-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: 36px;
+    padding: var(--space-2) var(--space-3);
+    color: var(--color-text-secondary);
+    background: var(--color-surface-elevated);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-supporting-size);
+    text-decoration: none;
+}
+.eb-discovery-browse-links a:hover {
+    color: var(--color-text-primary);
+    border-color: var(--color-accent-border);
+}
+.eb-discovery-browse-links a:focus-visible {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 2px;
+}
+.eb-discovery-browse-links a span {
+    color: var(--color-text-muted);
+}
 .eb-view-toggle {
     display: inline-flex;
     gap: 2px;
@@ -311,6 +358,7 @@
     border-color: var(--color-accent);
 }
 @media (max-width: 640px) {
+    .eb-discovery-browse { grid-template-columns: minmax(0, 1fr); }
     #events-map { height: 420px; }
 }
 

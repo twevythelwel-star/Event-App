@@ -85,6 +85,21 @@ class EventPhotosController extends Controller
         return $this->back($id)->with('status', 'Photo removed. The original and every size were deleted.');
     }
 
+    /** The host approves or rejects a photo that was attached for their event and is awaiting review. */
+    public function review(Request $request, string $id, string $mediaId): RedirectResponse
+    {
+        $data = $request->validate(['decision' => ['required', 'in:approve,reject']]);
+        try {
+            $this->media->reviewEventMedia($request->user(), $id, $mediaId, $data['decision']);
+        } catch (\Throwable) {
+            return $this->back($id)->with('error', 'That photo could not be reviewed.');
+        }
+
+        return $this->back($id)->with('status', $data['decision'] === 'approve'
+            ? 'Photo approved. It is now shown on your event.'
+            : 'Photo rejected and removed.');
+    }
+
     private function back(string $id): RedirectResponse
     {
         return redirect()->to(route('events.edit', $id).'#event-photos');

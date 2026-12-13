@@ -8,8 +8,10 @@ use App\Models\Event;
 use App\Models\EventReview;
 use App\Models\Organizer;
 use App\Models\OrganizerFollow;
+use App\Models\RestaurantReview;
 use App\Models\SavedEvent;
 use App\Services\Checkout\ListingStock;
+use App\Support\DirectoryListing;
 use App\Support\EventListing;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -26,7 +28,9 @@ class OrganizerStorefrontController extends Controller
 {
     public function show(Request $request, string $slug): View
     {
-        $organizer = Organizer::where('slug', $slug)->where('status', 'active')->firstOrFail();
+        // The directory's system organizer holds listings EventBite does not host, so it has no storefront (decision 0015).
+        $organizer = Organizer::where('slug', $slug)->where('slug', '!=', DirectoryListing::ORGANIZER_SLUG)
+            ->where('status', 'active')->firstOrFail();
 
         $published = fn () => Event::forOrganizer((string) $organizer->id)
             ->where('status', 'published')
@@ -91,8 +95,40 @@ class OrganizerStorefrontController extends Controller
                 'event_reviews.created_at', 'events.title as event_title', 'users.name as reviewer_name',
             ]);
 
+        // A published restaurant profile turns this page into the food business's own storefront:
+        // story, hours, location (privacy-aware), ordering modes, standing menu, promotions, gallery.
+        $restaurant = null;
+        $profile = $organizer->restaurantProfile;
+        if ($profile?->is_published) {
+            $restaurant = [
+                'profile' => $profile,
+                'menu' => $organizer->restaurantMenuItems()
+                    ->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get()
+                    ->groupBy(fn ($item) => $item->category ?: 'Mains'),
+                'promotions' => $organizer->restaurantPromotions()
+                    ->where('is_active', true)->orderBy('starts_on')->get()->filter->isCurrent()->values(),
+                'photos' => $organizer->restaurantPhotos()
+                    ->where('is_active', true)->orderBy('sort_order')->get(),
+                'reviews' => $organizer->restaurantReviews()
+                    ->where('is_visible', true)->with('user:id,name')->latest()->limit(10)->get(),
+                'reviewStats' => RestaurantReview::where('restaurant_profile_id', $profile->id)
+                    ->where('is_visible', true)
+                    ->selectRaw('COUNT(*) as review_count, AVG(rating) as average_rating')
+                    ->toBase()->first(),
+                'myReview' => $request->user()
+                    ? RestaurantReview::where('restaurant_profile_id', $profile->id)
+                        ->where('user_id', $request->user()->id)->first()
+                    : null,
+                'canReview' => $request->user() !== null,
+                'verifiedPurchase' => $request->user()
+                    ? RestaurantReview::verifiedOrderFor($profile, $request->user()) !== null
+                    : false,
+            ];
+        }
+
         return view('organizers.show', [
             'organizer' => $organizer,
+            'restaurant' => $restaurant,
             'events' => $events,
             'pastEvents' => $pastEvents,
             'stock' => $stock,

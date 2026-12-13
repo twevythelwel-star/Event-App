@@ -108,6 +108,17 @@
                         <x-form-field name="business_entity_type" label="Entity type"
                                       :value="$existingApplication?->business_entity_type ?? 'individual'" placeholder="Individual, LLC, Corporation, Nonprofit" />
                     </div>
+                    <div class="eb-field eb-mt-3">
+                        <label class="eb-label" for="business_type">Business type <span aria-hidden="true">*</span></label>
+                        <select id="business_type" name="business_type" class="eb-input" required>
+                            <option value="" disabled @selected(blank($existingApplication?->business_type))>Select the type that best describes your business</option>
+                            @foreach(\App\Enums\BusinessType::cases() as $type)
+                                <option value="{{ $type->value }}" @selected($existingApplication?->business_type === $type->value)
+                                        data-description="{{ $type->description() }}">{{ $type->label() }}</option>
+                            @endforeach
+                        </select>
+                        <p class="eb-help-text iu-margin-0-25rem-0-0" id="business-type-description"></p>
+                    </div>
                     <div class="eb-grid-3 eb-mt-3">
                         <div class="eb-field">
                             <label class="eb-label" for="government_id_type">Government-issued ID type</label>
@@ -181,3 +192,21 @@
     @endif
 </div>
 @endsection
+
+@push('scripts')
+<script>
+(function () {
+    const select = document.getElementById('business_type');
+    const description = document.getElementById('business-type-description');
+    if (!select || !description) {
+        return;
+    }
+    const show = function () {
+        const option = select.options[select.selectedIndex];
+        description.textContent = option ? (option.dataset.description || '') : '';
+    };
+    select.addEventListener('change', show);
+    show();
+})();
+</script>
+@endpush

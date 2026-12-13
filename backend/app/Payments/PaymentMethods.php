@@ -158,11 +158,22 @@ final class PaymentMethods
      */
     public static function evaluate(Event $event, ?int $amountMinor = null, ?HostPaymentPolicy $policy = null, ?SystemPlatformSetting $settings = null): array
     {
-        $policy ??= HostPaymentPolicy::where('organizer_id', $event->organizer_id)->first();
+        return self::evaluateForOrganizer((string) $event->organizer_id, (string) ($event->currency ?: Currency::defaultCode()), $amountMinor, $policy, $settings);
+    }
+
+    /**
+     * The same evaluation for anything priced in an organizer's currency that is not an event —
+     * today that is restaurant ordering.
+     *
+     * @return array<string, array{method: string, kind: string, label: string, description: string, icon: string, instructions: ?string, handle: ?string, available: bool, reason: ?string}>
+     */
+    public static function evaluateForOrganizer(string $organizerId, string $currency, ?int $amountMinor = null, ?HostPaymentPolicy $policy = null, ?SystemPlatformSetting $settings = null): array
+    {
+        $policy ??= HostPaymentPolicy::where('organizer_id', $organizerId)->first();
         $settings ??= SystemPlatformSetting::first();
         $allowed = $settings?->supported_payment_methods;
         $approvals = self::approvals($settings);
-        $currency = strtoupper((string) ($event->currency ?: Currency::defaultCode()));
+        $currency = strtoupper($currency);
 
         $result = [];
         foreach (self::DEFINITIONS as $method => $d) {
@@ -203,8 +214,19 @@ final class PaymentMethods
      */
     public static function availableFor(Event $event, ?int $amountMinor = null): array
     {
+        return self::availableForOrganizer((string) $event->organizer_id, (string) ($event->currency ?: Currency::defaultCode()), $amountMinor);
+    }
+
+    /**
+     * Payment methods a customer may choose for an organizer-scoped order that is not an event
+     * (restaurant ordering). Same rules as availableFor.
+     *
+     * @return list<array{value: string, kind: string, label: string, description: string, icon: string, instructions: ?string, handle: ?string, buyer_instructions: ?string, require_transfer_reference: bool, require_sender_name: bool}>
+     */
+    public static function availableForOrganizer(string $organizerId, string $currency, ?int $amountMinor = null): array
+    {
         $options = [];
-        foreach (self::evaluate($event, $amountMinor) as $method => $m) {
+        foreach (self::evaluateForOrganizer($organizerId, $currency, $amountMinor) as $method => $m) {
             if ($m['available']) {
                 $options[] = ['value' => $method] + array_intersect_key($m, array_flip([
                     'kind', 'label', 'description', 'icon', 'instructions', 'handle',

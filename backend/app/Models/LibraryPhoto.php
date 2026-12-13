@@ -7,6 +7,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -20,7 +21,26 @@ class LibraryPhoto extends Model
 
     public const STATUSES = ['pending_review' => 'Awaiting review', 'approved' => 'Approved', 'rejected' => 'Rejected', 'retired' => 'Retired'];
 
-    public const SOURCES = ['generated' => 'Generated image', 'licensed' => 'Licensed stock photograph', 'commissioned' => 'Commissioned photograph'];
+    public const SOURCES = [
+        'generated' => 'AI-generated image',
+        'ai_generated' => 'AI-generated artwork',
+        'historical_photo' => 'Historical photograph',
+        'organizer_supplied' => 'Organizer-supplied artwork',
+        'licensed' => 'Licensed stock photograph',
+        'licensed_third_party' => 'Licensed third-party media',
+        'commissioned' => 'Commissioned photograph',
+    ];
+
+    /** Legacy source values mapped onto the canonical provenance categories. */
+    private const PROVENANCE_MAP = [
+        'generated' => 'ai_generated',
+        'ai_generated' => 'ai_generated',
+        'historical_photo' => 'historical_photo',
+        'organizer_supplied' => 'organizer_supplied',
+        'licensed' => 'licensed_third_party',
+        'licensed_third_party' => 'licensed_third_party',
+        'commissioned' => 'licensed_third_party',
+    ];
 
     public const MODEL_RELEASES = ['on_file' => 'Model release on file', 'not_needed' => 'Not needed (no identifiable real people)', 'none' => 'None'];
 
@@ -63,6 +83,28 @@ class LibraryPhoto extends Model
     public function url(array $query = []): string
     {
         return route('api.media.library-photo', ['photoId' => $this->id] + $query + ['v' => substr(sha1((string) $this->path), 0, 10)], false);
+    }
+
+    /** The canonical provenance category (ai_generated | historical_photo | organizer_supplied | licensed_third_party). */
+    public function provenanceKey(): string
+    {
+        return self::PROVENANCE_MAP[$this->source] ?? 'unknown';
+    }
+
+    /**
+     * @return MorphMany<ImageSourceReference, $this>
+     */
+    public function sourceReferences(): MorphMany
+    {
+        return $this->morphMany(ImageSourceReference::class, 'imageable');
+    }
+
+    /**
+     * @return MorphMany<SocialPostImage, $this>
+     */
+    public function socialPostImages(): MorphMany
+    {
+        return $this->morphMany(SocialPostImage::class, 'imageable');
     }
 
     /** Whether people may use it: approved, and its rights cover identifiable people. */

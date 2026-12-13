@@ -9,6 +9,9 @@ use App\Models\EventPerformer;
 use App\Models\EventSponsor;
 use App\Models\LibraryPhoto;
 use App\Models\MenuItem;
+use App\Models\Organizer;
+use App\Models\RestaurantMenuItem;
+use App\Models\RestaurantPhoto;
 use App\Services\EventManagementService;
 use App\Services\MediaStorageService;
 use App\Support\AdminAuthorization;
@@ -34,7 +37,7 @@ class MediaController extends Controller
     public function flyer(Request $request, string $eventId): Response
     {
         $event = Event::withoutGlobalScopes()->find($eventId);
-        if (! $event || ! MediaStorageService::isStoredPath($event->flyer_path) || ! $this->canView($request, $event, $event->flyerIsHidden())) {
+        if (! $event || ! MediaStorageService::isStoredPath($event->flyer_path) || ! $this->canView($request, $event, ! $event->flyerIsPublic())) {
             abort(404);
         }
 
@@ -49,7 +52,7 @@ class MediaController extends Controller
             ]);
         }
 
-        return $this->serve($path, $mime, $this->isPublic($event, $event->flyerIsHidden()));
+        return $this->serve($path, $mime, $this->isPublic($event, ! $event->flyerIsPublic()));
     }
 
     public function menuPhoto(Request $request, string $itemId): Response
@@ -69,7 +72,7 @@ class MediaController extends Controller
     {
         $media = EventMedia::find($mediaId);
         $event = $media?->event_id ? Event::withoutGlobalScopes()->find($media->event_id) : null;
-        if (! $media || ! $event || ! $this->canView($request, $event, $media->isHidden())) {
+        if (! $media || ! $event || ! $this->canView($request, $event, ! $media->publiclyVisible())) {
             abort(404);
         }
 
@@ -81,7 +84,7 @@ class MediaController extends Controller
         ]);
         [$path, $mime] = $this->pick($request, $variants, $media->original_path, $media->mime_type, $media->thumbnail_path);
 
-        return $this->serve($path, $mime, $this->isPublic($event, $media->isHidden()));
+        return $this->serve($path, $mime, $this->isPublic($event, ! $media->publiclyVisible()));
     }
 
     public function sponsorLogo(Request $request, string $sponsorId): Response
@@ -106,6 +109,56 @@ class MediaController extends Controller
         [$path, $mime] = $this->pick($request, $performer->photo_variants, $performer->photo_path, null, null);
 
         return $this->serve($path, $mime, $this->isPublic($event, false));
+    }
+
+    /**
+     * A restaurant gallery photo: public while the profile is published and the organizer is active;
+     * managers of the organizer can always see it (e.g. while the profile is a draft).
+     */
+    public function restaurantPhoto(Request $request, string $photoId): Response
+    {
+        $photo = RestaurantPhoto::find($photoId);
+        if (! $photo || ! $photo->is_active || ! MediaStorageService::isStoredPath($photo->path)) {
+            abort(404);
+        }
+        $organizer = $photo->organizer;
+        $public = $organizer?->status === 'active' && $organizer->restaurantProfile?->is_published !== false;
+        if (! $public && ! $this->canManageOrganizer($request, $organizer)) {
+            abort(404);
+        }
+        [$path, $mime] = $this->pick($request, $photo->variants, $photo->path, $photo->mime_type, null);
+
+        return $this->serve($path, $mime, $public);
+    }
+
+    /** A photo on a restaurant menu item, under the same visibility rules as gallery photos. */
+    public function restaurantMenuPhoto(Request $request, string $itemId): Response
+    {
+        $item = RestaurantMenuItem::find($itemId);
+        if (! $item || ! $item->is_active || ! MediaStorageService::isStoredPath($item->photo_path)) {
+            abort(404);
+        }
+        $organizer = $item->organizer;
+        $public = $organizer?->status === 'active' && $organizer->restaurantProfile?->is_published !== false;
+        if (! $public && ! $this->canManageOrganizer($request, $organizer)) {
+            abort(404);
+        }
+        [$path, $mime] = $this->pick($request, $item->photo_variants, $item->photo_path, null, null);
+
+        return $this->serve($path, $mime, $public);
+    }
+
+    /** Whether the signed-in user may manage this organizer's records. */
+    private function canManageOrganizer(Request $request, ?Organizer $organizer): bool
+    {
+        $user = $request->user();
+        if ($user === null || $organizer === null) {
+            return false;
+        }
+
+        $ids = $this->events->manageableOrganizerIds($user);
+
+        return $ids === null || $ids->contains((string) $organizer->id);
     }
 
     /**

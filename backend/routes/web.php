@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\EventController;
+use App\Http\Controllers\ImageReportController;
 use App\Http\Controllers\NameBadgeController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,6 +20,10 @@ require __DIR__.'/auth.php';
 // Authenticated Routes
 Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    // Reporting an image on an event page hides it until an administrator reviews the report.
+    Route::post('/events/{event}/images/report', [ImageReportController::class, 'store'])
+        ->name('events.images.report')->middleware('throttle:10,1');
 
     require __DIR__.'/account.php';
     require __DIR__.'/host-events.php';

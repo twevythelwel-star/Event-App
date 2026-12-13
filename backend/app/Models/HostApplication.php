@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\BusinessType;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -24,6 +25,7 @@ class HostApplication extends Model
         'review_notes',
         'legal_full_name',
         'business_entity_type',
+        'business_type',
         'government_id_type',
         'government_id_last4',
         'identity_verification_status',
@@ -59,6 +61,11 @@ class HostApplication extends Model
     public function identityVerification(): HasOne
     {
         return $this->hasOne(HostIdentityVerification::class, 'host_application_id')->latestOfMany();
+    }
+
+    public function businessType(): ?BusinessType
+    {
+        return BusinessType::tryFromValue($this->business_type);
     }
 
     public function isPending(): bool

@@ -85,8 +85,13 @@ class HostApplicationService
         if (! empty($data['legal_full_name'])) {
             $applicationAttributes['legal_full_name'] = trim((string) $data['legal_full_name']);
         }
+        $businessType = trim((string) ($data['business_type'] ?? ''));
+
         if (! empty($data['business_entity_type'])) {
             $applicationAttributes['business_entity_type'] = trim((string) $data['business_entity_type']);
+        }
+        if ($businessType !== '') {
+            $applicationAttributes['business_type'] = $businessType;
         }
         if (! empty($data['government_id_type'])) {
             $applicationAttributes['government_id_type'] = trim((string) $data['government_id_type']);
@@ -196,6 +201,7 @@ class HostApplicationService
                     'slug' => Str::slug($application->organization_name).'-'.Str::lower(Str::random(6)),
                     'status' => 'active',
                     'business_location' => $application->country,
+                    'business_type' => $application->business_type,
                     'default_currency' => $application->country === 'US' ? 'USD' : 'JMD',
                     'branding' => ['contact_phone' => $application->contact_phone],
                 ]);

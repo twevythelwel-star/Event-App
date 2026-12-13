@@ -60,4 +60,23 @@ class EventFlyerController extends Controller
 
         return back()->with('status', 'Flyer removed successfully.');
     }
+
+    /** The host approves or rejects a flyer that was attached for their event and is awaiting review. */
+    public function review(Request $request, string $id): mixed
+    {
+        $data = $request->validate(['decision' => ['required', 'in:approve,reject']]);
+        try {
+            app(EventMediaService::class)->reviewFlyer($request->user(), $id, $data['decision']);
+        } catch (\Throwable) {
+            return back()->with('error', 'That flyer could not be reviewed.');
+        }
+
+        if ($request->wantsJson()) {
+            return response()->json(['success' => true, 'message' => 'Flyer reviewed.']);
+        }
+
+        return back()->with('status', $data['decision'] === 'approve'
+            ? 'Flyer approved. It is now your event\'s cover image.'
+            : 'Flyer rejected and removed.');
+    }
 }

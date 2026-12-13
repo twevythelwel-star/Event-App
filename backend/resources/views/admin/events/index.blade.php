@@ -7,8 +7,14 @@
 
 @section('content')
     @php $statusTone = ['published' => 'success', 'draft' => '', 'unpublished' => 'warning', 'cancelled' => 'danger']; @endphp
+    <nav class="iu-display-flex iu-gap-6px iu-flex-wrap-wrap iu-margin-bottom-14px" aria-label="Event management views">
+        @foreach($tabs as $key => $label)
+            <a class="ac-btn ac-btn-sm {{ $view === $key ? 'ac-btn-primary' : '' }}" href="{{ route('admin.console.events.index', array_filter(['view' => $key === 'all' ? null : $key, 'q' => $filters['q'] ?? null])) }}" @if($view === $key) aria-current="page" @endif>{{ $label }}</a>
+        @endforeach
+    </nav>
     <div class="ac-card">
         <form class="ac-filters" method="GET" action="{{ route('admin.console.events.index') }}" role="search">
+            <input type="hidden" name="view" value="{{ $view }}">
             <div class="ac-field grow">
                 <label for="q">Search</label>
                 <input class="ac-input" id="q" name="q" type="search" value="{{ $filters['q'] ?? '' }}" placeholder="Event or host name">
@@ -50,7 +56,11 @@
                         <td class="ac-cell-main">{{ $event->title }}</td>
                         <td class="iu-min-width-180px">{{ $event->organizer?->name ?? $event->organizer_name }}</td>
                         <td class="iu-min-width-190px">{{ $event->date_str }}<span class="ac-cell-sub">{{ $event->time_str }}</span></td>
-                        <td><span class="ac-badge {{ $statusTone[$event->status] ?? '' }}">{{ ucfirst($event->status) }}</span></td>
+                        <td>
+                            <span class="ac-badge {{ $statusTone[$event->status] ?? '' }}">{{ ucfirst($event->status) }}</span>
+                            @if($event->compliance_suspended_at)<span class="ac-badge danger">Suspended</span>@endif
+                            @if($event->removal_category)<span class="ac-badge">{{ \App\Models\Event::REMOVAL_CATEGORIES[$event->removal_category] ?? $event->removal_category }}</span>@endif
+                        </td>
                         <td><span class="ac-badge {{ $event->is_ordering_open ? 'success' : '' }}">{{ $event->is_ordering_open ? 'Open' : 'Closed' }}</span></td>
                         <td class="num">{{ number_format($event->orders_total) }}</td>
                         <td class="num">{{ number_format($event->orders_verified) }}</td>

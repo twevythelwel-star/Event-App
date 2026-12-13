@@ -37,7 +37,7 @@
                 </div>
             @endif
             <div class="iu-flex-1 iu-min-width-200px">
-                <span class="eb-text-label">Organizer</span>
+                <span class="eb-text-label">{{ ($restaurant ?? null) ? ($organizer->businessType()?->label() ?? 'Restaurant') : 'Organizer' }}</span>
                 <h1 id="organizer-heading" class="eb-text-page-title iu-margin-2px-0-0">
                     {{ $organizer->name }}
                     @if($isVerified)
@@ -94,6 +94,10 @@
             <p class="eb-help-text iu-margin-var-space-3-0-0">{{ session('status') }}</p>
         @endif
     </section>
+
+    @if($restaurant ?? null)
+        @include('organizers.partials.restaurant')
+    @endif
 
     @if($reviews->isNotEmpty())
         <h2 class="eb-text-section-title iu-margin-var-space-6-0-var-space-3">Reviews &amp; ratings</h2>

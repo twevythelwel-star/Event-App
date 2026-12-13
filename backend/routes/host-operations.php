@@ -14,6 +14,7 @@ use App\Http\Controllers\HostEventFinancesController;
 use App\Http\Controllers\HostInsightsController;
 use App\Http\Controllers\HostInventoryController;
 use App\Http\Controllers\HostPassController;
+use App\Http\Controllers\HostRestaurantController;
 use App\Http\Controllers\HostTaxSummaryController;
 use App\Http\Controllers\HostTranslationsController;
 use App\Http\Controllers\NameBadgeController;
@@ -62,6 +63,7 @@ Route::delete('/host/events/{event}/inventory/recipes/{recipe}', [HostInventoryC
 Route::get('/host/events/{event}/communication', [HostCommunicationController::class, 'index'])->name('host.events.communication')->middleware('tenant');
 Route::post('/host/events/{event}/communication/publish', [HostCommunicationController::class, 'publish'])->name('host.events.communication.publish')->middleware(['tenant', 'throttle:30,1']);
 Route::post('/host/events/{event}/communication/announce', [HostCommunicationController::class, 'announce'])->name('host.events.communication.announce')->middleware(['tenant', 'throttle:10,1']);
+Route::post('/host/events/{event}/communication/appreciation', [HostCommunicationController::class, 'sendAppreciation'])->name('host.events.communication.appreciation')->middleware(['tenant', 'throttle:10,1']);
 Route::delete('/host/events/{event}/communication/posts/{post}', [HostCommunicationController::class, 'removePost'])->name('host.events.communication.posts.delete')->middleware(['tenant', 'throttle:30,1']);
 Route::post('/host/events/{event}/communication/inquiries/{inquiry}/reply', [HostCommunicationController::class, 'replyInquiry'])->name('host.events.communication.inquiries.reply')->middleware(['tenant', 'throttle:20,1']);
 Route::post('/host/events/{event}/communication/inquiries/{inquiry}/status', [HostCommunicationController::class, 'updateInquiryStatus'])->name('host.events.communication.inquiries.status')->middleware(['tenant', 'throttle:30,1']);
@@ -72,6 +74,30 @@ Route::get('/host/events/{event}/translations', [HostTranslationsController::cla
 Route::post('/host/events/{event}/translations', [HostTranslationsController::class, 'save'])->name('host.events.translations.save')->middleware(['tenant', 'throttle:30,1']);
 // Business Suite: portfolio-level business management for professional organizers.
 Route::get('/host/business', [HostBusinessController::class, 'index'])->name('host.business');
+
+// Restaurant profile: the food business's own public identity — story, hours, location, ordering,
+// standing menu, promotions and food photos. Scoped to organizers the host manages.
+Route::get('/host/restaurant/{organizer}', [HostRestaurantController::class, 'index'])->name('host.restaurant')->middleware('account.type:event_host');
+Route::post('/host/restaurant/{organizer}/profile', [HostRestaurantController::class, 'updateProfile'])->name('host.restaurant.profile')->middleware(['account.type:event_host', 'throttle:30,1']);
+Route::post('/host/restaurant/{organizer}/menu', [HostRestaurantController::class, 'storeMenuItem'])->name('host.restaurant.menu.store')->middleware(['account.type:event_host', 'throttle:30,1']);
+Route::post('/host/restaurant/{organizer}/menu/{item}', [HostRestaurantController::class, 'updateMenuItem'])->name('host.restaurant.menu.update')->middleware(['account.type:event_host', 'throttle:30,1']);
+Route::delete('/host/restaurant/{organizer}/menu/{item}', [HostRestaurantController::class, 'destroyMenuItem'])->name('host.restaurant.menu.destroy')->middleware('account.type:event_host');
+Route::post('/host/restaurant/{organizer}/promotions', [HostRestaurantController::class, 'storePromotion'])->name('host.restaurant.promotions.store')->middleware(['account.type:event_host', 'throttle:30,1']);
+Route::post('/host/restaurant/{organizer}/promotions/{promotion}', [HostRestaurantController::class, 'updatePromotion'])->name('host.restaurant.promotions.update')->middleware(['account.type:event_host', 'throttle:30,1']);
+Route::delete('/host/restaurant/{organizer}/promotions/{promotion}', [HostRestaurantController::class, 'destroyPromotion'])->name('host.restaurant.promotions.destroy')->middleware('account.type:event_host');
+Route::post('/host/restaurant/{organizer}/photos', [HostRestaurantController::class, 'storePhoto'])->name('host.restaurant.photos.store')->middleware(['account.type:event_host', 'throttle:20,1']);
+Route::delete('/host/restaurant/{organizer}/photos/{photo}', [HostRestaurantController::class, 'destroyPhoto'])->name('host.restaurant.photos.destroy')->middleware('account.type:event_host');
+// Restaurant orders: the host verifies payment and moves fulfillment, same rules as event food orders.
+Route::post('/host/restaurant/{organizer}/orders/{order}/payment', [HostRestaurantController::class, 'updateOrderPayment'])->name('host.restaurant.orders.payment')->middleware(['account.type:event_host', 'throttle:60,1']);
+Route::post('/host/restaurant/{organizer}/orders/{order}/fulfillment', [HostRestaurantController::class, 'updateOrderFulfillment'])->name('host.restaurant.orders.fulfillment')->middleware(['account.type:event_host', 'throttle:60,1']);
+// Restaurant reviews: host moderation (hide/show) and public responses.
+Route::post('/host/restaurant/{organizer}/reviews/{review}/toggle', [HostRestaurantController::class, 'toggleReview'])->name('host.restaurant.reviews.toggle')->middleware(['account.type:event_host', 'throttle:30,1']);
+Route::post('/host/restaurant/{organizer}/reviews/{review}/respond', [HostRestaurantController::class, 'respondReview'])->name('host.restaurant.reviews.respond')->middleware(['account.type:event_host', 'throttle:30,1']);
+// Marketing studio: restaurant social posts — draft, submit for approval, schedule, delete.
+Route::post('/host/restaurant/{organizer}/social-posts', [HostRestaurantController::class, 'storeSocialPost'])->name('host.restaurant.social.store')->middleware(['account.type:event_host', 'throttle:30,1']);
+Route::post('/host/restaurant/{organizer}/social-posts/{post}/submit', [HostRestaurantController::class, 'submitSocialPost'])->name('host.restaurant.social.submit')->middleware(['account.type:event_host', 'throttle:30,1']);
+Route::post('/host/restaurant/{organizer}/social-posts/{post}/schedule', [HostRestaurantController::class, 'scheduleSocialPost'])->name('host.restaurant.social.schedule')->middleware(['account.type:event_host', 'throttle:30,1']);
+Route::delete('/host/restaurant/{organizer}/social-posts/{post}', [HostRestaurantController::class, 'destroySocialPost'])->name('host.restaurant.social.destroy')->middleware('account.type:event_host');
 // Membership / season / multi-event passes: host products, issuance and revocation.
 Route::get('/host/passes', [HostPassController::class, 'index'])->name('host.passes');
 Route::post('/host/passes/products', [HostPassController::class, 'storeProduct'])->name('host.passes.products.store')->middleware('throttle:30,1');

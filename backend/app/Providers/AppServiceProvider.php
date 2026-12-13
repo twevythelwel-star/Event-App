@@ -15,6 +15,8 @@ use App\Policies\EventWorkerAssignmentPolicy;
 use App\Policies\OrderPolicy;
 use App\Services\Compliance\PolicyCatalog;
 use App\Services\Discovery\HomeSections;
+use App\Services\Images\ImageGenerator;
+use App\Services\Images\SdCliImageGenerator;
 use App\Services\MediaStorageService;
 use App\Services\PhotoLibrary;
 use App\Services\SocialProviders\AppleProvider;
@@ -48,6 +50,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(PolicyCatalog::class);
         // Approved library photos, read once per request.
         $this->app->scoped(PhotoLibrary::class);
+        // The configured image generator (sd-cli today); tests bind a fake.
+        $this->app->bind(ImageGenerator::class, SdCliImageGenerator::class);
     }
 
     /** Artisan commands that build or cache the application before it is configured for its environment. */

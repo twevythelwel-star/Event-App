@@ -13,6 +13,7 @@ use App\Http\Controllers\OnlineEventAccessController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\QuickOrderController;
 use App\Http\Controllers\RefundRequestController;
+use App\Http\Controllers\RestaurantReviewController;
 use App\Http\Controllers\TicketCalendarController;
 use App\Http\Controllers\TicketCollectionController;
 use App\Http\Controllers\TicketResaleController;
@@ -77,6 +78,9 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::delete('/waitlist/{entryId}', [CheckoutController::class, 'leaveWaitlist'])->name('waitlist.leave')->withoutMiddleware('event.purchasable');
         Route::post('/checkout', [CheckoutController::class, 'place'])->name('place')->middleware('throttle:30,1');
     });
+
+    // Restaurant reviews: one per signed-in customer per restaurant; paid orders verify the purchase.
+    Route::post('/organizers/{slug}/review', [RestaurantReviewController::class, 'store'])->name('organizers.review.store')->middleware('throttle:20,1');
 
     // Post-purchase event reviews: one per customer per event, editable/removable by its author.
     Route::post('/events/{event}/review', [EventReviewController::class, 'store'])->name('events.review.store')->middleware('throttle:20,1');

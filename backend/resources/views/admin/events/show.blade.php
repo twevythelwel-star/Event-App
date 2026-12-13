@@ -15,6 +15,11 @@
 
 @section('content')
     @php $statusTone = ['published' => 'success', 'draft' => '', 'unpublished' => 'warning', 'cancelled' => 'danger']; @endphp
+    @if($isRemoved)
+        <div class="ac-alert warning" role="status"><strong>This event was removed from the platform.</strong> Its public page and listings are gone; orders, tickets and records are kept. Restore it below if the removal was a mistake.</div>
+    @elseif($event->compliance_suspended_at)
+        <div class="ac-alert error" role="status"><strong>Suspended on compliance grounds{{ $event->compliance_suspension_reason ? ': '.$event->compliance_suspension_reason : '' }}</strong> — unpublished, ordering closed, and it cannot be published until reinstated.</div>
+    @endif
     <section class="ac-card iu-margin-bottom-16px" aria-labelledby="gates-heading" id="publication-gates">
         <div class="ac-card-head"><h2 id="gates-heading">Compliance publication gates</h2>@can(\App\Support\AdminAuthorization::COMPLIANCE_SUSPEND_EVENT, $event)<a class="ac-link" href="{{ route('admin.console.compliance-centre.declaration', $event->id) }}">Declarations and suspension</a>@endcan
             @php $openGates = collect($gates)->whereNull('override')->count(); @endphp
@@ -189,6 +194,35 @@
     <section class="ac-card ac-section iu-margin-top-16px" aria-labelledby="moderation-heading">
         <div class="ac-card-head"><h2 id="moderation-heading">Moderation</h2></div>
         <div class="ac-card-body">
+            @if($isRemoved)
+                @if($event->removal_category)
+                    <dl class="iu-margin-bottom-14px">
+                        <dt>Removal category</dt><dd>{{ \App\Models\Event::REMOVAL_CATEGORIES[$event->removal_category] ?? $event->removal_category }}</dd>
+                        <dt>Explanation</dt><dd>{{ $event->removal_explanation }}</dd>
+                        <dt>Removed by</dt><dd>{{ $remover?->name ?? '—' }}@if($remover) ({{ $remover->email }})@endif</dd>
+                        <dt>Removed at</dt><dd>{{ $event->removed_at?->format('M j, Y g:i A') }}</dd>
+                        <dt>Previous status</dt><dd>{{ ucfirst($event->status_before_removal ?? 'unknown') }}</dd>
+                        <dt>New status</dt><dd>Removed</dd>
+                    </dl>
+                @endif
+                @if($canModerate)
+                    <form method="POST" action="{{ route('admin.console.events.restore', $event->id) }}" class="ac-confirm">
+                        @csrf
+                        <h3>Restore event</h3>
+                        <p>Brings the event back to its previous state. It stays unpublished until it is reviewed and republished.</p>
+                        <div class="ac-field">
+                            <label for="reason-restore">Reason (shown in the audit log)</label>
+                            <textarea class="ac-textarea" id="reason-restore" name="reason" required minlength="5" maxlength="500"></textarea>
+                        </div>
+                        <label class="ac-check iu-margin-top-10px"><input type="checkbox" name="confirm" value="1" required> I confirm this change</label>
+                        <div class="ac-form-actions">
+                            <button class="ac-btn ac-btn-dark" type="submit" data-loading-text="Saving…">Restore event</button>
+                        </div>
+                    </form>
+                @else
+                    <p class="iu-margin-0 iu-color-var-ac-text-2">This event was removed. Restoring it needs the Event moderation permission for this organizer.</p>
+                @endif
+            @else
             @if(!$canModerate)
                 <p class="iu-margin-0 iu-color-var-ac-text-2">You can view this event but not change it. Moderation needs the Event moderation permission for this organizer.</p>
             @elseif($actions === [])
@@ -218,6 +252,69 @@
                         </div>
                     </form>
                 @endforeach
+            @endif
+            @if($canModerate)
+                <form method="POST" action="{{ route('admin.console.events.remove', $event->id) }}" class="ac-confirm iu-margin-top-16px">
+                    @csrf
+                    <h3>Remove event</h3>
+                    <p>Removes the event from the platform: its public page and listings disappear and it moves to the Removed view. Orders, tickets and records are kept, and it can be restored. The category, explanation, your identity and the time are recorded permanently.</p>
+                    <div class="ac-field">
+                        <label for="category-remove">Removal category</label>
+                        <select class="ac-select" id="category-remove" name="category" required>
+                            <option value="">Choose a category…</option>
+                            @foreach(\App\Models\Event::REMOVAL_CATEGORIES as $value => $label)
+                                <option value="{{ $value }}" @selected(old('category') === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                        @error('category')<div class="ac-alert error" role="alert">{{ $message }}</div>@enderror
+                    </div>
+                    <div class="ac-field">
+                        <label for="reason-remove">Written explanation</label>
+                        <textarea class="ac-textarea" id="reason-remove" name="reason" required minlength="5" maxlength="500">{{ old('reason') }}</textarea>
+                        @error('reason')<div class="ac-alert error" role="alert">{{ $message }}</div>@enderror
+                    </div>
+                    <div class="ac-field">
+                        <label for="other-remove">Additional justification <span class="iu-color-var-ac-text-3">(required when the category is Other)</span></label>
+                        <textarea class="ac-textarea" id="other-remove" name="other_justification" minlength="10" maxlength="500">{{ old('other_justification') }}</textarea>
+                        @error('other_justification')<div class="ac-alert error" role="alert">{{ $message }}</div>@enderror
+                    </div>
+                    <label class="ac-check iu-margin-top-10px"><input type="checkbox" name="confirm" value="1" required> I confirm this change</label>
+                    <div class="ac-form-actions">
+                        <button class="ac-btn ac-btn-danger" type="submit" data-loading-text="Saving…">Remove event</button>
+                    </div>
+                </form>
+            @endif
+            @if($canSuspend)
+                @if($event->compliance_suspended_at)
+                    <form method="POST" action="{{ route('admin.console.compliance-centre.events.reinstate', $event->id) }}" class="ac-confirm iu-margin-top-16px">
+                        @csrf
+                        <h3>Reinstate event</h3>
+                        <p>Lifts the compliance suspension. The event stays unpublished until the host publishes it again through the compliance gates.</p>
+                        <div class="ac-field">
+                            <label for="reason-reinstate">Reason (shown in the audit log)</label>
+                            <textarea class="ac-textarea" id="reason-reinstate" name="reason" required minlength="5" maxlength="500"></textarea>
+                        </div>
+                        <label class="ac-check iu-margin-top-10px"><input type="checkbox" name="confirm" value="1" required> I confirm this change</label>
+                        <div class="ac-form-actions">
+                            <button class="ac-btn ac-btn-dark" type="submit" data-loading-text="Saving…">Reinstate event</button>
+                        </div>
+                    </form>
+                @else
+                    <form method="POST" action="{{ route('admin.console.compliance-centre.events.suspend', $event->id) }}" class="ac-confirm iu-margin-top-16px">
+                        @csrf
+                        <h3>Suspend event</h3>
+                        <p>Suspends the event on compliance grounds: unpublished, ordering closed, and it cannot be published until reinstated.</p>
+                        <div class="ac-field">
+                            <label for="reason-suspend">Reason (shown in the audit log)</label>
+                            <textarea class="ac-textarea" id="reason-suspend" name="reason" required minlength="5" maxlength="500"></textarea>
+                        </div>
+                        <label class="ac-check iu-margin-top-10px"><input type="checkbox" name="confirm" value="1" required> I confirm this change</label>
+                        <div class="ac-form-actions">
+                            <button class="ac-btn ac-btn-danger" type="submit" data-loading-text="Saving…">Suspend event</button>
+                        </div>
+                    </form>
+                @endif
+            @endif
             @endif
         </div>
     </section>

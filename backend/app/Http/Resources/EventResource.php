@@ -316,7 +316,7 @@ class EventResource extends JsonResource
     {
         $title = (string) ($this->title ?: 'Event');
         $managing = $request->routeIs('api.host.*');
-        if (MediaStorageService::isStoredPath($this->flyer_path) && ($managing || ! $this->resource->flyerIsHidden())) {
+        if (MediaStorageService::isStoredPath($this->flyer_path) && ($managing || $this->resource->flyerIsPublic())) {
             return ['kind' => 'flyer', 'url' => "/api/v1/media/events/{$this->id}/flyer?v=".substr(sha1($this->flyer_path), 0, 10),
                 'alt' => (string) ($this->flyer_alt_text ?: "{$title} event flyer"), 'label' => null];
         }

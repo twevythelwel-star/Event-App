@@ -123,6 +123,7 @@ class LegalComplianceAndPolicyAcceptanceTest extends TestCase
             'contact_phone' => '+1 305 555 0188',
             'legal_full_name' => 'Devon Clarke',
             'business_entity_type' => 'llc',
+            'business_type' => 'established_restaurant',
             'food_handler_permit_number' => 'FL-DBPR-2026-9910',
             'ack_independent_compliance' => true,
             'ack_food_safety_temperatures' => true,

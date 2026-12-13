@@ -23,12 +23,30 @@
                         <x-responsive-image :image="$media->responsiveImage()" :alt="$media->alt_text" sizes="220px" />
                         @if($media->isHidden())
                             <span class="eb-badge eb-badge-error eb-photo-manager-flag">Hidden by an administrator</span>
+                        @elseif($media->isPending())
+                            <span class="eb-badge eb-badge-warning eb-photo-manager-flag">Awaiting your approval</span>
                         @endif
                     </div>
                     <span class="eb-badge {{ $media->media_type === 'cover' ? 'eb-badge-purple' : '' }} iu-align-self-flex-start">{{ $media->media_type === 'cover' ? 'Main photo' : ($media->media_type === 'venue' ? 'Venue photo' : 'Gallery photo') }}</span>
                     @if($media->isHidden() && $media->moderation_note)
                         <p class="eb-help-text eb-m-0">Reason: {{ $media->moderation_note }}</p>
                     @endif
+                    @if($media->isPending())
+                        <p class="eb-help-text eb-m-0">This photo was added for your event. Guests cannot see it until you approve it.</p>
+                        <div class="eb-cluster">
+                            <form method="POST" action="{{ route('events.photos.review', [$event->id, $media->id]) }}">
+                                @csrf
+                                <input type="hidden" name="decision" value="approve">
+                                <button type="submit" class="eb-btn eb-btn-primary eb-btn-sm">Approve</button>
+                            </form>
+                            <form method="POST" action="{{ route('events.photos.review', [$event->id, $media->id]) }}"
+                                  data-confirm="Reject this photo? It and every resized copy are deleted.">
+                                @csrf
+                                <input type="hidden" name="decision" value="reject">
+                                <button type="submit" class="eb-btn eb-btn-ghost eb-btn-sm">Reject</button>
+                            </form>
+                        </div>
+                    @else
                     <form method="POST" action="{{ route('events.photos.update', [$event->id, $media->id]) }}" class="eb-stack iu-gap-var-space-2">
                         @csrf
                         @method('PATCH')
@@ -48,6 +66,7 @@
                         @csrf
                         @method('DELETE')
                     </form>
+                    @endif
                 </li>
             @endforeach
         </ul>

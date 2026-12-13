@@ -37,6 +37,7 @@ class FishFryEventsSeeder extends Seeder
         'evt-us-mount-vernon' => 'cultural_heritage',
         'evt-us-newark' => 'international_food_festival',
         'evt-us-bridgeport' => 'cultural_celebration',
+        'evt-us-hempstead' => 'community_gathering',
     ];
 
     /**

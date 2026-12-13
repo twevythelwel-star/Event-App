@@ -18,6 +18,7 @@ use App\Http\Controllers\OrganizerStorefrontController;
 use App\Http\Controllers\PaymentWebhookController;
 use App\Http\Controllers\PerformanceVitalsController;
 use App\Http\Controllers\ReadinessController;
+use App\Http\Controllers\RestaurantOrderController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\WidgetController;
 use App\Http\Middleware\VerifyEmailWebhookSignature;
@@ -52,6 +53,9 @@ Route::post('/csp-report', [CspReportController::class, 'store'])
 Route::get('/events', [EventController::class, 'index'])->name('events.index');
 // Public organizer storefront: /organizers/{slug} lists their published public events.
 Route::get('/organizers/{slug}', [OrganizerStorefrontController::class, 'show'])->name('organizers.show')->middleware('throttle:60,1');
+// Restaurant ordering against the organizer's standing menu (pickup/delivery/preorder; guests welcome).
+Route::get('/organizers/{slug}/order', [RestaurantOrderController::class, 'create'])->name('organizers.order.create')->middleware('throttle:60,1');
+Route::post('/organizers/{slug}/order', [RestaurantOrderController::class, 'place'])->name('organizers.order.place')->middleware('throttle:30,1');
 Route::get('/locations', [LocationCatalogController::class, 'index'])->name('locations.catalog');
 
 // robots.txt lives in public/ for production web servers; serve it through the app as well so the

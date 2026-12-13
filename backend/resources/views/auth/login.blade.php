@@ -662,10 +662,22 @@
             </button>
         </form>
 
-        {{-- Passwordless sign-in: email a single-use link --}}
+        {{-- Passwordless sign-in: Passkey (Face ID / Touch ID), Email Magic Link, or 6-digit SMS Code --}}
+        <div class="iu-margin-top-1-25rem" id="passkeyLoginWrap">
+            <button type="button" id="passkeyLoginBtn" class="btn-social iu-width-100"
+                    data-options-url="{{ route('passkey.login.options') }}"
+                    data-verify-url="{{ route('passkey.login.verify') }}">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="8" cy="15" r="4"/><path d="m10.85 12.15 8.65-8.65"/><path d="m18 5 2 2"/><path d="m15 8 2 2"/>
+                </svg>
+                <span>Sign in with a Passkey (Face ID / Touch ID)</span>
+            </button>
+            <p id="passkeyLoginError" class="eb-field-error iu-display-none" role="alert"></p>
+        </div>
+
         <details class="iu-margin-top-1-25rem">
             <summary class="iu-cursor-pointer iu-font-size-0-84rem iu-font-weight-600 iu-color-var-color-text-secondary iu-text-align-center">
-                Sign in without a password
+                Sign in without a password (email link or SMS code)
             </summary>
             <form class="iu-margin-top-0-75rem" method="POST" action="{{ route('magic-link.send') }}">
                 @csrf
@@ -681,6 +693,24 @@
                     <span>Email me a sign-in link</span>
                 </button>
                 <p class="iu-font-size-0-74rem iu-color-var-color-text-muted iu-text-align-center iu-margin-0-6rem-0-0">The link works once and expires in 15 minutes.</p>
+            </form>
+
+            <div class="auth-divider"><span>or use mobile SMS</span></div>
+
+            <form method="POST" action="{{ route('sms-otp.send') }}">
+                @csrf
+                <div class="form-group iu-margin-bottom-0-75rem">
+                    <label for="sms_otp_phone" class="form-label">Mobile Number</label>
+                    <input type="tel" id="sms_otp_phone" name="phone" required autocomplete="tel"
+                           placeholder="+1 305 555 0100" class="auth-input">
+                </div>
+                <button type="submit" class="btn-social iu-width-100">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>
+                    </svg>
+                    <span>Text me a 6-digit code</span>
+                </button>
+                <p class="iu-font-size-0-74rem iu-color-var-color-text-muted iu-text-align-center iu-margin-0-6rem-0-0">One-time 6-digit SMS code, valid for 10 minutes.</p>
             </form>
         </details>
 
@@ -826,5 +856,97 @@ function togglePasswordVisibility() {
         if (eyeOffIcon) eyeOffIcon.style.display = 'none';
     }
 }
+
+(function () {
+    var btn = document.getElementById('passkeyLoginBtn');
+    var wrap = document.getElementById('passkeyLoginWrap');
+    var errEl = document.getElementById('passkeyLoginError');
+    if (!btn || !wrap) return;
+    if (!window.PublicKeyCredential || !navigator.credentials) {
+        wrap.classList.add('iu-display-none');
+        return;
+    }
+
+    function b64urlToBuf(str) {
+        var b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        var bin = window.atob(b64);
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes.buffer;
+    }
+
+    function bufToB64url(buf) {
+        var bytes = new Uint8Array(buf);
+        var bin = '';
+        for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return window.btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function showErr(msg) {
+        if (!errEl) return;
+        errEl.textContent = msg;
+        errEl.classList.remove('iu-display-none');
+    }
+
+    btn.addEventListener('click', function () {
+        if (errEl) errEl.classList.add('iu-display-none');
+        var csrf = document.querySelector('input[name="_token"]')?.value || '';
+        var emailVal = (document.getElementById('email')?.value || '').trim();
+        btn.disabled = true;
+
+        fetch(btn.dataset.optionsUrl, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrf
+            },
+            body: JSON.stringify(emailVal ? { email: emailVal } : {})
+        })
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Could not start passkey sign-in.')); })
+        .then(function (pubKey) {
+            pubKey.challenge = b64urlToBuf(pubKey.challenge);
+            if (Array.isArray(pubKey.allowCredentials)) {
+                pubKey.allowCredentials = pubKey.allowCredentials.map(function (c) {
+                    return Object.assign({}, c, { id: b64urlToBuf(c.id) });
+                });
+            }
+            return navigator.credentials.get({ publicKey: pubKey });
+        })
+        .then(function (assertion) {
+            if (!assertion) throw new Error('Passkey sign-in was cancelled.');
+            return fetch(btn.dataset.verifyUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrf
+                },
+                body: JSON.stringify({
+                    credential_id: bufToB64url(assertion.rawId),
+                    client_data_json: bufToB64url(assertion.response.clientDataJSON),
+                    authenticator_data: bufToB64url(assertion.response.authenticatorData),
+                    signature: bufToB64url(assertion.response.signature)
+                })
+            });
+        })
+        .then(function (r) { return r.json().then(function (body) { return { ok: r.ok, body: body }; }); })
+        .then(function (res) {
+            if (!res.ok) throw new Error(res.body.error || 'Passkey verification failed.');
+            window.location.assign(res.body.redirect || '/');
+        })
+        .catch(function (err) {
+            if (err && err.name === 'NotAllowedError') {
+                showErr('Passkey prompt cancelled or no passkey found on this device.');
+            } else {
+                showErr((err && err.message) || 'Could not sign in with passkey.');
+            }
+        })
+        .finally(function () { btn.disabled = false; });
+    });
+})();
 </script>
 @endsection

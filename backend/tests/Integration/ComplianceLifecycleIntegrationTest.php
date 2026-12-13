@@ -69,6 +69,7 @@ class ComplianceLifecycleIntegrationTest extends TestCase
         // 2. Apply to host with the six acknowledgements and a government ID.
         $this->actingAs($maya)->post(route('host.apply.submit'), [
             'organization_name' => 'Grant Family Cookouts', 'country' => 'US', 'contact_phone' => '+13055550111', 'legal_full_name' => 'Maya Grant',
+            'business_type' => 'independent_chef_caterer',
             'government_id_type' => 'passport', 'identity_document' => UploadedFile::fake()->image('passport.jpg', 600, 400),
             'consent_id_verification' => '1', 'enforce_host_compliance' => '1',
         ] + self::HOST_ACKS)->assertSessionHasNoErrors();
@@ -90,14 +91,14 @@ class ComplianceLifecycleIntegrationTest extends TestCase
         ComplianceEventRule::create(['jurisdiction_id' => ComplianceJurisdiction::where('type', 'state')->where('code', 'FL')->value('id'),
             'topic' => 'food_permit', 'effect' => 'required', 'location' => 'event', 'conditions' => ['food_modes' => ['sold']],
             'source_url' => 'https://www.myfloridalicense.com/', 'is_active' => true]);
-        $form = ['title' => 'Grant Family Cookout', 'date_str' => 'Saturday, December 12, 2026', 'time_str' => '2:00 PM - 8:00 PM', 'timezone' => 'America/New_York',
+        $form = ['title' => 'Grant Family Cookout', 'date_str' => 'Saturday, December 12, 2027', 'time_str' => '2:00 PM - 8:00 PM', 'timezone' => 'America/New_York',
             'venue_name' => 'Tropical Park', 'street_address' => '7900 SW 40th St', 'city' => 'Miami', 'state_code' => 'FL', 'zip_code' => '33155', 'country_code' => 'US',
             'venue_address' => '7900 SW 40th St, Miami, FL, 33155, United States', 'organizer_name' => 'Grant Family Cookouts', 'organizer_phone' => '+13055550111',
-            'advance_order_deadline' => '2026-12-11 18:00', 'supports_food_ordering' => '0'] + $this->eventComplianceFields() + $this->eventArrangementFields(true);
+            'advance_order_deadline' => '2027-12-11 18:00', 'supports_food_ordering' => '0'] + $this->eventComplianceFields() + $this->eventArrangementFields(true);
         $this->actingAs($maya)->post(route('events.store'), $form)->assertSessionHasNoErrors();
         $event = Event::withoutGlobalScopes()->where('title', 'Grant Family Cookout')->firstOrFail();
         // The event content the readiness check needs besides compliance (description, date, a ticket type).
-        $event->forceFill(['description' => 'A family cookout with jerk chicken, fried fish and live music in the park.', 'event_date_iso' => '2026-12-12',
+        $event->forceFill(['description' => 'A family cookout with jerk chicken, fried fish and live music in the park.', 'event_date_iso' => '2027-12-12',
             'ticket_tiers' => Event::withoutGlobalScopes()->find('evt-kingston-harbour-fry')->ticket_tiers])->save();
 
         // 5. Publishing is refused until the permit is verified.

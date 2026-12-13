@@ -43,9 +43,11 @@ Route::get('/events/{id}/preview', [EventEditorController::class, 'preview'])->n
 Route::put('/events/{id}', [EventEditorController::class, 'update'])->name('events.update')->middleware('tenant');
 Route::post('/events/{id}/flyer', [EventFlyerController::class, 'uploadFlyer'])->name('events.flyer.upload')->middleware('tenant');
 Route::delete('/events/{id}/flyer', [EventFlyerController::class, 'removeFlyer'])->name('events.flyer.remove')->middleware('tenant');
+Route::post('/events/{id}/flyer/review', [EventFlyerController::class, 'review'])->name('events.flyer.review')->middleware('tenant');
 Route::post('/events/{id}/photos', [EventPhotosController::class, 'store'])->name('events.photos.store')->middleware(['tenant', 'throttle:30,1']);
 Route::patch('/events/{id}/photos/{mediaId}', [EventPhotosController::class, 'update'])->name('events.photos.update')->middleware('tenant');
 Route::delete('/events/{id}/photos/{mediaId}', [EventPhotosController::class, 'destroy'])->name('events.photos.destroy')->middleware('tenant');
+Route::post('/events/{id}/photos/{mediaId}/review', [EventPhotosController::class, 'review'])->name('events.photos.review')->middleware('tenant');
 Route::get('/events/{id}/review', [EventPublicationController::class, 'review'])->name('events.review')->middleware('tenant');
 Route::get('/events/{event}/certificate', [CertificateController::class, 'show'])->name('events.certificate');
 Route::post('/events/{id}/publish', [EventPublicationController::class, 'publish'])->name('events.publish')->middleware('tenant');

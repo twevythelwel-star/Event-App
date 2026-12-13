@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\BusinessType;
 use App\Enums\TenantRole;
 use Database\Factories\OrganizerFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Organizer extends Model
@@ -23,6 +25,7 @@ class Organizer extends Model
         'status',
         'default_currency',
         'business_location',
+        'business_type',
         'bio',
         'social_links',
         'flyer_storage_prefix',
@@ -42,6 +45,11 @@ class Organizer extends Model
         'business_suite_since' => 'datetime',
     ];
 
+    public function businessType(): ?BusinessType
+    {
+        return BusinessType::tryFromValue($this->business_type);
+    }
+
     /**
      * * Users associated with this organizer with their respective TenantRole.
      *
@@ -50,6 +58,51 @@ class Organizer extends Model
     public function organizerUsers(): HasMany
     {
         return $this->hasMany(OrganizerUser::class, 'organizer_id');
+    }
+
+    public function restaurantProfile(): HasOne
+    {
+        return $this->hasOne(RestaurantProfile::class);
+    }
+
+    /** @return HasMany<RestaurantMenuItem, $this> */
+    public function restaurantMenuItems(): HasMany
+    {
+        return $this->hasMany(RestaurantMenuItem::class);
+    }
+
+    /** @return HasMany<RestaurantPromotion, $this> */
+    public function restaurantPromotions(): HasMany
+    {
+        return $this->hasMany(RestaurantPromotion::class);
+    }
+
+    /** @return HasMany<RestaurantPhoto, $this> */
+    public function restaurantPhotos(): HasMany
+    {
+        return $this->hasMany(RestaurantPhoto::class);
+    }
+
+    /** @return HasMany<RestaurantReview, $this> */
+    public function restaurantReviews(): HasMany
+    {
+        return $this->hasMany(RestaurantReview::class);
+    }
+
+    /** Whether this organizer is a food business that can present a restaurant profile. */
+    public function isFoodBusiness(): bool
+    {
+        return $this->businessType() !== null;
+    }
+
+    /**
+     * Social posts this organizer prepared for external channels.
+     *
+     * @return HasMany<SocialPost, $this>
+     */
+    public function socialPosts(): HasMany
+    {
+        return $this->hasMany(SocialPost::class, 'organizer_id');
     }
 
     /**

@@ -8,6 +8,8 @@ use App\Models\EventPerformer;
 use App\Models\EventSponsor;
 use App\Models\LibraryPhoto;
 use App\Models\MenuItem;
+use App\Models\RestaurantMenuItem;
+use App\Models\RestaurantPhoto;
 use App\Services\MediaStorageService;
 use App\Services\PhotoLibrary;
 
@@ -56,7 +58,7 @@ final class ResponsiveImage
         $y = (int) ($event->flyer_position_y ?? 50);
         $path = (string) ($event->flyer_path ?? '');
 
-        if (MediaStorageService::isStoredPath($path) && ! $event->flyerIsHidden()) {
+        if (MediaStorageService::isStoredPath($path) && $event->flyerIsPublic()) {
             $url = fn (array $query) => route('api.media.flyer', ['eventId' => $event->id] + $query, false);
 
             $image = self::fromVariants($event->flyer_variants, $url, $path, $alt, $x, $y,
@@ -140,6 +142,27 @@ final class ResponsiveImage
 
         return self::fromVariants($sponsor->logo_variants, $url, (string) $sponsor->logo_path,
             (string) ($sponsor->logo_alt_text ?: $sponsor->name.' logo'), 50, 50, null, null);
+    }
+
+    /** A restaurant gallery photo with its responsive variants. */
+    public static function forRestaurantPhoto(RestaurantPhoto $photo): self
+    {
+        $url = fn (array $query) => route('api.media.restaurant-photo', ['photoId' => $photo->id] + $query, false);
+
+        return self::fromVariants($photo->variants, $url, (string) $photo->path,
+            (string) ($photo->caption ?: 'Photo from '.$photo->organizer?->name), 50, 50, $photo->width, $photo->height);
+    }
+
+    /** A restaurant menu item's dish photo, or null when it has none. */
+    public static function forRestaurantMenuItem(RestaurantMenuItem $item): ?self
+    {
+        if (! MediaStorageService::isStoredPath($item->photo_path)) {
+            return null;
+        }
+        $url = fn (array $query) => route('api.media.restaurant-menu-photo', ['itemId' => $item->id] + $query, false);
+
+        return self::fromVariants($item->photo_variants, $url, (string) $item->photo_path,
+            (string) ($item->photo_alt_text ?: 'Photo of '.$item->name), 50, 50, $item->photo_width, $item->photo_height);
     }
 
     public static function forEventMedia(EventMedia $media): self

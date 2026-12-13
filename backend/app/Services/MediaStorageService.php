@@ -38,6 +38,7 @@ class MediaStorageService
     private const LIMITS = [
         'flyers' => ['min' => [300, 200], 'max' => [4500, 4500]],
         'menu' => ['min' => [200, 200], 'max' => [4500, 4500]],
+        'restaurant' => ['min' => [200, 200], 'max' => [4500, 4500]],
         'event-media' => ['min' => [200, 200], 'max' => [4500, 4500]],
         'performers' => ['min' => [120, 120], 'max' => [4500, 4500]],
         'sponsors' => ['min' => [80, 40], 'max' => [4500, 4500]],

@@ -109,7 +109,9 @@ class RewardCampaign extends Model
             ->where('is_active', true)
             ->where(fn ($q) => $q->whereNull('start_date')->orWhere('start_date', '<=', $today))
             ->where(fn ($q) => $q->whereNull('end_date')->orWhere('end_date', '>=', $today))
-            ->when($eventId, fn ($q) => $q->where(fn ($w) => $w->whereNull('event_id')->orWhere('event_id', $eventId)))
+            // Global campaigns always apply; event-scoped ones only to their event (a restaurant
+            // order has no event, so it can only earn global campaign bonuses).
+            ->where(fn ($w) => $w->whereNull('event_id')->when($eventId, fn ($q) => $q->orWhere('event_id', $eventId)))
             ->get();
     }
 }

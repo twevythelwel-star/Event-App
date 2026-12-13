@@ -52,6 +52,8 @@ Route::prefix('api/v1')->group(function () {
     Route::get('/media/event-media/{mediaId}', [MediaController::class, 'eventMedia'])->name('api.media.event-media');
     Route::get('/media/performers/{performerId}/photo', [MediaController::class, 'performerPhoto'])->name('api.media.performer-photo');
     Route::get('/media/sponsors/{sponsorId}/logo', [MediaController::class, 'sponsorLogo'])->name('api.media.sponsor-logo');
+    Route::get('/media/restaurants/photos/{photoId}', [MediaController::class, 'restaurantPhoto'])->name('api.media.restaurant-photo')->middleware('throttle:600,1');
+    Route::get('/media/restaurants/menu/{itemId}/photo', [MediaController::class, 'restaurantMenuPhoto'])->name('api.media.restaurant-menu-photo')->middleware('throttle:600,1');
 
     Route::middleware(['auth', 'active'])->group(function () {
         Route::middleware(['two-factor.enrolled', 'throttle:60,1'])->group(function () {

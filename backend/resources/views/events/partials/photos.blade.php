@@ -12,6 +12,21 @@
                                 {{-- A photo that cannot be loaded is left out rather than shown as a broken tile. --}}
                                 <x-responsive-image :image="$photo['image']" alt="" sizes="220px" data-csp-error="img.remove-gallery-item" />
                             </button>
+                            @auth
+                                @if(!empty($photo['report']))
+                                    <details class="gallery-report">
+                                        <summary aria-label="Report this photo">Report</summary>
+                                        <form method="POST" action="{{ route('events.images.report', $event->id) }}" class="gallery-report-form">
+                                            @csrf
+                                            <input type="hidden" name="kind" value="{{ $photo['report']['kind'] }}">
+                                            @if($photo['report']['target'])<input type="hidden" name="target_id" value="{{ $photo['report']['target'] }}">@endif
+                                            <label class="sr-only" for="report-reason-{{ $loop->iteration }}">Why are you reporting this photo?</label>
+                                            <textarea id="report-reason-{{ $loop->iteration }}" name="reason" class="eb-input" rows="2" maxlength="500" required minlength="5" placeholder="What is wrong with this photo?"></textarea>
+                                            <button type="submit" class="eb-btn eb-btn-secondary eb-btn-sm">Submit report</button>
+                                        </form>
+                                    </details>
+                                @endif
+                            @endauth
                             <div class="gallery-caption">
                                 {{ $photo['caption'] }}
                                 @if($photo['kind'] === 'illustrative')<span class="gallery-tag">Illustrative photo</span>@endif

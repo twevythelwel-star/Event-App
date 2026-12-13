@@ -31,6 +31,53 @@ class EventMediaService
     public function uploadFlyer(User $user, string $eventId, UploadedFile $file, ?string $altText = null, int $positionX = 50, int $positionY = 50, ?array $crop = null): Event
     {
         $event = $this->events->find($user, $eventId);
+        // Host uploads are organizer-supplied artwork by definition.
+        $stored = $this->storeFlyer($event, $file, $altText, $positionX, $positionY, $crop, 'approved', 'organizer_supplied');
+
+        $this->audit($user, 'event_flyer_uploaded', 'events', $event->id, "Flyer uploaded for '{$event->title}' ({$stored['width']}x{$stored['height']}, {$stored['size']} bytes).");
+
+        return $this->events->find($user, $eventId);
+    }
+
+    /**
+     * Attaches artwork prepared for the event outside the host's own upload (for example platform-generated
+     * promotional art). It is stored like an upload but stays private ('pending') until the host approves it
+     * on their event page; the caller authorizes who may attach.
+     */
+    public function attachFlyer(User $actor, Event $event, UploadedFile $file, ?string $altText = null, int $positionX = 50, int $positionY = 50, ?array $crop = null, string $provenance = 'unknown', ?array $generationMeta = null): Event
+    {
+        $stored = $this->storeFlyer($event, $file, $altText, $positionX, $positionY, $crop, 'pending', $provenance, null, null, null, $generationMeta);
+
+        $this->audit($actor, 'event_flyer_attached', 'events', $event->id, "Flyer attached for '{$event->title}' pending host approval ({$stored['width']}x{$stored['height']}, {$stored['size']} bytes).");
+
+        return $event->fresh();
+    }
+
+    /**
+     * The host's decision on a flyer that was attached for their event and is still pending: approve shows it
+     * publicly, reject removes it and every stored variant.
+     */
+    public function reviewFlyer(User $user, string $eventId, string $decision): Event
+    {
+        $event = $this->events->find($user, $eventId);
+        if (! $event->flyerIsPending()) {
+            throw new \InvalidArgumentException('There is no flyer waiting for your approval.');
+        }
+
+        if ($decision === 'reject') {
+            $this->clearFlyer($event);
+            $this->audit($user, 'event_flyer_rejected', 'events', $event->id, "Pending flyer rejected and removed from '{$event->title}'.");
+        } else {
+            $event->forceFill(['flyer_moderation_status' => 'approved'])->save();
+            $this->audit($user, 'event_flyer_approved', 'events', $event->id, "Flyer approved by the host for '{$event->title}'.");
+        }
+
+        return $this->events->find($user, $eventId);
+    }
+
+    /** Stores the file, makes its variants and points the event at them with the given moderation status. */
+    private function storeFlyer(Event $event, UploadedFile $file, ?string $altText, int $positionX, int $positionY, ?array $crop, string $moderationStatus, string $provenance = 'unknown', ?string $provenanceDetail = null, ?string $sourceUrl = null, ?string $licence = null, ?array $generationMeta = null): array
+    {
         $stored = $this->media->storeImage($file, $event->organizer_id, 'flyers');
         try {
             // Small, medium and large, in WebP (and AVIF where supported); the original is kept untouched.
@@ -49,7 +96,7 @@ class EventMediaService
             'flyer_thumbnail_path' => $variants['medium']['webp'],
             'flyer_variants' => $variants,
             // A new upload is reviewed afresh; an administrator who hid the old one does not hide this one.
-            'flyer_moderation_status' => 'approved',
+            'flyer_moderation_status' => $moderationStatus,
             'flyer_mime_type' => $stored['mime'],
             'flyer_size_bytes' => $stored['size'],
             'flyer_width' => $stored['width'],
@@ -58,6 +105,11 @@ class EventMediaService
             'flyer_position_x' => max(0, min(100, $positionX)),
             'flyer_position_y' => max(0, min(100, $positionY)),
             'is_flyer_public' => $event->status === 'published',
+            'flyer_provenance' => array_key_exists($provenance, EventMedia::PROVENANCE) ? $provenance : 'unknown',
+            'flyer_provenance_detail' => $provenanceDetail,
+            'flyer_source_url' => $sourceUrl,
+            'flyer_licence' => $licence,
+            'flyer_generation_meta' => $generationMeta,
         ])->save();
 
         // Clean up previous files
@@ -65,14 +117,12 @@ class EventMediaService
         $this->media->delete($previousThumbnail);
         $this->media->deleteVariants($previousVariants);
 
-        $this->audit($user, 'event_flyer_uploaded', 'events', $event->id, "Flyer uploaded for '{$event->title}' ({$stored['width']}x{$stored['height']}, {$stored['size']} bytes).");
-
-        return $this->events->find($user, $eventId);
+        return $stored;
     }
 
-    public function removeFlyer(User $user, string $eventId): Event
+    /** Empties the event's flyer columns and deletes every stored file behind them. */
+    private function clearFlyer(Event $event): void
     {
-        $event = $this->events->find($user, $eventId);
         $previous = $event->flyer_path;
         $previousThumbnail = $event->flyer_thumbnail_path;
         $previousVariants = $event->flyer_variants;
@@ -86,10 +136,21 @@ class EventMediaService
             'flyer_width' => null,
             'flyer_height' => null,
             'is_flyer_public' => false,
+            'flyer_provenance' => null,
+            'flyer_provenance_detail' => null,
+            'flyer_source_url' => null,
+            'flyer_licence' => null,
+            'flyer_generation_meta' => null,
         ])->save();
         $this->media->delete($previous);
         $this->media->delete($previousThumbnail);
         $this->media->deleteVariants($previousVariants);
+    }
+
+    public function removeFlyer(User $user, string $eventId): Event
+    {
+        $event = $this->events->find($user, $eventId);
+        $this->clearFlyer($event);
 
         $this->audit($user, 'event_flyer_removed', 'events', $event->id, "Flyer removed from '{$event->title}'.");
 
@@ -107,6 +168,53 @@ class EventMediaService
         ?array $crop = null
     ): Event {
         $event = $this->events->find($user, $eventId);
+        // Host uploads are organizer-supplied artwork by definition.
+        $media = $this->storeEventMedia($event, $file, $mediaType, $altText, $positionX, $positionY, $crop, 'approved', $user->id, 'organizer_supplied');
+        $this->audit($user, 'event_media_uploaded', 'event_media', $media->id, "{$media->media_type} image uploaded for '{$event->title}' ({$media->width}x{$media->height}).");
+
+        return $this->events->find($user, $eventId);
+    }
+
+    /**
+     * Attaches a photo prepared for the event outside the host's own upload (for example platform-generated
+     * artwork). It is stored like an upload but stays private ('pending') until the host approves it on their
+     * event page; the caller authorizes who may attach.
+     */
+    public function attachEventMedia(User $actor, Event $event, UploadedFile $file, string $mediaType, string $altText, int $positionX = 50, int $positionY = 50, ?array $crop = null, string $provenance = 'unknown', ?array $generationMeta = null): EventMedia
+    {
+        $media = $this->storeEventMedia($event, $file, $mediaType, $altText, $positionX, $positionY, $crop, 'pending', $actor->id, $provenance, $generationMeta);
+        $this->audit($actor, 'event_media_attached', 'event_media', $media->id, "{$mediaType} image attached for '{$event->title}' pending host approval.");
+
+        return $media;
+    }
+
+    /**
+     * The host's decision on a photo that was attached for their event and is still pending: approve shows it
+     * publicly, reject removes it and every stored variant.
+     */
+    public function reviewEventMedia(User $user, string $eventId, string $mediaId, string $decision): Event
+    {
+        $event = $this->events->find($user, $eventId);
+        $media = $event->mediaItems()->whereKey($mediaId)->firstOrFail();
+        if (! $media->isPending()) {
+            throw new \InvalidArgumentException('That photo is not waiting for your approval.');
+        }
+
+        if ($decision === 'reject') {
+            $this->deleteEventMediaFiles($media);
+            $media->delete();
+            $this->audit($user, 'event_media_rejected', 'event_media', $media->id, "Pending {$media->media_type} photo rejected and removed from '{$event->title}'.");
+        } else {
+            $media->forceFill(['moderation_status' => 'approved'])->save();
+            $this->audit($user, 'event_media_approved', 'event_media', $media->id, "{$media->media_type} photo approved by the host for '{$event->title}'.");
+        }
+
+        return $this->events->find($user, $eventId);
+    }
+
+    /** Validates, stores and records one event photo with the given moderation status. */
+    private function storeEventMedia(Event $event, UploadedFile $file, string $mediaType, string $altText, int $positionX, int $positionY, ?array $crop, string $moderationStatus, ?int $uploadedBy, string $provenance = 'unknown', ?array $generationMeta = null): EventMedia
+    {
         if (! in_array($mediaType, EventMedia::TYPES, true)) {
             throw new \InvalidArgumentException('Unsupported event media type.');
         }
@@ -125,7 +233,7 @@ class EventMediaService
             throw $e;
         }
 
-        $media = $event->mediaItems()->create([
+        return $event->mediaItems()->create([
             'media_type' => $mediaType,
             'original_path' => $stored['path'],
             // The older single-path columns point at the WebP variants; `variants` holds every size and format.
@@ -134,7 +242,10 @@ class EventMediaService
             'medium_thumbnail_path' => $variants['medium']['webp'],
             'large_thumbnail_path' => $variants['large']['webp'],
             'variants' => $variants,
-            'uploaded_by' => $user->id,
+            'uploaded_by' => $uploadedBy,
+            'moderation_status' => $moderationStatus,
+            'provenance' => array_key_exists($provenance, EventMedia::PROVENANCE) ? $provenance : 'unknown',
+            'generation_meta' => $generationMeta,
             'mime_type' => $stored['mime'],
             'size_bytes' => $stored['size'],
             'width' => $stored['width'],
@@ -148,9 +259,17 @@ class EventMediaService
             'crop_width' => $crop['width'] ?? null,
             'crop_height' => $crop['height'] ?? null,
         ]);
-        $this->audit($user, 'event_media_uploaded', 'event_media', $media->id, "{$mediaType} image uploaded for '{$event->title}' ({$stored['width']}x{$stored['height']}).");
+    }
 
-        return $this->events->find($user, $eventId);
+    /** Deletes every stored file behind an event media row (original, sized copies and variants). */
+    private function deleteEventMediaFiles(EventMedia $media): void
+    {
+        $this->media->delete($media->original_path);
+        $this->media->delete($media->thumbnail_path);
+        $this->media->delete($media->small_thumbnail_path);
+        $this->media->delete($media->medium_thumbnail_path);
+        $this->media->delete($media->large_thumbnail_path);
+        $this->media->deleteVariants($media->variants);
     }
 
     /** Changes a photo's alt text and focal point; the stored files are untouched. */
@@ -176,12 +295,7 @@ class EventMediaService
     {
         $event = $this->events->find($user, $eventId);
         $media = $event->mediaItems()->whereKey($mediaId)->firstOrFail();
-        $this->media->delete($media->original_path);
-        $this->media->delete($media->thumbnail_path);
-        $this->media->delete($media->small_thumbnail_path);
-        $this->media->delete($media->medium_thumbnail_path);
-        $this->media->delete($media->large_thumbnail_path);
-        $this->media->deleteVariants($media->variants);
+        $this->deleteEventMediaFiles($media);
         $media->delete();
         $this->audit($user, 'event_media_removed', 'event_media', $mediaId, "{$media->media_type} image removed from '{$event->title}'.");
 

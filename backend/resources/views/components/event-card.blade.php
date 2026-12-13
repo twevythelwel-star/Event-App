@@ -2,7 +2,8 @@
     Event card for listings. The whole card is one link to the event page.
     Shows: flyer, name, city and state, date and local time, category, starting ticket price, availability,
     and the host. Price and availability come from App\Support\EventListing, so the card never claims more
-    than the event's data supports.
+    than the event's data supports. A directory listing (decision 0015) instead shows that it is listed from public
+    information, how sure the date is, its real organizer and only a price the organizer published.
     Props: event (App\Models\Event, with menuItems loaded), href (defaults to the event page),
            headingLevel (2–4, matches the page outline).
 --}}
@@ -30,6 +31,20 @@
     $traditions = array_slice($event->traditionLabels(), 0, 2);
     $hasMenu = $event->supports_food_ordering && $event->relationLoaded('menuItems') && $event->menuItems->where('is_active', true)->isNotEmpty();
     $canSave = $showSave && auth()->check();
+    $isDirectory = \App\Support\DirectoryListing::is($event);
+    $verification = \App\Support\DirectoryListing::verification($event);
+    if ($isDirectory) {
+        $directoryPrice = \App\Support\DirectoryListing::price($event);
+        $priceText = $directoryPrice['text'] ?? 'Tickets on the organizer’s site';
+        $badge = $verification?->hasConfirmedDate() ? 'eb-badge-success' : 'eb-badge-warning';
+        $availability = ['label' => $verification?->label() ?? 'Listed event', 'tone' => 'info'];
+    }
+    $availabilityLabel = \App\Support\EventListing::hasEnded($event)
+        ? 'PAST EVENT'
+        : ($isDirectory ? $availability['label'] : (match ($availability['key']) {
+            'closed' => 'CLOSED',
+            default => $availability['label'],
+        }));
     $isSaved = $canSave ? ($saved ?? \App\Models\SavedEvent::where('user_id', auth()->id())->where('event_id', $event->id)->exists()) : false;
 @endphp
 
@@ -45,7 +60,7 @@
             @endif
             <span class="eb-card-chip eb-card-chip-end eb-badge {{ $badge }}">
                 <span class="eb-badge-dot" aria-hidden="true"></span>
-                <span>{{ $availability['label'] }}</span>
+                <span>{{ $availabilityLabel }}</span>
             </span>
         </div>
         <div class="eb-event-card-body">
@@ -59,13 +74,20 @@
                     @endif
                 </div>
             @endif
+            @if($isDirectory)
+                <span class="eb-event-card-tag" data-directory-label>{{ \App\Support\DirectoryListing::LABEL }}</span>
+            @endif
             <{{ $tag }} class="eb-text-card-title eb-clamp-2" style="margin: 0;">{{ $event->title }}</{{ $tag }}>
             <div class="eb-card-meta">
-                <span class="eb-card-meta-row"><x-icon name="calendar" size="sm" /><span>{{ $event->date_str }}@if($event->time_str) · {{ $event->time_str }}@endif</span></span>
+                <span class="eb-card-meta-row"><x-icon name="calendar" size="sm" /><span>@if($isDirectory){{ \App\Support\DirectoryListing::dateText($event) }}@else{{ $event->date_str }}@endif
+                    @if($event->time_str && ! \App\Support\DirectoryListing::isUndated($event)) · {{ $event->time_str }}@endif
+                </span></span>
                 @if($venueLine !== '')
                     <span class="eb-card-meta-row"><x-icon name="map-pin" size="sm" /><span class="eb-clamp-2">{{ $venueLine }}</span></span>
                 @endif
-                @if($event->organizer_name)
+                @if($isDirectory && $event->source_organizer_name)
+                    <span class="eb-card-meta-row eb-text-supporting"><span class="eb-clamp-2">Organized by {{ $event->source_organizer_name }}</span></span>
+                @elseif($event->organizer_name)
                     <span class="eb-card-meta-row eb-text-supporting"><span class="eb-clamp-2">Hosted by {{ $event->organizer_name }}</span></span>
                 @endif
             </div>

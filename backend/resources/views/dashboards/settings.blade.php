@@ -189,6 +189,49 @@
         </div>
 
         @php $tfaEnrolled = $user->two_factor_secret !== null && $user->two_factor_confirmed_at !== null; @endphp
+        <div class="eb-panel card settings-card iu-margin-bottom-var-space-6" id="passkeys-card">
+            <div class="eb-card-header card-header">
+                <div>
+                    <h2 class="eb-card-title card-title">Passkeys (Face ID, Touch ID &amp; security keys)</h2>
+                    <p class="eb-card-subtitle card-subtitle">Sign in with one tap using your phone, laptop biometrics or a hardware security key — phishing-resistant and no password to type.</p>
+                </div>
+                <span class="eb-badge {{ ($passkeys ?? collect())->isNotEmpty() ? 'eb-badge-success' : 'eb-badge-secondary' }}">
+                    {{ ($passkeys ?? collect())->count() }} registered
+                </span>
+            </div>
+
+            @if(($passkeys ?? collect())->isNotEmpty())
+                <ul class="eb-stack iu-list-style-none iu-padding-0 iu-margin-0 iu-gap-var-space-3 iu-margin-bottom-var-space-4">
+                    @foreach($passkeys as $pk)
+                        <li class="eb-cluster iu-justify-content-space-between iu-gap-var-space-3 iu-flex-wrap-wrap iu-align-items-center" data-passkey-id="{{ $pk->id }}">
+                            <div>
+                                <strong>{{ $pk->name }}</strong>
+                                <span class="eb-help-text">
+                                    · added {{ $pk->created_at?->format('M j, Y') }}
+                                    @if($pk->last_used_at) · last used {{ $pk->last_used_at->diffForHumans() }} @endif
+                                </span>
+                            </div>
+                            <form method="POST" action="{{ route('settings.passkeys.destroy', $pk->id) }}" data-confirm="Remove passkey '{{ $pk->name }}'? You can still sign in with your password or another method." data-confirm-destructive>
+                                @csrf @method('DELETE')
+                                <button type="submit" class="eb-btn eb-btn-ghost eb-btn-sm">Remove</button>
+                            </form>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+
+            <div class="eb-cluster iu-gap-var-space-2 iu-flex-wrap-wrap iu-align-items-center" id="registerPasskeyControls">
+                <label class="sr-only" for="passkey-device-name">Passkey label</label>
+                <input type="text" id="passkey-device-name" class="eb-input iu-max-width-240px" maxlength="120" placeholder="e.g. iPhone Face ID, MacBook">
+                <button type="button" id="registerPasskeyBtn" class="eb-btn eb-btn-secondary eb-btn-sm"
+                        data-options-url="{{ route('settings.passkeys.options') }}"
+                        data-store-url="{{ route('settings.passkeys.store') }}">
+                    Add a passkey on this device
+                </button>
+            </div>
+            <p id="registerPasskeyError" class="eb-field-error iu-display-none" role="alert"></p>
+        </div>
+
         <div class="eb-panel card settings-card iu-margin-bottom-var-space-6">
             <div class="eb-card-header card-header">
                 <div>
@@ -819,6 +862,110 @@ document.addEventListener('DOMContentLoaded', function () {
             preview.innerHTML = '';
             preview.appendChild(initial);
         }
+    });
+});
+
+document.addEventListener('DOMContentLoaded', function () {
+    var btn = document.getElementById('registerPasskeyBtn');
+    var controls = document.getElementById('registerPasskeyControls');
+    var nameInput = document.getElementById('passkey-device-name');
+    var errEl = document.getElementById('registerPasskeyError');
+    if (!btn || !controls) return;
+    if (!window.PublicKeyCredential || !navigator.credentials) {
+        btn.disabled = true;
+        btn.textContent = 'Passkeys not supported in this browser';
+        return;
+    }
+
+    function b64urlToBuf(str) {
+        var b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        var bin = window.atob(b64);
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes.buffer;
+    }
+
+    function bufToB64url(buf) {
+        var bytes = new Uint8Array(buf);
+        var bin = '';
+        for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return window.btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function showErr(msg) {
+        if (!errEl) return;
+        errEl.textContent = msg;
+        errEl.classList.remove('iu-display-none');
+    }
+
+    btn.addEventListener('click', function () {
+        if (errEl) errEl.classList.add('iu-display-none');
+        var csrf = document.querySelector('input[name="_token"]')?.value || '';
+        btn.disabled = true;
+
+        fetch(btn.dataset.optionsUrl, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrf
+            }
+        })
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Could not start passkey setup.')); })
+        .then(function (pubKey) {
+            pubKey.challenge = b64urlToBuf(pubKey.challenge);
+            pubKey.user.id = b64urlToBuf(pubKey.user.id);
+            if (Array.isArray(pubKey.excludeCredentials)) {
+                pubKey.excludeCredentials = pubKey.excludeCredentials.map(function (c) {
+                    return Object.assign({}, c, { id: b64urlToBuf(c.id) });
+                });
+            }
+            return navigator.credentials.create({ publicKey: pubKey });
+        })
+        .then(function (cred) {
+            if (!cred) throw new Error('Passkey creation was cancelled.');
+            var payload = {
+                credential_id: bufToB64url(cred.rawId),
+                client_data_json: bufToB64url(cred.response.clientDataJSON),
+                attestation_object: bufToB64url(cred.response.attestationObject),
+                name: (nameInput?.value || '').trim() || null,
+                transports: typeof cred.response.getTransports === 'function' ? cred.response.getTransports() : null
+            };
+            if (typeof cred.response.getPublicKey === 'function' && cred.response.getPublicKey()) {
+                payload.public_key_spki = bufToB64url(cred.response.getPublicKey());
+            }
+            if (typeof cred.response.getAuthenticatorData === 'function' && cred.response.getAuthenticatorData()) {
+                payload.authenticator_data = bufToB64url(cred.response.getAuthenticatorData());
+            }
+            if (typeof cred.response.getPublicKeyAlgorithm === 'function') {
+                payload.algorithm = cred.response.getPublicKeyAlgorithm();
+            }
+            return fetch(btn.dataset.storeUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrf
+                },
+                body: JSON.stringify(payload)
+            });
+        })
+        .then(function (r) { return r.json().then(function (body) { return { ok: r.ok, body: body }; }); })
+        .then(function (res) {
+            if (!res.ok) throw new Error(res.body.error || 'Could not save passkey.');
+            window.location.reload();
+        })
+        .catch(function (err) {
+            if (err && err.name === 'NotAllowedError') {
+                showErr('Passkey setup was cancelled.');
+            } else {
+                showErr((err && err.message) || 'Could not register passkey.');
+            }
+        })
+        .finally(function () { btn.disabled = false; });
     });
 });
 </script>

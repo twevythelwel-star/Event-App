@@ -55,7 +55,7 @@ class PastEventsDiscoveryTest extends TestCase
         $this->get(route('home'))->assertOk()
             ->assertSee('Recently happened')
             ->assertSee('Harbour Lights Fish Fry')
-            ->assertSee('Past event')
+            ->assertSee('PAST EVENT')
             ->assertSee(route('events.index', ['when' => 'past']), false);
     }
 
@@ -71,6 +71,35 @@ class PastEventsDiscoveryTest extends TestCase
             ->assertSee('Winter Reggae Night')
             ->assertDontSee('Harbour Lights Fish Fry')
             ->assertSee(route('events.index', ['when' => 'past']), false);
+    }
+
+    public function test_all_events_includes_past_and_future_with_lifecycle_badges(): void
+    {
+        $closedFuture = $this->event('Closed Winter Tasting', '2026-12-20', '18:00', '21:00', [
+            'category' => 'Food',
+            'is_ordering_open' => false,
+        ]);
+
+        $this->get(route('events.index', ['when' => 'all']))->assertOk()
+            ->assertSee('Harbour Lights Fish Fry')
+            ->assertSee('Winter Reggae Night')
+            ->assertSee($closedFuture->title)
+            ->assertSee('PAST EVENT')
+            ->assertSee('CLOSED');
+    }
+
+    public function test_the_2027_view_only_shows_events_in_that_year(): void
+    {
+        $this->event('New Year Supper', '2027-01-05', '18:00', '21:00');
+        $this->event('Winter 2028 Supper', '2028-01-05', '18:00', '21:00');
+
+        $this->get(route('events.index', [
+            'when' => '2027',
+            'from' => '2027-01-01',
+            'to' => '2027-12-31',
+        ]))->assertOk()
+            ->assertSee('New Year Supper')
+            ->assertDontSee('Winter 2028 Supper');
     }
 
     public function test_search_finds_past_events_by_text(): void

@@ -22,6 +22,7 @@ class EventFeedPost extends Model
         'performer' => 'Performer announcement',
         'parking' => 'Parking & arrival',
         'emergency' => 'Emergency notice',
+        'appreciation' => 'Thank-you',
     ];
 
     protected $fillable = ['organizer_id', 'event_id', 'kind', 'title', 'body', 'is_pinned', 'created_by'];

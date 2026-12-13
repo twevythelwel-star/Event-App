@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\EventOversightController;
 use App\Http\Controllers\Admin\FeatureFlagController;
 use App\Http\Controllers\Admin\FraudMonitorController;
 use App\Http\Controllers\Admin\FraudPreventionController;
+use App\Http\Controllers\Admin\ImageReportController;
 use App\Http\Controllers\Admin\LocationManagementController;
 use App\Http\Controllers\Admin\NotificationSettingsController;
 use App\Http\Controllers\Admin\OrderOversightController;
@@ -54,7 +55,11 @@ Route::middleware(['auth', 'active', 'can:'.Admin::ACCESS, 'two-factor.enrolled'
         Route::get('/events/{event}', [EventOversightController::class, 'show'])->name('events.show');
         Route::post('/events/{event}/moderate', [EventOversightController::class, 'moderate'])->name('events.moderate')->middleware('throttle:20,1');
         Route::post('/events/{event}/complete', [EventOversightController::class, 'complete'])->name('events.complete')->middleware('throttle:20,1');
+        Route::post('/events/{event}/remove', [EventOversightController::class, 'remove'])->name('events.remove')->middleware('throttle:20,1');
+        Route::post('/events/{event}/restore', [EventOversightController::class, 'restore'])->name('events.restore')->middleware('throttle:20,1');
         Route::post('/events/{event}/images', [EventOversightController::class, 'moderateImage'])->name('events.images.moderate')->middleware('throttle:30,1');
+        Route::get('/image-reports', [ImageReportController::class, 'index'])->name('image-reports.index');
+        Route::post('/image-reports/{report}/resolve', [ImageReportController::class, 'resolve'])->name('image-reports.resolve')->middleware('throttle:30,1');
         Route::get('/business-suite', [BusinessSuiteController::class, 'index'])->name('business-suite.index');
         Route::post('/organizers/{organizer}/business-suite', [BusinessSuiteController::class, 'update'])->name('organizers.business-suite.update')->middleware('throttle:20,1');
 

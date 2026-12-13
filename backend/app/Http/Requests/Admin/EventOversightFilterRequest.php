@@ -26,6 +26,7 @@ class EventOversightFilterRequest extends AdminAbilityRequest
     {
         return [
             'q' => ['nullable', 'string', 'max:100'],
+            'view' => ['nullable', Rule::in(array_keys(EventOversightController::TABS))],
             'status' => ['nullable', Rule::in(EventOversightController::STATUSES)],
             'ordering' => ['nullable', Rule::in(['open', 'closed'])],
         ];

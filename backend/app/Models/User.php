@@ -462,4 +462,20 @@ class User extends Authenticatable
 
         return $this->save();
     }
+
+    /**
+     * @return HasMany<PasskeyCredential, $this>
+     */
+    public function passkeys(): HasMany
+    {
+        return $this->hasMany(PasskeyCredential::class, 'user_id');
+    }
+
+    /**
+     * @return HasMany<SmsOtpCode, $this>
+     */
+    public function smsOtpCodes(): HasMany
+    {
+        return $this->hasMany(SmsOtpCode::class, 'user_id');
+    }
 }

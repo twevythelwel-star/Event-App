@@ -48,6 +48,50 @@
         </section>
     </div>
 
+    {{-- Host appreciation: personalized thank-you messages --}}
+    <section class="eb-panel card" aria-labelledby="appreciation-heading">
+        <div class="eb-card-header card-header"><div><h2 id="appreciation-heading" class="eb-card-title card-title">Thank-you messages</h2>
+        <p class="eb-card-subtitle card-subtitle">Send a personal thank-you by email, SMS and lock-screen alert through the notification pipeline. Type <code>{name}</code> in the message to insert the attendee's first name. Guests and customers who opted out of news and promotions are never messaged.</p></div></div>
+        <form method="POST" action="{{ route('host.events.communication.appreciation', $event->id) }}" class="eb-stack iu-gap-var-space-3">
+            @csrf
+            <x-form-field name="body" label="Message" type="textarea" :value="old('body')" required
+                placeholder="Thank you for coming to {name} — we loved hosting you!" />
+            <div class="eb-grid-2">
+                <x-form-field name="audience" label="Recipients" type="select" :options="[
+                    'all' => 'All eligible attendees',
+                    'ticket_buyers' => 'Ticket purchasers only',
+                    'food_buyers' => 'Food purchasers only',
+                    'selected' => 'Selected recipients (pick below)',
+                    'none' => 'No private messages',
+                ]" :value="old('audience', 'all')" required />
+                <div class="eb-stack iu-gap-var-space-2">
+                    <label class="eb-choice-label"><input type="checkbox" name="post_public" value="1" {{ old('post_public') ? 'checked' : '' }}> Also post publicly on the event page</label>
+                    <span class="eb-help-text">A public thank-you appears on the Live Event Feed for everyone to see.</span>
+                </div>
+            </div>
+            @if(($appreciationRecipients ?? collect())->isNotEmpty())
+                <details class="iu-margin-top-var-space-1">
+                    <summary class="eb-help-text iu-cursor-pointer iu-font-weight-600">Pick individual recipients ({{ $appreciationRecipients->count() }} eligible order{{ $appreciationRecipients->count() === 1 ? '' : 's' }})</summary>
+                    <div class="eb-stack iu-gap-var-space-2 iu-margin-top-var-space-2" style="max-height: 240px; overflow-y: auto;">
+                        @foreach($appreciationRecipients as $recipient)
+                            <label class="eb-choice-label">
+                                <input type="checkbox" name="order_ids[]" value="{{ $recipient->id }}" {{ in_array($recipient->id, old('order_ids', []), true) ? 'checked' : '' }}>
+                                {{ $recipient->customer_name ?: 'Guest' }} — {{ $recipient->order_number }}
+                                @if($recipient->has_ticket)<span class="eb-badge eb-badge-info">Ticket</span>@endif
+                                @if($recipient->has_food)<span class="eb-badge eb-badge-warning">Food</span>@endif
+                            </label>
+                        @endforeach
+                    </div>
+                </details>
+            @else
+                <p class="eb-help-text">No eligible attendee orders yet — thank-yous can be sent once orders exist.</p>
+            @endif
+            <div class="eb-cluster iu-gap-var-space-2">
+                <button class="eb-btn eb-btn-primary" type="submit" data-confirm="Send this thank-you to the selected attendees by email, SMS and push?">Send thank-you</button>
+            </div>
+        </form>
+    </section>
+
     {{-- Feed --}}
     <section class="eb-panel card" aria-labelledby="feed-heading">
         <div class="eb-card-header card-header"><div><h2 id="feed-heading" class="eb-card-title card-title">Live Event Feed</h2>

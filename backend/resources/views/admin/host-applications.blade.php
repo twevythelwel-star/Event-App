@@ -30,6 +30,7 @@
                         <dt>Email</dt><dd>{{ $app->user?->email ?? '—' }}</dd>
                         <dt>Phone</dt><dd>{{ $app->contact_phone }}</dd>
                         <dt>Legal accountable name</dt><dd>{{ $app->legal_full_name ?: ($app->user?->name ?? '—') }} ({{ strtoupper($app->business_entity_type ?: 'individual') }})</dd>
+                        <dt>Business type</dt><dd>{{ $app->businessType()?->label() ?? '—' }}{{ $app->businessType() ? ' — '.$app->businessType()->description() : '' }}</dd>
                         <dt>Identity &amp; compliance</dt><dd>{{ $idStatusLabel }}{{ $app->compliance_acknowledged_at ? ' · 6/6 policies accepted' : '' }}</dd>
                         <dt>Government ID</dt>
                         <dd>

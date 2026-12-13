@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
+use App\Enums\BusinessType;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -33,6 +34,7 @@ class SubmitHostApplicationRequest extends FormRequest
             'website_or_social' => ['nullable', 'string', 'max:255'],
             'legal_full_name' => ['nullable', 'string', 'max:255'],
             'business_entity_type' => ['nullable', 'string', 'max:64'],
+            'business_type' => ['required', 'string', Rule::in(BusinessType::values())],
             'government_id_type' => ['nullable', 'string', 'max:64'],
             'government_id_last4' => ['nullable', 'string', 'max:16'],
             'document_expires_at' => ['nullable', 'date'],

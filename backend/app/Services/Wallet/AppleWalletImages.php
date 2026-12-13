@@ -105,7 +105,7 @@ final class AppleWalletImages
     private function hostFlyer(?Event $event): ?array
     {
         $path = (string) ($event->flyer_path ?? '');
-        if ($event === null || ! MediaStorageService::isStoredPath($path) || $event->flyerIsHidden()) {
+        if ($event === null || ! MediaStorageService::isStoredPath($path) || ! $event->flyerIsPublic()) {
             return null;
         }
         try {

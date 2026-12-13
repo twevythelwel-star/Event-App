@@ -23,7 +23,7 @@
     {{-- Event discovery catalog styles live in public/css/07-page-specific.css. --}}
 
 @php $isPast = ($when ?? 'upcoming') === 'past'; @endphp
-<div class="discovery-root" id="event-discovery-page" data-when="{{ $isPast ? 'past' : 'upcoming' }}">
+<div class="discovery-root" id="event-discovery-page" data-when="{{ $when ?? 'upcoming' }}" data-category="{{ $filters['category'] ?? '' }}">
     <!-- 1. Discovery Header -->
     <header class="discovery-header">
         <div class="discovery-header-inner">
@@ -143,6 +143,7 @@
                     <label class="iu-font-size-0-8rem iu-color-var-color-legacy-body"><input id="filter-free" type="checkbox" @checked($filters['free'] ?? false) data-csp-change="applyFilters"> Free</label>
                     <select id="filter-sort" class="discovery-select" aria-label="Sort events" data-csp-change="applyFilters">
                         <option value="date" @selected(($filters['sort'] ?? 'date') === 'date')>Soonest first</option>
+                        <option value="relevance" @selected(($filters['sort'] ?? '') === 'relevance')>Best match</option>
                         <option value="price_asc" @selected(($filters['sort'] ?? '') === 'price_asc')>Price: low to high</option>
                         <option value="price_desc" @selected(($filters['sort'] ?? '') === 'price_desc')>Price: high to low</option>
                         <option value="distance" @selected(($filters['sort'] ?? '') === 'distance')>Nearest first</option>
@@ -232,9 +233,64 @@
             </div>
         @endif
 
+        @php
+            $currentEvents = $events->getCollection();
+            $hostFacets = $currentEvents->filter(fn ($event) => $event->source_organizer_name || $event->organizer_name)
+                ->unique(fn ($event) => mb_strtolower((string) ($event->source_organizer_name ?: $event->organizer_name)))->take(6);
+            $cuisineFacets = $currentEvents->flatMap(fn ($event) => $event->traditionLabels())->unique()->take(8);
+        @endphp
+        <section class="eb-discovery-browse" aria-label="Browse events by category, location, cuisine or host">
+            @if(($facets['categories'] ?? collect())->isNotEmpty())
+                <div class="eb-discovery-browse-group">
+                    <h2>Events by category</h2>
+                    <div class="eb-discovery-browse-links">
+                        @foreach(($facets['categories'] ?? collect())->take(6) as $facet)
+                            <a href="{{ $facetLinks(['category' => $facet->key]) }}">{{ $facet->label }} <span>{{ $facet->count }}</span></a>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+            @if(($facets['cities'] ?? collect())->isNotEmpty())
+                <div class="eb-discovery-browse-group">
+                    <h2>Events by location</h2>
+                    <div class="eb-discovery-browse-links">
+                        @foreach(($facets['cities'] ?? collect())->take(6) as $facet)
+                            <a href="{{ $facetLinks(['city' => $facet->key, 'state' => $facet->state_code]) }}">{{ $facet->label }}, {{ $facet->state_code }} <span>{{ $facet->count }}</span></a>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+            @if($cuisineFacets->isNotEmpty())
+                <div class="eb-discovery-browse-group">
+                    <h2>Events by cuisine</h2>
+                    <div class="eb-discovery-browse-links">
+                        @foreach($cuisineFacets as $cuisine)
+                            @php $cuisineKey = collect(config('traditions', []))->search(fn ($tradition) => ($tradition['label'] ?? '') === $cuisine); @endphp
+                            @if($cuisineKey !== false)
+                                <a href="{{ $facetLinks(['tradition' => $cuisineKey]) }}">{{ $cuisine }}</a>
+                            @endif
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+            @if($hostFacets->isNotEmpty())
+                <div class="eb-discovery-browse-group">
+                    <h2>Events by host</h2>
+                    <div class="eb-discovery-browse-links">
+                        @foreach($hostFacets as $hostEvent)
+                            @php $hostName = $hostEvent->source_organizer_name ?: $hostEvent->organizer_name; @endphp
+                            <a href="{{ $facetLinks(['q' => $hostName]) }}">{{ $hostName }}</a>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+        </section>
+
         <!-- 4. Featured Events (Large Image-Led Card); upcoming only -->
         @php
-            $featuredEvent = $isPast ? null : $events->first();
+            $featuredEvent = $isPast ? null : $events->getCollection()->first(
+                fn ($event) => (bool) $event->is_featured && ! \App\Support\EventListing::hasEnded($event)
+            );
         @endphp
         @if($featuredEvent)
         @php
@@ -246,7 +302,7 @@
         @endphp
         <div class="iu-margin-bottom-12px iu-display-flex iu-align-items-center iu-gap-8px">
             <x-icon name="sparkles" size="lg" />
-            <h2 class="iu-font-size-1-1rem iu-font-weight-800 iu-color-var-color-legacy-heading iu-margin-0">Featured Event</h2>
+            <h2 class="iu-font-size-1-1rem iu-font-weight-800 iu-color-var-color-legacy-heading iu-margin-0">Featured events</h2>
         </div>
 
         <div class="featured-event-card" id="primary-featured-card">
@@ -341,7 +397,7 @@
                     </div>
 
                     <a href="{{ route('events.show', $featuredEvent->id) }}" class="btn-gradient-cta iu-width-100 iu-box-sizing-border-box" id="btn-featured-view-cta">
-                        <span>View Event &amp; Menu</span>
+                        <span>View event</span>
                         <x-icon name="arrow-right" size="sm" />
                     </a>
                 </div>
@@ -349,75 +405,36 @@
         </div>
         @endif
 
-        <!-- 5. Coming Up (Horizontal Collection); upcoming only -->
+        <!-- 5. Popular Events (ranked by confirmed orders); upcoming only -->
         @unless($isPast)
+        @if(($popularEvents ?? collect())->isNotEmpty())
         <div class="iu-margin-bottom-14px iu-display-flex iu-align-items-center iu-justify-content-space-between">
             <div class="iu-display-flex iu-align-items-center iu-gap-8px">
-                <x-icon name="calendar" size="lg" />
-                <h2 class="iu-font-size-1-1rem iu-font-weight-800 iu-color-var-color-legacy-heading iu-margin-0">Coming Up</h2>
+                <x-icon name="sparkles" size="lg" />
+                <h2 class="iu-font-size-1-1rem iu-font-weight-800 iu-color-var-color-legacy-heading iu-margin-0">Popular events</h2>
             </div>
-            <span class="iu-font-size-0-78rem iu-color-var-color-text-secondary">Next on the calendar</span>
+            <span class="iu-font-size-0-78rem iu-color-var-color-text-secondary">Events drawing confirmed orders</span>
         </div>
 
-        <div class="trending-scroll-container" id="trending-container">
-            @foreach($events->take(6) as $idx => $trend)
-                @php
-                    $trendCover = $trend->coverImage();
-                    $trendAvailability = \App\Support\EventListing::availability($trend, $stock[$trend->id] ?? null);
-                    $trendPrice = \App\Support\EventListing::fromPriceText($trend, $stock[$trend->id] ?? null);
-                    $trendLocation = \App\Support\EventListing::location($trend);
-                    $trendBadge = ['success' => 'eb-badge-success', 'danger' => 'eb-badge-error', 'warning' => 'eb-badge-warning'][$trendAvailability['tone']] ?? 'eb-badge-info';
-                @endphp
-                <article class="trending-card">
-                    <a href="{{ route('events.show', $trend->id) }}" class="eb-card-link iu-display-flex iu-flex-direction-column iu-height-100" aria-label="{{ $trend->title }}: view event details">
-                        <div class="trending-card-media">
-                            <x-responsive-image :image="$trendCover" alt="" sizes="300px" />
-                            <div class="eb-event-card-scrim"></div>
-                            <x-image-label :image="$trendCover" />
-                            @if($trend->category)
-                                <span class="eb-card-chip eb-badge eb-badge-info">{{ $trend->category }}</span>
-                            @endif
-                            <span class="eb-card-chip eb-card-chip-end eb-badge {{ $trendBadge }}">
-                                <span class="eb-badge-dot" aria-hidden="true"></span>
-                                <span>{{ $trendAvailability['label'] }}</span>
-                            </span>
-                        </div>
-                        <div class="iu-padding-16px iu-display-flex iu-flex-direction-column iu-flex-1 iu-justify-content-space-between iu-gap-10px">
-                            <div>
-                                <div class="iu-font-size-0-75rem iu-color-var-color-accent iu-font-weight-700 iu-margin-bottom-4px">
-                                    <x-icon name="calendar" size="sm" /> {{ $trend->date_str }}
-                                </div>
-                                <h3 class="eb-clamp-2 iu-font-size-0-96rem iu-font-weight-800 iu-color-var-color-legacy-heading iu-line-height-1-3 iu-margin-0-0-6px">
-                                    {{ $trend->title }}
-                                </h3>
-                                @if($trend->venue_name || $trendLocation !== '')
-                                    <div class="eb-clamp-2 iu-font-size-0-78rem iu-color-var-color-text-secondary">
-                                        <x-icon name="map-pin" size="sm" /> {{ implode(' · ', array_filter([$trend->venue_name, $trendLocation])) }}
-                                    </div>
-                                @endif
-                            </div>
-
-                            <div class="eb-event-card-footer">
-                                <span class="eb-text-price">{{ $trendPrice ?? 'Tickets not on sale' }}</span>
-                                <span class="eb-event-card-cta" aria-hidden="true">Details <span class="eb-event-card-cta-arrow">→</span></span>
-                            </div>
-                        </div>
-                    </a>
-                </article>
+        <div class="eb-grid-4">
+            @foreach($popularEvents->take(4) as $popularEvent)
+                <x-event-card :event="$popularEvent" :stock="$popularStock[$popularEvent->id] ?? null" :show-save="false" heading-level="3" />
             @endforeach
         </div>
-
+        @endif
         @endunless
 
-        <!-- Upcoming / Past tabs (decision 0013): the same filters, either side of "now". -->
-        <nav class="eb-tabs iu-margin-bottom-14px" aria-label="Upcoming or past events">
-            <a class="eb-tab {{ $isPast ? '' : 'is-active' }}" href="{{ route('events.index', request()->except(['when', 'page'])) }}" @if(! $isPast) aria-current="page" @endif>Upcoming events</a>
+        <!-- All, upcoming, past and year views preserve the same search and discovery filters. -->
+        <nav class="eb-tabs iu-margin-bottom-14px" aria-label="Event date range">
+            <a class="eb-tab {{ ($when ?? 'upcoming') === 'all' ? 'is-active' : '' }}" href="{{ route('events.index', array_merge(request()->except(['when', 'page', 'from', 'to', 'date']), ['when' => 'all'])) }}" @if(($when ?? '') === 'all') aria-current="page" @endif>All events</a>
+            <a class="eb-tab {{ ($when ?? 'upcoming') === 'upcoming' ? 'is-active' : '' }}" href="{{ route('events.index', request()->except(['when', 'page', 'from', 'to', 'date'])) }}" @if(($when ?? 'upcoming') === 'upcoming') aria-current="page" @endif>Upcoming</a>
             <a class="eb-tab {{ $isPast ? 'is-active' : '' }}" href="{{ route('events.index', array_merge(request()->except(['when', 'page', 'sort', 'available', 'free', 'price_min', 'price_max', 'near']), ['when' => 'past'])) }}" @if($isPast) aria-current="page" @endif>Past events</a>
+            <a class="eb-tab {{ ($when ?? '') === '2027' ? 'is-active' : '' }}" href="{{ route('events.index', array_merge(request()->except(['when', 'page', 'from', 'to', 'date']), ['when' => '2027', 'from' => '2027-01-01', 'to' => '2027-12-31'])) }}" @if(($when ?? '') === '2027') aria-current="page" @endif>2027 events</a>
         </nav>
 
         <!-- 6. All Events Grid (Search & Filter Results) -->
         <div class="iu-margin-bottom-14px iu-display-flex iu-align-items-center iu-justify-content-space-between iu-gap-12px iu-flex-wrap-wrap">
-            <h2 class="iu-font-size-1-1rem iu-font-weight-800 iu-color-var-color-legacy-heading iu-margin-0">{{ $isPast ? 'Past Events' : 'All Events' }}</h2>
+            <h2 class="iu-font-size-1-1rem iu-font-weight-800 iu-color-var-color-legacy-heading iu-margin-0">{{ $isPast ? 'Past Events' : ((($when ?? '') === '2027') ? '2027 Events' : ((($when ?? '') === 'all') ? 'All Events' : 'Upcoming Events')) }}</h2>
             <div class="iu-display-flex iu-align-items-center iu-gap-12px iu-flex-wrap-wrap">
                 <span class="iu-font-size-0-78rem iu-color-var-color-purple-text iu-font-weight-600" id="active-category-display">
                     Category: All
@@ -509,6 +526,7 @@
         const sort = document.getElementById('filter-sort') ? document.getElementById('filter-sort').value : 'date';
         const tradition = document.getElementById('filter-tradition') ? document.getElementById('filter-tradition').value : '';
         const bucket = document.body.dataset.activeBucket || '';
+        const category = document.getElementById('event-discovery-page').dataset.category || '';
 
         if (state !== 'all') params.set('state', state);
         if (city !== 'all') {
@@ -528,9 +546,11 @@
         if (document.getElementById('filter-free').checked) params.set('free', '1');
         if (sort && sort !== 'date') params.set('sort', sort);
         if (bucket) params.set('bucket', bucket);
+        if (category) params.set('category', category);
         if (tradition) params.set('tradition', tradition);
         if (window.__ebNear) params.set('near', window.__ebNear);
-        if (document.getElementById('event-discovery-page').dataset.when === 'past') params.set('when', 'past');
+        const when = document.getElementById('event-discovery-page').dataset.when || 'upcoming';
+        if (when !== 'upcoming') params.set('when', when);
 
         const str = params.toString();
         return str ? '?' + str : '';
@@ -555,6 +575,7 @@
     function selectCategory(category) {
         // Category shortcuts map to the server-side "bucket" facet (category text groups).
         const bucket = category === 'all' ? '' : category;
+        document.getElementById('event-discovery-page').dataset.category = '';
         if ((document.body.dataset.activeBucket || '') === bucket) {
             document.body.dataset.activeBucket = '';
         } else {

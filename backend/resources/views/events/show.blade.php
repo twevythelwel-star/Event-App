@@ -714,12 +714,13 @@
             @php
                 // The host's gallery first (approved photos, in their order), then the flyer, then dishes with photos.
                 // Each photo says what it is: the event's own, or a sample image labelled as illustrative.
-                $photos = $event->visibleGallery()->toBase()->map(fn ($media) => ['image' => $media->responsiveImage(), 'caption' => $media->alt_text, 'kind' => 'event'])
-                    ->when($event->hasFlyer(), fn ($c) => $c->push(['image' => $event->coverImage(), 'caption' => $event->flyer_alt_text ?: $event->title . ' flyer', 'kind' => 'flyer']))
-                    ->merge($event->performers->filter(fn ($performer) => \App\Services\MediaStorageService::isStoredPath($performer->photo_path))->map(fn ($performer) => ['image' => \App\Support\ResponsiveImage::forPerformer($performer), 'caption' => $performer->photo_alt_text ?: 'Photo of ' . $performer->name, 'kind' => 'performer']))
+                $photos = $event->visibleGallery()->toBase()->map(fn ($media) => ['image' => $media->responsiveImage(), 'caption' => $media->alt_text, 'kind' => 'event', 'report' => ['kind' => 'gallery', 'target' => $media->id]])
+                    ->when($event->hasFlyer(), fn ($c) => $c->push(['image' => $event->coverImage(), 'caption' => $event->flyer_alt_text ?: $event->title . ' flyer', 'kind' => 'flyer', 'report' => ['kind' => 'flyer', 'target' => null]]))
+                    ->merge($event->performers->filter(fn ($performer) => \App\Services\MediaStorageService::isStoredPath($performer->photo_path))->map(fn ($performer) => ['image' => \App\Support\ResponsiveImage::forPerformer($performer), 'caption' => $performer->photo_alt_text ?: 'Photo of ' . $performer->name, 'kind' => 'performer', 'report' => null]))
                     ->merge($event->menuItems->where('is_active', true)->map(fn ($item) => ['item' => $item, 'image' => $item->responsiveImage()])
                         ->filter(fn ($row) => $row['image'] !== null && (!$row['image']->illustrative || \App\Support\ImageSubjects::sampleFitsMenuItem($row['item']->display_image_url, $row['item'])))
-                        ->map(fn ($row) => ['image' => $row['image'], 'caption' => $row['item']->name, 'kind' => $row['image']->illustrative ? 'illustrative' : 'dish']))
+                        ->map(fn ($row) => ['image' => $row['image'], 'caption' => $row['item']->name, 'kind' => $row['image']->illustrative ? 'illustrative' : 'dish',
+                            'report' => $row['image']->illustrative ? null : ['kind' => 'menu', 'target' => $row['item']->id]]))
                     ->unique(fn ($photo) => $photo['image']->src)->take(9)->values();
             @endphp
             @if($photos->isNotEmpty())
