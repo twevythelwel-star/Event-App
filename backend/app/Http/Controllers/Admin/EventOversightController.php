@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\EventLifecycle;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\CompleteEventRequest;
 use App\Http\Requests\Admin\EventOversightFilterRequest;
 use App\Http\Requests\Admin\ModerateEventImageRequest;
 use App\Http\Requests\Admin\ModerateEventRequest;
@@ -14,6 +16,7 @@ use App\Models\EventWorkerAssignment;
 use App\Models\Order;
 use App\Services\AuditLogService;
 use App\Services\Compliance\EventPublicationGates;
+use App\Services\Events\EventCompletion;
 use App\Services\ImageModerationService;
 use App\Support\AdminAuthorization as Admin;
 use Illuminate\Http\RedirectResponse;
@@ -89,6 +92,10 @@ class EventOversightController extends Controller
             'gates' => app(EventPublicationGates::class)->check($record),
             'overrides' => CompliancePublicationOverride::with(['grantor', 'revoker'])->where('event_id', $record->id)->latest()->get(),
             'canOverride' => Gate::allows(Admin::COMPLIANCE_OVERRIDE),
+            // Marking a started event completed (decision 0012) needs event management, not moderation.
+            'lifecycle' => EventLifecycle::of($record),
+            'canComplete' => Gate::allows('complete', $record) && $record->status === 'published' && $record->completed_at === null
+                && EventLifecycle::of($record) !== EventLifecycle::UPCOMING,
         ]);
     }
 
@@ -132,6 +139,19 @@ class EventOversightController extends Controller
         return back()->with('success', self::ACTIONS[$action]['label'].' done for "'.$record->title.'".');
     }
 
+    /** Marks a started event completed by hand (decision 0012); EventCompletion checks the state and audits it. */
+    public function complete(CompleteEventRequest $request, EventCompletion $completion): RedirectResponse
+    {
+        $record = $request->record();
+        try {
+            $record = $completion->markCompleted($request->user(), $record, (string) $request->validated('reason'));
+        } catch (\InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', '"'.$record->title.'" is marked completed. Ordering is closed.');
+    }
+
     /** Hides or restores one image a host uploaded for this event (flyer, gallery photo or menu photo). */
     public function moderateImage(ModerateEventImageRequest $request, ImageModerationService $moderation): RedirectResponse
     {
@@ -159,7 +179,7 @@ class EventOversightController extends Controller
             if ($key === 'close_ordering' && ! $event->is_ordering_open) {
                 continue;
             }
-            if ($key === 'open_ordering' && $event->is_ordering_open) {
+            if ($key === 'open_ordering' && ($event->is_ordering_open || $event->completed_at !== null)) {
                 continue;
             }
             $available[$key] = $action['label'];

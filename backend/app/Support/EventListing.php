@@ -78,9 +78,12 @@ final class EventListing
         return trim(implode(', ', array_filter([$event->city, $event->state_code])));
     }
 
-    /** The event date has passed in the event's own time zone. */
+    /** The event was marked completed (decision 0012), or its date has passed in the event's own time zone. */
     public static function hasEnded(Event $event): bool
     {
+        if ($event->completed_at !== null) {
+            return true;
+        }
         $date = substr((string) ($event->event_date_iso ?? ''), 0, 10);
         if ($date === '') {
             return false;

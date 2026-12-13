@@ -51,6 +51,7 @@ Route::get('/events/{event}/certificate', [CertificateController::class, 'show']
 Route::post('/events/{id}/publish', [EventPublicationController::class, 'publish'])->name('events.publish')->middleware('tenant');
 Route::post('/events/{id}/unpublish', [EventPublicationController::class, 'unpublish'])->name('events.unpublish')->middleware('tenant');
 Route::post('/events/{id}/cancel', [EventPublicationController::class, 'cancel'])->name('events.cancel')->middleware(['tenant', 'throttle:10,1']);
+Route::post('/events/{id}/complete', [EventPublicationController::class, 'complete'])->name('events.complete')->middleware(['tenant', 'throttle:10,1']);
 Route::post('/events/{id}/duplicate', [EventPublicationController::class, 'duplicate'])->name('events.duplicate')->middleware(['tenant', 'throttle:20,1']);
 Route::post('/events/{id}/toggle-ordering', [EventPublicationController::class, 'toggleOrdering'])->name('events.toggle-ordering')->middleware('tenant');
 

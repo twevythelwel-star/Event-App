@@ -142,6 +142,26 @@
         @include('events.partials.event-qr')
     @endif
 
+    @php($lifecycle = \App\Enums\EventLifecycle::of($event))
+    @if($event->status === 'published' && $event->completed_at === null && in_array($lifecycle, [\App\Enums\EventLifecycle::LIVE, \App\Enums\EventLifecycle::COMPLETED], true))
+        <section class="eb-card card" aria-labelledby="complete-event-heading">
+            <div class="eb-card-header card-header"><div>
+                <h2 id="complete-event-heading" class="eb-card-title card-title">Mark this event completed</h2>
+                <p class="eb-card-subtitle card-subtitle">Events are completed automatically once their end time passes. If yours ended early or has no end time, mark it completed now. Ordering closes and the event shows as past. Tickets, orders and reviews are kept.</p>
+            </div></div>
+            <form action="{{ route('events.complete', $event->id) }}" method="POST"
+                  data-confirm="Mark {{ $event->title }} completed? Ordering closes and this cannot be undone.">
+                @csrf
+                <div class="eb-form-group">
+                    <label class="eb-label" for="complete-reason">Note (optional, kept in the audit log)</label>
+                    <textarea id="complete-reason" name="reason" class="eb-input" rows="2" maxlength="500">{{ old('reason') }}</textarea>
+                    @error('reason')<p class="eb-help-text iu-color-var-color-danger-var-color-error">{{ $message }}</p>@enderror
+                </div>
+                <button type="submit" class="eb-btn eb-btn-sm">Mark completed</button>
+            </form>
+        </section>
+    @endif
+
     @if($event->status !== 'cancelled')
         <section class="eb-card card iu-border-color-var-color-danger-var-color-error" aria-labelledby="cancel-event-heading">
             <div class="eb-card-header card-header"><div>

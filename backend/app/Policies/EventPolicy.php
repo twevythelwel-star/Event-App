@@ -66,6 +66,14 @@ class EventPolicy
     }
 
     /**
+     * Determine if the user can mark the event completed by hand: whoever may edit it (decision 0012).
+     */
+    public function complete(User $user, Event $event): bool
+    {
+        return $this->update($user, $event);
+    }
+
+    /**
      * Determine if the user can delete the event.
      */
     public function delete(User $user, Event $event): bool

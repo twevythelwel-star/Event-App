@@ -280,6 +280,9 @@ class EventManagementService
         if ($open && $event->status !== 'published') {
             throw new \InvalidArgumentException('Publish the event before opening it for orders.');
         }
+        if ($open && $event->completed_at !== null) {
+            throw new \InvalidArgumentException('This event is completed and no longer takes orders.');
+        }
         if ($event->is_ordering_open !== $open) {
             DB::transaction(function () use ($user, $event, $open): void {
                 $event->forceFill(['is_ordering_open' => $open])->save();

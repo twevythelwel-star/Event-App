@@ -20,6 +20,8 @@ Schedule::command('settlements:process')->everyFifteenMinutes()->withoutOverlapp
 Schedule::command('tickets:offer-waitlist')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 // "Your event is tomorrow" reminders for paid/authorized ticket holders (opt-out honored).
 Schedule::command('tickets:send-event-reminders')->hourly()->withoutOverlapping()->onOneServer();
+// Events whose resolved end has passed are marked completed and stop taking orders (decision 0012).
+Schedule::command('events:complete-ended')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 // Post-event NPS survey, 2 hours to 7 days after an event ends; each order is asked once.
 Schedule::command('surveys:send-post-event')->hourly()->withoutOverlapping()->onOneServer();
 // Abandoned-checkout recovery: unpaid orders are reminded while their reservation is still open,

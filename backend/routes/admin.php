@@ -53,6 +53,7 @@ Route::middleware(['auth', 'active', 'can:'.Admin::ACCESS, 'two-factor.enrolled'
         Route::get('/events/search-analytics', [SearchAnalyticsController::class, 'index'])->name('events.search-analytics');
         Route::get('/events/{event}', [EventOversightController::class, 'show'])->name('events.show');
         Route::post('/events/{event}/moderate', [EventOversightController::class, 'moderate'])->name('events.moderate')->middleware('throttle:20,1');
+        Route::post('/events/{event}/complete', [EventOversightController::class, 'complete'])->name('events.complete')->middleware('throttle:20,1');
         Route::post('/events/{event}/images', [EventOversightController::class, 'moderateImage'])->name('events.images.moderate')->middleware('throttle:30,1');
         Route::get('/business-suite', [BusinessSuiteController::class, 'index'])->name('business-suite.index');
         Route::post('/organizers/{organizer}/business-suite', [BusinessSuiteController::class, 'update'])->name('organizers.business-suite.update')->middleware('throttle:20,1');

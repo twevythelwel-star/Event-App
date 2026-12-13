@@ -36,6 +36,9 @@ use Illuminate\Support\Str;
  *
  * The column is required once saved, but a draft built in memory (wizard previews, tests) may not have one yet:
  * @property Carbon|null $advance_order_deadline
+ *
+ * Set once the event is completed, by the scheduler or by hand (EventCompletion, decision 0012):
+ * @property Carbon|null $completed_at
  */
 class Event extends Model
 {
@@ -266,6 +269,7 @@ class Event extends Model
         'non_refundable_ticket_categories' => 'array',
         'starts_at' => 'datetime',
         'ends_at' => 'datetime',
+        'completed_at' => 'datetime',
         'ticket_sales_start_at' => 'datetime',
         'ticket_sales_end_at' => 'datetime',
         'early_bird_starts_at' => 'datetime',

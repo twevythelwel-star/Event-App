@@ -271,7 +271,7 @@ final class EventSearchService
         $this->applyFacets($base, $filters);
         $rows = (clone $base)
             ->with(['menuItems' => fn ($q) => $q->where('is_active', true)->select('id', 'event_id', 'name', 'description', 'is_active')])
-            ->select(['id', 'ticket_tiers', 'currency', 'is_ordering_open', 'event_date_iso', 'start_time', 'created_at',
+            ->select(['id', 'ticket_tiers', 'currency', 'is_ordering_open', 'event_date_iso', 'start_time', 'completed_at', 'created_at',
                 'title', 'tagline', 'description', 'category', 'traditions', 'city', 'state_code', 'venue_name', 'date_str',
                 'latitude', 'longitude', 'is_featured'])
             ->get();
@@ -359,7 +359,7 @@ final class EventSearchService
         return $query->withoutEagerLoads()
             ->whereNotNull('latitude')
             ->whereNotNull('longitude')
-            ->select(['id', 'title', 'city', 'state_code', 'venue_name', 'date_str', 'event_date_iso', 'start_time', 'ends_at', 'timezone', 'latitude', 'longitude', 'is_featured'])
+            ->select(['id', 'title', 'city', 'state_code', 'venue_name', 'date_str', 'event_date_iso', 'start_time', 'ends_at', 'completed_at', 'timezone', 'latitude', 'longitude', 'is_featured'])
             ->limit(500)
             ->get()
             ->reject(fn (Event $e) => EventListing::hasEnded($e))

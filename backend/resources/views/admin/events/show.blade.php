@@ -81,6 +81,7 @@
             <div class="ac-card-body">
                 <dl class="ac-dl">
                     <dt>Publication</dt><dd><span class="ac-badge {{ $statusTone[$event->status] ?? '' }}">{{ ucfirst($event->status) }}</span></dd>
+                    <dt>Lifecycle</dt><dd>{{ $lifecycle->label() }}@if($event->completed_at) <span class="iu-color-var-ac-text-2">({{ $event->completed_at->toDayDateTimeString() }} UTC)</span>@endif</dd>
                     <dt>Ordering</dt><dd><span class="ac-badge {{ $event->is_ordering_open ? 'success' : '' }}">{{ $event->is_ordering_open ? 'Open' : 'Closed' }}</span></dd>
                     <dt>Date</dt><dd>{{ $event->date_str }}, {{ $event->time_str }} ({{ $event->timezone }})</dd>
                     <dt>Venue</dt><dd>{{ $event->venue_name }}<span class="ac-cell-sub">{{ $event->venue_address }}</span></dd>
@@ -220,4 +221,24 @@
             @endif
         </div>
     </section>
+
+    @if($canComplete)
+        <section class="ac-card ac-section iu-margin-top-16px" aria-labelledby="completion-heading">
+            <div class="ac-card-head"><h2 id="completion-heading">Mark completed</h2></div>
+            <div class="ac-card-body">
+                <form method="POST" action="{{ route('admin.console.events.complete', $event->id) }}" class="ac-confirm">
+                    @csrf
+                    <p>Events are completed automatically once their end time passes. Use this for an event that ended early or has no end time. Ordering closes and the event shows as past. Orders, tickets and reviews stay.</p>
+                    <div class="ac-field">
+                        <label for="reason-complete">Reason (shown in the audit log)</label>
+                        <textarea class="ac-textarea" id="reason-complete" name="reason" required minlength="5" maxlength="500"></textarea>
+                    </div>
+                    <label class="ac-check iu-margin-top-10px"><input type="checkbox" name="confirm" value="1" required> I confirm this change</label>
+                    <div class="ac-form-actions">
+                        <button class="ac-btn ac-btn-dark" type="submit" data-loading-text="Saving…">Mark completed</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    @endif
 @endsection

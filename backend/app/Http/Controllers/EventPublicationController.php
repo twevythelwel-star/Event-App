@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CompleteEventRequest;
 use App\Models\Event;
 use App\Models\MenuItem;
 use App\Models\Ticket;
 use App\Services\Checkout\TicketTierCatalog;
 use App\Services\EventManagementService;
+use App\Services\Events\EventCompletion;
 use App\Services\Events\EventPublicationReadiness;
 use App\Traits\FindsManagedEvents;
 use Illuminate\Http\Request;
@@ -117,6 +119,30 @@ class EventPublicationController extends Controller
         }
 
         return redirect()->route('host.dashboard')->with('status', "'{$event->title}' is cancelled. Ticket holders keep their orders until you refund them.");
+    }
+
+    /**
+     * Mark a started event completed by hand (decision 0012): ordering closes and it shows as past. Who may do it is
+     * EventPolicy::complete; EventCompletion checks the event has started and audits it.
+     */
+    public function complete(CompleteEventRequest $request, string $id, EventCompletion $completion): mixed
+    {
+        $event = $this->managedEvent($request, $id);
+        try {
+            $event = $completion->markCompleted($request->user(), $event, $request->validated('reason'));
+        } catch (\InvalidArgumentException $e) {
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'error' => $e->getMessage()], 422);
+            }
+
+            return back()->with('error', $e->getMessage());
+        }
+
+        if ($request->wantsJson()) {
+            return response()->json(['success' => true, 'message' => 'Event marked completed.', 'event' => $event]);
+        }
+
+        return back()->with('status', "'{$event->title}' is marked completed. Ordering is closed.");
     }
 
     /**
