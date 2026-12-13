@@ -57,6 +57,7 @@
         <env name="TWILIO_STATUS_CALLBACK_BASE" value=""/>
         <!-- No network in tests: registration's email-domain DNS lookup is off here and on everywhere else -->
         <env name="SECURITY_VERIFY_REGISTRATION_EMAIL_DOMAIN" value="false"/>
+        <env name="SECURITY_ENFORCE_ADMIN_TWO_FACTOR" value="true" force="true"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>

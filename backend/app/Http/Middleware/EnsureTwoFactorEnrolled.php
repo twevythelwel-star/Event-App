@@ -15,7 +15,8 @@ use Symfony\Component\HttpFoundation\Response;
  * When the platform setting mandatory_2fa_for_admins is on, administrators and
  * system administrators must complete authenticator-app enrollment before they can
  * reach admin surfaces. Attendees and hosts are unaffected — 2FA stays optional
- * for them (they can still enroll voluntarily in Settings).
+ * for them (they can still enroll voluntarily in Settings). The config setting
+ * security.enforce_admin_two_factor switches the gate off for local demo sign-in.
  */
 class EnsureTwoFactorEnrolled
 {
@@ -27,7 +28,8 @@ class EnsureTwoFactorEnrolled
             return $next($request);
         }
 
-        $mandatory = (bool) (SystemPlatformSetting::first()?->mandatory_2fa_for_admins);
+        $mandatory = config('security.enforce_admin_two_factor')
+            && (bool) (SystemPlatformSetting::first()?->mandatory_2fa_for_admins);
         $isAdmin = $user->hasRole(AccountType::ADMINISTRATOR) || $user->hasRole(AccountType::SYSTEM_ADMIN);
 
         if (! $mandatory || ! $isAdmin) {

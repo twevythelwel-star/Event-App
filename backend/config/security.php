@@ -28,4 +28,11 @@ return [
     | RegisterRequest). On everywhere by default; the test suite turns it off (phpunit.xml) because it has no network.
     */
     'verify_registration_email_domain' => (bool) env('SECURITY_VERIFY_REGISTRATION_EMAIL_DOMAIN', true),
+
+    /*
+    | Whether the platform setting "mandatory_2fa_for_admins" is enforced (App\Http\Middleware\EnsureTwoFactorEnrolled).
+    | On everywhere by default. A local .env turns it off so the seeded demo administrators can sign in without
+    | enrolling an authenticator app; the admin console setting still decides when this is on.
+    */
+    'enforce_admin_two_factor' => (bool) env('SECURITY_ENFORCE_ADMIN_TWO_FACTOR', true),
 ];

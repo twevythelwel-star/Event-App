@@ -342,6 +342,35 @@ class TwoFactorAuthenticationTest extends TestCase
             ->assertOk();
     }
 
+    public function test_unenrolled_admin_reaches_console_when_enforcement_is_switched_off(): void
+    {
+        config(['security.enforce_admin_two_factor' => false]);
+        SystemPlatformSetting::create(['mandatory_2fa_for_admins' => true]);
+
+        foreach ([$this->adminUser(), $this->adminUser(system: true)] as $admin) {
+            $this->actingAs($admin)
+                ->get('/admin/console')
+                ->assertOk();
+        }
+    }
+
+    public function test_admin_two_factor_enforcement_is_on_when_nothing_turns_it_off(): void
+    {
+        $variable = 'SECURITY_ENFORCE_ADMIN_TWO_FACTOR';
+        $saved = [$_ENV[$variable] ?? null, $_SERVER[$variable] ?? null, getenv($variable)];
+        unset($_ENV[$variable], $_SERVER[$variable]);
+        putenv($variable);
+
+        try {
+            $security = require base_path('config/security.php');
+        } finally {
+            [$_ENV[$variable], $_SERVER[$variable]] = [$saved[0], $saved[1]];
+            putenv($variable.'='.$saved[2]);
+        }
+
+        $this->assertTrue($security['enforce_admin_two_factor']);
+    }
+
     public function test_unenrolled_attendee_unaffected_by_mandatory_admin_2fa(): void
     {
         SystemPlatformSetting::create(['mandatory_2fa_for_admins' => true]);
