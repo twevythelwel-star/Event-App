@@ -46,6 +46,9 @@
     $packagingFeeMinor ??= ($menu->isNotEmpty() ? (int) $event->packaging_fee_minor : 0);
     $policy ??= \App\Models\HostPaymentPolicy::where('organizer_id', $event->organizer_id)->first();
     $eventQr ??= null;
+    // A cancelled or finished event sells nothing, whatever its tiers and menu say; the server refuses it too (decision 0014).
+    $purchasesClosed ??= \App\Services\Events\EventPurchaseEligibility::isClosed($event);
+    $canOrder = $canOrder && ! $purchasesClosed;
 @endphp
 
     {{-- Event detail page styles live in public/css/07-page-specific.css and 08-button-variants.css. --}}
@@ -101,6 +104,10 @@
             </div>
         </div>
     </div>
+
+    @if($purchasesClosed)
+        <x-alert type="info" class="iu-margin-top-var-space-4" id="event-purchases-closed">{{ \App\Services\Events\EventPurchaseEligibility::messageFor($event) }}</x-alert>
+    @endif
 
     <!-- 2. Main Content Layout (Desktop: Left Info / Right Sticky Ticket Panel) -->
     <div class="detail-main-layout">
@@ -802,6 +809,8 @@
                             No account needed · <a class="iu-color-var-color-accent iu-font-weight-700" href="{{ route('login') }}">Sign in</a> for the full checkout
                         </p>
                     @endauth
+                @elseif($purchasesClosed)
+                    <p class="iu-font-size-13px iu-color-var-color-legacy-body iu-margin-0">{{ \App\Services\Events\EventPurchaseEligibility::messageFor($event) }}</p>
                 @else
                     <p class="iu-font-size-13px iu-color-var-color-legacy-body iu-margin-0">{{ $availability['label'] }}. Tickets can't be bought right now.</p>
                 @endif

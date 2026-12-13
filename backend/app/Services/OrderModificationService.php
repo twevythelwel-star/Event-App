@@ -15,6 +15,7 @@ use App\Models\OrderModification;
 use App\Models\PickupWindow;
 use App\Models\User;
 use App\Services\Checkout\DiscountService;
+use App\Services\Events\EventPurchaseEligibility;
 use App\Services\Events\EventSchedule;
 use App\Services\Pricing\ChargeCalculator;
 use App\Services\Pricing\OrderTotals;
@@ -89,6 +90,8 @@ class OrderModificationService
     public function modify(User $user, Order $order, array $data): Order
     {
         $event = Event::withoutGlobalScopes()->findOrFail($order->event_id);
+        // Changing an order adds or reprices items: not once the event is cancelled or over (decision 0014).
+        EventPurchaseEligibility::ensureOpen($event);
 
         return DB::transaction(function () use ($user, $order, $event, $data) {
             $locked = Order::withoutGlobalScopes()->whereKey($order->id)->lockForUpdate()->firstOrFail();

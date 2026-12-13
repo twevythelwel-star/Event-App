@@ -36,15 +36,17 @@ final class EventPageData
     /**
      * The purchase panel: prices, availability, payment methods, charges and the event QR.
      *
-     * @return array{currency: string, tiers: list<array<string, mixed>>, menu: Collection<int, MenuItem>, availability: array<string, mixed>, fromPriceText: ?string, canOrder: bool, paymentMethods: mixed, chargeRules: mixed, packagingFeeMinor: int, policy: ?HostPaymentPolicy, eventQr: array{image: string, link: string}|null}
+     * @return array{currency: string, tiers: list<array<string, mixed>>, menu: Collection<int, MenuItem>, availability: array<string, mixed>, fromPriceText: ?string, canOrder: bool, purchasesClosed: bool, paymentMethods: mixed, chargeRules: mixed, packagingFeeMinor: int, policy: ?HostPaymentPolicy, eventQr: array{image: string, link: string}|null}
      */
     public function purchaseOptions(Event $event, bool $qrOnlyWhenPublished = true): array
     {
         $currency = $event->currency ?: Currency::defaultCode();
         $menu = $event->menuItems->where('is_active', true)->sortBy('sort_order')->values();
         $availability = EventListing::availability($event);
-        $canOrder = in_array($availability['key'], ['on_sale', 'food'], true)
-            || ($event->isOrderingAllowed() && $menu->isNotEmpty() && $event->supports_food_ordering);
+        // A cancelled or finished event sells nothing, whatever its tiers and menu say (decision 0014).
+        $purchasesClosed = EventPurchaseEligibility::isClosed($event);
+        $canOrder = ! $purchasesClosed && (in_array($availability['key'], ['on_sale', 'food'], true)
+            || ($event->isOrderingAllowed() && $menu->isNotEmpty() && $event->supports_food_ordering));
 
         $qr = EventQrCode::where('event_id', $event->id)->first();
         $eventQr = $qr && $qr->isReady() && (! $qrOnlyWhenPublished || $event->status === 'published')
@@ -58,6 +60,7 @@ final class EventPageData
             'availability' => $availability,
             'fromPriceText' => EventListing::fromPriceText($event),
             'canOrder' => $canOrder,
+            'purchasesClosed' => $purchasesClosed,
             // Accepted payment methods: names only. Account details are shown on the customer's own order.
             'paymentMethods' => PaymentOptions::forEvent($event),
             'chargeRules' => (new ChargeCalculator)->applicableRules($event),

@@ -25,7 +25,7 @@ Route::prefix('worker/events/{event}')
         // Walk-up Box Office / Kitchen POS: sell at the desk and take cash in one audited step.
         Route::post('/walk-up', [WorkerTerminalController::class, 'walkUpSale'])
             ->name('worker.walk-up')
-            ->middleware('throttle:60,1', 'worker.permission:record_cash_received');
+            ->middleware('throttle:60,1', 'worker.permission:record_cash_received', 'event.purchasable');
         // Self check-in kiosk: guests scan in through worker.scan above, then their badge prints.
         Route::get('/kiosk', [WorkerKioskController::class, 'show'])->name('worker.kiosk')->middleware('worker.permission:scan_qr_tickets');
         Route::get('/kiosk/badge/{orderNumber}', [WorkerKioskController::class, 'badge'])->name('worker.kiosk.badge')

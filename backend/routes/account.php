@@ -28,7 +28,7 @@ Route::get('/policies/acknowledge', [PolicyAcknowledgementController::class, 'sh
 Route::post('/policies/acknowledge', [PolicyAcknowledgementController::class, 'store'])->name('policies.acknowledge.store')->middleware('throttle:20,1');
 
 // Authenticated Food Ordering & Checkout
-Route::post('/events/{event}/order', [OrderController::class, 'store'])->name('orders.store')->middleware('throttle:15,1');
+Route::post('/events/{event}/order', [OrderController::class, 'store'])->name('orders.store')->middleware(['throttle:15,1', 'event.purchasable']);
 Route::get('/orders/retrieve', [OrderController::class, 'retrieve'])->name('orders.retrieve')->middleware('throttle:30,1');
 
 // Event Host Application & Approval Workflow

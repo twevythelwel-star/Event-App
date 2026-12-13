@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\EventClosedForPurchasesException;
 use App\Models\Event;
 use App\Models\MenuItem;
 use App\Models\Order;
@@ -404,6 +405,8 @@ class CheckoutController extends Controller
         try {
             $intent = app(StripeConnectService::class)
                 ->createPaymentIntent($order, (string) $order->method);
+        } catch (EventClosedForPurchasesException $e) {
+            return redirect()->route('tickets.show', $order)->with('error', $e->getMessage());
         } catch (\Throwable $e) {
             report($e);
 

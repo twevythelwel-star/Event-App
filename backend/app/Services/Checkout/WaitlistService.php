@@ -10,6 +10,7 @@ use App\Models\TicketHold;
 use App\Models\User;
 use App\Models\WaitlistEntry;
 use App\Services\AccountSettingsService;
+use App\Services\Events\EventPurchaseEligibility;
 use App\Services\OrderPlacementException;
 use Illuminate\Support\Facades\DB;
 
@@ -28,6 +29,7 @@ final class WaitlistService
 
     public function join(User $user, Event $event, string $tierId, int $quantity): WaitlistEntry
     {
+        EventPurchaseEligibility::ensureOpen($event);
         if (! $event->waitlist_enabled) {
             throw new OrderPlacementException('This event does not keep a waitlist.');
         }

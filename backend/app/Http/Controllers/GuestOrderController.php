@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\EventClosedForPurchasesException;
 use App\Models\Order;
 use App\Payments\PaymentMethods;
 use App\Services\AuditLogService;
@@ -138,6 +139,9 @@ class GuestOrderController extends Controller
         try {
             $intent = app(StripeConnectService::class)
                 ->createPaymentIntent($order, (string) $order->method);
+        } catch (EventClosedForPurchasesException $e) {
+            return redirect()->route('guest.orders.show', ['order' => $order->id, 'token' => $token])
+                ->with('error', $e->getMessage());
         } catch (\Throwable $e) {
             report($e);
 

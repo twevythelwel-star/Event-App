@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Services\Payments;
 
+use App\Models\Event;
 use App\Models\Order;
 use App\Models\Organizer;
 use App\Models\Payment;
 use App\Models\PaymentWebhookEvent;
 use App\Models\Payout;
 use App\Services\AuditLogService;
+use App\Services\Events\EventPurchaseEligibility;
 use App\Services\Notifications\NotificationService;
 use App\Services\PayoutService;
 use App\Services\SettlementService;
@@ -189,6 +191,11 @@ final class StripeConnectService
                 'client_secret' => (string) $existing->metadata['client_secret'],
                 'intent_id' => (string) $existing->provider_reference,
             ];
+        }
+        // A payment already started (above) may still finish; a new one never starts once the event is cancelled or
+        // over (decision 0014).
+        if (($event = Event::withoutGlobalScopes()->find($order->event_id)) !== null) {
+            EventPurchaseEligibility::ensureOpen($event);
         }
 
         $organizer = Organizer::find($order->organizer_id);

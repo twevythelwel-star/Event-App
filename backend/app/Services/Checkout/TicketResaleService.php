@@ -11,6 +11,7 @@ use App\Models\Ticket;
 use App\Models\TicketResaleListing;
 use App\Models\User;
 use App\Models\WaitlistEntry;
+use App\Services\Events\EventPurchaseEligibility;
 use App\Services\Notifications\NotificationService;
 use App\Services\OrderPlacementException;
 use App\Services\RefundRequestService;
@@ -57,6 +58,10 @@ final class TicketResaleService
     {
         return DB::transaction(function () use ($seller, $ticket) {
             $order = Order::withoutGlobalScopes()->lockForUpdate()->findOrFail($ticket->order_id);
+            // A resale is a new sale: none once the event is cancelled or over (decision 0014).
+            if (($event = Event::withoutGlobalScopes()->find($order->event_id)) !== null) {
+                EventPurchaseEligibility::ensureOpen($event);
+            }
             $locked = Ticket::withoutGlobalScopes()->lockForUpdate()->findOrFail($ticket->id);
             if (($why = $this->ineligibilityReason($seller, $locked)) !== null) {
                 throw new OrderPlacementException($why);

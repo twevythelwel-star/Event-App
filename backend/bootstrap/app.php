@@ -3,6 +3,7 @@
 use App\Http\Middleware\CaptureAttribution;
 use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\EnsureAccountType;
+use App\Http\Middleware\EnsureEventOpenForPurchases;
 use App\Http\Middleware\EnsureTenantAccess;
 use App\Http\Middleware\EnsureTwoFactorEnrolled;
 use App\Http\Middleware\LogSlowRequests;
@@ -51,6 +52,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'worker.permission' => RequireWorkerPermission::class,
             'worker.prohibited' => ProhibitedActionGuard::class,
             'two-factor.enrolled' => EnsureTwoFactorEnrolled::class,
+            'event.purchasable' => EnsureEventOpenForPurchases::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

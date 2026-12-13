@@ -26,12 +26,13 @@ use Illuminate\Support\Facades\Route;
 | Signed-in, active accounts only; the controller checks event state and order ownership.
 */
 // Guest checkout: no account needed; a private hashed-token tracking link replaces "My tickets".
-Route::prefix('events/{event}/order/guest')->name('guest.checkout.')->group(function () {
+// Every purchase route refuses an event that is cancelled or over (event.purchasable, decision 0014).
+Route::prefix('events/{event}/order/guest')->name('guest.checkout.')->middleware('event.purchasable')->group(function () {
     Route::get('/', [GuestCheckoutController::class, 'show'])->name('show')->middleware('throttle:60,1');
     Route::post('/', [GuestCheckoutController::class, 'save'])->name('save')->middleware('throttle:30,1');
     Route::get('/review', [GuestCheckoutController::class, 'review'])->name('review')->middleware('throttle:60,1');
     Route::post('/review/code', [GuestCheckoutController::class, 'applyCode'])->name('code.apply')->middleware('throttle:20,1');
-    Route::delete('/review/code', [GuestCheckoutController::class, 'removeCode'])->name('code.remove')->middleware('throttle:20,1');
+    Route::delete('/review/code', [GuestCheckoutController::class, 'removeCode'])->name('code.remove')->middleware('throttle:20,1')->withoutMiddleware('event.purchasable');
     Route::post('/place', [GuestCheckoutController::class, 'place'])->name('place')->middleware('throttle:30,1');
 });
 
@@ -64,16 +65,16 @@ Route::prefix('guest/orders/{order}/{token}')->name('guest.orders.')->group(func
 });
 
 Route::middleware(['auth', 'active'])->group(function () {
-    Route::prefix('events/{event}/order')->name('checkout.')->group(function () {
+    Route::prefix('events/{event}/order')->name('checkout.')->middleware('event.purchasable')->group(function () {
         Route::get('/tickets', [CheckoutController::class, 'tickets'])->name('tickets');
         Route::post('/tickets', [CheckoutController::class, 'saveTickets'])->name('tickets.save')->middleware('throttle:60,1');
         Route::get('/food', [CheckoutController::class, 'food'])->name('food');
         Route::post('/food', [CheckoutController::class, 'saveFood'])->name('food.save')->middleware('throttle:60,1');
         Route::get('/checkout', [CheckoutController::class, 'review'])->name('review');
         Route::post('/checkout/code', [CheckoutController::class, 'applyCode'])->name('code.apply')->middleware('throttle:20,1');
-        Route::delete('/checkout/code', [CheckoutController::class, 'removeCode'])->name('code.remove');
+        Route::delete('/checkout/code', [CheckoutController::class, 'removeCode'])->name('code.remove')->withoutMiddleware('event.purchasable');
         Route::post('/waitlist', [CheckoutController::class, 'joinWaitlist'])->name('waitlist.join')->middleware('throttle:20,1');
-        Route::delete('/waitlist/{entryId}', [CheckoutController::class, 'leaveWaitlist'])->name('waitlist.leave');
+        Route::delete('/waitlist/{entryId}', [CheckoutController::class, 'leaveWaitlist'])->name('waitlist.leave')->withoutMiddleware('event.purchasable');
         Route::post('/checkout', [CheckoutController::class, 'place'])->name('place')->middleware('throttle:30,1');
     });
 
@@ -88,9 +89,9 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/push/subscriptions', [PushSubscriptionController::class, 'store'])->name('push.subscribe')->middleware('throttle:20,1');
     Route::delete('/push/subscriptions', [PushSubscriptionController::class, 'destroy'])->name('push.unsubscribe')->middleware('throttle:20,1');
     // 1-tap mid-event food ordering (Apple Pay / Google Pay via Stripe), for ticket holders; table cards link here.
-    Route::get('/events/{event}/quick-order', [QuickOrderController::class, 'show'])->name('events.quick-order')->middleware('throttle:60,1');
-    Route::post('/events/{event}/quick-order/quote', [QuickOrderController::class, 'quote'])->name('events.quick-order.quote')->middleware('throttle:60,1');
-    Route::post('/events/{event}/quick-order', [QuickOrderController::class, 'place'])->name('events.quick-order.place')->middleware('throttle:10,1');
+    Route::get('/events/{event}/quick-order', [QuickOrderController::class, 'show'])->name('events.quick-order')->middleware(['throttle:60,1', 'event.purchasable']);
+    Route::post('/events/{event}/quick-order/quote', [QuickOrderController::class, 'quote'])->name('events.quick-order.quote')->middleware(['throttle:60,1', 'event.purchasable']);
+    Route::post('/events/{event}/quick-order', [QuickOrderController::class, 'place'])->name('events.quick-order.place')->middleware(['throttle:10,1', 'event.purchasable']);
     // Official face-value resale to the event's waitlist (seller side).
     Route::post('/resale/tickets/{ticket}', [TicketResaleController::class, 'store'])->name('resale.store')->middleware('throttle:10,1');
     Route::delete('/resale/listings/{listing}', [TicketResaleController::class, 'destroy'])->name('resale.destroy')->middleware('throttle:20,1');
@@ -121,5 +122,5 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/tickets/{order}/payment-reference', [CheckoutController::class, 'submitReference'])
         ->name('tickets.payment-reference')->middleware('throttle:10,1');
     Route::post('/tickets/{order}/modify', [CheckoutController::class, 'modifyOrder'])
-        ->name('tickets.modify')->middleware('throttle:20,1');
+        ->name('tickets.modify')->middleware(['throttle:20,1', 'event.purchasable']);
 });

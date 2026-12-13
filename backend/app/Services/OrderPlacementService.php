@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\EventClosedForPurchasesException;
 use App\Models\Event;
 use App\Models\MenuItem;
 use App\Models\Order;
@@ -22,6 +23,7 @@ use App\Services\Checkout\TicketLineReserver;
 use App\Services\Checkout\TicketPricing;
 use App\Services\Checkout\TicketResaleService;
 use App\Services\Checkout\WaitlistService;
+use App\Services\Events\EventPurchaseEligibility;
 use App\Services\Events\SeatingService;
 use App\Services\Notifications\NotificationService;
 use App\Services\Pricing\ChargeCalculator;
@@ -86,7 +88,10 @@ class OrderPlacementService
             }
         }
 
-        // 1. Advance Order Cutoff & Gate Check
+        // 1. Advance Order Cutoff & Gate Check. A cancelled or finished event never takes another order (decision 0014).
+        if (EventPurchaseEligibility::isClosed($event)) {
+            return ['success' => false, 'error' => EventPurchaseEligibility::messageFor($event), 'status_code' => 409];
+        }
         if (! $event->is_ordering_open) {
             return ['success' => false, 'error' => 'Ordering is currently paused by the organizer.'];
         }
@@ -126,6 +131,9 @@ class OrderPlacementService
                 // must not both read the same remaining count. Re-read state that may have changed
                 // since the caller loaded the event (ordering closed, tickets sold).
                 $event = Event::withoutGlobalScopes()->where('id', $event->id)->lockForUpdate()->first();
+                if ($event !== null) {
+                    EventPurchaseEligibility::ensureOpen($event);
+                }
                 if (! $event || ! $event->is_ordering_open) {
                     throw new OrderPlacementException('Ordering is currently paused by the organizer.');
                 }
@@ -370,6 +378,8 @@ class OrderPlacementService
                     'guest_token' => $guestToken,
                 ];
             });
+        } catch (EventClosedForPurchasesException $e) {
+            return ['success' => false, 'error' => $e->getMessage(), 'status_code' => 409];
         } catch (OrderPlacementException $e) {
             return ['success' => false, 'error' => $e->getMessage()];
         } catch (UniqueConstraintViolationException $e) {

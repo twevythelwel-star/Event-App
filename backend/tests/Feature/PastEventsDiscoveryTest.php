@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Enums\EventLifecycle;
 use App\Models\Event;
 use App\Models\Organizer;
+use App\Services\Events\EventPurchaseEligibility;
 use App\Services\Events\EventSchedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -119,5 +121,21 @@ class PastEventsDiscoveryTest extends TestCase
         $this->travelTo(Carbon::parse('2026-12-13 02:30', self::TIMEZONE));
         $this->get(route('events.index', ['when' => 'past']))->assertOk()->assertSee('Midnight Sound Clash');
         $this->assertNotNull($late->fresh());
+    }
+
+    public function test_a_multi_day_event_without_a_stored_end_is_not_past_or_closed_before_its_last_day(): void
+    {
+        $festival = Event::factory()->published()->create([
+            'organizer_id' => $this->organizer->id, 'title' => 'Three Day Jerk Festival', 'timezone' => self::TIMEZONE,
+            'event_date_iso' => '2026-12-11', 'end_date_iso' => '2026-12-13', 'starts_at' => null, 'ends_at' => null,
+            'start_time' => null, 'end_time' => null,
+        ]);
+
+        $this->assertFalse(EventLifecycle::hasEnded($festival));
+        $this->assertFalse(EventPurchaseEligibility::isClosed($festival));
+
+        $this->travelTo(Carbon::parse('2026-12-14 09:00', self::TIMEZONE));
+        $this->assertTrue(EventLifecycle::hasEnded($festival->fresh()));
+        $this->assertTrue(EventPurchaseEligibility::isClosed($festival->fresh()));
     }
 }

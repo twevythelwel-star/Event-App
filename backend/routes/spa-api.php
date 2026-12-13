@@ -65,7 +65,7 @@ Route::prefix('api/v1')->group(function () {
         Route::get('/notifications', [SessionController::class, 'notifications'])->name('api.notifications.index');
         Route::post('/notifications/read-all', [SessionController::class, 'markAllNotificationsRead'])->name('api.notifications.read-all');
         Route::post('/notifications/{id}/read', [SessionController::class, 'markNotificationRead'])->name('api.notifications.read');
-        Route::post('/events/{eventSlug}/orders', [CatalogController::class, 'placeOrder'])->name('api.orders.store')->middleware('throttle:15,1');
+        Route::post('/events/{eventSlug}/orders', [CatalogController::class, 'placeOrder'])->name('api.orders.store')->middleware(['throttle:15,1', 'event.purchasable']);
         Route::get('/orders', [CatalogController::class, 'myOrders'])->name('api.orders.index');
         Route::post('/orders/{orderId}/cancellation-requests', [CatalogController::class, 'requestCancellation'])->name('api.orders.cancellations.store')->middleware('throttle:10,1');
 
@@ -73,7 +73,7 @@ Route::prefix('api/v1')->group(function () {
         Route::get('/events/{event}/pickup-windows', [PickupWindowController::class, 'index'])->name('api.pickup-windows.index');
         Route::get('/orders/{order}/status', [OrderStatusController::class, 'show'])->name('api.orders.status');
         Route::get('/orders/{order}/stream', [OrderStatusController::class, 'stream'])->name('api.orders.stream')->middleware('throttle:120,1');
-        Route::patch('/orders/{order}', [OrderStatusController::class, 'modify'])->name('api.orders.modify')->middleware('throttle:30,1');
+        Route::patch('/orders/{order}', [OrderStatusController::class, 'modify'])->name('api.orders.modify')->middleware(['throttle:30,1', 'event.purchasable']);
 
         // Loyalty rewards: points, catalog, redemption (caller's own data only)
         Route::get('/rewards/points', [RewardsController::class, 'points'])->name('api.rewards.points');

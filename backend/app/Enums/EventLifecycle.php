@@ -73,9 +73,10 @@ enum EventLifecycle: string
      * Whether the event is over, the one rule every listing, search and profile uses for "past" (decision 0013).
      *
      * Completed events are past. Otherwise an event with a stored end is past once that end has passed (so an event
-     * running past midnight is not past at midnight), and one without an end is past from the day after its date in
-     * its own time zone. It reads stored columns only (completed_at, ends_at, event_date_iso, timezone), never
-     * EventSchedule, so listings that load a narrow column set can ask it.
+     * running past midnight is not past at midnight), and one without an end is past from the day after its last day
+     * (end_date_iso when it was loaded, else event_date_iso) in its own time zone. It reads stored columns only
+     * (completed_at, ends_at, end_date_iso, event_date_iso, timezone), never EventSchedule, so listings that load a
+     * narrow column set can ask it.
      */
     public static function hasEnded(Event $event, ?CarbonInterface $now = null): bool
     {
@@ -86,7 +87,9 @@ enum EventLifecycle: string
         if ($event->ends_at !== null) {
             return $event->ends_at->lessThanOrEqualTo($now);
         }
-        $date = substr((string) ($event->event_date_iso ?? ''), 0, 10);
+        // A multi-day event without a stored end runs until its last day; end_date_iso is optional in narrow selects.
+        $lastDay = array_key_exists('end_date_iso', $event->getAttributes()) ? $event->end_date_iso : null;
+        $date = substr((string) ($lastDay ?: ($event->event_date_iso ?? '')), 0, 10);
         if ($date === '') {
             return false;
         }
