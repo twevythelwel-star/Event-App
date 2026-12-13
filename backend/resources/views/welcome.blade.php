@@ -31,6 +31,7 @@
         ['id' => 'family', 'title' => 'Family-friendly', 'note' => 'Family categories or family and child tickets.', 'events' => $family, 'more' => route('events.index', ['q' => 'family'])],
         ['id' => 'food-traditions', 'title' => 'Food from many traditions', 'note' => 'Cookouts and food days from different culinary traditions.', 'events' => $foodTraditions, 'more' => route('events.index', ['category' => 'food'])],
         ['id' => 'seasonal', 'title' => 'Seasonal & cultural celebrations', 'note' => 'Celebrations in the next few months.', 'events' => $seasonal, 'more' => null],
+        ['id' => 'past', 'title' => 'Recently happened', 'note' => 'Look back at past events and the hosts behind them.', 'events' => $recentPast ?? collect(), 'more' => route('events.index', ['when' => 'past'])],
     ];
 @endphp
 <div class="eb-home">

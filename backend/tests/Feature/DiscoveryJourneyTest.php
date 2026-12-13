@@ -58,8 +58,14 @@ class DiscoveryJourneyTest extends TestCase
             ->assertSee('Family-friendly')
             ->assertSee('Popular cities')
             ->assertDontSee('Tampa Bay Cuban and Caribbean Food Festival')
-            ->assertDontSee('Queens International Street Food Night')
-            ->assertDontSee('Newark Global Flavors Festival');
+            ->assertDontSee('Queens International Street Food Night');
+
+        // A past event stays out of the upcoming rails; it appears only under "Recently happened" (decision 0013).
+        $html = $page->getContent();
+        $pastRail = strpos($html, 'id="past-heading"');
+        $this->assertNotFalse($pastRail);
+        $this->assertStringNotContainsString('Newark Global Flavors Festival', substr($html, 0, $pastRail));
+        $this->assertStringContainsString('Newark Global Flavors Festival', substr($html, $pastRail));
 
         // Every card leads to a real event page.
         preg_match_all('#href="[^"]*/events/([A-Za-z0-9-]+)"#', $page->getContent(), $links);

@@ -51,10 +51,31 @@ final class HomeSections
                     ->where('status', 'published')
                     ->where('visibility', 'public')
                     ->orderByDesc('is_featured')
-                    ->where(fn ($query) => $query->whereNull('event_date_iso')->orWhereDate('event_date_iso', '>=', now()->toDateString()))
+                    // A superset (yesterday's date, or a stored end still ahead); hasEnded makes the final call.
+                    ->where(fn ($query) => $query->whereNull('event_date_iso')->orWhereDate('event_date_iso', '>=', now()->subDay()->toDateString())
+                        ->orWhere('ends_at', '>', now()))
                     ->orderByRaw('event_date_iso IS NULL')->orderBy('event_date_iso')->orderBy('start_time')->limit(500)->get()
                     ->reject(fn (Event $e) => EventListing::hasEnded($e))->values();
             });
+    }
+
+    /**
+     * The four most recent past events, newest first, for the homepage's "Recently happened" rail (decision 0013).
+     * "Past" is EventLifecycle::hasEnded, through EventListing; the query is a bounded superset checked against it.
+     *
+     * @return Collection<int, Event>
+     */
+    public static function recentPast(): Collection
+    {
+        return Cache::remember(self::cachePrefix().'recent-past-events',
+            (int) config('performance.cache.upcoming_events_ttl', 60),
+            fn (): Collection => Event::allTenants()->with(['menuItems' => fn ($query) => $query->where('is_active', true), 'mediaItems'])
+                ->where('status', 'published')
+                ->where('visibility', 'public')
+                ->whereNotNull('event_date_iso')
+                ->where('event_date_iso', '<=', now()->addDay()->toDateString())
+                ->orderByDesc('event_date_iso')->orderByDesc('starts_at')->limit(12)->get()
+                ->filter(fn (Event $e) => EventListing::hasEnded($e))->take(4)->values());
     }
 
     /**
@@ -65,6 +86,7 @@ final class HomeSections
     {
         $prefix = self::cachePrefix();
         Cache::forget($prefix.'upcoming-events');
+        Cache::forget($prefix.'recent-past-events');
         Cache::forget($prefix.'markets:enabled');
         Cache::forget($prefix.'markets:featured-keys');
         Cache::forget($prefix.'markets:all');
@@ -206,6 +228,7 @@ final class HomeSections
             'markets' => $markets,
             'traditions' => $traditionCounts,
             'market' => $market,
+            'recentPast' => self::recentPast(),
         ];
     }
 

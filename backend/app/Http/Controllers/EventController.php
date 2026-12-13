@@ -11,6 +11,7 @@ use App\Models\TargetMarket;
 use App\Models\UsState;
 use App\Services\Checkout\DiscountService;
 use App\Services\Discovery\EventSearchService;
+use App\Services\Discovery\PastEventSearch;
 use App\Services\Events\EventPageData;
 use App\Support\GeneratedFlyer;
 use App\Traits\FindsManagedEvents;
@@ -46,7 +47,9 @@ class EventController extends Controller
 
         // Server-side faceted search: every filter runs in SQL (or the PHP price pipeline)
         // against the full catalog, and the chosen filters stay in the URL via withQueryString.
-        $result = app(EventSearchService::class)->search($request);
+        // The "Past events" tab (?when=past) searches events that are over, most recent first (decision 0013).
+        $isPast = $request->query('when') === 'past';
+        $result = $isPast ? app(PastEventSearch::class)->search($request) : app(EventSearchService::class)->search($request);
         $events = $result['paginator'];
 
         if ($request->wantsJson()) {
@@ -77,6 +80,7 @@ class EventController extends Controller
             'savedEventIds' => $savedEventIds,
             'stock' => $result['stock'],
             'mapPins' => $result['map_pins'],
+            'when' => $isPast ? 'past' : 'upcoming',
         ]);
     }
 

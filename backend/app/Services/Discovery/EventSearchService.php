@@ -82,7 +82,9 @@ final class EventSearchService
     }
 
     /**
-     * The published, public, not-yet-ended catalog every search starts from.
+     * The published, public, not-yet-ended catalog every search starts from. The date bound is a superset (from
+     * yesterday's date, or any event whose stored end is still ahead) so an event running past midnight or over
+     * several days stays listed; EventLifecycle::hasEnded, through EventListing, makes the final call (decision 0013).
      *
      * @return Builder<Event>
      */
@@ -93,7 +95,8 @@ final class EventSearchService
             'mediaItems'])
             ->where('status', 'published')
             ->where('visibility', 'public')
-            ->where(fn ($q) => $q->whereNull('event_date_iso')->orWhereDate('event_date_iso', '>=', now()->toDateString()));
+            ->where(fn ($q) => $q->whereNull('event_date_iso')->orWhereDate('event_date_iso', '>=', now()->subDay()->toDateString())
+                ->orWhere('ends_at', '>', now()));
     }
 
     /** @return array<string, mixed> normalized filter values */
@@ -180,7 +183,7 @@ final class EventSearchService
      *
      * @param  Builder<Event>  $query
      */
-    private function applyFilters(Builder $query, array $filters): void
+    public function applyFilters(Builder $query, array $filters): void
     {
         if ($filters['q'] !== '') {
             $term = '%'.mb_strtolower($filters['q']).'%';
@@ -430,7 +433,7 @@ final class EventSearchService
      *
      * @param  Builder<Event>  $base
      */
-    private function facets(Builder $base): array
+    public function facets(Builder $base): array
     {
         $categories = (clone $base)->whereNotNull('category')->where('category', '!=', '')
             ->selectRaw('LOWER(category) as key, MIN(category) as label, COUNT(*) as count')

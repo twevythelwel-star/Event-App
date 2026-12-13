@@ -158,6 +158,7 @@
             <ul class="eb-stack iu-gap-var-space-2 iu-list-style-none iu-margin-0 iu-padding-0">
                 @foreach($pastEvents as $pastEvent)
                     <li class="iu-display-flex iu-gap-var-space-3 iu-align-items-baseline iu-flex-wrap-wrap">
+                        <span class="eb-badge eb-badge-info"><span class="eb-badge-dot" aria-hidden="true"></span><span>Past event</span></span>
                         <a class="iu-font-weight-600" href="{{ route('events.show', $pastEvent->id) }}">{{ $pastEvent->title }}</a>
                         <span class="eb-help-text">{{ $pastEvent->date_str ?: $pastEvent->event_date_iso }}@if($pastEvent->venue_name) · {{ $pastEvent->venue_name }}@endif</span>
                     </li>

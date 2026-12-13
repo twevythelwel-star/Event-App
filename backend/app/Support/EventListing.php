@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Enums\EventLifecycle;
 use App\Models\Event;
 use App\Services\Checkout\TicketTierCatalog;
 
@@ -27,7 +28,7 @@ final class EventListing
             return $status('cancelled', 'Cancelled', 'danger');
         }
         if (self::hasEnded($event)) {
-            return $status('ended', 'Event has ended', 'neutral');
+            return $status('ended', 'Past event', 'neutral');
         }
         if (! $event->isOrderingAllowed()) {
             return $status('closed', 'Ordering closed', 'warning');
@@ -78,17 +79,9 @@ final class EventListing
         return trim(implode(', ', array_filter([$event->city, $event->state_code])));
     }
 
-    /** The event was marked completed (decision 0012), or its date has passed in the event's own time zone. */
+    /** The event is over: EventLifecycle::hasEnded, the one rule for "past" (decisions 0012 and 0013). */
     public static function hasEnded(Event $event): bool
     {
-        if ($event->completed_at !== null) {
-            return true;
-        }
-        $date = substr((string) ($event->event_date_iso ?? ''), 0, 10);
-        if ($date === '') {
-            return false;
-        }
-
-        return $date < now($event->timezone ?: 'America/New_York')->toDateString();
+        return EventLifecycle::hasEnded($event);
     }
 }

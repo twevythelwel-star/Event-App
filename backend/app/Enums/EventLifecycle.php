@@ -69,6 +69,31 @@ enum EventLifecycle: string
         };
     }
 
+    /**
+     * Whether the event is over, the one rule every listing, search and profile uses for "past" (decision 0013).
+     *
+     * Completed events are past. Otherwise an event with a stored end is past once that end has passed (so an event
+     * running past midnight is not past at midnight), and one without an end is past from the day after its date in
+     * its own time zone. It reads stored columns only (completed_at, ends_at, event_date_iso, timezone), never
+     * EventSchedule, so listings that load a narrow column set can ask it.
+     */
+    public static function hasEnded(Event $event, ?CarbonInterface $now = null): bool
+    {
+        $now ??= now();
+        if ($event->completed_at !== null) {
+            return true;
+        }
+        if ($event->ends_at !== null) {
+            return $event->ends_at->lessThanOrEqualTo($now);
+        }
+        $date = substr((string) ($event->event_date_iso ?? ''), 0, 10);
+        if ($date === '') {
+            return false;
+        }
+
+        return $date < $now->copy()->setTimezone((string) ($event->timezone ?: self::DEFAULT_TIMEZONE))->toDateString();
+    }
+
     /** The event's end instant (UTC): the stored ends_at, or EventSchedule's reading of its dates and times. */
     public static function endsAt(Event $event): ?CarbonInterface
     {

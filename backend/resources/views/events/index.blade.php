@@ -8,7 +8,7 @@
 @endsection
 
 @push('canonical')
-    <x-canonical :url="route('events.index', request()->only(['q', 'kind', 'category', 'bucket', 'city', 'state', 'zip', 'from', 'to', 'date', 'price_min', 'price_max', 'free', 'available', 'near', 'sort']))" />
+    <x-canonical :url="route('events.index', request()->only(['q', 'kind', 'category', 'bucket', 'city', 'state', 'zip', 'from', 'to', 'date', 'price_min', 'price_max', 'free', 'available', 'near', 'sort', 'when']))" />
 @endpush
 
 
@@ -22,7 +22,8 @@
 @section('content')
     {{-- Event discovery catalog styles live in public/css/07-page-specific.css. --}}
 
-<div class="discovery-root" id="event-discovery-page">
+@php $isPast = ($when ?? 'upcoming') === 'past'; @endphp
+<div class="discovery-root" id="event-discovery-page" data-when="{{ $isPast ? 'past' : 'upcoming' }}">
     <!-- 1. Discovery Header -->
     <header class="discovery-header">
         <div class="discovery-header-inner">
@@ -231,9 +232,9 @@
             </div>
         @endif
 
-        <!-- 4. Featured Events (Large Image-Led Card) -->
+        <!-- 4. Featured Events (Large Image-Led Card); upcoming only -->
         @php
-            $featuredEvent = $events->first();
+            $featuredEvent = $isPast ? null : $events->first();
         @endphp
         @if($featuredEvent)
         @php
@@ -348,7 +349,8 @@
         </div>
         @endif
 
-        <!-- 5. Coming Up (Horizontal Collection) -->
+        <!-- 5. Coming Up (Horizontal Collection); upcoming only -->
+        @unless($isPast)
         <div class="iu-margin-bottom-14px iu-display-flex iu-align-items-center iu-justify-content-space-between">
             <div class="iu-display-flex iu-align-items-center iu-gap-8px">
                 <x-icon name="calendar" size="lg" />
@@ -405,9 +407,17 @@
             @endforeach
         </div>
 
+        @endunless
+
+        <!-- Upcoming / Past tabs (decision 0013): the same filters, either side of "now". -->
+        <nav class="eb-tabs iu-margin-bottom-14px" aria-label="Upcoming or past events">
+            <a class="eb-tab {{ $isPast ? '' : 'is-active' }}" href="{{ route('events.index', request()->except(['when', 'page'])) }}" @if(! $isPast) aria-current="page" @endif>Upcoming events</a>
+            <a class="eb-tab {{ $isPast ? 'is-active' : '' }}" href="{{ route('events.index', array_merge(request()->except(['when', 'page', 'sort', 'available', 'free', 'price_min', 'price_max', 'near']), ['when' => 'past'])) }}" @if($isPast) aria-current="page" @endif>Past events</a>
+        </nav>
+
         <!-- 6. All Events Grid (Search & Filter Results) -->
         <div class="iu-margin-bottom-14px iu-display-flex iu-align-items-center iu-justify-content-space-between iu-gap-12px iu-flex-wrap-wrap">
-            <h2 class="iu-font-size-1-1rem iu-font-weight-800 iu-color-var-color-legacy-heading iu-margin-0">All Events</h2>
+            <h2 class="iu-font-size-1-1rem iu-font-weight-800 iu-color-var-color-legacy-heading iu-margin-0">{{ $isPast ? 'Past Events' : 'All Events' }}</h2>
             <div class="iu-display-flex iu-align-items-center iu-gap-12px iu-flex-wrap-wrap">
                 <span class="iu-font-size-0-78rem iu-color-var-color-purple-text iu-font-weight-600" id="active-category-display">
                     Category: All
@@ -446,6 +456,9 @@
                 </div>
             @endforeach
         </div>
+        @if($isPast && $events->isEmpty())
+            <p class="eb-help-text iu-margin-20px-0">No past events match these filters yet. Events appear here once they have ended.</p>
+        @endif
         <div id="events-map" role="region" aria-label="Interactive map of events" data-pins='@json($mapPins ?? [])' hidden></div>
         <noscript><p class="iu-font-size-0-8rem iu-color-var-color-legacy-muted">Map view needs JavaScript; the list above shows every event.</p></noscript>
         <nav class="iu-margin-20px-0" aria-label="Event result pages">
@@ -517,6 +530,7 @@
         if (bucket) params.set('bucket', bucket);
         if (tradition) params.set('tradition', tradition);
         if (window.__ebNear) params.set('near', window.__ebNear);
+        if (document.getElementById('event-discovery-page').dataset.when === 'past') params.set('when', 'past');
 
         const str = params.toString();
         return str ? '?' + str : '';
