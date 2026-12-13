@@ -102,9 +102,12 @@
     {{-- Page-specific head tags, such as a preload for the page's main (LCP) image --}}
     @stack('head')
 
-    {{-- Canonical URL --}}
-    @stack('canonical')
-    <x-canonical />
+    {{-- Canonical URL: the page's own, or else the current URL; never both --}}
+    @hasstack('canonical')
+        @stack('canonical')
+    @else
+        <x-canonical />
+    @endif
 
     {{-- Marketing pixels: rendered only on public (non-authenticated) pages and only when configured --}}
     @guest
