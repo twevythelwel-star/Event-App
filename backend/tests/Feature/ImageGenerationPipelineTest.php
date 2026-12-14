@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Jobs\GenerateEventImageJob;
 use App\Models\Event;
 use App\Models\ImageGenerationJob;
+use App\Models\MenuItem;
 use App\Models\Organizer;
 use App\Models\User;
 use App\Services\Images\ImageGenerationService;
@@ -64,12 +65,32 @@ class ImageGenerationPipelineTest extends TestCase
         });
     }
 
-    /** Writes a real 800x600 JPEG to the requested output path. */
-    private function writeJpeg(string $path): string
+    /**
+     * Writes a real, colourful 800x600 JPEG to the requested output path: a pattern of bright blocks fixed by
+     * $pattern (by default, by the path), so the same pattern is the same picture and different ones differ.
+     */
+    private function writeJpeg(string $path, ?int $pattern = null, int $quality = 90): string
+    {
+        @mkdir(dirname($path), 0775, true);
+        mt_srand($pattern ?? crc32($path));
+        $img = imagecreatetruecolor(800, 600);
+        for ($block = 0; $block < 40; $block++) {
+            [$x, $y] = [mt_rand(0, 700), mt_rand(0, 500)];
+            imagefilledrectangle($img, $x, $y, $x + mt_rand(60, 300), $y + mt_rand(60, 250), imagecolorallocate($img, mt_rand(0, 255), mt_rand(0, 255), mt_rand(0, 255)));
+        }
+        mt_srand();
+        imagejpeg($img, $path, $quality);
+        imagedestroy($img);
+
+        return $path;
+    }
+
+    /** Writes a flat grey 800x600 JPEG: the dull, empty picture the checks must turn away. */
+    private function writeGreyJpeg(string $path): string
     {
         @mkdir(dirname($path), 0775, true);
         $img = imagecreatetruecolor(800, 600);
-        imagefill($img, 0, 0, imagecolorallocate($img, 20, 40, 80));
+        imagefill($img, 0, 0, imagecolorallocate($img, 128, 128, 128));
         imagejpeg($img, $path, 90);
         imagedestroy($img);
 
@@ -89,7 +110,11 @@ class ImageGenerationPipelineTest extends TestCase
         $this->assertSame($job->id, $again->id);
         $this->assertSame(1, ImageGenerationJob::withoutGlobalScopes()->count());
         $this->assertSame('queued', $job->status);
-        $this->assertStringContainsString('Generated Night', $job->prompt);
+        // A vibrant scene of its own city and light; the title stays out so it is never painted as lettering.
+        $this->assertStringContainsString('Vibrant joyful photo', $job->prompt);
+        $this->assertStringContainsString('in Kingston', $job->prompt);
+        $this->assertStringNotContainsString('Generated Night', $job->prompt);
+        $this->assertGreaterThan(0, $job->params['seed']);
         $this->assertSame($event->id.':flyer', $job->active_key);
 
         GenerateEventImageJob::dispatchSync($job->id);
@@ -171,6 +196,125 @@ class ImageGenerationPipelineTest extends TestCase
         $this->assertCount(2, $jobs);
         $this->assertTrue($jobs->every(fn ($j) => $j->status === 'completed' && $j->result_type === 'flyer'));
         $this->assertFalse($jobs->contains('event_id', $withFlyer->id), 'events that already have a flyer are not regenerated');
+    }
+
+    public function test_each_event_gets_its_own_seed_and_a_brief_from_its_own_menu(): void
+    {
+        $first = $this->event(['photo_subject' => 'jamaican_fish_fry', 'start_time' => '20:00']);
+        $second = $this->event(['photo_subject' => 'jamaican_fish_fry', 'start_time' => '20:00']);
+        MenuItem::withoutGlobalScopes()->create([
+            'organizer_id' => $this->organizer->id, 'event_id' => $first->id, 'name' => 'Escovitch Fish (2)',
+            'category' => 'Mains', 'pricing_type' => 'fixed', 'price_usd' => 10, 'price_jmd' => 0,
+        ]);
+
+        $seeds = [];
+        $this->fakeGenerator(function ($prompt, $params) use (&$seeds) {
+            $seeds[] = $params['seed'];
+
+            return $this->writeJpeg($params['output_path']);
+        });
+
+        $service = app(ImageGenerationService::class);
+        $firstJob = $service->request($first, 'flyer', $this->admin);
+        $secondJob = $service->request($second, 'flyer', $this->admin);
+
+        $this->assertCount(2, array_unique($seeds), 'sd-cli would otherwise draw the same picture for both');
+        $this->assertStringContainsString('seaside Jamaican fish fry', $firstJob->prompt);
+        $this->assertStringContainsString('a delicious plate of escovitch fish in the foreground', $firstJob->prompt);
+        $this->assertStringContainsString('at night', $firstJob->prompt);
+        $this->assertNotSame($firstJob->prompt, $secondJob->prompt);
+
+        // Regenerating an event draws a new picture rather than repeating the last seed.
+        $this->assertNotSame($firstJob->params['seed'], $service->request($first->fresh(), 'flyer', $this->admin)->params['seed']);
+    }
+
+    public function test_a_known_food_type_is_described_by_sight_rather_than_by_name(): void
+    {
+        config(['image_generation.dish_looks.escovitch_fish' => 'a whole crispy fried red snapper topped with pickled onions']);
+        $event = $this->event(['photo_subject' => 'jamaican_fish_fry']);
+        MenuItem::withoutGlobalScopes()->create([
+            'organizer_id' => $this->organizer->id, 'event_id' => $event->id, 'name' => 'Escovitch Fish Plate',
+            'category' => 'Mains', 'pricing_type' => 'fixed', 'price_usd' => 10, 'price_jmd' => 0,
+            'image_url' => '/images/escovitch_fish.jpg',
+        ]);
+
+        $prompt = app(ImageGenerationService::class)->promptFor($event);
+
+        $this->assertStringContainsString('with a whole crispy fried red snapper topped with pickled onions in the foreground. Happy', $prompt);
+        $this->assertStringNotContainsStringIgnoringCase('escovitch', $prompt);
+    }
+
+    public function test_an_image_identical_to_another_events_image_is_refused(): void
+    {
+        $taken = $this->event();
+        $other = $this->event();
+        $this->fakeGenerator(fn ($prompt, $params) => $this->writeJpeg($params['output_path'], 7));
+
+        $service = app(ImageGenerationService::class);
+        $this->assertSame('completed', $service->request($taken, 'flyer', $this->admin)->fresh()->status);
+
+        $refused = $service->request($other, 'flyer', $this->admin)->fresh();
+        $this->assertSame('failed', $refused->status);
+        $this->assertStringContainsString('identical to another event', (string) $refused->last_error);
+        $this->assertNull($other->fresh()->flyer_path);
+        $this->assertNotNull($taken->fresh()->flyer_generation_meta['content_sha1'] ?? null);
+    }
+
+    public function test_an_image_that_looks_like_another_events_image_is_redrawn_with_a_new_seed(): void
+    {
+        $taken = $this->event();
+        $other = $this->event();
+        $seeds = [];
+        $this->fakeGenerator(function ($prompt, $params) use (&$seeds) {
+            $seeds[] = $params['seed'];
+
+            // The first draw for the second event is the first event's picture, re-encoded: a lookalike, not a copy.
+            return count($seeds) === 2
+                ? $this->writeJpeg($params['output_path'], 1, 55)
+                : $this->writeJpeg($params['output_path'], count($seeds));
+        });
+
+        $service = app(ImageGenerationService::class);
+        $service->request($taken, 'flyer', $this->admin);
+        $job = $service->request($other, 'flyer', $this->admin)->fresh();
+
+        $this->assertSame('completed', $job->status);
+        $this->assertCount(3, $seeds);
+        $this->assertNotSame($seeds[1], $seeds[2], 'a redraw needs a new seed to come out different');
+        $meta = $other->fresh()->flyer_generation_meta;
+        $this->assertSame(2, $meta['tries']);
+        $this->assertStringContainsString("looks like the image of event {$taken->id}", $meta['rejections'][0]);
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{16}$/', $meta['perceptual_hash']);
+    }
+
+    public function test_a_dull_image_is_redrawn_and_the_job_fails_when_every_try_is_dull(): void
+    {
+        config(['image_generation.checks.max_tries' => 3]);
+        $event = $this->event();
+        $draws = 0;
+        $this->fakeGenerator(function ($prompt, $params) use (&$draws) {
+            $draws++;
+
+            return $this->writeGreyJpeg($params['output_path']);
+        });
+
+        $job = app(ImageGenerationService::class)->request($event, 'flyer', $this->admin)->fresh();
+
+        $this->assertSame(3, $draws);
+        $this->assertSame('failed', $job->status);
+        $this->assertStringContainsString('too grey', (string) $job->last_error);
+        $this->assertStringContainsString('Gave up after 3 tries', (string) $job->last_error);
+        $this->assertNull($event->fresh()->flyer_path);
+    }
+
+    public function test_the_brief_shows_what_happens_at_the_event(): void
+    {
+        $event = $this->event(['tagline' => 'Steel pan, reggae and Caribbean food vendors']);
+
+        $prompt = app(ImageGenerationService::class)->promptFor($event);
+
+        $this->assertStringContainsString('with a steel pan band playing shiny steel drums and a live reggae band playing on a small stage', $prompt);
+        $this->assertStringNotContainsString('vendor stalls', $prompt, 'only the first two activities join the brief');
     }
 
     public function test_gallery_kind_attaches_pending_event_media(): void

@@ -38,7 +38,19 @@ class SdCliImageGenerator implements ImageGenerator
             '-H', (string) (int) ($params['height'] ?? $cfg['height'] ?? 768),
             '--steps', (string) (int) ($params['steps'] ?? $cfg['steps'] ?? 20),
             '--cfg-scale', (string) ($params['cfg_scale'] ?? $cfg['cfg_scale'] ?? 7),
+            // sd-cli seeds every run with 42, so the same brief would always give the same picture.
+            '--seed', (string) (int) ($params['seed'] ?? random_int(1, 2_147_483_647)),
         ];
+        $vae = (string) ($cfg['vae'] ?? '');
+        if ($vae !== '' && is_file($vae)) {
+            array_push($command, '--vae', $vae);
+        }
+        foreach (['sampling_method' => '--sampling-method', 'scheduler' => '--scheduler'] as $key => $flag) {
+            $value = (string) ($params[$key] ?? $cfg[$key] ?? '');
+            if ($value !== '') {
+                array_push($command, $flag, $value);
+            }
+        }
         if ($params['vae_on_cpu'] ?? $cfg['vae_on_cpu'] ?? true) {
             $command[] = '--vae-on-cpu';
         }

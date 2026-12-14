@@ -20,3 +20,4 @@ after the fact. A later decision that changes an earlier one gets a new record t
 | [0013](0013-past-events-stay-discoverable.md) | Past events stay discoverable, judged by one rule (`EventLifecycle::hasEnded`) | Accepted |
 | [0014](0014-closed-events-take-no-money.md) | Closed events take no money, refused on the server at every door (`EventPurchaseEligibility`) | Accepted |
 | [0015](0015-local-demo-admins-skip-mandatory-two-factor.md) | Mandatory admin two-factor can be switched off by a named setting for local demo sign-in | Accepted |
+| [0016](0016-every-event-image-is-its-own-and-vibrant.md) | Every event image is its own, drawn from the event's details, and checked for lookalikes and dullness (`ImageInspector`) | Accepted |
