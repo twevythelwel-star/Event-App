@@ -1041,7 +1041,7 @@
         "description": "Four house sauces for sampling.",
         "priceUSD": 3,
         "priceJMD": 0,
-        "imageUrl": null,
+        "imageUrl": "/images/sauce_flight.jpg",
         "availableStock": 200
       },
       {
@@ -2861,7 +2861,7 @@
         "priceUSD": 12,
         "priceJMD": 0,
         "availableStock": 120,
-        "imageUrl": "/images/bammy.jpg"
+        "imageUrl": "/images/callaloo_and_bammy.jpg"
       },
       {
         "id": "hem-side",

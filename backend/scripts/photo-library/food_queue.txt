@@ -1,0 +1,74 @@
+# Menu photos, one per food type: key|filename|prompt. Menu items of the same food type share a photo;
+# different foods never do. food.sh turns the drafts into public/images/<key>.jpg.
+# Every scene is close-up, appetising and set somewhere lively (festival table, food truck, beach bar).
+ackee_saltfish|ackee_saltfish.png|close-up of a breakfast plate of soft yellow ackee scrambled with flakes of salted cod, sautéed onions, red and green peppers and sliced tomato, three round golden fried dumplings on the side, bright turquoise plate on a sunny outdoor festival table
+arancini|arancini.png|close-up of four golden crispy Italian arancini rice balls, one broken open with melted mozzarella, marinara dip, red checked paper tray at a busy street food festival
+arepas|arepas.png|close-up of grilled Colombian arepas split open with melted white cheese and avocado chicken filling, colourful woven placemat, sunny food truck window behind
+bammy|bammy.png|close-up of three thick round golden-brown pan-fried cassava flatbread discs, crisp edges and pale grainy centres, stacked on a green banana leaf with lime wedges, sunny beachside festival table
+callaloo_and_bammy|callaloo_and_bammy.png|close-up of a plate of dark green sautéed leafy greens like spinach, cooked down with diced tomato and onion, beside two thick round golden-brown pan-fried cassava flatbread discs, yellow enamel plate on a sunny festival table
+banh_mi|banh_mi.png|close-up of a crusty Vietnamese banh mi sandwich packed with grilled pork, pickled carrot, cucumber, cilantro and chili, held over a busy night market stall with string lights
+bbq_sandwich|bbq_sandwich.png|close-up of a smoky pulled pork barbecue sandwich dripping with sauce on a toasted bun with coleslaw, red checked paper, backyard barbecue party in sunshine
+beef_patty|beef_patty.png|close-up of golden-yellow half-moon shaped flaky pastry turnovers with crimped edges, one broken open showing spicy minced beef filling, on wax paper at a colourful festival food stall
+bifana|bifana.png|close-up of a Portuguese bifana sandwich with garlicky marinated pork slices in a crusty roll with mustard, rustic board, lively outdoor café terrace in summer
+brown_stew_chicken|brown_stew_chicken.png|close-up of Jamaican brown stew chicken in rich glossy gravy with peppers and carrots, rice and peas, fried plantain, bright plate at a festive outdoor dinner
+cafe_con_leche|cafe_con_leche.png|close-up of a creamy Cuban cafe con leche in a glass mug with frothy milk, sugar cubes, sunny colourful Miami café counter with tropical plants
+caribbean_curry_goat|caribbean_curry_goat.png|close-up of a plate of bone-in meat chunks in a thick golden-yellow curry sauce with potatoes, served with white rice mixed with red kidney beans and slices of fried sweet plantain, bright plate on a festival table with flowers
+carrot_juice|carrot_juice.png|close-up of a tall glass of creamy orange Jamaican carrot juice with nutmeg sprinkled on top and fresh carrots beside it, sunny beach bar counter
+chana_masala|chana_masala.png|close-up of Indian chana masala chickpea curry with fresh cilantro and basmati rice in a copper bowl, marigold flowers, lively colourful food festival stall
+chicken_and_waffle|chicken_and_waffle.png|close-up of crispy fried chicken on a golden Belgian waffle drizzled with maple syrup and butter, bright diner table at a fun weekend brunch party
+clam_chowder|clam_chowder.png|close-up of creamy New England clam chowder in a cup with clams, potatoes, parsley and oyster crackers, sunny harbour seafood festival with boats behind
+collard_greens|collard_greens.png|close-up of glossy Southern braised collard greens with onions and pepper vinegar in a cast iron bowl, colourful Southern cookout table in sunshine
+conch_fritters|conch_fritters.png|close-up of six golden crispy Bahamian conch fritters with creamy spicy dipping sauce and lime, beach shack counter with turquoise sea behind
+crispy_island_wings|crispy_island_wings.png|close-up of eight crispy glazed jerk chicken wings with scallions, lime and dipping sauce in a basket, lively outdoor game day party with string lights
+cuban_sandwich|cuban_sandwich.png|close-up of a pressed Cuban sandwich cut in half showing roast pork, ham, melted Swiss cheese and pickles, crispy golden bread, colourful Little Havana café
+doubles|doubles.png|close-up of two soft flat round fried breads folded like a taco, filled with yellow curried chickpeas, drizzled with brown tamarind sauce and green chutney, wrapped in paper at a busy street food stall
+empanadas|empanadas.png|close-up of golden crimped Latin American beef and cheese empanadas with bright green chimichurri, colourful street market stall in sunshine
+escovitch_fish|escovitch_fish.png|close-up of a whole golden-brown crispy deep-fried red snapper on a platter, completely cooked with crunchy skin, topped with a tangle of pickled sliced onions, julienned carrots and sliced red and yellow peppers in vinegar, seaside fish fry table at sunset
+falafel_wrap|falafel_wrap.png|close-up of a falafel wrap with crispy falafel, hummus, tomato, cucumber, pickled turnip and tahini, bright street food market with colourful awnings
+feijoada|feijoada.png|close-up of Brazilian feijoada black bean stew with sausage in a clay pot, white rice, orange slices and collard greens, festive Brazilian food stall
+festival|festival.png|close-up of golden-brown elongated fried cornmeal dough sticks, like small fried bread fingers, piled in a woven basket lined with paper, lively seaside fish fry with string lights
+fresh_lemonade|fresh_lemonade.png|close-up of tall glasses of fresh-squeezed lemonade with ice, lemon wheels and mint, sunny summer fair with colourful bunting behind
+fried_chicken|fried_chicken.png|close-up of crispy golden chicken tenders with fries and ketchup in a fun kids basket, bright family fair with balloons behind
+fried_dumplings|fried_dumplings.png|close-up of three round golden-brown fried dough balls, slightly flattened, crisp outside, one split open showing fluffy white bread inside, on a colourful plate at a sunny breakfast table
+fried_fish|fried_fish.png|close-up of crispy golden fried fish fillets with festival dumplings, lime and hot pepper sauce on a plate, lively evening fish fry with string lights
+fried_plantains_sides|fried_plantains_sides.png|close-up of diagonal slices of ripe sweet plantain fried until caramelised dark golden brown with sticky edges, arranged on a bright blue plate, tropical festival table in warm sunshine
+fried_shrimp|fried_shrimp.png|close-up of a crispy golden fried shrimp dinner with fries, coleslaw, lemon and cocktail sauce, lively waterfront seafood shack in sunshine
+fried_snapper|fried_snapper.png|close-up of a whole crispy fried red snapper with festival dumplings and colourful slaw on a platter, beach fish fry with the sea behind
+garlic_shrimp|garlic_shrimp.png|close-up of sizzling garlic butter shrimp with parsley over rice with a fresh green salad, bright plate at a sunny waterfront dinner
+ginger_beer|ginger_beer.png|close-up of glasses of fizzy golden homemade ginger beer with ice, lime and fresh ginger root, colourful Caribbean beach bar in sunshine
+griot|griot.png|close-up of Haitian griot crispy fried pork chunks with bright pikliz pickled slaw and rice, colourful plate at a festive Haitian food stall
+injera_vegetable|injera_vegetable.png|close-up of a large round spongy grey-beige flatbread covering a platter, topped with small mounds of red lentil stew, yellow split peas, cabbage and carrots, beets and green collards, rolled flatbread on the side, vibrant festival table
+jerk_chicken|jerk_chicken.png|close-up of smoky charred Jamaican jerk chicken quarters with rice and peas and colourful slaw, smoke rising from a jerk drum grill at a lively festival
+jerk_pork|jerk_pork.png|close-up of sliced smoky Jamaican jerk pork with rice and peas and cabbage on a bright plate, roadside jerk stand with drum grill smoke
+jollof_rice|jollof_rice.png|close-up of smoky red West African jollof rice with grilled chicken thigh and fried plantain on a colourful plate, lively African food festival
+kids_meal|kids_meal.png|close-up of a cheerful kids meal on a bright plastic tray, golden breaded chicken tenders, a small paper cup of ketchup, a cup of colourful cut fruit and a small juice box, sunny family festival picnic table
+low_country_boil|low_country_boil.png|close-up of a Low Country seafood boil spread on newspaper with shrimp, smoked sausage, corn on the cob and red potatoes, sunny backyard party
+mac_and_cheese|mac_and_cheese.png|close-up of golden baked macaroni and cheese with a crispy cheesy crust scooped from a pan, warm festive Southern cookout table
+mango_lassi|mango_lassi.png|close-up of a creamy bright orange mango lassi in a tall glass with a pinch of cardamom and fresh mango slices, colourful Indian food festival
+momo_dumplings|momo_dumplings.png|close-up of six steamed Nepali momo dumplings with bright red tomato chutney in a bamboo steamer, lively night food market with lanterns
+oxtail|oxtail.png|close-up of glossy slow-braised Jamaican oxtail with butter beans in rich gravy, rice and peas, bright plate at a festive family dinner
+pad_thai|pad_thai.png|close-up of pad thai noodles with shrimp, crushed peanuts, bean sprouts, lime and chili, sizzling wok at a busy night street food market
+pao_de_queijo|pao_de_queijo.png|close-up of a bowl of small round golden puffy cheese bread rolls the size of golf balls, one torn open showing chewy stretchy cheesy inside, sunny café table with tropical plants
+passion_fruit_juice|passion_fruit_juice.png|close-up of a glass of bright golden passion fruit juice with ice and halved passion fruits beside it, tropical beach bar in sunshine
+pernil|pernil.png|close-up of a plate of thick slices of slow-roasted pork shoulder with crackling golden skin, beside yellow rice with green pigeon peas, colourful plate at a festive street party
+plantain_chips|plantain_chips.png|close-up of crispy golden plantain chips with a bowl of bright mango salsa, colourful tropical party table in sunshine
+pork_dumplings|pork_dumplings.png|close-up of pan-fried pork dumplings with crispy bottoms, soy dipping sauce and scallions, lively Asian night market with red lanterns
+puff_puff|puff_puff.png|close-up of golden fluffy West African puff-puff fried dough balls dusted with sugar in a colourful bowl, lively African food festival
+pupusas|pupusas.png|close-up of three thick round griddled corn tortilla cakes with charred spots, one cut open oozing melted cheese and refried beans, served with a pile of pickled cabbage slaw and red tomato salsa, colourful street food stall in sunshine
+rice_and_peas|rice_and_peas.png|close-up of Jamaican coconut rice and peas with red kidney beans and thyme in a bright bowl, sunny Caribbean festival table
+ropa_vieja|ropa_vieja.png|close-up of Cuban ropa vieja shredded beef in tomato sauce with peppers, white rice, black beans and fried plantains, colourful Cuban café
+roti|roti.png|close-up of a Caribbean curry chicken roti wrap cut open showing golden curry with potato, soft flaky roti skin, busy Trinidad street food stall
+rum_punch|rum_punch.png|close-up of bright red-orange tropical fruit punch in glasses with ice, pineapple wedges, orange slices and cherries, sunny beach party
+smothered_chicken|smothered_chicken.png|close-up of Southern smothered chicken in rich brown onion gravy over white rice, colourful plate at a warm Sunday family cookout
+sorrel_drink|sorrel_drink.png|close-up of deep ruby red sorrel hibiscus and ginger drink in glasses with ice, dried hibiscus flowers and fresh ginger, sunny tropical festival bar
+spiced_cider|spiced_cider.png|close-up of steaming mugs of warm spiced apple cider with cinnamon sticks, star anise and orange slices, cosy festive autumn fair with twinkling lights
+steamed_fish_veg|steamed_fish_veg.png|close-up of colourful steamed vegetables, cabbage, carrots and callaloo with thyme in a bright bowl, sunny Caribbean market table
+steamed_vegetable_plate|steamed_vegetable_plate.png|close-up of a vegan steamed vegetable plate with rice and peas, cabbage, carrots, okra and fried plantain, bright plate at a sunny festival
+street_tacos|street_tacos.png|close-up of three Mexican street tacos on corn tortillas with grilled meat, onion, cilantro, lime and salsa verde, colourful taco truck at night
+sweet_tea|sweet_tea.png|close-up of a tall plain glass jar of amber iced tea with lemon slices and fresh mint over ice, condensation on the glass, sunny front porch party with colourful bunting
+tropical_island_smoothie|tropical_island_smoothie.png|close-up of a bright orange and yellow mango passion fruit smoothie with a pineapple wedge, tropical beach bar with palm trees
+vegetable_curry|vegetable_curry.png|close-up of golden chickpea and pumpkin vegetable curry with rice and fresh herbs in a colourful bowl, lively food festival table
+vegetable_rice_bowl|vegetable_rice_bowl.png|close-up of a vegan rice bowl with colourful roasted vegetables, peppers, sweet potato, broccoli and chickpeas, bright sunny outdoor market
+vegetable_samosas|vegetable_samosas.png|close-up of three golden crispy vegetable samosas with bright green mint chutney and tamarind sauce, lively South Asian food stall
+yuca_fries|yuca_fries.png|close-up of golden crispy yuca fries with garlic mojo dipping sauce and lime, colourful Latin street food stall in sunshine
+sauce_flight|sauce_flight.png|close-up of a flight of four small bowls of colourful house sauces, red pepper, green herb, golden mango and smoky barbecue, on a wooden board at a lively food festival
